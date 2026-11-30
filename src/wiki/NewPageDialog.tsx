@@ -24,11 +24,11 @@ type Outcome = { open: Page } | { existing: string } | null;
 let lastType = DEFAULT_TYPE;
 let lastStatus: PageStatus = 'draft';
 
-function NewPageForm(props: { initialTitle: string; close: (outcome: Outcome) => void }) {
+function NewPageForm(props: { initialTitle: string; initialType?: string; close: (outcome: Outcome) => void }) {
   useLocale();
   const [title, setTitle] = useState(props.initialTitle);
   const types = usePageTypes((s) => s.types);
-  const [type, setType] = useState(() => templateFor(lastType).type);
+  const [type, setType] = useState(() => templateFor(props.initialType ?? lastType).type);
   const [status, setStatus] = useState<PageStatus>(lastStatus);
   const [busy, setBusy] = useState(false);
   const [added, setAdded] = useState<string[]>([]);
@@ -175,13 +175,13 @@ function NewPageForm(props: { initialTitle: string; close: (outcome: Outcome) =>
 
 let isOpen = false;
 
-export async function openNewPageDialog(initialTitle = '') {
+export async function openNewPageDialog(initialTitle = '', initialType?: string) {
   if (isOpen) return;
   isOpen = true;
   const previous = document.activeElement as HTMLElement | null;
   try {
     const outcome = await showDialog<Outcome>(
-      (close) => <NewPageForm initialTitle={initialTitle} close={close} />,
+      (close) => <NewPageForm initialTitle={initialTitle} initialType={initialType} close={close} />,
       null,
     );
     if (outcome && 'open' in outcome) openForWriting(outcome.open);

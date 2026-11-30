@@ -29,10 +29,13 @@ function usePagesVersion() {
   return useDataVersion('pages', 'pageContent');
 }
 
-function Special(props: { title: string; intro?: ReactNode; actions?: ReactNode; children: ReactNode }) {
+function Special(props: { title: string; intro?: ReactNode; actions?: ReactNode; headActions?: ReactNode; children: ReactNode }) {
   return (
     <div className="view-pad wiki-special">
-      <h1 className="view-title">{props.title}</h1>
+      <div className="wiki-special-head">
+        <h1 className="view-title">{props.title}</h1>
+        {props.headActions}
+      </div>
       {props.intro && <p className="muted wiki-special-intro">{props.intro}</p>}
       {props.actions}
       {props.children}
@@ -148,7 +151,16 @@ export function AllPagesView(props: { category?: string; pageType?: string; stat
   const typeTitle = pageType ? typePlural(pageType) : null;
 
   return (
-    <Special title={category ? t('Category: {name}', { name: category }) : typeTitle ?? t('All pages')}>
+    <Special
+      title={category ? t('Category: {name}', { name: category }) : typeTitle ?? t('All pages')}
+      headActions={
+        pageType ? (
+          <button type="button" className="btn btn-primary" onClick={() => void openNewPageDialog('', pageType)}>
+            {t('New page')}
+          </button>
+        ) : null
+      }
+    >
       <form className="wiki-filters" role="search" aria-label={t('Filter pages')} onSubmit={(e) => e.preventDefault()}>
         <label className="wiki-filter wiki-filter-grow">
           <span className="field-label">{t('Name')}</span>
@@ -215,7 +227,7 @@ export function AllPagesView(props: { category?: string; pageType?: string; stat
       {pages && shown.length === 0 ? (
         <Empty>
           {noFilters ? t('No pages yet.') : t('No pages match these filters.')}{' '}
-          <button type="button" className="link-button" onClick={() => void openNewPageDialog(filter)}>
+          <button type="button" className="link-button" onClick={() => void openNewPageDialog(filter, pageType)}>
             {t('Create a page')}
           </button>
         </Empty>

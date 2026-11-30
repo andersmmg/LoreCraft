@@ -4,6 +4,7 @@ What changed in each release. Versions follow [semantic versioning](https://semv
 
 ## Next
 
+- **A new page from a type's list.** A page type's list, such as Places, has **New page** beside its title, and the button in the empty list does the same, with that type already chosen in the new page dialog.
 - **Page lists can show summaries.** The page list dialog has **Show summaries**, which puts each page's summary beside its title after an em dash, muted and in italics, and in exports too.
 - **No dragging in Read mode.** A page list can only be moved while editing, so it no longer drags with nowhere to go.
 - **Alt+click opens links while editing.** A plain click still places the cursor, but Alt+click follows a page link in this tab, and Ctrl+click still opens a new one.

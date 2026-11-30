@@ -542,6 +542,8 @@
 
 /* ---- Special pages ------------------------------------------------------------------ */
 .wiki-special { max-width: 68rem; margin: 0 auto; }
+.wiki-special-head { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.wiki-special-head .view-title { flex: 1; margin: 0; }
 .wiki-special-intro { margin-bottom: 0.875rem; }
 .wiki-special-actions { display: flex; justify-content: flex-end; margin-bottom: 0.5rem; }
 .wiki-filters {
