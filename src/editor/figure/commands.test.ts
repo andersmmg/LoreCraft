@@ -100,11 +100,19 @@ const types = (doc: ProseNode) => doc.content.content.map((n) => n.type.name);
 
 describe('labelHint', () => {
   it('asks for a label by what it is, and says why', () => {
-    expect(labelHint('picture')).toBe('Label this picture so the AI knows what it shows');
-    expect(labelHint('table')).toBe('Label this table so the AI knows what it shows');
-    expect(labelHint('video')).toBe('Label this video so the AI knows what it shows');
-    expect(labelHint('figure')).toBe('Label this figure so the AI knows what it shows');
-    expect(labelHint('something else')).toBe('Label this figure so the AI knows what it shows');
+    expect(labelHint('picture', true)).toBe('Label this picture so the AI knows what it shows');
+    expect(labelHint('table', true)).toBe('Label this table so the AI knows what it shows');
+    expect(labelHint('video', true)).toBe('Label this video so the AI knows what it shows');
+    expect(labelHint('figure', true)).toBe('Label this figure so the AI knows what it shows');
+    expect(labelHint('something else', true)).toBe('Label this figure so the AI knows what it shows');
+  });
+
+  it('drops the AI wording while AI is off', () => {
+    expect(labelHint('picture', false)).toBe('Label this picture');
+    expect(labelHint('table', false)).toBe('Label this table');
+    expect(labelHint('video', false)).toBe('Label this video');
+    expect(labelHint('figure', false)).toBe('Label this figure');
+    expect(labelHint('something else', false)).toBe('Label this figure');
   });
 });
 

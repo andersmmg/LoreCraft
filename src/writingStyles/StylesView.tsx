@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 
+import { useAiEnabled } from '../ai/enabled';
 import { t } from '../lib/i18n';
 import { useLocale } from '../state/language';
 import { useProject } from '../state/project';
@@ -36,20 +37,23 @@ function isTab(tab: string | undefined): tab is StylesTab {
 
 export function StylesScreen({ tab }: { tab?: string }) {
   useLocale();
+  const aiOn = useAiEnabled();
   const stored = useStylesUi((s) => s.tab);
   const open = useProject((s) => s.status.open);
-  const active: StylesTab = isTab(tab) ? tab : stored;
+  const tabs = TABS.filter((item) => aiOn || item.id !== 'build');
+  const wanted: StylesTab = isTab(tab) ? tab : stored;
+  const active: StylesTab = !aiOn && wanted === 'build' ? 'browse' : wanted;
 
   useEffect(() => {
-    if (isTab(tab) && tab !== stored) useStylesUi.getState().set({ tab });
-  }, [tab, stored]);
+    if (isTab(tab) && tab !== stored && (aiOn || tab !== 'build')) useStylesUi.getState().set({ tab });
+  }, [tab, stored, aiOn]);
 
   return (
     <div className="styles-page" data-testid="styles-page">
       <header className="styles-head">
         <h1 className="styles-title">{t('Writing styles')}</h1>
         <div className="settings-tabs styles-tabs" role="tablist" aria-label={t('Writing styles')}>
-          {TABS.map((item) => (
+          {tabs.map((item) => (
             <button
               key={item.id}
               type="button"

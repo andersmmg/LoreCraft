@@ -8,6 +8,7 @@ import type { Node as ProseNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey, type Command } from '@tiptap/pm/state';
 import { Decoration, DecorationSet, type EditorView, type NodeViewConstructor } from '@tiptap/pm/view';
 
+import { aiEnabled } from '../../ai/enabled';
 import type { EditorSource } from '../RichEditor';
 import {
   captionStart,
@@ -33,7 +34,7 @@ const figureKey = new PluginKey<DecorationSet>('figures');
 function hintElement(kind: string): HTMLElement {
   const hint = document.createElement('span');
   hint.className = 'figure-hint';
-  hint.textContent = labelHint(kind);
+  hint.textContent = labelHint(kind, aiEnabled());
   return hint;
 }
 

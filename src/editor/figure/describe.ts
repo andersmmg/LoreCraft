@@ -48,7 +48,7 @@ export function openDescribePopover({ anchor, value, onChange, onClose, picture 
   label.className = 'field';
   const title = document.createElement('span');
   title.className = 'field-label';
-  title.textContent = t('More detail for the AI (optional)');
+  title.textContent = aiEnabled() ? t('More detail for the AI (optional)') : t('Description (optional)');
   const area = document.createElement('textarea');
   area.className = 'textarea';
   area.rows = 4;

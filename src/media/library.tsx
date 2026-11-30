@@ -371,6 +371,7 @@ async function deleteItem(item: LibraryItem) {
 
 function Detail({ item }: { item: LibraryItem }) {
   useLocale();
+  const aiOn = useAiEnabled();
   const [label, setLabel] = useState(item.label);
   const [description, setDescription] = useState(item.description);
   const document = rememberedDocument();
@@ -418,7 +419,7 @@ function Detail({ item }: { item: LibraryItem }) {
         <input
           className="input"
           value={label}
-          placeholder={t('What the AI should know this is')}
+          placeholder={aiOn ? t('What the AI should know this is') : t('What it is')}
           onChange={(event) => setLabel(event.target.value)}
           onBlur={() => void save()}
           onKeyDown={(event) => {
@@ -427,7 +428,7 @@ function Detail({ item }: { item: LibraryItem }) {
         />
       </label>
       <label className="field">
-        <span className="field-label">{t('More detail for the AI (optional)')}</span>
+        <span className="field-label">{aiOn ? t('More detail for the AI (optional)') : t('Description (optional)')}</span>
         <textarea
           className="textarea"
           rows={3}

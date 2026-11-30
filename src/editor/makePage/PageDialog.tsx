@@ -6,6 +6,7 @@
 
 import { useState } from 'react';
 
+import { useAiEnabled } from '../../ai/enabled';
 import { t } from '../../lib/i18n';
 import { errorMessage } from '../../lib/rpc';
 import { titleKey } from '../../lib/text';
@@ -32,7 +33,7 @@ export interface NewPageOptions {
   confirmLabel: string;
   /** How many other mentions could be linked. With more than zero, offers to. */
   mentions?: number;
-  /** Offers to have the AI write a first draft. */
+  /** Offers to have the AI write a first draft, while AI is on. */
   offerDraft?: boolean;
   /** Called when the title belongs to a page already. Without it, the title must be new. */
   useExisting?: (page: TitleEntry, choice: NewPageChoice) => Promise<void>;
@@ -45,6 +46,7 @@ let lastType = DEFAULT_TYPE;
 function PageForm(props: NewPageOptions & { close: (page: Page | null) => void }) {
   const { heading, initialTitle, initialType, confirmLabel, mentions = 0, offerDraft = false, useExisting, create, close } = props;
   useLocale();
+  const aiOn = useAiEnabled();
   const [title, setTitle] = useState(initialTitle);
   const types = usePageTypes((s) => s.types);
   // The last type may have been deleted since it was used.
@@ -67,7 +69,7 @@ function PageForm(props: NewPageOptions & { close: (page: Page | null) => void }
   const submit = async () => {
     if (blocked) return;
     setBusy(true);
-    const choice: NewPageChoice = { title: title.trim(), type, alsoLink, draftWithAi: draftWithAi && !existing };
+    const choice: NewPageChoice = { title: title.trim(), type, alsoLink, draftWithAi: aiOn && draftWithAi && !existing };
     try {
       if (existing && useExisting) {
         await useExisting(existing, choice);
@@ -139,7 +141,7 @@ function PageForm(props: NewPageOptions & { close: (page: Page | null) => void }
           </span>
         </label>
       )}
-      {offerDraft && !existing && (
+      {offerDraft && aiOn && !existing && (
         <label className="checkbox">
           <input type="checkbox" checked={draftWithAi} onChange={(e) => setDraftWithAi(e.target.checked)} />
           <span>{t('Draft it with AI, which opens the new page and suggests text for you to review')}</span>

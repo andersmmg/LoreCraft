@@ -664,10 +664,12 @@ export function PlanView({ bookId }: { bookId?: string }) {
       <header className="plan-head">
         <h1 className="view-title">{t('Plan a story')}</h1>
         <div className="plan-head-actions">
-          <label className="plan-toggle">
-            <input type="checkbox" checked={plan.useAi && aiOn} disabled={!aiOn} onChange={(e) => updatePlan({ useAi: e.target.checked })} />
-            {t('Use AI suggestions')}
-          </label>
+          {aiOn && (
+            <label className="plan-toggle">
+              <input type="checkbox" checked={plan.useAi} onChange={(e) => updatePlan({ useAi: e.target.checked })} />
+              {t('Use AI suggestions')}
+            </label>
+          )}
           <button type="button" className="btn btn-sm" onClick={() => void restart()}>
             {t('Start over')}
           </button>

@@ -20,16 +20,16 @@ export const MIN_FIGURE_WIDTH = 15;
 export const MAX_FIGURE_WIDTH = 100;
 
 /** What the writer is asked to label. */
-export function labelHint(kind: string): string {
+export function labelHint(kind: string, aiOn: boolean): string {
   switch (kind) {
     case 'picture':
-      return t('Label this picture so the AI knows what it shows');
+      return aiOn ? t('Label this picture so the AI knows what it shows') : t('Label this picture');
     case 'table':
-      return t('Label this table so the AI knows what it shows');
+      return aiOn ? t('Label this table so the AI knows what it shows') : t('Label this table');
     case 'video':
-      return t('Label this video so the AI knows what it shows');
+      return aiOn ? t('Label this video so the AI knows what it shows') : t('Label this video');
     default:
-      return t('Label this figure so the AI knows what it shows');
+      return aiOn ? t('Label this figure so the AI knows what it shows') : t('Label this figure');
   }
 }
 

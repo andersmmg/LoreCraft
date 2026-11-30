@@ -100,6 +100,13 @@ describe('AI off', () => {
     assert.equal(await menu.getByRole('button', { name: 'Rewrite in a style…' }).count(), 0);
     await app.screenshot('ai-off-selection-menu');
 
+    await menu.getByRole('button', { name: 'Make a page' }).click();
+    const make = page.getByRole('dialog', { name: 'Make a page' });
+    await make.waitFor();
+    assert.equal(await make.getByRole('checkbox', { name: /Draft it with AI/ }).count(), 0, 'no AI draft offer while off');
+    await page.keyboard.press('Escape');
+    await make.waitFor({ state: 'hidden' });
+
     await openAiSettings(page);
     await page.getByRole('checkbox', { name: 'Turn off AI features' }).uncheck();
     await waitUntil(async () => (await rpc(page, 'settings.get')).ai.enabled === true, 5000, 'the setting to save');

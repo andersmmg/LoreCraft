@@ -18,6 +18,7 @@ import {
   MIN_FIGURE_WIDTH,
   setFigureAttrs,
 } from './commands';
+import { aiEnabled } from '../../ai/enabled';
 import { openDescribePopover } from './describe';
 import { ICONS, type IconName } from './icons';
 import { editorAt } from './registry';
@@ -120,7 +121,7 @@ export class FigureView implements NodeView {
     });
     toolbar.append(this.kindSelect);
 
-    this.describeButton = iconButton('describe', t('More detail for the AI'));
+    this.describeButton = iconButton('describe', aiEnabled() ? t('More detail for the AI') : t('Description'));
     this.describeButton.setAttribute('aria-haspopup', 'dialog');
     this.describeButton.addEventListener('click', () => this.openDescribe());
     toolbar.append(this.describeButton);
