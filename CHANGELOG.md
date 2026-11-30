@@ -6,6 +6,7 @@ What changed in each release. Versions follow [semantic versioning](https://semv
 
 - **Page lists can show summaries.** The page list dialog has **Show summaries**, which puts each page's summary beside its title after an em dash, muted and in italics, and in exports too.
 - **No dragging in Read mode.** A page list can only be moved while editing, so it no longer drags with nowhere to go.
+- **Alt+click opens links while editing.** A plain click still places the cursor, but Alt+click follows a page link in this tab, and Ctrl+click still opens a new one.
 - **The selection menu stays for text.** Clicking a page list, figure or other block no longer offers Comment and other actions that did nothing, since those actions need selected words.
 - **AI can be turned off completely.** Settings › AI now starts with **Turn off AI features**. The AI pane and its button, the AI menu, AI help on selected text, picture descriptions, consistency AI checks, brainstorming and outside AI tools (MCP) all go away, only keeping semantic embeddings (search by meaning). Waiting suggestions are discarded, and the first-run guide asks once whether you want AI!
 

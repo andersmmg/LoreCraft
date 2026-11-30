@@ -11,6 +11,7 @@ import { linkAutocomplete } from './linkAutocomplete';
 import { pageListViews } from './pageListView';
 import { canvasEmbedViews } from '../canvas/embedView';
 import { spellcheck } from './spellcheck';
+import { flushAllEditors } from './saving';
 import { editorAiExtensions, SelectionMenu } from './ai';
 import { findInPage, FindBar } from './find';
 import { figureExtensions } from './figure';
@@ -49,10 +50,12 @@ export interface RichEditorProps {
 }
 
 /**
- * Goes to a wiki page, or to the "create this page" screen if it does not exist. With Ctrl
- * held, as passed in `event`, it opens in a new tab.
+ * Goes to a wiki page, or to the "create this page" screen if it does not exist. Edits still
+ * waiting to be stored are written first. With Ctrl or Meta held, as passed in `event`, it
+ * opens in a new tab.
  */
-export function followWikiLink(target: string, event?: { ctrlKey?: boolean; metaKey?: boolean }) {
+export async function followWikiLink(target: string, event?: { ctrlKey?: boolean; metaKey?: boolean }) {
+  await flushAllEditors();
   const entry = useTitles.getState().resolve(target);
   followRoute(entry ? { view: 'page', id: entry.id } : { view: 'missing', title: target }, event);
 }
@@ -149,16 +152,17 @@ export function RichEditor(props: RichEditorProps) {
           if (!el) return false;
           const target = el.getAttribute('data-wiki-target');
           if (target !== null) {
-            // While editing, a plain click places the cursor. Ctrl+click opens a new tab.
-            if (!editableRef.current || event.ctrlKey || event.metaKey) {
+            // While editing, a plain click places the cursor. Alt+click opens here and
+            // Ctrl+click opens a new tab.
+            if (!editableRef.current || event.altKey || event.ctrlKey || event.metaKey) {
               event.preventDefault();
-              followWikiLink(target, event);
+              void followWikiLink(target, event);
               return true;
             }
             return false;
           }
           const href = el.getAttribute('href');
-          if (href && (!editableRef.current || event.ctrlKey || event.metaKey)) {
+          if (href && (!editableRef.current || event.altKey || event.ctrlKey || event.metaKey)) {
             event.preventDefault();
             void api.app.openExternal(href).catch(() => {});
             return true;

@@ -899,7 +899,7 @@ function Article(props: {
     const target = link?.getAttribute('data-wiki-target');
     if (target) {
       e.preventDefault();
-      followWikiLink(target, e);
+      void followWikiLink(target, e);
     }
   };
 

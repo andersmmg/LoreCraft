@@ -3,13 +3,15 @@
 import type { MouseEvent, ReactNode } from 'react';
 
 import { followWikiLink } from '../editor/RichEditor';
+import { flushAllEditors } from '../editor/saving';
 import { showRouteMenu } from '../shell/ContextMenu';
 import { followRoute, useNav, type Route } from '../state/nav';
 import { useTitles } from '../state/project';
 import { t } from '../lib/i18n';
 
-function follow(e: MouseEvent, action: () => void) {
+async function follow(e: MouseEvent, action: () => void) {
   e.preventDefault();
+  await flushAllEditors();
   action();
 }
 

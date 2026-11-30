@@ -1,7 +1,7 @@
 /**
  * Marks known page names in manuscript text with a dotted underline and
- * `data-wiki-target`, which the wiki's hover card picks up by event delegation. Ctrl+click
- * follows a name to its page.
+ * `data-wiki-target`, which the wiki's hover card picks up by event delegation. Alt+click
+ * follows a name to its page in this tab, and Ctrl+click in a new one.
  *
  * Only the blocks an edit touched are scanned again. Everything else is carried along by
  * mapping the existing decorations, so typing costs the same in a long scene as a short
@@ -127,12 +127,12 @@ function update(previous: DecorationSet, tr: Transaction, matcher: NameMatcher):
 
 let trackingCtrl = false;
 
-/** While Ctrl is held the names look clickable, because they are. */
+/** While Alt or Ctrl is held the names look clickable, because they are. */
 function trackCtrlKey() {
   if (trackingCtrl) return;
   trackingCtrl = true;
   const root = document.documentElement;
-  const update = (e: KeyboardEvent) => root.classList.toggle('write-ctrl-held', e.ctrlKey || e.metaKey);
+  const update = (e: KeyboardEvent) => root.classList.toggle('write-ctrl-held', e.altKey || e.ctrlKey || e.metaKey);
   window.addEventListener('keydown', update, true);
   window.addEventListener('keyup', update, true);
   window.addEventListener('blur', () => root.classList.remove('write-ctrl-held'));
@@ -160,12 +160,12 @@ export function nameHighlightPlugin(getMatcher: () => NameMatcher | null): Plugi
     props: {
       decorations: (state) => nameHighlightKey.getState(state)?.decorations,
       handleClick: (_view, _pos, event) => {
-        if (!event.ctrlKey && !event.metaKey) return false;
+        if (!event.altKey && !event.ctrlKey && !event.metaKey) return false;
         const target = (event.target as HTMLElement).closest?.('.name-mention');
         const title = target?.getAttribute('data-wiki-target');
         if (!title) return false;
         event.preventDefault();
-        followWikiLink(title, event);
+        void followWikiLink(title, event);
         return true;
       },
     },

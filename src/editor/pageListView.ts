@@ -13,6 +13,7 @@ import { hasFieldFilter, pageListQuery, type PageListQuery } from './convert';
 import { t } from '../lib/i18n';
 import { rpc } from '../lib/rpc';
 import type { PageMeta } from '../lib/types';
+import { flushAllEditors } from './saving';
 import { subscribeDataChanges } from '../state/events';
 import { useNav } from '../state/nav';
 import { useTitles } from '../state/project';
@@ -56,7 +57,8 @@ function pageListBase(query: PageListQuery): string {
 const LIST_LIMIT = 500;
 const RELOAD_DELAY_MS = 600;
 
-function follow(title: string) {
+async function follow(title: string) {
+  await flushAllEditors();
   const entry = useTitles.getState().resolve(title);
   useNav.getState().go(entry ? { view: 'page', id: entry.id } : { view: 'missing', title });
 }
@@ -132,7 +134,7 @@ class PageListView implements NodeView {
     event.preventDefault();
     // While editing, a plain click selects the block, as elsewhere in the editor.
     const title = link.getAttribute('data-wiki-target');
-    if (title && (!this.view.editable || event.ctrlKey || event.metaKey)) follow(title);
+    if (title && (!this.view.editable || event.altKey || event.ctrlKey || event.metaKey)) void follow(title);
   };
 
   // A list is only a block to move around while editing; in Read mode it is a widget.

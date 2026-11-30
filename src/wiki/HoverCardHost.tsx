@@ -160,7 +160,7 @@ export function HoverCardHost() {
           <p className="wiki-hovercard-summary faint">{t('This page does not exist yet. Follow the link to create it.')}</p>
         </>
       )}
-      {inEditor && <p className="wiki-hovercard-hint faint">{t('Ctrl+click to open')}</p>}
+      {inEditor && <p className="wiki-hovercard-hint faint">{t('Alt+click to open')}</p>}
     </div>
   );
 }

@@ -118,7 +118,7 @@
   text-underline-offset: 0.18em;
 }
 .write-ctrl-held .name-mention { cursor: pointer; text-decoration-style: solid; }
-/* "Underline page names" off: the names still have hover cards and Ctrl+click, just no line. */
+/* "Underline page names" off: the names still have hover cards and Alt+click, just no line. */
 .names-quiet .name-mention { text-decoration: none; }
 .names-quiet.write-ctrl-held .name-mention { text-decoration: underline solid var(--text-faint); }
 
