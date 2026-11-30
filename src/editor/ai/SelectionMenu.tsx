@@ -531,11 +531,11 @@ interface Selected {
   canEdit: boolean;
 }
 
-function readSelection(editor: Editor): Selected | null {
+export function readSelection(editor: Editor): Selected | null {
   if (editor.isDestroyed) return null;
   const { from, to, empty } = editor.state.selection;
   if (empty) return null;
-  const hasAnyText = editor.state.doc.textBetween(from, to, ' ', '\u0001').trim().length > 0;
+  const hasAnyText = editor.state.doc.textBetween(from, to, ' ').trim().length > 0;
   if (!hasAnyText) return null;
   return { from, to, canEdit: canEditRange(editor, from, to) };
 }
