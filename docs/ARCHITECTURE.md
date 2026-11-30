@@ -701,6 +701,7 @@ At startup, recovery comes first. If a recovery offer is put off, the app stays 
 | Unit (TypeScript) | `npm test` |
 | Rust | `npm run test:rust` |
 | Real app, end to end | `npm run app:debug`, then `npm run e2e` |
+| Real app, Linux e2e | `npm run app:debug`, then `npm run e2e:linux` |
 
 `cargo test` embeds `dist/`, so run `npm run build` once in a fresh checkout first.
 

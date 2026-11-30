@@ -32,6 +32,8 @@ npm run e2e
 
 The end-to-end tests drive the real app through WebView2, in an off-screen window with its own data folder, so they leave your projects and settings alone. They run on Windows only, since the web views on macOS and Linux have no such debugging port. Tests that need a local AI server skip themselves if none is running at `http://127.0.0.1:8080`.
 
+On Linux, after `npm run app:debug`, `npm run e2e:linux` runs a smaller smoke suite through WebKitWebDriver and [tauri-driver](https://crates.io/crates/tauri-driver). Install the driver with `cargo install tauri-driver --locked`, make sure `WebKitWebDriver` is on your path (the `webkitgtk-webdriver` or `webkit2gtk-driver` package, depending on the distribution), and make sure `xwfb-run` is on your path. The command runs inside `xwfb-run`, so it does not open windows on the desktop. The suite lives in `e2e/linux/` and does not replace the full Windows suites.
+
 ## Translating
 
 Interface text goes through `t('English text')` from `src/lib/i18n.ts`, and each language is one file in `src/locales/`: a map from the English text to its translation. `npm run i18n` lists what each language is missing. The Spanish, French and German files were made by machine, so corrections are welcome. To add a language, add its file and a line to `INTERFACE_LANGUAGES`.
