@@ -9,6 +9,7 @@ import { toast } from '../shell/toasts';
 import { useDataVersion, useLoad } from '../state/events';
 import { useLocale } from '../state/language';
 import { useNav } from '../state/nav';
+import { useAiEnabled } from '../ai/enabled';
 import { RunPanel } from './RunPanel';
 import { WikiUpdatesPanel } from './WikiUpdatesPanel';
 import * as api from './api';
@@ -132,6 +133,7 @@ export function ConsistencyView() {
   const listRef = useRef<HTMLDivElement>(null);
   const focusAfter = useRef<number | null>(null);
   const isHere = useNav((s) => s.route.view === 'consistency');
+  const aiOn = useAiEnabled();
 
   // Fast and quiet, and an unchanged result writes nothing, so it does not mark the project changed.
   useEffect(() => {
@@ -204,8 +206,12 @@ export function ConsistencyView() {
         </span>
       </div>
 
-      <RunPanel />
-      <WikiUpdatesPanel />
+      {aiOn && (
+        <>
+          <RunPanel />
+          <WikiUpdatesPanel />
+        </>
+      )}
 
       <div className="cons-filters">
         <label className="cons-filter">
@@ -256,7 +262,11 @@ export function ConsistencyView() {
             rulesRanAt ? (
               <>
                 <p><strong>{t('No problems found.')}</strong></p>
-                <p>{t('The rule checks looked at names, dates, links and scene details and found nothing wrong. To compare what the manuscript says with the wiki, run an AI check above.')}</p>
+                <p>
+                  {aiOn
+                    ? t('The rule checks looked at names, dates, links and scene details and found nothing wrong. To compare what the manuscript says with the wiki, run an AI check above.')
+                    : t('The rule checks looked at names, dates, links and scene details and found nothing wrong.')}
+                </p>
               </>
             ) : (
               <p>{t('Running the rule checks…')}</p>

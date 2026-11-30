@@ -59,8 +59,9 @@ export function statusWords(seen: LastSeen | undefined, now = new Date()): strin
 
 /** The status bar is outside any error boundary, so with no profile it simply says nothing. */
 export function AiStatus() {
+  const enabled = useSettings((s) => s.settings.ai.enabled);
   const hasProfile = useSettings((s) => s.settings.ai.profiles.length > 0);
-  return hasProfile ? <AiStatusLine /> : null;
+  return enabled && hasProfile ? <AiStatusLine /> : null;
 }
 
 function AiStatusLine() {

@@ -28,6 +28,7 @@ import { useProject } from '../state/project';
 import { choose } from '../shell/dialogs';
 import { LOCAL_PROFILE_ID, type AiProfile, type AiTask } from '../lib/settings';
 import * as api from './api';
+import { aiEnabled } from './enabled';
 import { extractJson } from './json';
 import { t } from '../lib/i18n';
 import { askToOverride, limitMessage, limitReached, recordSpend } from './limits/spending';
@@ -326,6 +327,9 @@ export function stream(request: AiRequest, handlers: StreamHandlers = {}): Strea
   request.signal?.addEventListener('abort', cancel);
 
   const run = async (): Promise<AiResult> => {
+    if (!aiEnabled()) {
+      throw new AiError('AI_OFF', t('AI features are turned off. Turn them on in Settings, AI.'));
+    }
     const profile = profileForTask(request.task, request.profileId);
     if (!request.background) {
       foregroundListeners.forEach((listener) => listener(profile.id));

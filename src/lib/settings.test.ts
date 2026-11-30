@@ -53,6 +53,7 @@ describe('settings from an older version', () => {
     expect(settings.editor.writingFont).toBe('');
     expect(settings.editor.paragraphStyle).toBe('spaced');
     expect(settings.help.guideSeen).toBe(false);
+    expect(settings.ai.enabled).toBe(true);
     expect(settings.appearance.theme).toBe('parchment');
   });
 

@@ -8,6 +8,8 @@ import { create } from 'zustand';
 
 import { t } from '../lib/i18n';
 import type { Bootstrap } from '../lib/types';
+import { useAiEnabled } from '../ai/enabled';
+import { setAiEnabled } from '../ai/toggle';
 import { getCommand } from '../shell/commands';
 import { useLocale } from '../state/language';
 import { useSettings } from '../state/settings';
@@ -51,6 +53,44 @@ function Shortcut({ command, fallback }: { command: string; fallback: string }) 
   return <kbd>{shortcutText(getCommand(command)?.shortcut ?? fallback)}</kbd>;
 }
 
+function AiHelpStep() {
+  useLocale();
+  const aiOn = useAiEnabled();
+  return (
+    <>
+      <span>
+        {aiOn
+          ? withParts(
+            t(
+              'Press {aiPane} for the AI pane, and connect a model under Settings, AI: a local server, Anthropic or OpenAI. It suggests changes, and you accept or reject each one.',
+            ),
+            { aiPane: <Shortcut command="ai.togglePane" fallback="Ctrl+Shift+A" /> },
+          )
+          : t('AI is off, so its buttons stay out of the way. Nothing is sent to a model unless you turn it on here.')}
+      </span>
+      <span className="segmented guide-ai-choice" role="group" aria-label={t('AI features')}>
+        <button
+          type="button"
+          className={`btn btn-sm${aiOn ? ' btn-primary' : ''}`}
+          aria-pressed={aiOn}
+          onClick={() => void setAiEnabled(true)}
+        >
+          {t('Use AI')}
+        </button>
+        <button
+          type="button"
+          className={`btn btn-sm${aiOn ? '' : ' btn-primary'}`}
+          aria-pressed={!aiOn}
+          onClick={() => void setAiEnabled(false)}
+        >
+          {t('No AI')}
+        </button>
+      </span>
+      <span className="field-hint">{t('You can change this in Settings, AI at any time.')}</span>
+    </>
+  );
+}
+
 interface Step {
   title: string;
   body: ReactNode;
@@ -76,12 +116,7 @@ function steps(): Step[] {
     },
     {
       title: t('AI help is optional'),
-      body: withParts(
-        t(
-          'Press {aiPane} for the AI pane, and connect a model under Settings, AI: a local server, Anthropic or OpenAI. It suggests changes, and you accept or reject each one.',
-        ),
-        { aiPane: <Shortcut command="ai.togglePane" fallback="Ctrl+Shift+A" /> },
-      ),
+      body: <AiHelpStep />,
     },
     {
       title: t('Your work is kept safe'),

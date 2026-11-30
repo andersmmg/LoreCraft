@@ -9,6 +9,7 @@ import { t } from '../lib/i18n';
 import { subscribeDataChanges } from '../state/events';
 import { useProject } from '../state/project';
 import { toast } from '../shell/toasts';
+import { aiEnabled } from '../ai/enabled';
 import { applyDirectly } from './actions';
 import { mcp, type AnyProposal } from './api';
 
@@ -34,6 +35,7 @@ export async function applyOne(proposal: AnyProposal): Promise<boolean> {
 
 /** Applies every change waiting for this window, one at a time. */
 export async function applyWaiting(): Promise<void> {
+  if (!aiEnabled()) return;
   if (running) {
     again = true;
     return;

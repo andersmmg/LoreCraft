@@ -14,6 +14,7 @@ import { errorMessage } from '../../lib/rpc';
 import type { AiProfile } from '../../lib/settings';
 import { useProject } from '../../state/project';
 import { useSettings } from '../../state/settings';
+import { aiEnabled } from '../enabled';
 import { AiError, complete, onForegroundRequest, profileForTask, providerLabel } from '../client';
 import { contextBudget, estimateTokens } from '../context';
 import { fence } from '../prompts';
@@ -90,6 +91,10 @@ function schedule(delay: number) {
 /** Runs until everything is up to date, or something stops it. Safe to call at any time. */
 export async function runSummaries(): Promise<void> {
   window.clearTimeout(timer);
+  if (!aiEnabled()) {
+    setStatus({ state: 'off', current: null, message: null });
+    return;
+  }
   if (running || stoppedByWriter || !useProject.getState().status.open) return;
   if (Date.now() - lastForeground < FOREGROUND_QUIET_MS) {
     schedule(FOREGROUND_QUIET_MS);
@@ -124,7 +129,7 @@ export async function runSummaries(): Promise<void> {
   let startedWith = -1;
   try {
     for (;;) {
-      if (!useSettings.getState().settings.ai.summaries.enabled) {
+      if (!aiEnabled() || !useSettings.getState().settings.ai.summaries.enabled) {
         setStatus({ state: 'off', current: null, message: null });
         return;
       }

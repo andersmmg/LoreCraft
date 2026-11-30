@@ -18,6 +18,7 @@ import { useTitles } from '../state/project';
 import { allPageTypes } from '../wiki/pageTypes';
 import { typeLabel } from '../wiki/templates';
 import { selectBook, syncNow } from '../write/store';
+import { useAiEnabled } from '../ai/enabled';
 import { askCharacters, askOutline, askSynopsis, askWorld } from './ai';
 import { createFromPlan, undoCreated, type Created } from './create';
 import {
@@ -579,9 +580,10 @@ export function PlanView({ bookId }: { bookId?: string }) {
 
   const index = STEPS.indexOf(plan.step);
   const step = plan.step;
+  const aiOn = useAiEnabled();
 
   const ask = async (which: StepId, current: PlanState) => {
-    if (!AI_STEPS.includes(which)) return;
+    if (!aiOn || !AI_STEPS.includes(which)) return;
     stopper.current?.abort();
     const controller = new AbortController();
     stopper.current = controller;
@@ -621,7 +623,7 @@ export function PlanView({ bookId }: { bookId?: string }) {
     updatePlan({ step: next });
     headingRef.current?.focus();
     const current = { ...usePlan.getState().plan, step: next };
-    if (current.useAi && AI_STEPS.includes(next) && !current.asked.includes(next) && !hasContent(current, next)) {
+    if (aiOn && current.useAi && AI_STEPS.includes(next) && !current.asked.includes(next) && !hasContent(current, next)) {
       void ask(next, current);
     }
   };
@@ -663,7 +665,7 @@ export function PlanView({ bookId }: { bookId?: string }) {
         <h1 className="view-title">{t('Plan a story')}</h1>
         <div className="plan-head-actions">
           <label className="plan-toggle">
-            <input type="checkbox" checked={plan.useAi} onChange={(e) => updatePlan({ useAi: e.target.checked })} />
+            <input type="checkbox" checked={plan.useAi && aiOn} disabled={!aiOn} onChange={(e) => updatePlan({ useAi: e.target.checked })} />
             {t('Use AI suggestions')}
           </label>
           <button type="button" className="btn btn-sm" onClick={() => void restart()}>
@@ -776,7 +778,7 @@ export function PlanView({ bookId }: { bookId?: string }) {
           {t('Back')}
         </button>
         <span className="plan-spacer" />
-        {AI_STEPS.includes(step) && plan.useAi && (
+        {aiOn && AI_STEPS.includes(step) && plan.useAi && (
           <button type="button" className="btn btn-ai" disabled={busy} onClick={() => void askAgain()}>
             {plan.asked.includes(step) || hasContent(plan, step) ? t('Ask again') : t('Ask the AI')}
           </button>

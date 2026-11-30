@@ -132,7 +132,7 @@ export function RichEditor(props: RichEditorProps) {
         unreadableRef.current = true;
         failed.setEditable(false, false);
       },
-      immediatelyRender: true,
+      immediatelyRender: false,
       shouldRerenderOnTransaction: false,
       editorProps: {
         attributes: {
@@ -191,6 +191,7 @@ export function RichEditor(props: RichEditorProps) {
   }, [editor, name]);
 
   useEffect(() => {
+    if (!editor || editor.isDestroyed) return;
     const want = editable && !unreadableRef.current;
     if (editor.isEditable !== want) editor.setEditable(want, false);
   }, [editor, editable]);
@@ -198,7 +199,7 @@ export function RichEditor(props: RichEditorProps) {
   // Links turn blue or red as pages come and go.
   const titlesVersion = useTitles((s) => s.entries);
   useEffect(() => {
-    refreshWikiDecorations(editor);
+    if (editor) refreshWikiDecorations(editor);
   }, [editor, titlesVersion]);
 
   // A read-only copy of what another pane is editing must not take edits from the AI.
@@ -214,11 +215,11 @@ export function RichEditor(props: RichEditorProps) {
           </span>
         </div>
       )}
-      {toolbar && canEdit && <Toolbar editor={editor} variant={variant} />}
+      {toolbar && canEdit && editor && <Toolbar editor={editor} variant={variant} />}
       <EditorContent editor={editor} />
-      {!isCopy && !isUnreadable && <SelectionMenu editor={editor} source={source} />}
-      <FindBar editor={editor} editable={canEdit} kind={source.kind} />
-      {withComments && !isUnreadable && <CommentMargin editor={editor} source={source} />}
+      {!isCopy && !isUnreadable && editor && <SelectionMenu editor={editor} source={source} />}
+      {editor && <FindBar editor={editor} editable={canEdit} kind={source.kind} />}
+      {withComments && !isUnreadable && editor && <CommentMargin editor={editor} source={source} />}
     </div>
   );
 }

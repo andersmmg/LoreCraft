@@ -16,6 +16,8 @@ export interface Command {
   run: () => void | Promise<void>;
   /** Hidden and disabled while this returns false. */
   when?: () => boolean;
+  /** Left out of menus while `when` is false instead of just being disabled. */
+  hideWhenDisabled?: boolean;
   menu?: MenuName;
   /** Menu items are sorted by this, and a new tens digit starts a new section. */
   order?: number;

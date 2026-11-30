@@ -6,6 +6,7 @@
 
 import { listen } from '@tauri-apps/api/event';
 
+import { aiEnabled } from '../ai/enabled';
 import { activeEditor } from '../editor/ai/registry';
 import * as coreApi from '../lib/api';
 import { t } from '../lib/i18n';
@@ -74,6 +75,7 @@ export function offerWhenChaptersAreFinal(): void {
   };
 
   const check = async (): Promise<void> => {
+    if (!aiEnabled()) return;
     if (checking) {
       again = true;
       return;

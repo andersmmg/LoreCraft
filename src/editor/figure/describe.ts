@@ -8,6 +8,7 @@ import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/d
 
 import { t } from '../../lib/i18n';
 import type { EditorSource } from '../RichEditor';
+import { aiEnabled } from '../../ai/enabled';
 import { createDescribeAi, type DescribeAiWidget } from './describeAi';
 
 let closeCurrent: (() => void) | null = null;
@@ -81,7 +82,7 @@ export function openDescribePopover({ anchor, value, onChange, onClose, picture 
   });
 
   let ai: DescribeAiWidget | null = null;
-  if (picture) {
+  if (picture && aiEnabled()) {
     ai = createDescribeAi({
       assetId: picture.assetId,
       context: () => ({

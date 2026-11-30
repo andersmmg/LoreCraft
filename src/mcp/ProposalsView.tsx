@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { t } from '../lib/i18n';
+import { useAiEnabled } from '../ai/enabled';
 import { errorMessage } from '../lib/rpc';
 import { toast } from '../shell/toasts';
 import { confirm } from '../shell/dialogs';
@@ -413,6 +414,7 @@ function cardIn(root: HTMLElement | null, id: string): HTMLElement | null {
 
 export function ProposalsView() {
   useLocale();
+  const aiOn = useAiEnabled();
   const version = useDataVersion('proposals');
   const go = useNav((s) => s.go);
   const paneId = usePaneId();
@@ -484,6 +486,8 @@ export function ProposalsView() {
     if (shown.current.includes(id)) handled.current = { id, before: shown.current };
     else ready(nextReady(previous.current, id, shown.current));
   };
+
+  if (!aiOn) return <div className="view-pad"><p className="muted">{t('AI is off')}</p></div>;
 
   return (
     <div className="view-pad mcp-proposals" ref={rootRef}>

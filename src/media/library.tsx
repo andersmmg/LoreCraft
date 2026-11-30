@@ -9,6 +9,7 @@ import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useSta
 
 import { addExistingMedia, rememberedDocument, waitForEditableEditor, type RememberedDocument } from '../editor/figure';
 import { createDescribeAi } from '../editor/figure/describeAi';
+import { useAiEnabled } from '../ai/enabled';
 import { ICONS } from '../editor/figure/icons';
 import { describeFigures, type FigureInfo } from '../editor/convert';
 import { flushAllEditors } from '../editor/saving';
@@ -284,11 +285,13 @@ function savedMessage(changed: number, kept: number): string {
  */
 function DescribeWithAi(props: { assetId: string; label: string; description: string; onUse: (text: string) => void }) {
   const locale = useLocale();
+  const aiOn = useAiEnabled();
   const buttonSlot = useRef<HTMLDivElement>(null);
   const panelSlot = useRef<HTMLDivElement>(null);
   const latest = useRef(props);
   latest.current = props;
   useEffect(() => {
+    if (!aiOn) return undefined;
     const widget = createDescribeAi({
       assetId: props.assetId,
       context: () => ({
@@ -304,7 +307,8 @@ function DescribeWithAi(props: { assetId: string; label: string; description: st
       widget.button.remove();
       widget.panel.remove();
     };
-  }, [props.assetId, locale]);
+  }, [aiOn, props.assetId, locale]);
+  if (!aiOn) return null;
   return (
     <>
       <div className="media-detail-ai" ref={buttonSlot} />

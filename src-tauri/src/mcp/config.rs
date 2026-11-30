@@ -98,6 +98,20 @@ pub fn remove_discovery(paths: &Paths) {
     let _ = fs::remove_file(discovery_path(paths));
 }
 
+pub fn ai_disabled(paths: &Paths) -> bool {
+    let Ok(bytes) = fs::read(paths.settings_file()) else {
+        return false;
+    };
+    let Ok(value) = serde_json::from_slice::<serde_json::Value>(&bytes) else {
+        return false;
+    };
+    value
+        .get("ai")
+        .and_then(|ai| ai.get("enabled"))
+        .and_then(|enabled| enabled.as_bool())
+        == Some(false)
+}
+
 /// Written whole, so a reader never sees half a file, and private from the first byte.
 fn write_private(path: &Path, bytes: &[u8]) -> AppResult<()> {
     if let Some(parent) = path.parent() {
@@ -184,6 +198,21 @@ mod tests {
         let back = load(&paths);
         assert!(back.enabled);
         assert_eq!(back.token, token);
+    }
+
+    #[test]
+    fn ai_being_off_turns_outside_tools_off() {
+        let dir = crate::engine::TestDir::new();
+        let paths = Paths::at(&dir.0);
+        assert!(!ai_disabled(&paths));
+        fs::write(
+            paths.settings_file(),
+            br#"{ "ai": { "enabled": false } }"#,
+        )
+        .unwrap();
+        assert!(ai_disabled(&paths));
+        fs::write(paths.settings_file(), br#"{ "ai": { "enabled": true } }"#).unwrap();
+        assert!(!ai_disabled(&paths));
     }
 
     #[test]

@@ -779,7 +779,7 @@ function Article(props: {
     if (tab === 'talk') setTalkOpened(true);
     const anchor = pendingAnchor.current;
     pendingAnchor.current = null;
-    if (editing && focusAfterSwitch.current && editor) {
+    if (editing && focusAfterSwitch.current && editor && !editor.isDestroyed) {
       focusAfterSwitch.current = false;
       const { view } = editor;
       if (anchor) {

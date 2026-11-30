@@ -5,7 +5,9 @@ import { registerCommands } from '../shell/commands';
 import { useNav } from '../state/nav';
 import { useProject } from '../state/project';
 import { useSettings } from '../state/settings';
+import { aiEnabled, aiCommands } from '../ai/enabled';
 import { startAutoApply } from './auto';
+import { mcp } from './api';
 import { showPinnedList } from './ProposalsView';
 
 export { McpSettings } from './McpSettings';
@@ -13,7 +15,7 @@ export { ProposalsBadge, ProposalsView } from './ProposalsView';
 
 /** Runs again when the interface language changes, which replaces the titles. */
 function registerMcpCommands() {
-  registerCommands([
+  registerCommands(aiCommands([
     {
       id: 'mcp.proposals',
       title: t('Outside suggestions'),
@@ -32,11 +34,15 @@ function registerMcpCommands() {
       keywords: 'mcp claude code opencode connect',
       run: () => useNav.getState().go({ view: 'settings', tab: 'mcp' }),
     },
-  ]);
+  ]));
 }
 
 export function registerMcp() {
   registerMcpCommands();
   startAutoApply();
   subscribeLocale(registerMcpCommands);
+  void (async () => {
+    const status = await mcp.status();
+    if (!aiEnabled() && status.enabled) await mcp.update({ enabled: false });
+  })().catch(() => {});
 }

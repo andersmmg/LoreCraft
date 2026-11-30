@@ -183,7 +183,7 @@ pub fn stop(engine: &Engine) {
 /// Makes what is running match the setting.
 fn sync(engine: &Engine) {
     let settings = engine.mcp.settings();
-    if !settings.enabled {
+    if !settings.enabled || config::ai_disabled(&engine.paths) {
         stop(engine);
         return;
     }
@@ -340,10 +340,11 @@ pub fn call_live(engine: &Engine, client: &str, name: &str, args: &Value) -> App
 /// What the Settings tab shows. It holds the token because the tab offers it to copy.
 pub fn status(engine: &Engine) -> Value {
     let settings = engine.mcp.settings();
+    let enabled = settings.enabled && !config::ai_disabled(&engine.paths);
     let port = engine.mcp.port();
     let project = engine.status();
     serde_json::json!({
-        "enabled": settings.enabled,
+        "enabled": enabled,
         "running": port.is_some(),
         "port": port,
         "url": port.map(|p| format!("http://127.0.0.1:{p}/mcp")),

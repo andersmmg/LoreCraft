@@ -102,6 +102,10 @@ export function editorFor(kind: EditorSource['kind'], id: string): EditorEntry |
   return null;
 }
 
+export function openEditors(): EditorEntry[] {
+  return [...entries].filter((entry) => !entry.editor.isDestroyed);
+}
+
 export function subscribeEditors(listener: () => void): () => void {
   listeners.add(listener);
   return () => {

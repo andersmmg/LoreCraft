@@ -6,6 +6,7 @@ import { t } from '../../lib/i18n';
 import { useLocale } from '../../state/language';
 import { useTitles } from '../../state/project';
 import { toast } from '../../shell/toasts';
+import { useAiEnabled } from '../enabled';
 import { StoryLimit } from '../ContextView';
 import { usePane } from '../store';
 import type { CharacterRef } from '../types';
@@ -24,6 +25,8 @@ function useCurrentTitle(character: CharacterRef): string {
 /** On a character's page. */
 export function TalkToCharacterButton({ pageId, title }: { pageId: string; title: string }) {
   useLocale();
+  const aiOn = useAiEnabled();
+  if (!aiOn) return null;
   return (
     <button
       type="button"

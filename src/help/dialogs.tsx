@@ -12,6 +12,7 @@ import { useLocale } from '../state/language';
 import { shortcutGroups, shortcutText } from './shortcuts';
 import { openSampleWorld } from './openSample';
 import { withParts } from './parts';
+import { useAiEnabled } from '../ai/enabled';
 
 export const GITHUB_URL = 'https://github.com/CodeCat04/LoreCraft';
 const LICENSE = 'AGPL-3.0-only';
@@ -219,6 +220,7 @@ function Shortcut({ command, fallback }: { command: string; fallback: string }) 
 
 function GettingStartedBody({ close }: { close: () => void }) {
   useLocale();
+  const aiOn = useAiEnabled();
   return (
     <div className="dialog-sheet help-page" data-testid="getting-started">
       <h2 id="dialog-title" className="dialog-title">{t('Getting started')}</h2>
@@ -250,18 +252,24 @@ function GettingStartedBody({ close }: { close: () => void }) {
             },
           )}
         </p>
-        <h3>{t('Bring in an AI, if you like')}</h3>
-        <p>
-          {withParts(
-            t(
-              'Press {aiPane} for the AI pane, and connect a model under {settings}: a local server, Anthropic or OpenAI. Select text to ask for help with it. The AI suggests changes for you to accept or reject, and it never edits your text by itself.',
-            ),
-            {
-              aiPane: <Shortcut command="ai.togglePane" fallback="Ctrl+Shift+A" />,
-              settings: <strong>{t('Settings, AI')}</strong>,
-            },
-          )}
-        </p>
+        <h3>{aiOn ? t('Bring in an AI, if you like') : t('AI is off')}</h3>
+        {aiOn ? (
+          <p>
+            {withParts(
+              t(
+                'Press {aiPane} for the AI pane, and connect a model under {settings}: a local server, Anthropic or OpenAI. Select text to ask for help with it. The AI suggests changes for you to accept or reject, and it never edits your text by itself.',
+              ),
+              {
+                aiPane: <Shortcut command="ai.togglePane" fallback="Ctrl+Shift+A" />,
+                settings: <strong>{t('Settings, AI')}</strong>,
+              },
+            )}
+          </p>
+        ) : (
+          <p>
+            {t('AI features are turned off, so the AI pane, the AI menu and AI help on selected text are hidden. Turn them on any time under Settings, AI.')}
+          </p>
+        )}
         <h3>{t('Save your work')}</h3>
         <p>
           {withParts(

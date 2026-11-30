@@ -17,6 +17,7 @@ import { openForWriting } from '../wiki/actions';
 import { templateBody, templateFor, templateInfobox } from '../wiki/templates';
 import { bodyFromIdea } from '../inbox/ideaToPage';
 import { CATEGORIES, categoryById, type IdeaCard } from './ideas';
+import { useAiEnabled } from '../ai/enabled';
 import { useBrainstorm, type FocusKind } from './store';
 
 /** Makes a page from a card, after the writer checks the title and type. */
@@ -156,6 +157,7 @@ function Card({ card, onGone, register }: { card: IdeaCard; onGone: (id: string)
 
 export function BrainstormView() {
   useLocale();
+  const aiOn = useAiEnabled();
   const state = useBrainstorm();
   const { category, note, focusKind, current, cards, busy, error, status } = state;
   const cardEls = useRef(new Map<string, HTMLElement>());
@@ -197,6 +199,9 @@ export function BrainstormView() {
   };
 
   const canAsk = !busy && (!isCustom || !!note.trim()) && (focusKind !== 'page' || !!state.chosenPage);
+
+  // A tab left open when AI was turned off does not keep the board.
+  if (!aiOn) return <div className="view-pad"><p className="muted">{t('AI is off')}</p></div>;
 
   return (
     <div className="view-pad brainstorm" data-testid="brainstorm-view">

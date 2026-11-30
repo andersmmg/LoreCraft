@@ -7,12 +7,13 @@ import { registerCommands } from '../shell/commands';
 import { useNav } from '../state/nav';
 import { useProject } from '../state/project';
 import { useBrainstorm } from './store';
+import { aiCommands } from '../ai/enabled';
 
 export { BrainstormView } from './BrainstormView';
 
 /** Runs again when the interface language changes, which replaces the titles. */
 function registerBrainstormCommands() {
-  registerCommands([
+  registerCommands(aiCommands([
     // Brainstorm board. Its own block in the AI menu.
     {
       id: 'brainstorm.open',
@@ -27,7 +28,7 @@ function registerBrainstormCommands() {
         useNav.getState().go({ view: 'brainstorm' });
       },
     },
-  ]);
+  ]));
 }
 
 export function registerBrainstorm() {

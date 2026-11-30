@@ -206,6 +206,7 @@ pub struct StdioBackend {
 }
 
 const OFF: &str = "Outside tools are turned off in LoreCraft. The writer can turn them on under Settings, AI tools (MCP).";
+const AI_OFF: &str = "Outside tools are off because AI features are off in LoreCraft. The writer can turn AI on under Settings, AI.";
 const NOTHING_TO_READ: &str = "LoreCraft is not running and no project was given. Start LoreCraft with a project open, or add --project \"path to the .lorecraft file\" to this server's command.";
 const NOTHING_OPEN: &str = "LoreCraft is running but has no project open. Open one there and try again, or add --project \"path to the .lorecraft file\" to this server's command.";
 
@@ -280,6 +281,9 @@ impl StdioBackend {
 
     async fn route(&self) -> Route {
         let settings = self.settings();
+        if config::ai_disabled(&self.paths) {
+            return Route::Refuse(AI_OFF.to_string());
+        }
         if !settings.enabled {
             return Route::Refuse(OFF.to_string());
         }

@@ -4,7 +4,7 @@
  */
 
 import { t } from '../lib/i18n';
-import { MENU_NAMES, type Command, type MenuName } from '../shell/commands';
+import { isEnabled, MENU_NAMES, type Command, type MenuName } from '../shell/commands';
 
 export interface ShortcutRow {
   id: string;
@@ -106,7 +106,7 @@ function matches(query: string, text: string, shortcuts: string[]): boolean {
  * the menus, such as `Ctrl++` beside `Ctrl+=`, joins the row of the command it repeats.
  */
 export function shortcutGroups(commands: Command[], query = ''): ShortcutGroup[] {
-  const withKeys = commands.filter((c) => c.shortcut);
+  const withKeys = commands.filter((c) => c.shortcut && (!c.hideWhenDisabled || isEnabled(c)));
   const primaries = withKeys.filter((c) => c.menu).sort(compareCommands);
   const rows = new Map<string, { command: Command; shortcuts: string[] }>();
   for (const command of primaries) {

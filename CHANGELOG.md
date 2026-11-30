@@ -2,6 +2,10 @@
 
 What changed in each release. Versions follow [semantic versioning](https://semver.org/), and the newest is at the top. The notes for a release are also what the app shows under Help > "Check for updates".
 
+## Next
+
+- **AI can be turned off completely.** Settings › AI now starts with **Turn off AI features**. The AI pane and its button, the AI menu, AI help on selected text, picture descriptions, consistency AI checks, brainstorming and outside AI tools (MCP) all go away, only keeping semantic embeddings (search by meaning). Waiting suggestions are discarded, and the first-run guide asks once whether you want AI!
+
 ## 0.4.2
 
 - **Deleting your own writing styles.** Browse now has a **Delete** button for your own styles, next to Edit a copy, as well as the one in My styles. If the open project uses the style, the question says so, and deleting it also stops using it here: for the project, its books and its scenes. Before, a deleted style that was in use stayed listed under Mine and in the status bar, so it looked as though it couldn't be deleted. Other projects still keep their own copy of it.

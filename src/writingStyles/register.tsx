@@ -6,6 +6,7 @@ import * as api from '../lib/api';
 import { subscribeLocale, t } from '../lib/i18n';
 import { errorMessage } from '../lib/rpc';
 import { registerCommands } from '../shell/commands';
+import { aiCommands } from '../ai/enabled';
 import { showDialog } from '../shell/dialogs';
 import { toast } from '../shell/toasts';
 import { useLoad } from '../state/events';
@@ -191,7 +192,7 @@ function startStatusItem() {
 
 /** Runs again when the interface language changes, which replaces the titles. */
 function registerStyleCommands() {
-  registerCommands([
+  registerCommands(aiCommands([
     {
       id: 'styles.open',
       title: t('Writing styles…'),
@@ -218,7 +219,7 @@ function registerStyleCommands() {
       keywords: 'author voice writing style choose',
       run: useStyleDialog,
     },
-  ]);
+  ]));
 }
 
 export function registerWritingStyles() {

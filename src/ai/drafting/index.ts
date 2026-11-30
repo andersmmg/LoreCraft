@@ -3,6 +3,7 @@
 import * as coreApi from '../../lib/api';
 import { t } from '../../lib/i18n';
 import { registerCommands } from '../../shell/commands';
+import { aiCommands } from '../enabled';
 import { toast } from '../../shell/toasts';
 import { activeEditor } from '../../editor/ai/registry';
 import { askForDraft, lastDraftLength } from './DraftDialog';
@@ -53,7 +54,7 @@ export async function openFirstDraft(): Promise<void> {
 
 /** Runs again when the interface language changes, which replaces the titles. */
 export function registerDraftingCommands(): void {
-  registerCommands([
+  registerCommands(aiCommands([
     {
       id: 'ai.writeAsScene',
       title: t('Write the selection as a scene'),
@@ -82,5 +83,5 @@ export function registerDraftingCommands(): void {
       keywords: 'write scene draft premise empty',
       run: openFirstDraft,
     },
-  ]);
+  ]));
 }

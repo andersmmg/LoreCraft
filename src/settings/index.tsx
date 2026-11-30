@@ -6,6 +6,7 @@ import { LINE_SPACING, PAGE_WIDTH, THEMES, WRITING_FONTS, type ParagraphStyle } 
 import { t } from '../lib/i18n';
 import { useLocale } from '../state/language';
 import { AiSettings } from '../ai';
+import { useAiEnabled } from '../ai/enabled';
 import { McpSettings } from '../mcp';
 import { openBackups } from '../shell/BackupsDialog';
 import { SupportSettings } from '../support';
@@ -361,12 +362,14 @@ export function SettingsView({ tab }: { tab?: string }) {
   useLocale();
   const replace = useNav((s) => s.replace);
   const [fallback] = useState('appearance');
-  const active = tab ?? fallback;
+  const aiOn = useAiEnabled();
+  const active = !aiOn && tab === 'mcp' ? 'ai' : tab ?? fallback;
+  const shown = tabs().filter((item) => aiOn || item.id !== 'mcp');
   return (
     <div className="view-pad">
       <h1 className="view-title">{t('Settings')}</h1>
       <div className="settings-tabs" role="tablist">
-        {tabs().map((item) => (
+        {shown.map((item) => (
           <button
             key={item.id}
             type="button"
@@ -385,7 +388,7 @@ export function SettingsView({ tab }: { tab?: string }) {
       {active === 'saving' && <Saving />}
       {active === 'ai' && <AiSettings />}
       {active === 'support' && <SupportSettings />}
-      {active === 'mcp' && <McpSettings />}
+      {active === 'mcp' && aiOn && <McpSettings />}
     </div>
   );
 }

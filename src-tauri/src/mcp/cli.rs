@@ -44,6 +44,10 @@ pub fn run(args: &[OsString]) -> i32 {
             return 1;
         }
     };
+    if config::ai_disabled(&paths) {
+        eprintln!("lorecraft: outside AI tools are off because AI features are off in LoreCraft.");
+        return 1;
+    }
     let backend = match StdioBackend::new(paths, project_from(args)) {
         Ok(backend) => Arc::new(backend),
         Err(e) => {

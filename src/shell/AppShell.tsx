@@ -221,6 +221,7 @@ export function AppShell() {
   const go = useNav((s) => s.go);
   const split = useNav((s) => s.panes.length > 1);
   const focusMode = useUi((s) => s.focusMode);
+  const aiOn = useSettings((s) => s.settings.ai.enabled);
   const paneOpen = useSettings((s) => s.settings.ai.paneOpen);
   const savedWidth = useSettings((s) => s.settings.ai.paneWidth);
   const update = useSettings((s) => s.update);
@@ -257,16 +258,18 @@ export function AppShell() {
           </nav>
           <span className="topbar-spacer" />
           <TopSearch />
-          <ProposalsBadge />
-          <button
-            type="button"
-            className={`btn btn-ai${paneOpen ? ' is-active' : ''}`}
-            title={t('Toggle AI pane ({shortcut})', { shortcut: 'Ctrl+Shift+A' })}
-            aria-pressed={paneOpen}
-            onClick={() => void update({ ai: { paneOpen: !paneOpen } })}
-          >
-            {t('AI')}
-          </button>
+          {aiOn && <ProposalsBadge />}
+          {aiOn && (
+            <button
+              type="button"
+              className={`btn btn-ai${paneOpen ? ' is-active' : ''}`}
+              title={t('Toggle AI pane ({shortcut})', { shortcut: 'Ctrl+Shift+A' })}
+              aria-pressed={paneOpen}
+              onClick={() => void update({ ai: { paneOpen: !paneOpen } })}
+            >
+              {t('AI')}
+            </button>
+          )}
         </header>
       )}
       <div className={`workspace${split ? ' is-split' : ''}`}>
@@ -276,7 +279,7 @@ export function AppShell() {
           </aside>
         )}
         <Panes />
-        {paneOpen && !focusMode && (
+        {aiOn && paneOpen && !focusMode && (
           <>
             <PaneResizer onResize={setPaneWidth} onDone={finishResize} />
             <aside className="ai-pane" style={{ width: paneWidth }} aria-label={t('AI assistant')}>

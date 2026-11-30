@@ -167,6 +167,8 @@ export interface Settings {
     workspaces: SavedWorkspace[];
   };
   ai: {
+    /** Global AI enabled flag. */
+    enabled: boolean;
     paneOpen: boolean;
     paneWidth: number;
     profiles: AiProfile[];
@@ -248,6 +250,7 @@ export const DEFAULT_SETTINGS: Settings = {
   save: { backupsToKeep: 10, autoSaveMinutes: 0, reopenLast: true },
   session: { lastProject: null, workspaces: [] },
   ai: {
+    enabled: true,
     paneOpen: false,
     paneWidth: 420,
     profiles: [

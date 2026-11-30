@@ -40,6 +40,7 @@ import { installE2eBench } from './e2eBench';
 import { deleteOpenChat, renameOpenChat, usePane } from './store';
 import { isSourceLocalOnly, setSourceLocalOnly } from './limits/localOnly';
 import { watchForSummaries } from './summaries/worker';
+import { aiCommands } from './enabled';
 import { useNav } from '../state/nav';
 import { profileForTask } from './client';
 import { confirmRun } from './limits/confirmRun';
@@ -94,7 +95,7 @@ function hasPending(): boolean {
 
 /** Runs again when the interface language changes, which replaces the titles. */
 function registerAiCommands() {
-  registerCommands([
+  registerCommands(aiCommands([
     {
       id: 'ai.togglePane',
       title: t('Toggle AI pane'),
@@ -338,7 +339,7 @@ function registerAiCommands() {
         if (character) startCharacterChat(character);
       },
     },
-  ]);
+  ]));
 }
 
 export function registerAi() {

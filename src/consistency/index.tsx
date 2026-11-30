@@ -15,6 +15,7 @@ import { useNav } from '../state/nav';
 import { useProject } from '../state/project';
 import { resetConsistency, runRules } from './store';
 import { offerWhenChaptersAreFinal, suggestForCurrentChapter } from './suggest';
+import { aiCommands } from '../ai/enabled';
 
 export { ConsistencyView } from './ConsistencyView';
 
@@ -42,15 +43,17 @@ function registerConsistencyCommands() {
         return runRules();
       },
     },
-    {
-      id: 'consistency.wikiUpdates',
-      title: t('Suggest wiki updates from this chapter'),
-      menu: 'AI',
-      order: 52,
-      when: hasProject,
-      keywords: 'propose new pages infobox lore after chapter done final',
-      run: suggestForCurrentChapter,
-    },
+    ...aiCommands([
+      {
+        id: 'consistency.wikiUpdates',
+        title: t('Suggest wiki updates from this chapter'),
+        menu: 'AI',
+        order: 52,
+        when: hasProject,
+        keywords: 'propose new pages infobox lore after chapter done final',
+        run: suggestForCurrentChapter,
+      },
+    ]),
   ]);
 }
 

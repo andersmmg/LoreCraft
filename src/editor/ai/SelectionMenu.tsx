@@ -11,6 +11,7 @@ import type { Editor } from '@tiptap/react';
 
 import * as aiApi from '../../ai/api';
 import { allProfiles, profileForTask, providerLabel } from '../../ai/client';
+import { useAiEnabled } from '../../ai/enabled';
 import { usePane } from '../../ai/store';
 import { nextMaxTokens } from '../../ai/limits';
 import { VersionsPanel } from '../../ai/companions/VersionsPanel';
@@ -541,6 +542,7 @@ function readSelection(editor: Editor): Selected | null {
 
 export function SelectionMenu({ editor, source }: { editor: Editor; source: EditorSource }) {
   useLocale();
+  const aiOn = useAiEnabled();
   const [selected, setSelected] = useState<Selected | null>(null);
   const [ask, setAsk] = useState<{ targetId: string; initial: string; pickStyle?: boolean; autoStyle?: { styleId: string; name: string | null } } | null>(null);
   const myStyle = useRewriteDefault(source.kind === 'node' ? source.id : null);
@@ -647,18 +649,21 @@ export function SelectionMenu({ editor, source }: { editor: Editor; source: Edit
   useEffect(() => {
     controls.set(editor, {
       ask: () => {
+        if (!aiOn) return false;
         const now = readSelection(editor);
         if (!now?.canEdit) return false;
         openAsk(now);
         return true;
       },
       sendToPane: () => {
+        if (!aiOn) return false;
         const now = readSelection(editor);
         if (!now) return false;
         sendToPane(now);
         return true;
       },
       rewriteInMyStyle: () => {
+        if (!aiOn) return 'no-selection';
         const now = readSelection(editor);
         if (!now?.canEdit) return 'no-selection';
         const style = myStyleRef.current;
@@ -670,7 +675,15 @@ export function SelectionMenu({ editor, source }: { editor: Editor; source: Edit
     return () => {
       controls.delete(editor);
     };
-  }, [editor, openAsk, sendToPane]);
+  }, [aiOn, editor, openAsk, sendToPane]);
+
+  useEffect(() => {
+    if (aiOn) return;
+    const current = askRef.current;
+    setAsk(null);
+    setVersions(null);
+    if (current) untrack(editor, current.targetId);
+  }, [aiOn, editor]);
 
   const selectionAnchor = useMemo(
     () => (selected ? rangeAnchor(editor, () => selected) : null),
@@ -692,83 +705,91 @@ export function SelectionMenu({ editor, source }: { editor: Editor; source: Edit
 
   return (
     <>
-      {(running.length > 0 || pending.length > 0) && (
+      {aiOn && (running.length > 0 || pending.length > 0) && (
         <div className="ai-bars">
           {running.length > 0 && <RunningBar actions={running} />}
           {pending.length > 0 && <SuggestionBar editor={editor} source={source} pending={pending} onRetry={retry} />}
         </div>
       )}
       {selected && selectionAnchor && !ask && !drafting && (
-        <Floating anchor={selectionAnchor} label={t('AI actions for the selected text')} className="ai-menu">
-          <button
-            type="button"
-            className="btn btn-sm btn-primary"
-            disabled={!selected.canEdit}
-            title={
-              selected.canEdit
-                ? t('Ask for a change to this text ({shortcut})', { shortcut: getCommand('ai.ask')?.shortcut ?? 'Ctrl+Shift+K' })
-                : t('Select some text to change. Figures stay as they are.')
-            }
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => openAsk(selected)}
-          >
-            {t('Ask AI')}
-          </button>
-          <button
-            type="button"
-            className="btn btn-sm"
-            disabled={!selected.canEdit}
-            title={selected.canEdit ? t('Suggest this text rewritten in a writing style') : t('Select some text to change. Figures stay as they are.')}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => openAsk(selected, '', true)}
-          >
-            {t('Rewrite in a style…')}
-          </button>
-          {myStyle && (
-            <button
-              type="button"
-              className="btn btn-sm"
-              disabled={!selected.canEdit}
-              aria-keyshortcuts={getCommand('ai.rewriteInMyStyle')?.shortcut}
-              title={
-                selected.canEdit
-                  ? t('Suggest this text rewritten in {name} ({shortcut})', {
-                    name: myStyle.name ?? myStyle.styleId,
-                    shortcut: getCommand('ai.rewriteInMyStyle')?.shortcut ?? 'Ctrl+Shift+Y',
-                  })
-                  : t('Select some text to change. Figures stay as they are.')
-              }
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => openAsk(selected, '', false, { styleId: myStyle.styleId, name: myStyle.name })}
-            >
-              {t('Rewrite in my style')}
-            </button>
-          )}
-          {/* Drafting: selected notes into a finished scene. */}
-          <WriteAsSceneItems editor={editor} source={source} range={selected} canEdit={selected.canEdit} onStart={() => setSelected(null)} />
-          <button
-            type="button"
-            className="btn btn-sm"
-            title={t('Attach this text to a message in the AI pane ({shortcut})', { shortcut: 'Ctrl+Shift+M' })}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => sendToPane(selected)}
-          >
-            {t('Send to pane')}
-          </button>
-          {/* Drafting help: Describe with the senses. */}
-          {source.kind !== 'notes' && (
-            <button
-              type="button"
-              className="btn btn-sm"
-              title={t('Suggest details for sight, sound, smell, touch, taste and metaphor, from the lore')}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => {
-                openSenses(editor, source, selected.from, selected.to);
-                setSelected(null);
-              }}
-            >
-              {t('Describe with the senses')}
-            </button>
+        <Floating
+          anchor={selectionAnchor}
+          label={aiOn ? t('AI actions for the selected text') : t('Actions for the selected text')}
+          className="ai-menu"
+        >
+          {aiOn && (
+            <>
+              <button
+                type="button"
+                className="btn btn-sm btn-primary"
+                disabled={!selected.canEdit}
+                title={
+                  selected.canEdit
+                    ? t('Ask for a change to this text ({shortcut})', { shortcut: getCommand('ai.ask')?.shortcut ?? 'Ctrl+Shift+K' })
+                    : t('Select some text to change. Figures stay as they are.')
+                }
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => openAsk(selected)}
+              >
+                {t('Ask AI')}
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm"
+                disabled={!selected.canEdit}
+                title={selected.canEdit ? t('Suggest this text rewritten in a writing style') : t('Select some text to change. Figures stay as they are.')}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => openAsk(selected, '', true)}
+              >
+                {t('Rewrite in a style…')}
+              </button>
+              {myStyle && (
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={!selected.canEdit}
+                  aria-keyshortcuts={getCommand('ai.rewriteInMyStyle')?.shortcut}
+                  title={
+                    selected.canEdit
+                      ? t('Suggest this text rewritten in {name} ({shortcut})', {
+                        name: myStyle.name ?? myStyle.styleId,
+                        shortcut: getCommand('ai.rewriteInMyStyle')?.shortcut ?? 'Ctrl+Shift+Y',
+                      })
+                      : t('Select some text to change. Figures stay as they are.')
+                  }
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => openAsk(selected, '', false, { styleId: myStyle.styleId, name: myStyle.name })}
+                >
+                  {t('Rewrite in my style')}
+                </button>
+              )}
+              {/* Drafting: selected notes into a finished scene. */}
+              <WriteAsSceneItems editor={editor} source={source} range={selected} canEdit={selected.canEdit} onStart={() => setSelected(null)} />
+              <button
+                type="button"
+                className="btn btn-sm"
+                title={t('Attach this text to a message in the AI pane ({shortcut})', { shortcut: 'Ctrl+Shift+M' })}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => sendToPane(selected)}
+              >
+                {t('Send to pane')}
+              </button>
+              {/* Drafting help: Describe with the senses. */}
+              {source.kind !== 'notes' && (
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  title={t('Suggest details for sight, sound, smell, touch, taste and metaphor, from the lore')}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    openSenses(editor, source, selected.from, selected.to);
+                    setSelected(null);
+                  }}
+                >
+                  {t('Describe with the senses')}
+                </button>
+              )}
+            </>
           )}
           <LinkButton editor={editor} source={source} from={selected.from} to={selected.to} onDialog={() => setSelected(null)} />
           {commentState(editor) && (
@@ -788,7 +809,7 @@ export function SelectionMenu({ editor, source }: { editor: Editor; source: Edit
           )}
         </Floating>
       )}
-      {ask && askAnchor && !versions && (
+      {aiOn && ask && askAnchor && !versions && (
         <AskBox
           editor={editor}
           source={source}
@@ -801,7 +822,7 @@ export function SelectionMenu({ editor, source }: { editor: Editor; source: Edit
           onVersions={setVersions}
         />
       )}
-      {ask && askAnchor && versions && (
+      {aiOn && ask && askAnchor && versions && (
         <Floating anchor={askAnchor} label={t('Versions of the selected text')} className="ai-versions">
           <VersionsPanel
             editor={editor}
@@ -820,7 +841,7 @@ export function SelectionMenu({ editor, source }: { editor: Editor; source: Edit
           />
         </Floating>
       )}
-      <DraftingPanels editor={editor} source={source} />
+      {aiOn && <DraftingPanels editor={editor} source={source} />}
     </>
   );
 }

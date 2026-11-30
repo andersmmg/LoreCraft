@@ -112,6 +112,22 @@ mod tests {
     }
 
     #[test]
+    fn ai_being_off_keeps_outside_tools_off() {
+        let (engine, _host, _dir) = Engine::for_test();
+        crate::mcp::attach(&engine);
+        call(&engine, "mcp.update", json!({ "enabled": true }));
+        call(
+            &engine,
+            "settings.update",
+            json!({ "patch": { "ai": { "enabled": false } } }),
+        );
+        let status = call(&engine, "mcp.status", Value::Null);
+        assert_eq!(status["enabled"], false);
+        let again = call(&engine, "mcp.update", json!({ "enabled": true }));
+        assert_eq!(again["running"], false);
+    }
+
+    #[test]
     fn counting_needs_no_project() {
         let (engine, _host, _dir) = Engine::for_test();
         assert_eq!(call(&engine, "mcp.proposalCount", Value::Null), 0);

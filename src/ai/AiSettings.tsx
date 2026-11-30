@@ -16,6 +16,7 @@ import { contextBudget } from './context';
 import { defaultMaxTokens } from './limits';
 import type { ConnectionResult, ModelInfo } from './types';
 import { SpendingSettings } from './limits/SpendingSettings';
+import { setAiEnabled } from './toggle';
 import { SummarySettings } from './summaries/SummarySettings';
 import { versionCount } from './companions/versions';
 
@@ -457,8 +458,35 @@ export function AiSettings() {
 
   const open = ai.profiles.find((p) => p.id === openId) ?? ai.profiles[0];
 
+  const toggle = (
+    <div className="ai-settings-plain" data-testid="ai-off-toggle">
+      <label className="checkbox">
+        <input
+          type="checkbox"
+          checked={!ai.enabled}
+          onChange={(e) => void setAiEnabled(!e.target.checked)}
+        />
+        <span>{t('Turn off AI features')}</span>
+      </label>
+      <span className="field-hint">
+        {t('Hides the AI pane, the AI menu, and AI help on selected text. Your text and projects are not touched.')}
+        {!ai.enabled && ` ${t('Outside AI tools (MCP) are turned off too.')}`}
+      </span>
+    </div>
+  );
+
+  if (!ai.enabled) {
+    return (
+      <section className="ai-settings" data-testid="ai-settings">
+        {toggle}
+        <MeaningSettings />
+      </section>
+    );
+  }
+
   return (
     <section className="ai-settings" data-testid="ai-settings">
+      {toggle}
       <div className="ai-settings-plain">
         <h2 className="ai-settings-head">{t('What stays here and what is sent')}</h2>
         <p>

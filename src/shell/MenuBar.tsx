@@ -45,7 +45,7 @@ function shortName(path: string): string {
 
 function itemsFor(menu: MenuName): Command[] {
   return allCommands()
-    .filter((c) => c.menu === menu)
+    .filter((c) => c.menu === menu && (!c.hideWhenDisabled || isEnabled(c)))
     .sort((a, b) => (a.order ?? 50) - (b.order ?? 50));
 }
 
