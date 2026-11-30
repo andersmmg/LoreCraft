@@ -642,5 +642,12 @@
   "Any field": "Tout champ",
   "Edition": "Édition",
   "Portable": "Portable",
-  "Everything is kept in the data folder beside lorecraft.exe.": "Tout est gardé dans le dossier data à côté de lorecraft.exe."
+  "Everything is kept in the data folder beside lorecraft.exe.": "Tout est gardé dans le dossier data à côté de lorecraft.exe.",
+  "AI is off": "L’IA est désactivée",
+  "AI is off, so its buttons stay out of the way. Nothing is sent to a model unless you turn it on here.": "L’IA est désactivée, donc ses boutons restent à l’écart. Rien n’est envoyé à un modèle tant que vous ne l’activez pas ici.",
+  "AI features are turned off, so the AI pane, the AI menu and AI help on selected text are hidden. Turn them on any time under Settings, AI. Search by meaning has its own setting.": "Les fonctions d’IA sont désactivées : le panneau d’IA, le menu IA et l’aide de l’IA sur le texte sélectionné sont masqués. Vous pouvez les réactiver à tout moment dans Paramètres, IA. La recherche par sens a son propre réglage.",
+  "Use AI": "Utiliser l’IA",
+  "No AI": "Sans IA",
+  "You can change this in Settings, AI at any time.": "Vous pouvez changer ce choix à tout moment dans Paramètres, IA.",
+  "AI features": "Fonctions d’IA"
 }

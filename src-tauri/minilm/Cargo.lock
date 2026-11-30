@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "lorebook-minilm"
+name = "lorecraft-minilm"
 version = "0.1.0"

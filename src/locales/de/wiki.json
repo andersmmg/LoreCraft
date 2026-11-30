@@ -642,5 +642,12 @@
   "Any field": "Beliebiges Feld",
   "Edition": "Ausgabe",
   "Portable": "Portabel",
-  "Everything is kept in the data folder beside lorecraft.exe.": "Alles liegt im Ordner data neben lorecraft.exe."
+  "Everything is kept in the data folder beside lorecraft.exe.": "Alles liegt im Ordner data neben lorecraft.exe.",
+  "AI is off": "KI ist aus",
+  "AI is off, so its buttons stay out of the way. Nothing is sent to a model unless you turn it on here.": "KI ist aus, deshalb bleiben ihre Schaltflächen aus dem Weg. Nichts wird an ein Modell gesendet, solange du sie hier nicht einschaltest.",
+  "AI features are turned off, so the AI pane, the AI menu and AI help on selected text are hidden. Turn them on any time under Settings, AI. Search by meaning has its own setting.": "KI-Funktionen sind ausgeschaltet, deshalb sind der KI-Bereich, das KI-Menü und die KI-Hilfe zu markiertem Text ausgeblendet. Du kannst sie jederzeit unter Einstellungen, KI einschalten. Die Suche nach Bedeutung hat ihre eigene Einstellung.",
+  "Use AI": "KI verwenden",
+  "No AI": "Ohne KI",
+  "You can change this in Settings, AI at any time.": "Du kannst das jederzeit unter Einstellungen, KI ändern.",
+  "AI features": "KI-Funktionen"
 }
