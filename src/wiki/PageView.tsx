@@ -34,6 +34,7 @@ import { usePageTypes } from './pageTypes';
 import { openPageTypes, typeDraftFromPage } from './PageTypesDialog';
 import { mergeTemplateFields, templateBody, templateFor, typeLabel } from './templates';
 import { TalkToCharacterButton } from '../ai';
+import { useAiEnabled } from '../ai/enabled';
 import { EMPTY_DOC } from '../editor/convert';
 import { editReferenceAt, referencePositions } from '../editor/references';
 import { RichEditor, followWikiLink, isUnreadableEditor } from '../editor/RichEditor';
@@ -370,6 +371,7 @@ function DetailsEditor(props: {
 }) {
   useLocale();
   const { fields, firstAppearance, onChange, onTypeChange } = props;
+  const aiOn = useAiEnabled();
   const { data: scenes } = useLoad(() => wikiPages.sceneOptions(), []);
   const [open, setOpen] = useState(() => loadPref('detailsOpen', true));
   const version = useDataVersion('pages', 'pageContent');
@@ -421,24 +423,26 @@ function DetailsEditor(props: {
             ))}
           </select>
         </label>
-        <label className="field wiki-details-wide">
-          <span className="field-label">{t('The AI may know about this page from')}</span>
-          <select
-            className="select"
-            aria-label={t('The AI may know about this page from')}
-            value={fields.revealNodeId}
-            onChange={(e) => onChange({ revealNodeId: e.target.value })}
-          >
-            <option value="">
-              {firstAppearance
-                ? t('Its first appearance: {scene}', { scene: firstAppearance.label })
-                : t('Its first appearance, once it has one')}
-            </option>
-            {(scenes ?? []).map((scene) => (
-              <option key={scene.id} value={scene.id}>{scene.label}</option>
-            ))}
-          </select>
-        </label>
+        {aiOn && (
+          <label className="field wiki-details-wide">
+            <span className="field-label">{t('The AI may know about this page from')}</span>
+            <select
+              className="select"
+              aria-label={t('The AI may know about this page from')}
+              value={fields.revealNodeId}
+              onChange={(e) => onChange({ revealNodeId: e.target.value })}
+            >
+              <option value="">
+                {firstAppearance
+                  ? t('Its first appearance: {scene}', { scene: firstAppearance.label })
+                  : t('Its first appearance, once it has one')}
+              </option>
+              {(scenes ?? []).map((scene) => (
+                <option key={scene.id} value={scene.id}>{scene.label}</option>
+              ))}
+            </select>
+          </label>
+        )}
         <div className="field wiki-details-tags">
           <span className="field-label" id="wiki-aliases-label">{t('Also known as')}</span>
           <TagInput
