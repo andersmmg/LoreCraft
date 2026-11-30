@@ -4,6 +4,7 @@ import { getSchema } from '@tiptap/core';
 import {
   describePageList,
   expandPageLists,
+  pageListQuery,
   pageListResults,
   pmToHtml,
   pmToMarkdown,
@@ -21,7 +22,7 @@ const pages: ListablePage[] = [
   { title: 'Main Page', pageType: 'home', status: 'canon', categories: [], isHome: true },
 ];
 
-const list = (attrs: Record<string, string>): PmNode => ({ type: 'pageList', attrs });
+const list = (attrs: Record<string, unknown>): PmNode => ({ type: 'pageList', attrs });
 
 describe('page lists', () => {
   it('finds pages by type, category and status, and never the main page', () => {
@@ -83,6 +84,22 @@ describe('page lists', () => {
     expect(pmToHtml(expanded)).toContain('<ul>');
     // The expanded document is one any editor can open.
     expect(() => getSchema(documentExtensions()).nodeFromJSON(expanded).check()).not.toThrow();
+  });
+
+  it('shows a summary under a title only when the list asks for it', () => {
+    const withSummaries: ListablePage[] = [
+      { title: 'Aria', pageType: 'character', status: 'canon', categories: [], summary: 'A ranger of the north.' },
+      { title: 'Bram', pageType: 'character', status: 'canon', categories: [], summary: '  ' },
+    ];
+    const plain = expandPageLists({ type: 'doc', content: [list({ pageType: 'character' })] }, withSummaries);
+    expect(pmToMarkdown(plain)).toBe('- [[Aria]]\n- [[Bram]]');
+    const withSummary = expandPageLists(
+      { type: 'doc', content: [list({ pageType: 'character', showSummary: true })] },
+      withSummaries,
+    );
+    expect(pmToMarkdown(withSummary)).toContain('[[Aria]] — *A ranger of the north.*');
+    expect(pmToHtml(withSummary)).toContain('<em>A ranger of the north.</em>');
+    expect(pageListQuery(list({ pageType: 'character', showSummary: true })).showSummary).toBe(true);
   });
 
   it('leaves a document with no lists alone', () => {

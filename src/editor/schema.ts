@@ -128,6 +128,11 @@ export const PageList = Node.create({
       sort: attr('sort', 'title'),
       field: attr('field'),
       fieldValue: attr('fieldValue'),
+      showSummary: {
+        default: false,
+        parseHTML: (el: HTMLElement) => el.hasAttribute('data-show-summary'),
+        renderHTML: (attrs: Record<string, unknown>) => (attrs.showSummary ? { 'data-show-summary': 'true' } : {}),
+      },
     };
   },
   parseHTML() {

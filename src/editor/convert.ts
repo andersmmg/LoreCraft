@@ -104,6 +104,8 @@ export interface PageListQuery {
   field?: string;
   /** What that field holds at the start of the story. */
   fieldValue?: string;
+  /** Show each page's summary inline with the title. */
+  showSummary?: boolean;
 }
 
 export function pageListQuery(node: PmNode): PageListQuery {
@@ -115,6 +117,7 @@ export function pageListQuery(node: PmNode): PageListQuery {
     sort: read('sort') || 'title',
     field: read('field'),
     fieldValue: read('fieldValue'),
+    showSummary: Boolean(node.attrs?.showSummary),
   };
 }
 
@@ -163,6 +166,7 @@ export interface ListablePage {
   wordCount?: number;
   createdAt?: string;
   updatedAt?: string;
+  summary?: string;
   infobox?: { fields?: ListableField[] };
 }
 
@@ -187,16 +191,14 @@ export function pageListResults(query: PageListQuery, pages: ListablePage[]): st
   return matching.map((page) => page.title);
 }
 
-function linkedTitleItem(title: string): PmNode {
-  return {
-    type: 'listItem',
-    content: [
-      {
-        type: 'paragraph',
-        content: [{ type: 'text', text: title, marks: [{ type: 'wikiLink', attrs: { target: title } }] }],
-      },
-    ],
-  };
+function linkedTitleItem(title: string, summary?: string): PmNode {
+  const content: PmNode[] = [
+    { type: 'text', text: title, marks: [{ type: 'wikiLink', attrs: { target: title } }] },
+  ];
+  if (summary) {
+    content.push({ type: 'text', text: ' — ' }, { type: 'text', text: summary, marks: [{ type: 'italic' }] });
+  }
+  return { type: 'listItem', content: [{ type: 'paragraph', content }] };
 }
 
 /**
@@ -209,9 +211,13 @@ export function expandPageLists(doc: PmNode, pages: ListablePage[]): PmNode {
   const content = doc.content.map((child) => {
     if (child.type === 'pageList') {
       changed = true;
-      const titles = pageListResults(pageListQuery(child), pages);
+      const query = pageListQuery(child);
+      const titles = pageListResults(query, pages);
+      const summaries = query.showSummary
+        ? new Map(pages.map((page) => [page.title, page.summary?.trim()]))
+        : null;
       return titles.length > 0
-        ? { type: 'bulletList', content: titles.map(linkedTitleItem) }
+        ? { type: 'bulletList', content: titles.map((title) => linkedTitleItem(title, summaries?.get(title))) }
         : { type: 'paragraph', content: [{ type: 'text', text: 'No pages match yet.' }] };
     }
     const next = expandPageLists(child, pages);

@@ -25,7 +25,7 @@ function PageListForm(props: { current: PageListQuery | null; close: (query: Pag
   const types = usePageTypes((s) => s.types);
   const { data: categories } = useLoad(() => api.pages.categories(), []);
   const [query, setQuery] = useState<PageListQuery>(
-    props.current ?? { pageType: '', category: '', status: '', sort: 'title', field: '', fieldValue: '' },
+    props.current ?? { pageType: '', category: '', status: '', sort: 'title', field: '', fieldValue: '', showSummary: false },
   );
   const change = (patch: Partial<PageListQuery>) => setQuery((q) => ({ ...q, ...patch }));
   return (
@@ -77,6 +77,10 @@ function PageListForm(props: { current: PageListQuery | null; close: (query: Pag
           </select>
         </label>
       </div>
+      <label className="checkbox">
+        <input type="checkbox" checked={!!query.showSummary} onChange={(e) => change({ showSummary: e.target.checked })} />
+        <span>{t('Show summaries')}</span>
+      </label>
       <p className="dialog-message">{t('To list only pages whose infobox holds a value, such as characters whose Home is a certain town, name the field and the value. The value is the one at the start of the story.')}</p>
       <div className="wiki-form-row">
         <label className="field">

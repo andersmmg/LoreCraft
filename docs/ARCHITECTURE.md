@@ -226,7 +226,7 @@ exporters and importers.
 - Nodes: `doc`, `paragraph`, `heading`, `blockquote`, `bulletList`, `orderedList`,
   `listItem`, `codeBlock`, `horizontalRule`, `hardBreak`, `image`
   (`attrs.assetId`), `table` family, `reference` (inline, `attrs.text`), `pageList` (a
-  query that shows matching pages; `expandPageLists` turns it into a plain list). Its attrs are `pageType`, `category`, `status`, `sort`, and the optional `field` + `fieldValue`, which match an infobox field by key or label, ignoring case, against its value at the start of the story; `pages.list` and `pageListResults` match the same way).
+  query that shows matching pages; `expandPageLists` turns it into a plain list). Its attrs are `pageType`, `category`, `status`, `sort`, the optional `field` + `fieldValue`, which match an infobox field by key or label, ignoring case, against its value at the start of the story (`pages.list` and `pageListResults` match the same way), and `showSummary`, which adds each page's summary beside its title).
 - Marks: `bold`, `italic`, `underline`, `strike`, `code`, `link`,
   `wikiLink` (`attrs.target`, the target page title), and `comment` (`attrs.id`, a row in
   `comments`). Comment marks can overlap, and plain text, exports and `snapshot.get` leave

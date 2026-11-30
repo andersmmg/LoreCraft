@@ -94,6 +94,7 @@ class PageListView implements NodeView {
     this.items.className = 'page-list-items';
     this.dom.append(head, this.items);
     this.dom.addEventListener('click', this.onClick);
+    this.dom.addEventListener('dragstart', this.onDragStart);
     this.unsubscribe = subscribeDataChanges(this.reloadSoon);
     void this.load();
   }
@@ -122,6 +123,7 @@ class PageListView implements NodeView {
     window.clearTimeout(this.timer);
     this.unsubscribe();
     this.dom.removeEventListener('click', this.onClick);
+    this.dom.removeEventListener('dragstart', this.onDragStart);
   }
 
   private readonly onClick = (event: MouseEvent) => {
@@ -131,6 +133,13 @@ class PageListView implements NodeView {
     // While editing, a plain click selects the block, as elsewhere in the editor.
     const title = link.getAttribute('data-wiki-target');
     if (title && (!this.view.editable || event.ctrlKey || event.metaKey)) follow(title);
+  };
+
+  // A list is only a block to move around while editing; in Read mode it is a widget.
+  private readonly onDragStart = (event: DragEvent) => {
+    if (this.view.editable) return;
+    event.preventDefault();
+    event.stopPropagation();
   };
 
   private readonly reloadSoon = () => {
@@ -168,6 +177,7 @@ class PageListView implements NodeView {
     if (thisLoad !== this.latest) return;
     this.caption.textContent = `${pageListCaption(this.query)} (${pages.length.toLocaleString()})`;
     this.change.textContent = t('Change list');
+    this.items.classList.toggle('is-single', Boolean(this.query.showSummary));
     if (pages.length === 0) {
       const empty = document.createElement('li');
       empty.className = 'page-list-empty';
@@ -184,6 +194,12 @@ class PageListView implements NodeView {
         link.dataset.wikiTarget = page.title;
         link.textContent = page.title;
         item.append(link);
+        if (this.query.showSummary && page.summary.trim()) {
+          const summary = document.createElement('span');
+          summary.className = 'page-list-summary';
+          summary.textContent = page.summary;
+          item.append(' — ', summary);
+        }
         return item;
       }),
     );

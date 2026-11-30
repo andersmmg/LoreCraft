@@ -392,7 +392,9 @@
 .page-list-change { font-family: var(--font-ui); font-size: 0.8125rem; flex-shrink: 0; }
 .ProseMirror[contenteditable='false'] .page-list-change { display: none; }
 .prose .page-list-items, .page-list-items { margin: 0; padding-left: 1.5em; columns: 3 12em; column-gap: 1.5em; }
+.page-list-items.is-single { columns: 1; }
 .page-list-items li { break-inside: avoid; overflow-wrap: anywhere; }
+.page-list-summary { font-style: italic; color: var(--text-muted); overflow-wrap: anywhere; }
 .page-list-empty { list-style: none; margin-left: -1.5em; color: var(--text-muted); }
 
 /* ---- References, categories, footer ---------------------------------------------- */
