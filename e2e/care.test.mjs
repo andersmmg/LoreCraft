@@ -585,7 +585,8 @@ describe('care', () => {
       assert.ok(standard.gap > 0);
       await app.screenshot('care-writing-settings');
 
-      await page.getByLabel('Writing font').selectOption({ label: 'OpenDyslexic (dyslexia-friendly)' });
+      await page.getByLabel('Writing font').click();
+      await page.getByRole('option', { name: 'OpenDyslexic (dyslexia-friendly)' }).click();
       await page.getByLabel('Line spacing').fill('2.2');
       await page.getByLabel('Page width').fill('36');
       await page.getByRole('button', { name: 'First-line indents' }).click();
@@ -683,7 +684,8 @@ describe('care', () => {
       const { page } = app;
       await createProject(page, 'Comfort World');
       await openWritingSettings(page);
-      await page.getByLabel('Writing font').selectOption({ label: 'Georgia' });
+      await page.getByLabel('Writing font').click();
+      await page.getByRole('option', { name: 'Georgia', exact: true }).click();
       await waitUntil(async () => /^Georgia/.test((await previewStyle(page)).font), 3000, 'the font to change');
 
       await page.getByRole('button', { name: 'Go back to the standard page' }).click();

@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { useNav } from '../state/nav';
 import { MAX_SCALE, MIN_SCALE, useSettings } from '../state/settings';
-import { LINE_SPACING, PAGE_WIDTH, THEMES, WRITING_FONTS, type ParagraphStyle } from '../lib/settings';
+import { LINE_SPACING, PAGE_WIDTH, THEMES, type ParagraphStyle } from '../lib/settings';
 import { t } from '../lib/i18n';
 import { useLocale } from '../state/language';
 import { AiSettings } from '../ai';
@@ -12,6 +12,7 @@ import { openBackups } from '../shell/BackupsDialog';
 import { SupportSettings } from '../support';
 import { LanguageSettings, SpellcheckLanguageNote } from './LanguageSettings';
 import { HistoryRetention } from './HistoryRetention';
+import { FontSelect } from './FontSelect';
 
 const tabs = () => [
   { id: 'appearance', label: t('Appearance') },
@@ -34,13 +35,6 @@ function themeText(id: string): { name: string; description: string } | null {
     contrast: { name: t('High contrast'), description: t('The strongest text contrast, and clear borders') },
   };
   return text[id] ?? null;
-}
-
-/** Font names that say what the font is for, in the interface language. */
-function fontName(font: { id: string; name: string }): string {
-  if (font.id === 'opendyslexic') return t('OpenDyslexic (dyslexia-friendly)');
-  if (font.id === 'atkinson') return t('Atkinson Hyperlegible (letters easy to tell apart)');
-  return font.name;
 }
 
 function ScaleRow(props: { label: string; hint: string; value: number; onChange: (v: number) => void }) {
@@ -168,26 +162,14 @@ function ManuscriptPage() {
   return (
     <fieldset className="settings-group">
       <legend className="settings-legend">{t('The manuscript page')}</legend>
-      <label className="field">
+      <div className="field">
         <span className="field-label">{t('Writing font')}</span>
-        <select
-          className="select"
+        <FontSelect
+          label={t('Writing font')}
           value={editor.writingFont}
-          onChange={(e) => void update({ editor: { writingFont: e.target.value } })}
-        >
-          <option value="">{t("The theme's own font")}</option>
-          <optgroup label={t('Comes with LoreCraft')}>
-            {WRITING_FONTS.filter((f) => f.source === 'bundled').map((f) => (
-              <option key={f.id} value={f.id}>{fontName(f)}</option>
-            ))}
-          </optgroup>
-          <optgroup label={t('On this computer')}>
-            {WRITING_FONTS.filter((f) => f.source === 'system').map((f) => (
-              <option key={f.id} value={f.id}>{fontName(f)}</option>
-            ))}
-          </optgroup>
-        </select>
-      </label>
+          onChange={(writingFont) => void update({ editor: { writingFont } })}
+        />
+      </div>
       <label className="checkbox">
         <input
           type="checkbox"

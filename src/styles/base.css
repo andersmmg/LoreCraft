@@ -102,6 +102,33 @@ ul, ol { margin: 0; padding: 0; }
 .textarea { resize: vertical; line-height: 1.5; }
 .select { width: auto; }
 
+.font-select-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 16rem;
+  max-width: 26rem;
+  text-align: left;
+  cursor: pointer;
+}
+.font-select-popup {
+  position: fixed;
+  z-index: 150;
+  width: min(26rem, calc(100vw - 1rem));
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 0.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 0.375rem;
+  box-shadow: var(--shadow);
+}
+.font-select-popup .font-select-option { font-size: 1rem; line-height: 1.5rem; }
+.font-select-popup .menu-item.is-active { background: var(--selection); }
+.font-select-check { color: var(--accent); }
+.font-select-group { padding: 0.375rem 0.625rem 0.125rem; color: var(--text-faint); font-size: 0.75rem; }
+
 .field { display: block; margin-bottom: 0.75rem; }
 .field-label { display: block; font-weight: 500; margin-bottom: 0.25rem; }
 .field-hint { display: block; color: var(--text-muted); font-size: 0.8125rem; margin-top: 0.25rem; }
