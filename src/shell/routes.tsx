@@ -9,7 +9,7 @@ import { BrainstormView } from "../brainstorm";
 import * as inbox from "../inbox";
 import { CanvasView } from "../canvas";
 import { NotesView } from "../notes";
-import { SettingsView } from "../settings";
+import { ManageProjectView, SettingsView } from "../settings";
 import { StylesView } from "../writingStyles";
 import { MediaLibraryView } from "../media/library";
 import { PlanView } from "../plan";
@@ -81,6 +81,8 @@ export function RouteView({ route }: { route: Route }) {
       return <exporters.PublishingView bookId={route.bookId} />;
     case "settings":
       return <SettingsView tab={route.tab} />;
+    case "manageProject":
+      return <ManageProjectView />;
     case "media":
       return <MediaLibraryView />;
     case "plan":

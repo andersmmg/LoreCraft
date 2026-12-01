@@ -116,6 +116,7 @@ export interface Book {
   updatedAt: string;
   deletedAt: string | null;
   publishing: BookPublishing;
+  coverColor: string;
 }
 
 export type NodeKind = "part" | "chapter" | "scene";

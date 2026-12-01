@@ -8,6 +8,7 @@ import { openPageTypes } from "./PageTypesDialog";
 import { usePageTypes } from "./pageTypes";
 import { isBuiltInType, typeLabel, typePlural } from "./templates";
 import { useOpenIdeaCount } from "../inbox/api";
+import { ICONS } from "../editor/figure/icons";
 import { useLocale } from "../state/language";
 import { useNav, type Route } from "../state/nav";
 import { useProject, useTitles } from "../state/project";
@@ -54,6 +55,7 @@ function NavAction({ onClick, children }: { onClick: () => void; children: React
 
 export function WikiSidebar() {
   useLocale();
+  const go = useNav((s) => s.go);
   const name = useProject((s) => s.status.name);
   const entries = useTitles((s) => s.entries);
   const openIdeas = useOpenIdeaCount();
@@ -71,7 +73,22 @@ export function WikiSidebar() {
 
   return (
     <>
-      <div className="nav-title">{name}</div>
+      <div className="nav-title-row">
+        <div className="nav-title">{name}</div>
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label={t("Manage project")}
+          title={t("Manage project ({shortcut})", { shortcut: "Ctrl+Shift+P" })}
+          onClick={() => go({ view: "manageProject" })}
+        >
+          <span
+            className="nav-title-icon"
+            aria-hidden="true"
+            dangerouslySetInnerHTML={{ __html: ICONS.books }}
+          />
+        </button>
+      </div>
       <nav className="nav-section" aria-label={t("Wiki")}>
         <NavLink
           route={{ view: "home" }}

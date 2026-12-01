@@ -1,9 +1,10 @@
 /** Title, subtitle, author and word target for a book. */
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import * as api from "./api";
 import { deleteBook, useWrite } from "./store";
+import { coverColorValue, coverPalette } from "../lib/colors";
 import { t } from "../lib/i18n";
 import { errorMessage } from "../lib/rpc";
 import type { Book } from "../lib/types";
@@ -14,12 +15,22 @@ import { toast } from "../shell/toasts";
 import { BookStyleField } from "../writingStyles/BookStyleField";
 import { BookVoiceField } from "./BookVoiceField";
 
-function BookForm({ book, close }: { book: Book; close: (changed: boolean) => void }) {
+function BookForm({
+  book,
+  close,
+  stayOnDelete,
+}: {
+  book: Book;
+  close: (changed: boolean) => void;
+  stayOnDelete?: boolean;
+}) {
   useLocale();
   const [title, setTitle] = useState(book.title);
   const [subtitle, setSubtitle] = useState(book.subtitle);
   const [author, setAuthor] = useState(book.author);
   const [target, setTarget] = useState(String(book.targetWords || ""));
+  const palette = useMemo(() => coverPalette(), []);
+  const [color, setColor] = useState(() => coverColorValue(book.coverColor) ?? palette[0]!);
   const clean = title.trim();
 
   return (
@@ -35,6 +46,7 @@ function BookForm({ book, close }: { book: Book; close: (changed: boolean) => vo
             subtitle: subtitle.trim(),
             author: author.trim(),
             targetWords: Math.max(0, Math.round(Number(target) || 0)),
+            coverColor: color,
           })
           .then(
             () => close(true),
@@ -79,6 +91,23 @@ function BookForm({ book, close }: { book: Book; close: (changed: boolean) => vo
           onChange={(e) => setTarget(e.target.value)}
         />
       </label>
+      <fieldset className="settings-group">
+        <legend className="field-label">{t("Cover color")}</legend>
+        <div className="thread-colors" data-testid="book-cover-color">
+          {palette.map((hex, index) => (
+            <button
+              key={hex}
+              type="button"
+              className={`thread-color${color === hex ? " is-active" : ""}`}
+              style={{ background: hex }}
+              aria-label={t("Color {number}", { number: index + 1 })}
+              aria-pressed={color === hex}
+              onClick={() => setColor(hex)}
+            />
+          ))}
+        </div>
+        <span className="field-hint">{t("Used for this book's cover on the shelf.")}</span>
+      </fieldset>
       <BookStyleField bookId={book.id} />
       <BookVoiceField bookId={book.id} />
       <div className="dialog-actions book-settings-actions">
@@ -91,10 +120,10 @@ function BookForm({ book, close }: { book: Book; close: (changed: boolean) => vo
               message: t("You can bring it back from the Trash."),
               confirmLabel: t("Delete book"),
               danger: true,
-            }).then((yes) => {
+            }).then(async (yes) => {
               if (!yes) return;
-              close(false);
-              void deleteBook(book);
+              await deleteBook(book, { stay: stayOnDelete });
+              close(true);
             });
           }}
         >
@@ -122,9 +151,16 @@ function BookForm({ book, close }: { book: Book; close: (changed: boolean) => vo
   );
 }
 
-export async function openBookSettings(): Promise<void> {
+export async function openBookSettings(
+  book?: Book,
+  options: { onChanged?: () => void; stayOnDelete?: boolean } = {},
+): Promise<void> {
   const { books, bookId } = useWrite.getState();
-  const book = books.find((b) => b.id === bookId);
-  if (!book) return;
-  await showDialog<boolean>((close) => <BookForm book={book} close={close} />, false);
+  const target = book ?? books.find((b) => b.id === bookId);
+  if (!target) return;
+  const changed = await showDialog<boolean>(
+    (close) => <BookForm book={target} close={close} stayOnDelete={options.stayOnDelete} />,
+    false,
+  );
+  if (changed) options.onChanged?.();
 }

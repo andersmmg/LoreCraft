@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { useAiEnabled } from "../ai/enabled";
 import { t } from "../lib/i18n";
 import { errorMessage } from "../lib/rpc";
 import { toast } from "../shell/toasts";
@@ -20,6 +21,7 @@ import {
 
 export function BookVoiceField({ bookId }: { bookId: string }) {
   useLocale();
+  const aiOn = useAiEnabled();
   const [voice, setVoice] = useState<BookVoice>({});
   useEffect(() => {
     let live = true;
@@ -77,9 +79,11 @@ export function BookVoiceField({ bookId }: { bookId: string }) {
           ))}
         </select>
       </label>
-      <span className="field-hint book-voice-hint">
-        {t("The AI writes this book in them. A scene’s point-of-view character still applies.")}
-      </span>
+      {aiOn && (
+        <span className="field-hint book-voice-hint">
+          {t("The AI writes this book in them. A scene’s point-of-view character still applies.")}
+        </span>
+      )}
     </div>
   );
 }

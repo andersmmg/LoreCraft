@@ -83,6 +83,16 @@ export function registerCoreCommands() {
       run: openBackups,
     },
     {
+      id: "file.manageProject",
+      title: t("Manage project…"),
+      shortcut: "Ctrl+Shift+P",
+      menu: "File",
+      order: 23,
+      when: hasProject,
+      keywords: "project name file location language books shelf",
+      run: () => useNav.getState().go({ view: "manageProject" }),
+    },
+    {
       id: "file.close",
       title: t("Close project"),
       menu: "File",

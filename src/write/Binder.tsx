@@ -6,7 +6,17 @@
  * line drawn over the list, so a book of hundreds of scenes stays smooth.
  */
 
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
 import {
   DndContext,
   DragOverlay,
@@ -18,14 +28,9 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 
-import {
-  SortableContext,
-  arrayMove,
-  useSortable,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
+import { autoUpdate, computePosition, flip, offset, shift, size } from "@floating-ui/dom";
 import { dropRefAt } from "../canvas/refDrag";
-import { CSS } from "@dnd-kit/utilities";
+import { ICONS } from "../editor/figure/icons";
 
 import { openBookSettings } from "./BookSettings";
 import { dragAnnouncements, pointerFromEvent, setDragRefused, useDragPointer } from "./dragPointer";
@@ -38,16 +43,13 @@ import {
   focusOpenEditor,
   goToMode,
   mergeWithNext,
-  moveBook,
   moveNode,
-  newBook,
   newChapter,
   newPart,
   newScene,
   openNode,
   openSceneId,
   renameNode,
-  reorderBooks,
   routeState,
   selectBook,
   splitOpenScene,
@@ -70,9 +72,10 @@ import {
   type DropPlan,
 } from "./tree";
 import { WriteStatus } from "./WriteStatus";
+import { coverColorValue } from "../lib/colors";
 import { t } from "../lib/i18n";
 import { formatNumber } from "../lib/text";
-import type { NodeKind, NodeStatus } from "../lib/types";
+import type { Book, NodeKind, NodeStatus } from "../lib/types";
 import { useLocale } from "../state/language";
 import { useNav } from "../state/nav";
 import { useSettings } from "../state/settings";
@@ -789,132 +792,183 @@ function BinderTree() {
 // Everything around the tree
 // ---------------------------------------------------------------------------
 
+/** The cover color of a book, or the theme's default when it has none. */
+function bookColor(book: Book): string {
+  return coverColorValue(book.coverColor) ?? "var(--accent)";
+}
+
 function BookSwitcher() {
   useLocale();
   const books = useWrite((s) => s.books);
   const bookId = useWrite((s) => s.bookId);
   const ready = useWrite((s) => s.ready);
   const go = useNav((s) => s.go);
-  const [arranging, setArranging] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
+  const listId = useId();
+  const current = books.find((b) => b.id === bookId) ?? books[0];
+
+  useLayoutEffect(() => {
+    const button = buttonRef.current;
+    const popup = popupRef.current;
+    if (!open || !button || !popup) return undefined;
+    return autoUpdate(button, popup, () => {
+      void computePosition(button, popup, {
+        placement: "bottom-start",
+        strategy: "fixed",
+        middleware: [
+          offset(4),
+          flip({ padding: 8 }),
+          shift({ padding: 8 }),
+          size({
+            padding: 8,
+            apply({ availableHeight }) {
+              popup.style.maxHeight = `${Math.max(120, availableHeight)}px`;
+            },
+          }),
+        ],
+      }).then(({ x, y }) => {
+        popup.style.left = `${x}px`;
+        popup.style.top = `${y}px`;
+      });
+    });
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (!popupRef.current?.contains(target) && !buttonRef.current?.contains(target))
+        setOpen(false);
+    };
+    window.addEventListener("mousedown", onDown);
+    return () => window.removeEventListener("mousedown", onDown);
+  }, [open]);
+
+  useEffect(() => {
+    popupRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
+  }, [active, open]);
+
+  const show = () => {
+    setActive(
+      Math.max(
+        0,
+        books.findIndex((b) => b.id === bookId),
+      ),
+    );
+    setOpen(true);
+  };
+  const choose = (book: Book) => {
+    selectBook(book.id);
+    go({ view: "write", bookId: book.id });
+    setOpen(false);
+    buttonRef.current?.focus();
+  };
+  const step = (delta: number) => setActive((i) => (i + delta + books.length) % books.length);
+  const optionId = (index: number) => `${listId}-${index}`;
+
   return (
     <div className="binder-book">
-      <select
-        className="select binder-book-select"
+      <button
+        ref={buttonRef}
+        type="button"
+        className="select binder-book-select book-switch"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        aria-activedescendant={open ? optionId(active) : undefined}
         aria-label={t("Book")}
-        value={bookId ?? ""}
-        onChange={(e) => {
-          selectBook(e.target.value);
-          go({ view: "write", bookId: e.target.value });
+        data-book-id={current?.id ?? ""}
+        onClick={() => (open ? setOpen(false) : show())}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            if (open) step(e.key === "ArrowDown" ? 1 : -1);
+            else show();
+          } else if (e.key === "Home" && open) {
+            e.preventDefault();
+            setActive(0);
+          } else if (e.key === "End" && open) {
+            e.preventDefault();
+            setActive(books.length - 1);
+          } else if ((e.key === "Enter" || e.key === " ") && open) {
+            e.preventDefault();
+            if (books[active]) choose(books[active]);
+          } else if (e.key === "Escape" && open) {
+            e.preventDefault();
+            e.stopPropagation();
+            setOpen(false);
+          } else if (e.key === "Tab") {
+            setOpen(false);
+          }
         }}
       >
-        {books.length === 0 && <option value="">{ready ? t("No books") : ""}</option>}
-        {books.map((b) => (
-          <option key={b.id} value={b.id}>
-            {b.title || t("Untitled book")}
-          </option>
-        ))}
-      </select>
-      {books.length > 1 && (
-        <button
-          type="button"
-          className={`icon-btn${arranging ? " active" : ""}`}
-          title={t("Arrange books")}
-          aria-label={t("Arrange books")}
-          aria-expanded={arranging}
-          onClick={() => setArranging((v) => !v)}
-        >
-          ⇅
-        </button>
-      )}
+        {current && (
+          <span
+            className="book-dot"
+            style={{ background: bookColor(current) }}
+            aria-hidden="true"
+          />
+        )}
+        <span className="truncate">
+          {current ? current.title || t("Untitled book") : ready ? t("No books") : ""}
+        </span>
+        <span aria-hidden="true" className="faint">
+          ▾
+        </span>
+      </button>
+      {open &&
+        createPortal(
+          <div ref={popupRef} className="font-select-popup book-switch-popup">
+            <div id={listId} role="listbox" aria-label={t("Book")}>
+              {books.map((b, index) => (
+                <button
+                  key={b.id}
+                  id={optionId(index)}
+                  type="button"
+                  role="option"
+                  tabIndex={-1}
+                  aria-selected={index === active}
+                  data-book={b.id}
+                  className={`menu-item font-select-option book-switch-option${index === active ? " is-active" : ""}`}
+                  onMouseEnter={() => setActive(index)}
+                  onClick={() => choose(b)}
+                >
+                  <span className="book-switch-name">
+                    <span
+                      className="book-dot"
+                      style={{ background: bookColor(b) }}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{b.title || t("Untitled book")}</span>
+                  </span>
+                  {b.id === bookId && (
+                    <span className="font-select-check" aria-hidden="true">
+                      ✓
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>,
+          document.body,
+        )}
       <button
         type="button"
         className="icon-btn"
-        title={t("New book")}
-        aria-label={t("New book")}
-        onClick={() => void newBook()}
+        title={t("Manage project")}
+        aria-label={t("Manage project")}
+        onClick={() => go({ view: "manageProject" })}
       >
-        +
+        <span
+          className="binder-tools-icon"
+          aria-hidden="true"
+          dangerouslySetInnerHTML={{ __html: ICONS.books }}
+        />
       </button>
-      {arranging && books.length > 1 && <BookOrder />}
     </div>
-  );
-}
-
-/** The books in series order. Drag one, or use its arrows, to move it. */
-function BookOrder() {
-  const books = useWrite((s) => s.books);
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
-  const ids = books.map((b) => b.id);
-  const onDragEnd = (e: DragEndEvent) => {
-    const from = ids.indexOf(String(e.active.id));
-    const to = e.over ? ids.indexOf(String(e.over.id)) : -1;
-    if (from < 0 || to < 0 || from === to) return;
-    void reorderBooks(arrayMove(ids, from, to));
-  };
-  return (
-    <DndContext sensors={sensors} onDragEnd={onDragEnd}>
-      <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-        <ol className="binder-book-order" aria-label={t("Book order")}>
-          {books.map((b, i) => (
-            <BookOrderRow
-              key={b.id}
-              id={b.id}
-              title={b.title || t("Untitled book")}
-              first={i === 0}
-              last={i === books.length - 1}
-            />
-          ))}
-        </ol>
-      </SortableContext>
-    </DndContext>
-  );
-}
-
-function BookOrderRow({
-  id,
-  title,
-  first,
-  last,
-}: {
-  id: string;
-  title: string;
-  first: boolean;
-  last: boolean;
-}) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id,
-  });
-  return (
-    <li
-      ref={setNodeRef}
-      className={`binder-book-order-row${isDragging ? " dragging" : ""}`}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
-      data-book={title}
-    >
-      <span className="binder-book-order-title" {...attributes} {...listeners}>
-        {title}
-      </span>
-      <button
-        type="button"
-        className="icon-btn"
-        disabled={first}
-        aria-label={t("Move {title} up", { title })}
-        title={t("Move book up")}
-        onClick={() => void moveBook(id, -1)}
-      >
-        ↑
-      </button>
-      <button
-        type="button"
-        className="icon-btn"
-        disabled={last}
-        aria-label={t("Move {title} down", { title })}
-        title={t("Move book down")}
-        onClick={() => void moveBook(id, 1)}
-      >
-        ↓
-      </button>
-    </li>
   );
 }
 

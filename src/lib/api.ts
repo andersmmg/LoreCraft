@@ -38,6 +38,7 @@ export const app = {
 
 export const project = {
   status: () => rpc<ProjectStatus>("project.status"),
+  rename: (name: string) => rpc<ProjectStatus>("project.rename", { name }),
   create: (name?: string) => rpc<ProjectStatus>("project.new", { name }),
   open: (path: string) => rpc<ProjectStatus>("project.open", { path }),
   save: (force = false) => rpc<ProjectStatus>("project.save", { force }),
@@ -142,7 +143,9 @@ export const books = {
   create: (title: string) => rpc<{ id: string }>("books.create", { title }),
   update: (
     id: string,
-    patch: Partial<Pick<Book, "title" | "subtitle" | "author" | "targetWords" | "publishing">>,
+    patch: Partial<
+      Pick<Book, "title" | "subtitle" | "author" | "targetWords" | "publishing" | "coverColor">
+    >,
   ) => rpc<boolean>("books.update", { id, patch }),
   remove: (id: string) => rpc<boolean>("books.delete", { id }),
   restore: (id: string) => rpc<boolean>("books.restore", { id }),

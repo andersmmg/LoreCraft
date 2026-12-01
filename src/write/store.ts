@@ -1017,7 +1017,7 @@ export async function emptyNodeTrash(bookId: string, count: number): Promise<voi
   }
 }
 
-export async function deleteBook(book: Book): Promise<void> {
+export async function deleteBook(book: Book, options: { stay?: boolean } = {}): Promise<void> {
   try {
     await flushAllEditors();
     await api.books.remove(book.id);
@@ -1025,6 +1025,7 @@ export async function deleteBook(book: Book): Promise<void> {
     useWrite.setState({
       undo: { kind: "book", id: book.id, label: t("Deleted “{title}”.", { title: book.title }) },
     });
+    if (options.stay) return;
     const { bookId } = useWrite.getState();
     useNav.getState().go({ view: "write", bookId: bookId ?? undefined });
   } catch (e) {

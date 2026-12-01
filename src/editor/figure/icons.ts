@@ -46,6 +46,7 @@ export const ICONS = {
   link: svg(
     '<path d="m6 10 4-4M7.33 4l.31-.36a3.33 3.33 90 014.71 4.71L12 8.67M8.67 12l-.26.36a3.38 3.38 90 01-4.75 0 3.31 3.31 90 010-4.71L4 7.33"/>',
   ),
+  books: svg('<path d="m16 6l4 14M12 6v14M8 8v12M4 4v16"/>', "0 0 24 24"),
 } as const;
 
 export type IconName = keyof typeof ICONS;

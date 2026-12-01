@@ -14,6 +14,8 @@ import { LanguageSettings, SpellcheckLanguageNote } from "./LanguageSettings";
 import { HistoryRetention } from "./HistoryRetention";
 import { FontSelect } from "./FontSelect";
 
+export { ManageProjectView } from "./ManageProject";
+
 const tabs = () => [
   { id: "appearance", label: t("Appearance") },
   { id: "editor", label: t("Writing") },

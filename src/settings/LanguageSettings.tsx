@@ -1,5 +1,6 @@
 /** Settings > Language: the language of the interface, of new projects and of this project. */
 
+import { useAiEnabled } from "../ai/enabled";
 import { INTERFACE_LANGUAGES, t } from "../lib/i18n";
 import { WRITING_LANGUAGES, hasDictionary, languageInfo } from "../lib/languages";
 import {
@@ -37,13 +38,48 @@ export function SpellcheckLanguageNote() {
   );
 }
 
+export function ProjectLanguageField() {
+  useLocale();
+  const language = useSettings((s) => s.settings.language);
+  const projectOpen = useProject((s) => s.status.open);
+  const projectLanguage = useProjectLanguage((s) => s.language);
+  const aiOn = useAiEnabled();
+  if (!projectOpen) return null;
+  const defaultName = languageInfo(language.writing)?.nativeName ?? language.writing;
+  return (
+    <label className="field language-field">
+      <span className="field-label">{t("Language of this project")}</span>
+      <select
+        className="select"
+        data-testid="project-language"
+        value={projectLanguage ?? ""}
+        onChange={(e) => {
+          setProjectLanguage(e.target.value).catch((error) => {
+            toast(
+              t("Could not change the language: {reason}", { reason: errorMessage(error) }),
+              "error",
+            );
+          });
+        }}
+      >
+        <option value="">{t("The default: {language}", { language: defaultName })}</option>
+        {languageOptions()}
+      </select>
+      <span className="field-hint">
+        {aiOn
+          ? t("Spellcheck uses this language, and the AI writes in it unless you ask for another.")
+          : t("Used for spellcheck.")}
+      </span>
+      <SpellcheckLanguageNote />
+    </label>
+  );
+}
+
 export function LanguageSettings() {
   useLocale();
   const language = useSettings((s) => s.settings.language);
   const update = useSettings((s) => s.update);
   const projectOpen = useProject((s) => s.status.open);
-  const projectLanguage = useProjectLanguage((s) => s.language);
-  const defaultName = languageInfo(language.writing)?.nativeName ?? language.writing;
 
   return (
     <section>
@@ -67,33 +103,7 @@ export function LanguageSettings() {
           )}
         </span>
       </label>
-      {projectOpen && (
-        <label className="field language-field">
-          <span className="field-label">{t("Language of this project")}</span>
-          <select
-            className="select"
-            data-testid="project-language"
-            value={projectLanguage ?? ""}
-            onChange={(e) => {
-              setProjectLanguage(e.target.value).catch((error) => {
-                toast(
-                  t("Could not change the language: {reason}", { reason: errorMessage(error) }),
-                  "error",
-                );
-              });
-            }}
-          >
-            <option value="">{t("The default: {language}", { language: defaultName })}</option>
-            {languageOptions()}
-          </select>
-          <span className="field-hint">
-            {t(
-              "Spellcheck uses this language, and the AI writes in it unless you ask for another.",
-            )}
-          </span>
-          <SpellcheckLanguageNote />
-        </label>
-      )}
+      <ProjectLanguageField />
       <label className="field language-field">
         <span className="field-label">{t("Default language for projects")}</span>
         <select

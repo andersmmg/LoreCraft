@@ -448,6 +448,17 @@ pub fn display_name_for(path: &Path) -> String {
         .unwrap_or_else(|| "Untitled".to_string())
 }
 
+fn stored_name(conn: &Connection) -> Option<String> {
+    conn.query_row(
+        "SELECT value FROM meta WHERE key = 'display_name'",
+        [],
+        |r| r.get::<_, String>(0),
+    )
+    .ok()
+    .map(|name| name.trim().to_string())
+    .filter(|name| !name.is_empty())
+}
+
 impl Session {
     fn prepare_dir(paths: &Paths) -> AppResult<(String, PathBuf, File)> {
         let id = db::new_id();
@@ -512,6 +523,7 @@ impl Session {
                 return Err(e);
             }
         };
+        let name = stored_name(&conn).unwrap_or_else(|| display_name_for(path));
         let mut session = Session {
             id,
             dir,
@@ -520,7 +532,7 @@ impl Session {
             origin_stamp,
             dirty: false,
             quiet_changes: false,
-            name: display_name_for(path),
+            name,
             _lock: lock,
         };
         session.persist()?;
@@ -624,7 +636,9 @@ impl Session {
 
         self.origin = Some(target.to_path_buf());
         self.origin_stamp = stamp(target);
-        self.name = display_name_for(target);
+        if stored_name(&self.conn).is_none() {
+            self.name = display_name_for(target);
+        }
         self.dirty = false;
         self.quiet_changes = false;
         // They are in the file now.
@@ -633,6 +647,16 @@ impl Session {
         }
         self.persist()?;
         Ok(report)
+    }
+
+    pub fn set_name(&mut self, name: &str) -> AppResult<()> {
+        self.name = name.to_string();
+        self.conn.execute(
+            "INSERT INTO meta (key, value) VALUES ('display_name', ?1)
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            [name],
+        )?;
+        self.set_dirty(true)
     }
 
     fn pending_summaries_file(&self) -> Option<PathBuf> {

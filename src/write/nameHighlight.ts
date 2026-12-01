@@ -131,16 +131,40 @@ function update(previous: DecorationSet, tr: Transaction, matcher: NameMatcher):
 
 let trackingCtrl = false;
 
-/** While Alt or Ctrl is held the names look clickable, because they are. */
+/**
+ * While Alt or Ctrl is held the names look clickable, because they are.
+ */
 function trackCtrlKey() {
   if (trackingCtrl) return;
   trackingCtrl = true;
   const root = document.documentElement;
-  const update = (e: KeyboardEvent) =>
-    root.classList.toggle("write-ctrl-held", e.altKey || e.ctrlKey || e.metaKey);
+  const held = new Set<string>();
+  const sync = () => root.classList.toggle("write-ctrl-held", held.size > 0);
+  const readFlags = (e: KeyboardEvent | MouseEvent) => {
+    held.clear();
+    if (e.ctrlKey) held.add("Control");
+    if (e.altKey) held.add("Alt");
+    if (e.metaKey) held.add("Meta");
+  };
+  const update = (e: KeyboardEvent) => {
+    if (e.key === "Control" || e.key === "Alt" || e.key === "Meta") {
+      if (e.type === "keydown") held.add(e.key);
+      else held.delete(e.key);
+    } else if (e.type === "keydown") {
+      readFlags(e);
+    }
+    sync();
+  };
   window.addEventListener("keydown", update, true);
   window.addEventListener("keyup", update, true);
-  window.addEventListener("blur", () => root.classList.remove("write-ctrl-held"));
+  window.addEventListener("mousedown", (e) => {
+    readFlags(e);
+    sync();
+  });
+  window.addEventListener("blur", () => {
+    held.clear();
+    sync();
+  });
 }
 
 export function nameHighlightPlugin(getMatcher: () => NameMatcher | null): Plugin<HighlightState> {

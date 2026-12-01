@@ -27,10 +27,11 @@ pub struct Book {
     pub deleted_at: Option<String>,
     /// Cover, series, ISBN, front and back matter. `BookPublishing` in src/lib/types.ts.
     pub publishing: Value,
+    pub cover_color: String,
 }
 
-const BOOK_COLS: &str =
-    "id, title, subtitle, author, position, target_words, created_at, updated_at, deleted_at, publishing";
+const BOOK_COLS: &str = "id, title, subtitle, author, position, target_words, created_at, \
+                         updated_at, deleted_at, publishing, cover_color";
 
 fn book_from_row(r: &Row) -> rusqlite::Result<Book> {
     Ok(Book {
@@ -44,6 +45,7 @@ fn book_from_row(r: &Row) -> rusqlite::Result<Book> {
         updated_at: r.get(7)?,
         deleted_at: r.get(8)?,
         publishing: serde_json::from_str(&r.get::<_, String>(9)?).unwrap_or_else(|_| json!({})),
+        cover_color: r.get(10)?,
     })
 }
 
@@ -1287,6 +1289,7 @@ pub fn handle_books(engine: &Engine, action: &str, params: Value) -> AppResult<V
                 author: Option<String>,
                 target_words: Option<i64>,
                 publishing: Option<Value>,
+                cover_color: Option<String>,
             }
             #[derive(Deserialize)]
             struct P {
@@ -1317,6 +1320,12 @@ pub fn handle_books(engine: &Engine, action: &str, params: Value) -> AppResult<V
                     tx.execute(
                         "UPDATE books SET target_words = ?1 WHERE id = ?2",
                         params![v.max(0), p.id],
+                    )?;
+                }
+                if let Some(v) = &p.patch.cover_color {
+                    tx.execute(
+                        "UPDATE books SET cover_color = ?1 WHERE id = ?2",
+                        params![v.trim(), p.id],
                     )?;
                 }
                 tx.execute(
@@ -1719,6 +1728,23 @@ mod tests {
 
     fn words(count: usize) -> String {
         vec!["word"; count].join(" ")
+    }
+
+    #[test]
+    fn a_books_cover_color_is_saved_and_can_be_cleared() {
+        let (engine, _dir, book) = project();
+        call(
+            &engine,
+            "books.update",
+            json!({ "id": book, "patch": { "coverColor": "warning" } }),
+        );
+        assert_eq!(call(&engine, "books.list", json!({}))[0]["coverColor"], "warning");
+        call(
+            &engine,
+            "books.update",
+            json!({ "id": book, "patch": { "coverColor": "" } }),
+        );
+        assert_eq!(call(&engine, "books.list", json!({}))[0]["coverColor"], "");
     }
 
     #[test]

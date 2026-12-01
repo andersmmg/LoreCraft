@@ -62,6 +62,7 @@ export type Route =
   | { view: "styles"; tab?: string }
   | { view: "publishing"; bookId?: string }
   | { view: "settings"; tab?: string }
+  | { view: "manageProject" }
   | { view: "media" }
   /** Plan a story, the step-by-step wizard. */
   | { view: "plan"; bookId?: string };
@@ -238,6 +239,7 @@ export function areaOf(route: Route): Area {
     case "styles":
     case "publishing":
     case "settings":
+    case "manageProject":
     case "media":
       return "other";
     default:

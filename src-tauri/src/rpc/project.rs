@@ -27,6 +27,24 @@ fn backup_policy(engine: &Engine) -> BackupPolicy {
 pub fn handle(engine: &Engine, action: &str, params: Value) -> AppResult<Value> {
     match action {
         "status" => ok(engine.status()),
+        "rename" => {
+            #[derive(Deserialize)]
+            struct P {
+                name: String,
+            }
+            let p: P = parse(params)?;
+            let name = p.name.trim();
+            if name.is_empty() {
+                return Err(AppError::invalid("A project needs a name."));
+            }
+            {
+                let mut guard = engine.session();
+                let session = guard.as_mut().ok_or_else(AppError::no_project)?;
+                session.set_name(name)?;
+                engine.publish_status(&guard);
+            }
+            ok(engine.status())
+        }
         "new" => {
             #[derive(Deserialize, Default)]
             #[serde(default)]
@@ -551,6 +569,25 @@ mod tests {
         json!({ "type": "doc", "content": [
             { "type": "paragraph", "content": [{ "type": "text", "text": text }] }
         ]})
+    }
+
+    #[test]
+    fn a_projects_name_is_kept_with_the_file() {
+        let (engine, _host, dir) = Engine::for_test();
+        call(&engine, "project.new", json!({ "name": "Untitled" }));
+        let renamed = call(&engine, "project.rename", json!({ "name": "The Vale" }));
+        assert_eq!(renamed["name"], "The Vale");
+        assert!(renamed["dirty"].as_bool().unwrap(), "the new name is unsaved");
+
+        let file = dir.0.join("vale.lorecraft");
+        allow(&engine, &file);
+        call(&engine, "project.saveAs", json!({ "path": file }));
+        assert_eq!(call(&engine, "project.status", json!({}))["name"], "The Vale");
+
+        call(&engine, "project.close", json!({}));
+        call(&engine, "project.open", json!({ "path": file }));
+        assert_eq!(call(&engine, "project.status", json!({}))["name"], "The Vale");
+        assert!(dispatch(&engine, "project.rename", json!({ "name": "  " })).is_err());
     }
 
     /// A file from someone else can carry SQL triggers, which would run on the writer's own

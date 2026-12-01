@@ -34,6 +34,7 @@ const PLAIN_TITLES: Record<string, () => string> = {
   export: () => t("Export"),
   import: () => t("Import"),
   settings: () => t("Settings"),
+  manageProject: () => t("Manage project"),
   write: () => t("Write"),
   proposals: () => t("Outside suggestions"),
   brainstorm: () => t("Brainstorm"),
