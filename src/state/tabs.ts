@@ -305,24 +305,20 @@ export function companionRoute(tab: NavTab): Route {
   return [...tab.back].reverse().find((r) => r.view === "page") ?? HOME;
 }
 
-/** Closes the split. The tabs from the second pane join the first, so nothing is lost. */
+/**
+ * Closes the split. The tabs from the second pane join the first, so nothing is lost, and the
+ * first pane should keep the tab it had in front.
+ * A second copy of a document already open in the first pane will be dropped.
+ */
 export function closeSplit(layout: Layout): Layout {
   const main = paneById(layout, "main");
   const side = paneById(layout, "side");
   if (!main || !side) return layout;
-  const focused = activeTab(focusedPane(layout)).id;
   const open = new Set(main.tabs.map((t) => JSON.stringify(t.route)));
   const joining = side.tabs.filter((t) => !open.has(JSON.stringify(t.route)));
-  const tabs = [...main.tabs, ...joining];
   return {
     ...layout,
-    panes: [
-      {
-        ...main,
-        tabs,
-        activeTabId: tabs.some((t) => t.id === focused) ? focused : main.activeTabId,
-      },
-    ],
+    panes: [{ ...main, tabs: [...main.tabs, ...joining] }],
     focusedPaneId: "main",
   };
 }

@@ -210,13 +210,23 @@ describe("the split", () => {
     expect(layout.focusedPaneId).toBe("main");
   });
 
-  it("closing the split moves the tabs across and keeps the one in use", () => {
+  it("closing the split moves the tabs across and keeps the first pane in front", () => {
     let layout = openTab(freshLayout(), "main", page("a"));
     layout = openBeside(layout, page("a"));
     layout = openTab(layout, "side", page("b"));
     const closed = closeSplit(layout);
     expect(routes(closed)).toEqual(["home", "a", "b"]);
     expect(closed.panes).toHaveLength(1);
+    expect(focusedTab(closed).route).toEqual(page("a"));
+  });
+
+  it("keeps the first pane in front when the other pane showed a copy", () => {
+    let layout = openTab(freshLayout(), "main", page("a"));
+    layout = openTab(layout, "main", page("b"));
+    layout = openBeside(layout, page("a"));
+    expect(activeTab(paneById(layout, "main")!).route).toEqual(page("b"));
+    const closed = closeSplit(layout);
+    expect(routes(closed)).toEqual(["home", "a", "b"]);
     expect(focusedTab(closed).route).toEqual(page("b"));
   });
 
