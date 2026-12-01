@@ -42,7 +42,7 @@ describe('the spending limit', () => {
     expect(toast).not.toHaveBeenCalled();
     recordSpend(cloud, 0.5);
     expect(toast).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(toast).mock.calls[0][0]).toMatch(/80%/);
+    expect(vi.mocked(toast).mock.calls[0]![0]).toMatch(/80%/);
     recordSpend(cloud, 0.5);
     expect(toast).toHaveBeenCalledTimes(1);
     expect(spendingState().spentUsd).toBeCloseTo(8.5);

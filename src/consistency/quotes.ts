@@ -26,8 +26,8 @@ export function normalizeWithMap(input: string): NormalizedText {
   let lastWasSpace = true;
   for (let i = 0; i < input.length; i += 1) {
     const c = input[i];
-    if (INVISIBLE.test(c) || c === '*') continue;
-    if (/\s/.test(c)) {
+    if (INVISIBLE.test(c!) || c === '*') continue;
+    if (/\s/.test(c!)) {
       if (!lastWasSpace) {
         text += ' ';
         map.push(i);
@@ -35,9 +35,9 @@ export function normalizeWithMap(input: string): NormalizedText {
       }
       continue;
     }
-    const plain = REPLACEMENTS[c] ?? c;
+    const plain = REPLACEMENTS[c!] ?? c;
     // One character can become several, as with an ellipsis or a ligature.
-    const piece = plain.normalize('NFKC').toLowerCase();
+    const piece = plain!.normalize('NFKC').toLowerCase();
     for (let j = 0; j < piece.length; j += 1) {
       text += piece[j];
       map.push(i);
@@ -109,7 +109,7 @@ export function originalWords(quote: string, source: string): string {
   const needle = cleanQuote(quote);
   const at = indexOfWhole(text, needle);
   if (at < 0) return quote.trim();
-  return source.normalize('NFC').slice(map[at], map[at + needle.length - 1] + 1);
+  return source.normalize('NFC').slice(map[at], map[at + needle.length - 1]! + 1);
 }
 
 /** The sentence or line around a quote, which stays the same when a model quotes less or more. */
@@ -119,8 +119,8 @@ export function sentenceHolding(quote: string, source: string): string {
   const needle = cleanQuote(quote);
   const at = indexOfWhole(text, needle);
   if (at < 0) return normalizeForQuote(quote);
-  const start = map[at];
-  const end = map[at + needle.length - 1];
+  const start = map[at]!;
+  const end = map[at + needle.length - 1]!;
   const stops = /[.!?…]["'”’)\]]*\s|\n/g;
   let from = 0;
   for (const match of original.matchAll(stops)) {

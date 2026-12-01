@@ -27,7 +27,7 @@ const useVersions = create<VersionStore>((set) => ({
       const versions = { ...s.versions, [kind]: (s.versions[kind] ?? 0) + 1 };
       if (kind === 'all') {
         for (const key of Object.keys(versions)) {
-          if (key !== 'all') versions[key] = versions[key] + 1;
+          if (key !== 'all') versions[key] = versions[key]! + 1;
         }
       }
       return { versions };

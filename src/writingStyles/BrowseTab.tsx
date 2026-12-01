@@ -302,7 +302,7 @@ export function BrowseTab() {
     if (filtered.length === 0) return;
     const at = selected ? filtered.findIndex((s) => s.id === selected.id) : -1;
     const next = filtered[Math.min(filtered.length - 1, Math.max(0, at + step))];
-    set({ selectedId: next.id });
+    set({ selectedId: next!.id });
   };
 
   // Letters only help when the list is in its plain sorted order.

@@ -105,7 +105,7 @@ function NewPageForm(props: { initialTitle: string; initialType?: string; close:
             e.preventDefault();
             const index = types.findIndex((t) => t.type === type);
             const step = e.key === 'ArrowDown' ? 1 : -1;
-            changeType(types[(index + step + types.length) % types.length].type);
+            changeType(types[(index + step + types.length) % types.length]!.type);
           }}
         />
       </label>
@@ -149,10 +149,10 @@ function NewPageForm(props: { initialTitle: string; initialType?: string; close:
       {added.length > 0 && (
         <p className="wiki-form-note" role="status">
           {added.length === 1
-            ? t('Created 1 page, last “{title}”. Press Escape when you are done.', { title: added[added.length - 1] })
+            ? t('Created 1 page, last “{title}”. Press Escape when you are done.', { title: added[added.length - 1]! })
             : t('Created {count} pages, last “{title}”. Press Escape when you are done.', {
                 count: added.length.toLocaleString(),
-                title: added[added.length - 1],
+                title: added[added.length - 1]!,
               })}
         </p>
       )}

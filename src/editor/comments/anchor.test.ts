@@ -62,7 +62,7 @@ describe('the comment mark', () => {
     tr.insertText('Well, ', 1);
     tr.insertText('-', 12);
     const [range] = commentRanges(tr.doc).get('a') ?? [];
-    expect(quoteOf(tr.doc, range.from, range.to)).toBe('t-wo');
+    expect(quoteOf(tr.doc, range!.from, range!.to)).toBe('t-wo');
   });
 
   it('removes one comment and leaves others on the same text', () => {
@@ -221,7 +221,7 @@ describe('what leaves the document', () => {
   it('can strip a whole document', () => {
     expect(stripCommentMarks(marked)).toEqual(clean);
     const nested = doc({ type: 'blockquote', content: [marked.content?.[0] as PmNode] });
-    expect(stripCommentMarks(nested).content?.[0].content?.[0]).toEqual(clean.content?.[0]);
+    expect(stripCommentMarks(nested).content?.[0]!.content?.[0]).toEqual(clean.content?.[0]);
   });
 
   it('a document without comments comes back unchanged', () => {
@@ -242,7 +242,7 @@ describe('AI suggestions on commented text', () => {
     if (!plan) throw new Error('There should be something to rewrite.');
     const hunks = computeHunks(node, plan, 'The old gate held firm.');
     expect(hunks).toHaveLength(1);
-    expect(hunks[0].slice.content.textBetween(0, hunks[0].slice.content.size)).toBe('firm');
-    expect(node.textBetween(hunks[0].from, hunks[0].to)).toBe('fast');
+    expect(hunks[0]!.slice.content.textBetween(0, hunks[0]!.slice.content.size)).toBe('firm');
+    expect(node.textBetween(hunks[0]!.from, hunks[0]!.to)).toBe('fast');
   });
 });

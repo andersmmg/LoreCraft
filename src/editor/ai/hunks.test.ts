@@ -89,8 +89,8 @@ describe('word-level changes', () => {
     const { from, to } = whole(doc);
     const { hunks, after } = rewrite(doc, from, to, 'The wyvern sleeps under the old vale.');
     expect(hunks).toHaveLength(1);
-    expect(doc.textBetween(hunks[0].from, hunks[0].to)).toBe('dragon');
-    expect(hunks[0].slice.content.textBetween(0, hunks[0].slice.content.size)).toBe('wyvern');
+    expect(doc.textBetween(hunks[0]!.from, hunks[0]!.to)).toBe('dragon');
+    expect(hunks[0]!.slice.content.textBetween(0, hunks[0]!.slice.content.size)).toBe('wyvern');
     expect(plain(after)).toBe('The wyvern sleeps under the old vale.');
   });
 
@@ -116,7 +116,7 @@ describe('word-level changes', () => {
     const doc = makeDoc(p('the quick fox'));
     const { hunks } = rewrite(doc, 0, doc.content.size, 'a slow fox');
     expect(hunks).toHaveLength(1);
-    expect(doc.textBetween(hunks[0].from, hunks[0].to)).toBe('the quick');
+    expect(doc.textBetween(hunks[0]!.from, hunks[0]!.to)).toBe('the quick');
   });
 
   it('keeps changes separate when real words sit between them', () => {
@@ -150,7 +150,7 @@ describe('word-level changes', () => {
     const doc = makeDoc(para(text('See '), text('the Vale', [{ type: 'wikiLink', attrs: { target: 'Silver Vale' } }]), text(' now.')));
     const { after, hunks } = rewrite(doc, 0, doc.content.size, 'Visit [[Silver Vale|the Vale]] now.');
     expect(hunks).toHaveLength(1);
-    expect(doc.textBetween(hunks[0].from, hunks[0].to)).toBe('See');
+    expect(doc.textBetween(hunks[0]!.from, hunks[0]!.to)).toBe('See');
     expect(JSON.stringify(after.toJSON())).toContain('Silver Vale');
   });
 
@@ -220,8 +220,8 @@ describe('word-level changes', () => {
   it('applies independently, so one hunk can be accepted and others rejected', () => {
     const doc = makeDoc(p('one two three four five'));
     const { hunks } = rewrite(doc, 0, doc.content.size, 'ONE two three four FIVE');
-    expect(plain(applyHunks(doc, [hunks[0]]).doc)).toBe('ONE two three four five');
-    expect(plain(applyHunks(doc, [hunks[1]]).doc)).toBe('one two three four FIVE');
+    expect(plain(applyHunks(doc, [hunks[0]!]).doc)).toBe('ONE two three four five');
+    expect(plain(applyHunks(doc, [hunks[1]!]).doc)).toBe('one two three four FIVE');
   });
 
   it('handles non-English text and emoji', () => {
@@ -274,7 +274,7 @@ describe('figures are never touched', () => {
     const doc = makeDoc(figure('Earlier'), p('Text one.'), figure('Second'), p('Text two.'));
     const { from, to } = range(doc, 'Text one.', 'Text two.');
     const plan = planRewrite(doc, from, to)!;
-    expect(plan.kept[0].line).toContain('Picture 2: Second');
+    expect(plan.kept[0]!.line).toContain('Picture 2: Second');
     expect(planToPlainText(doc, plan)).toContain('[Picture 2: Second (Hand drawn)]');
   });
 
@@ -386,7 +386,7 @@ describe('figures are never touched', () => {
     const picture = figureNodes(after)[0] as PmNode;
     expect(picture.attrs).toMatchObject({ kind: 'picture', width: 42, description: 'Aria stands beneath it' });
     expect(picture.content![0]).toEqual((figureNodes(doc)[0] as PmNode).content![0]);
-    expect(pmToMarkdown({ type: 'doc', content: [{ type: 'paragraph', content: picture.content![1].content }] })).toContain('Argent Door');
+    expect(pmToMarkdown({ type: 'doc', content: [{ type: 'paragraph', content: picture.content![1]!.content }] })).toContain('Argent Door');
     expect(after.childCount).toBe(doc.childCount);
   });
 
@@ -410,7 +410,7 @@ describe('figures are never touched', () => {
 
   it('protects bare tables and images too', () => {
     const table = tableFigure('x').content![0];
-    const doc = makeDoc(p('A.'), table, { type: 'image', attrs: { assetId: 'old', alt: 'Old image' } }, p('B.'));
+    const doc = makeDoc(p('A.'), table!, { type: 'image', attrs: { assetId: 'old', alt: 'Old image' } }, p('B.'));
     const { after } = rewrite(doc, 0, doc.content.size, 'Everything replaced.');
     expect(after.textContent).toContain('cell one');
     expect(JSON.stringify(after.toJSON())).toContain('"assetId":"old"');
@@ -455,21 +455,21 @@ describe('insertion', () => {
   it('adds new paragraphs after the current one when at its end', () => {
     const doc = makeDoc(p('The end of a thought.'), p('A later paragraph.'));
     const [hunk] = computeInsertion(doc, find(doc, 'thought.') + 'thought.'.length, 'It went on.\n\nAnd on.');
-    expect(hunk.from).toBe(hunk.to);
-    const after = applyHunks(doc, [hunk]).doc;
+    expect(hunk!.from).toBe(hunk!.to);
+    const after = applyHunks(doc, [hunk!]).doc;
     expect(plain(after)).toBe('The end of a thought.\nIt went on.\nAnd on.\nA later paragraph.');
   });
 
   it('flows into the sentence when in the middle of one', () => {
     const doc = makeDoc(p('Start and finish.'));
     const [hunk] = computeInsertion(doc, find(doc, ' and'), ', middle');
-    expect(plain(applyHunks(doc, [hunk]).doc)).toBe('Start, middle and finish.');
+    expect(plain(applyHunks(doc, [hunk!]).doc)).toBe('Start, middle and finish.');
   });
 
   it('fills an empty page rather than leaving a blank line above', () => {
     const doc = makeDoc({ type: 'paragraph' });
     const [hunk] = computeInsertion(doc, 1, '## Heading\n\nBody text.');
-    const after = applyHunks(doc, [hunk]).doc;
+    const after = applyHunks(doc, [hunk!]).doc;
     expect(after.childCount).toBe(2);
     expect(after.child(0).type.name).toBe('heading');
   });
@@ -477,7 +477,7 @@ describe('insertion', () => {
   it('never lands inside a figure', () => {
     const doc = makeDoc(p('Text.'), figure('Label'));
     const [hunk] = computeInsertion(doc, find(doc, 'Label') + 2, 'New paragraph.');
-    const after = applyHunks(doc, [hunk]).doc;
+    const after = applyHunks(doc, [hunk!]).doc;
     expect(plain(after)).toContain('New paragraph.');
     const picture = after.child(1);
     expect(picture.type.name).toBe('figure');

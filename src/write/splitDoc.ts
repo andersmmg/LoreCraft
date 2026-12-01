@@ -19,7 +19,7 @@ function isBlankBlock(node: ProseNode): boolean {
 function withoutBlankEdge(doc: ProseNode, end: 'start' | 'end'): ProseNode {
   const blocks: ProseNode[] = [];
   doc.forEach((block) => blocks.push(block));
-  while (blocks.length > 0 && isBlankBlock(end === 'start' ? blocks[0] : blocks[blocks.length - 1])) {
+  while (blocks.length > 0 && isBlankBlock(end === 'start' ? blocks[0]! : blocks[blocks.length - 1]!)) {
     if (end === 'start') blocks.shift();
     else blocks.pop();
   }

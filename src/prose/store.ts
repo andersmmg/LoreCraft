@@ -130,8 +130,8 @@ async function loadScenes(index: TreeIndex, ids: string[], cancelled: () => bool
     while (next < missing.length && !cancelled()) {
       const id = missing[next];
       next += 1;
-      const node = await api.nodes.get(id);
-      if (!cancelled()) proseClient.setScene(id, index.byId.get(id)?.updatedAt ?? node.updatedAt, node.content);
+      const node = await api.nodes.get(id!);
+      if (!cancelled()) proseClient.setScene(id!, index.byId.get(id!)?.updatedAt ?? node.updatedAt, node.content);
     }
   };
   await Promise.all(Array.from({ length: 6 }, worker));
@@ -205,10 +205,10 @@ export async function stepMatch(check: CheckId, direction: 1 | -1, currentScene:
   const index = (previous + direction + list.length) % list.length;
   useProse.setState({ steps: { ...steps, [key]: index } });
   const match = list[index];
-  const scene = match.scene ?? currentScene;
+  const scene = match!.scene ?? currentScene;
   if (scene !== currentScene) openScene(scene, { keepFocus: true });
   const entry = await waitForEditor('node', scene);
   if (!entry) return;
-  setCurrentMatch(entry.editor, { from: match.from, to: match.to });
-  window.requestAnimationFrame(() => scrollToPos(entry.editor, match.from));
+  setCurrentMatch(entry.editor, { from: match!.from, to: match!.to });
+  window.requestAnimationFrame(() => scrollToPos(entry.editor, match!.from));
 }

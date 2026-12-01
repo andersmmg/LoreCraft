@@ -86,7 +86,7 @@ export function FontSelect(props: { value: string; label: string; onChange: (id:
   };
 
   const choose = (index: number) => {
-    props.onChange(list[index].id);
+    props.onChange(list[index]!.id);
     setOpen(false);
     buttonRef.current?.focus();
   };
@@ -147,8 +147,8 @@ export function FontSelect(props: { value: string; label: string; onChange: (id:
           }
         }}
       >
-        <span className="truncate" style={current.stack ? { fontFamily: current.stack } : undefined}>
-          {current.name}
+        <span className="truncate" style={current!.stack ? { fontFamily: current!.stack } : undefined}>
+          {current!.name}
         </span>
         <span aria-hidden="true" className="faint">▾</span>
       </button>

@@ -33,15 +33,15 @@ describe('rankTitles', () => {
 
   it('finds pages by alias and says which alias matched', () => {
     const [first] = rankTitles('the rang', entries);
-    expect(first.entry.title).toBe('Aria Vale');
-    expect(first.alias).toBe('The Ranger');
+    expect(first!.entry.title).toBe('Aria Vale');
+    expect(first!.alias).toBe('The Ranger');
   });
 
   it('prefers a title over an alias that matches equally well', () => {
     const ranked = rankTitles('ranger', entries);
-    expect(ranked[0].entry.title).toBe('Ranger Corps');
-    expect(ranked[0].alias).toBeNull();
-    expect(ranked[1].alias).toBe('The Ranger');
+    expect(ranked[0]!.entry.title).toBe('Ranger Corps');
+    expect(ranked[0]!.alias).toBeNull();
+    expect(ranked[1]!.alias).toBe('The Ranger');
   });
 
   it('respects the limit and lists pages for an empty query', () => {

@@ -95,7 +95,7 @@ export function firstAtOrAfter(matches: FindMatch[], pos: number): number {
   let high = matches.length;
   while (low < high) {
     const middle = (low + high) >> 1;
-    if (matches[middle].from < pos) low = middle + 1;
+    if (matches[middle]!.from < pos) low = middle + 1;
     else high = middle;
   }
   return low < matches.length ? low : -1;

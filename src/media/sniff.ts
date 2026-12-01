@@ -76,8 +76,8 @@ export function sniffMedia(input: Uint8Array): SniffedType | null {
   if (bytes.length >= 2 && bytes[0] === 0xff) {
     // MPEG audio frame sync. Layer III is MP3; layer bits 00 with this sync is AAC (ADTS).
     const b = bytes[1];
-    if ((b & 0xf6) === 0xf0) return audio('audio/aac');
-    if ((b & 0xe0) === 0xe0 && (b & 0x18) !== 0x08 && (b & 0x06) === 0x02) return audio('audio/mpeg');
+    if ((b! & 0xf6) === 0xf0) return audio('audio/aac');
+    if ((b! & 0xe0) === 0xe0 && (b! & 0x18) !== 0x08 && (b! & 0x06) === 0x02) return audio('audio/mpeg');
   }
   if (bytes.length >= 12 && ascii(bytes, 4, 8) === 'ftyp') return isoMedia(bytes);
   // QuickTime files older than the `ftyp` box start straight with one of these.
@@ -120,7 +120,7 @@ const REPORTED: Record<string, MediaKind> = {
 const SAYS_NOTHING = new Set(['', 'application/octet-stream', 'audio/ogg', 'application/ogg']);
 
 function reportedName(reported: string): string {
-  return reported.split(';')[0].trim().toLowerCase();
+  return reported.split(';')[0]!.trim().toLowerCase();
 }
 
 /** The kind the browser's type implies. Null when it says nothing useful. */

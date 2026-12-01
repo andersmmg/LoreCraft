@@ -154,7 +154,7 @@ describe('the history of a field', () => {
 
   it('says when nothing places a change', () => {
     expect(historyText(hair([{ value: 'black' }]), names)).toBe('blonde, then black (not yet placed in the story)');
-    expect(historySteps(hair([{ value: 'black' }]), names)[0].from).toBeNull();
+    expect(historySteps(hair([{ value: 'black' }]), names)[0]!.from).toBeNull();
   });
 
   it('puts when into words', () => {
@@ -351,7 +351,7 @@ describe('key facts beside a scene', () => {
     expect(ageText([], at, index.resolve, index.dates)).toBeNull();
     expect(ageText([{ key: 'born', label: 'Born', kind: 'date', value: '330' }], at, index.resolve, index.dates)).toBe('Not born yet (born 330)');
     const dead: InfoboxField = { key: 'died', label: 'Died', kind: 'date', value: '312' };
-    expect(ageText([fields[0], dead], at, index.resolve, index.dates)).toBe('Died in 312, aged 22');
+    expect(ageText([fields[0]!, dead], at, index.resolve, index.dates)).toBe('Died in 312, aged 22');
     expect(ageText(fields, sceneMoment(index, 's4'), index.resolve, index.dates)).toBeNull();
   });
 });

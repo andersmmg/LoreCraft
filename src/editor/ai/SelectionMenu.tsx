@@ -485,8 +485,8 @@ function SuggestionBar(props: { editor: Editor; source: EditorSource; pending: S
         <div className="ai-bar-row">
           <span className="ai-bar-text">
             <strong>{count === 1 ? t('1 suggested change') : t('{count} suggested changes', { count })}</strong>
-            {live.length === 1 && live[0].label ? (
-              <span className="faint truncate">{` ${t('from “{label}”', { label: live[0].label })}`}</span>
+            {live.length === 1 && live[0]!.label ? (
+              <span className="faint truncate">{` ${t('from “{label}”', { label: live[0]!.label })}`}</span>
             ) : null}
           </span>
           <button type="button" className="btn btn-sm" title={t('Previous change ({shortcut})', { shortcut: 'Alt+P' })} onClick={() => stepChange(editor, -1)}>

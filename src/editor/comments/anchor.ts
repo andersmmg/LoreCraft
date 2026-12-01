@@ -108,7 +108,7 @@ export function findQuote(doc: ProseNode, quote: string): TextRange | null {
       const start = pos + 1 + offset;
       if (child.isText) {
         const value = child.text ?? '';
-        for (let i = 0; i < value.length; i += 1) push(foldChar(value[i]), start + i);
+        for (let i = 0; i < value.length; i += 1) push(foldChar(value[i]!), start + i);
       } else if (child.type.name === 'hardBreak') {
         push(' ', start);
       }
@@ -122,7 +122,7 @@ export function findQuote(doc: ProseNode, quote: string): TextRange | null {
     if (lower.length === text.length) at = lower.indexOf(wanted.toLowerCase());
   }
   if (at < 0) return null;
-  return { from: positions[at], to: positions[at + wanted.length - 1] + 1 };
+  return { from: positions[at]!, to: positions[at + wanted.length - 1]! + 1 };
 }
 
 // ---- Marks ---------------------------------------------------------------------

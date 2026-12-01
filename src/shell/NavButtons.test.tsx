@@ -109,7 +109,7 @@ describe('Back and Forward buttons', () => {
     });
     const items = [...document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')];
     expect(items.map((i) => i.textContent)).toEqual(['Birch', 'Alder', 'Main page']);
-    act(() => items[1].click());
+    act(() => items[1]!.click());
     expect(currentId()).toBe('a');
     expect(useNav.getState().forward).toEqual([page('b'), { view: 'recent' }]);
   });
@@ -120,7 +120,7 @@ describe('history entries for the menu', () => {
     const back = [page('a'), page('b'), page('c')];
     const forward = [page('d'), page('e')];
     expect(historyEntries('back', back, forward).map((e) => e.offset)).toEqual([-1, -2, -3]);
-    expect(historyEntries('back', back, forward)[0].route).toEqual(page('c'));
+    expect(historyEntries('back', back, forward)[0]!.route).toEqual(page('c'));
     expect(historyEntries('forward', back, forward).map((e) => e.offset)).toEqual([1, 2]);
     expect(historyEntries('back', back, forward, 2)).toHaveLength(2);
   });

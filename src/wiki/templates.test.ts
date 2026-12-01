@@ -35,7 +35,7 @@ describe('templates', () => {
       expect(new Set(keys).size, template.type).toBe(keys.length);
       for (const field of template.fields) {
         expect(SEMANTIC_FIELDS[field.key], `${template.type}.${field.key}`).toBeDefined();
-        expect(field.kind).toBe(SEMANTIC_FIELDS[field.key].kind);
+        expect(field.kind).toBe(SEMANTIC_FIELDS[field.key]!.kind);
         expect(field.value).toBe('');
       }
     }
@@ -43,7 +43,7 @@ describe('templates', () => {
 
   it('makes all date fields the date kind', () => {
     for (const key of ['born', 'died', 'founded', 'dissolved', 'date', 'start', 'end']) {
-      expect(SEMANTIC_FIELDS[key].kind, key).toBe('date');
+      expect(SEMANTIC_FIELDS[key]!.kind, key).toBe('date');
     }
   });
 
@@ -70,8 +70,8 @@ describe('templates', () => {
   it('gives each page its own fields rather than sharing them', () => {
     const a = templateInfobox(templateFor('character'));
     const b = templateInfobox(templateFor('character'));
-    a.fields[0].value = 'changed';
-    expect(b.fields[0].value).toBe('');
+    a.fields[0]!.value = 'changed';
+    expect(b.fields[0]!.value).toBe('');
   });
 
   it('falls back to the blank article for an unknown type', () => {

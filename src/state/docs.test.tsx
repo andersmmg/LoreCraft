@@ -51,10 +51,10 @@ describe('claims', () => {
 
   it('lets the first view edit and blocks the second', () => {
     show([{ name: 'a' }, { name: 'b' }]);
-    expect(seen.a.state).toBe('mine');
-    expect(seen.b.state).toBe('blocked');
-    expect(seen.b.watchOthers).toBe(true);
-    expect(seen.a.watchOthers).toBe(false);
+    expect(seen.a!.state).toBe('mine');
+    expect(seen.b!.state).toBe('blocked');
+    expect(seen.b!.watchOthers).toBe(true);
+    expect(seen.a!.watchOthers).toBe(false);
   });
 
   it('never blocks a view on its own, not even on its first render', () => {
@@ -70,51 +70,51 @@ describe('claims', () => {
   it('hands the document on when the first view goes', () => {
     show([{ name: 'a' }, { name: 'b' }]);
     show([{ name: 'b' }]);
-    expect(seen.b.state).toBe('mine');
-    expect(seen.b.watchOthers).toBe(false);
+    expect(seen.b!.state).toBe('mine');
+    expect(seen.b!.watchOthers).toBe(false);
   });
 
   it('hands it on when the first view stops editing', () => {
     show([{ name: 'a' }, { name: 'b' }]);
     show([{ name: 'a', wanted: false }, { name: 'b' }]);
-    expect(seen.a.state).toBe('free');
-    expect(seen.a.watchOthers).toBe(true);
-    expect(seen.b.state).toBe('mine');
+    expect(seen.a!.state).toBe('free');
+    expect(seen.a!.watchOthers).toBe(true);
+    expect(seen.b!.state).toBe('mine');
   });
 
   it('lets a blocked view take over, which blocks the other', () => {
     show([{ name: 'a' }, { name: 'b' }]);
-    act(() => seen.b.takeOver());
-    expect(seen.b.state).toBe('mine');
-    expect(seen.a.state).toBe('blocked');
+    act(() => seen.b!.takeOver());
+    expect(seen.b!.state).toBe('mine');
+    expect(seen.a!.state).toBe('blocked');
   });
 
   it('lets go of a take-over by a view that never got to edit', () => {
     show([{ name: 'a' }, { name: 'b', wanted: false }]);
-    act(() => seen.b.takeOver());
+    act(() => seen.b!.takeOver());
     show([{ name: 'a' }]);
-    expect(seen.a.state).toBe('mine');
+    expect(seen.a!.state).toBe('mine');
   });
 
   it('a reader blocks no one', () => {
     show([{ name: 'reader', wanted: false }, { name: 'editor' }]);
-    expect(seen.reader.state).toBe('free');
-    expect(seen.reader.watchOthers).toBe(true);
-    expect(seen.editor.state).toBe('mine');
+    expect(seen.reader!.state).toBe('free');
+    expect(seen.reader!.watchOthers).toBe(true);
+    expect(seen.editor!.state).toBe('mine');
   });
 
   it('keeps different documents apart', () => {
     show([{ name: 'a' }, { name: 'b', docKey: 'node:2' }]);
-    expect(seen.a.state).toBe('mine');
-    expect(seen.b.state).toBe('mine');
+    expect(seen.a!.state).toBe('mine');
+    expect(seen.b!.state).toBe('mine');
     expect(isDocClaimed('node:2')).toBe(true);
   });
 
   it('follows a view to its next document', () => {
     show([{ name: 'a' }, { name: 'b' }]);
     show([{ name: 'a', docKey: 'node:2' }, { name: 'b' }]);
-    expect(seen.a.state).toBe('mine');
-    expect(seen.b.state).toBe('mine');
+    expect(seen.a!.state).toBe('mine');
+    expect(seen.b!.state).toBe('mine');
   });
 });
 

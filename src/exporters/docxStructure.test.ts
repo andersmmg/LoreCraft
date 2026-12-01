@@ -40,7 +40,7 @@ function nameOf(el: Element): string {
 
 const children = (el: Element) => [...el.children];
 const all = (root: Document | Element, name: string) => [...root.getElementsByTagName('*')].filter((e) => nameOf(e) === name);
-const wAttr = (el: Element, name: string) => el.getAttributeNS(NS.w, name);
+const wAttr = (el: Element, name: string) => el.getAttributeNS(NS.w!, name);
 
 /**
  * Child order for each element, from the transitional schema of ECMA-376 Part 1
@@ -244,7 +244,7 @@ function orderProblems(root: Element, part: string): string[] {
 type Files = Record<string, Uint8Array>;
 
 function parse(files: Files, name: string): Document {
-  const parsed = new DOMParser().parseFromString(strFromU8(files[name]), 'application/xml');
+  const parsed = new DOMParser().parseFromString(strFromU8(files[name]!), 'application/xml');
   const error = parsed.querySelector('parsererror');
   if (error) throw new Error(`${name} is not well-formed: ${error.textContent}`);
   return parsed;
@@ -275,7 +275,7 @@ function resolveTarget(source: string, target: string): string {
 }
 
 function relationships(files: Files, rels: string) {
-  return [...parse(files, rels).getElementsByTagNameNS(NS.rel, 'Relationship')].map((r) => ({
+  return [...parse(files, rels).getElementsByTagNameNS(NS.rel!, 'Relationship')].map((r) => ({
     id: r.getAttribute('Id') ?? '',
     type: r.getAttribute('Type') ?? '',
     target: r.getAttribute('Target') ?? '',
@@ -308,10 +308,10 @@ function packageProblems(files: Files): string[] {
   const names = Object.keys(files).filter((n) => !n.endsWith('/'));
   const types = parse(files, '[Content_Types].xml');
   const defaults = new Map(
-    [...types.getElementsByTagNameNS(NS.ct, 'Default')].map((d) => [d.getAttribute('Extension')!.toLowerCase(), d.getAttribute('ContentType')!]),
+    [...types.getElementsByTagNameNS(NS.ct!, 'Default')].map((d) => [d.getAttribute('Extension')!.toLowerCase(), d.getAttribute('ContentType')!]),
   );
   const overrides = new Map(
-    [...types.getElementsByTagNameNS(NS.ct, 'Override')].map((o) => [o.getAttribute('PartName')!, o.getAttribute('ContentType')!]),
+    [...types.getElementsByTagNameNS(NS.ct!, 'Override')].map((o) => [o.getAttribute('PartName')!, o.getAttribute('ContentType')!]),
   );
   for (const partName of overrides.keys()) {
     if (!names.includes(partName.slice(1))) problems.push(`[Content_Types].xml names ${partName}, which is not in the package`);
@@ -404,7 +404,7 @@ function blockProblems(files: Files): string[] {
       for (const row of children(table).filter((c) => nameOf(c) === 'w:tr')) {
         const spanned = children(row)
           .filter((c) => nameOf(c) === 'w:tc')
-          .reduce((sum, cell) => sum + Number(all(cell, 'w:gridSpan')[0] ? wAttr(all(cell, 'w:gridSpan')[0], 'val') : 1), 0);
+          .reduce((sum, cell) => sum + Number(all(cell, 'w:gridSpan')[0] ? wAttr(all(cell, 'w:gridSpan')[0]!, 'val') : 1), 0);
         if (spanned !== columns) problems.push(`${part}: a row spans ${spanned} of ${columns} grid columns`);
       }
     }
@@ -472,13 +472,13 @@ function numberingProblems(files: Files): string[] {
   const abstracts = numbering ? all(numbering, 'w:abstractNum').map((n) => wAttr(n, 'abstractNumId')) : [];
   if (new Set(nums).size !== nums.length || new Set(abstracts).size !== abstracts.length) problems.push('numbering ids repeat');
   for (const num of numbering ? all(numbering, 'w:num') : []) {
-    const abstract = wAttr(all(num, 'w:abstractNumId')[0], 'val');
+    const abstract = wAttr(all(num, 'w:abstractNumId')[0]!, 'val');
     if (!abstracts.includes(abstract)) problems.push(`numbering ${wAttr(num, 'numId')} names abstract ${abstract}, which is missing`);
   }
   for (const part of wordParts(files)) {
     for (const numPr of all(parse(files, part), 'w:numPr')) {
-      const id = all(numPr, 'w:numId')[0] ? wAttr(all(numPr, 'w:numId')[0], 'val') : null;
-      const level = Number(all(numPr, 'w:ilvl')[0] ? wAttr(all(numPr, 'w:ilvl')[0], 'val') : 0);
+      const id = all(numPr, 'w:numId')[0] ? wAttr(all(numPr, 'w:numId')[0]!, 'val') : null;
+      const level = Number(all(numPr, 'w:ilvl')[0] ? wAttr(all(numPr, 'w:ilvl')[0]!, 'val') : 0);
       if (id !== null && id !== '0' && !nums.includes(id)) problems.push(`${part}: list ${id} has no numbering`);
       if (!(level >= 0 && level <= 8)) problems.push(`${part}: list level ${level} is out of range`);
     }
@@ -521,7 +521,7 @@ function sectionProblems(files: Files): string[] {
   const problems: string[] = [];
   const body = all(parse(files, 'word/document.xml'), 'w:body')[0];
   let sinceBreak = 0;
-  for (const block of children(body)) {
+  for (const block of children(body!)) {
     if (nameOf(block) === 'w:sectPr') {
       if (sinceBreak === 0) problems.push('the last section of the document is empty');
     } else {
@@ -543,7 +543,7 @@ function propertiesProblems(files: Files): string[] {
     const name = nameOf(el);
     if (!/^(dc|dcterms|cp):/.test(name)) problems.push(`core.xml holds ${name}`);
     if (name === 'dcterms:created' || name === 'dcterms:modified') {
-      if (el.getAttributeNS(NS.xsi, 'type') !== 'dcterms:W3CDTF') problems.push(`core.xml ${name} is not typed dcterms:W3CDTF`);
+      if (el.getAttributeNS(NS.xsi!, 'type') !== 'dcterms:W3CDTF') problems.push(`core.xml ${name} is not typed dcterms:W3CDTF`);
       if (!W3CDTF.test(el.textContent ?? '')) problems.push(`core.xml ${name} "${el.textContent}" is not a W3CDTF date`);
     }
   }
@@ -584,7 +584,7 @@ function everything(): ExportSnapshot {
   const snapshot = fixtureSnapshot();
   const aria = snapshot.pages.find((p) => p.id === 'aria')!;
   snapshot.nodes.find((n) => n.id === 'scene-snow')!.content = aria.content;
-  snapshot.books[0].publishing = PUBLISHING;
+  snapshot.books[0]!.publishing = PUBLISHING;
   snapshot.maps = [{ id: 'm1', title: 'The North', assetId: 'asset-map', pins: [] }];
   return snapshot;
 }
@@ -666,7 +666,7 @@ describe.each([
 
 it('gives Word a real language tag, whatever was typed', async () => {
   const lang = async (language: string) => {
-    const styles = strFromU8(unzipSync(await exportDocx(fixtureInput({ ...oneBook, language })))['word/styles.xml']);
+    const styles = strFromU8(unzipSync(await exportDocx(fixtureInput({ ...oneBook, language })))['word/styles.xml']!);
     return /<w:lang w:val="([^"]*)"/.exec(styles)?.[1];
   };
   expect(await lang('pt_BR')).toBe('pt-BR');
@@ -718,14 +718,14 @@ describe('the structure checks themselves', () => {
     const broken: Files = { ...files };
     delete broken['word/numbering.xml'];
     broken['word/media/extra.webp'] = new Uint8Array(1);
-    broken['word/document.xml'] = new TextEncoder().encode(strFromU8(files['word/document.xml']).replace('r:embed="', 'r:embed="nothing'));
+    broken['word/document.xml'] = new TextEncoder().encode(strFromU8(files['word/document.xml']!).replace('r:embed="', 'r:embed="nothing'));
     const found = packageProblems(broken).join('\n');
     expect(found).toContain('/word/numbering.xml, which is not in the package');
     expect(found).toContain('word/media/extra.webp has no content type');
     expect(found).toContain('points at word/numbering.xml');
     expect(found).toContain('has no relationship');
 
-    const styles = strFromU8(files['word/styles.xml']).replace(/<w:style [^>]*w:styleId="DefaultParagraphFont"[^>]*>.*?<\/w:style>/, '');
+    const styles = strFromU8(files['word/styles.xml']!).replace(/<w:style [^>]*w:styleId="DefaultParagraphFont"[^>]*>.*?<\/w:style>/, '');
     expect(styleProblems({ ...files, 'word/styles.xml': new TextEncoder().encode(styles) }).join()).toContain('DefaultParagraphFont, which is not defined');
 
     const sections = (body: string) =>

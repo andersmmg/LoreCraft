@@ -132,7 +132,7 @@ export async function openProject(path?: string): Promise<void> {
   }
   setProjectSwitching(true);
   try {
-    await api.project.open(target);
+    await api.project.open(target!);
     await afterProjectChanged();
   } catch (e) {
     showError(e, t('Could not open the project'));

@@ -299,7 +299,7 @@ export class FindController {
       return;
     }
     this.current = (this.current + direction + total) % total;
-    this.setAnchor(this.matches[this.current].from);
+    this.setAnchor(this.matches[this.current]!.from);
     this.draw();
     this.reveal();
     this.publish();
@@ -336,7 +336,7 @@ export class FindController {
       view.dispatch(setFindMeta(state.tr, { decorations: highlights(state, matches, 0, matches.length, current) }));
       return;
     }
-    const around = current >= 0 ? matches[current].from : 0;
+    const around = current >= 0 ? matches[current]!.from : 0;
     const visible = this.visibleRange() ?? { from: around, to: around };
     // A screenful to each side, so highlights are ready before they scroll into view.
     const reach = Math.max(visible.to - visible.from, 2000);

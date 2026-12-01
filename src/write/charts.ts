@@ -74,7 +74,7 @@ export function threadRows(threads: Thread[], links: ThreadLink[], index: TreeIn
     const quiet = quietStretches(cells.map((c) => c.sceneIds.length > 0), 1);
     return {
       thread,
-      cells: cells.map((cell, i) => ({ ...cell, quiet: quiet[i] })),
+      cells: cells.map((cell, i) => ({ ...cell, quiet: quiet[i]! })),
       appears: cells.filter((c) => c.sceneIds.length > 0).length,
     };
   });
@@ -122,16 +122,16 @@ export function presenceRows(
   };
   for (const m of presence.mentions) {
     const at = chapterAt.get(m.nodeId);
-    if (at !== undefined) countsOf(m.pageId).named[at] += m.count;
+    if (at !== undefined) countsOf(m.pageId).named[at]! += m.count;
   }
   for (const c of presence.cast) {
     const at = chapterAt.get(c.nodeId);
-    if (at !== undefined) countsOf(c.pageId).cast[at] += 1;
+    if (at !== undefined) countsOf(c.pageId).cast[at]! += 1;
   }
   const rows: { row: PresenceRow; first: number }[] = [];
   for (const page of characters) {
     const { named, cast } = counts.get(page.id) ?? { named: [], cast: [] };
-    const present = named.map((count, i) => count > 0 || cast[i] > 0);
+    const present = named.map((count, i) => count > 0 || cast[i]! > 0);
     const first = present.indexOf(true);
     if (first < 0) continue;
     const absent = quietStretches(present, absentAfter);
@@ -139,7 +139,7 @@ export function presenceRows(
       first,
       row: {
         page,
-        cells: index.chapters.map((chapter, i) => ({ chapter, named: named[i], cast: cast[i], absent: absent[i] })),
+        cells: index.chapters.map((chapter, i) => ({ chapter, named: named[i]!, cast: cast[i]!, absent: absent[i]! })),
         longestAbsence: longestGap(present),
       },
     });

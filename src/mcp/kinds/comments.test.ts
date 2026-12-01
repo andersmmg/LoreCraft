@@ -125,12 +125,12 @@ describe('add_comment', () => {
   it('adds the comment through the app, marks the quote, and undo takes both away', async () => {
     const p = proposal('addComment', addPayload);
     expect(await applyOne(p)).toBe(true);
-    const [comment] = fake.comments.values();
-    expect(comment.body).toBe('Which gate?');
-    expect(comment.author).toBe('Claude Code');
-    expect(JSON.stringify(fake.page)).toContain(`"id":"${comment.id}"`);
+    const comment = [...fake.comments.values()][0]!;
+    expect(comment!.body).toBe('Which gate?');
+    expect(comment!.author).toBe('Claude Code');
+    expect(JSON.stringify(fake.page)).toContain(`"id":"${comment!.id}"`);
     // The text itself is the same; only a mark was added.
-    const words = (fake.page as { content: { content: { text: string }[] }[] }).content[0].content.map((n) => n.text).join('');
+    const words = (fake.page as { content: { content: { text: string }[] }[] }).content[0]!.content.map((n) => n.text).join('');
     expect(words).toBe('She waited at the gate till dusk.');
 
     expect((await undoProposal(applied(p))).ok).toBe(true);
@@ -142,7 +142,7 @@ describe('add_comment', () => {
   it('refuses to undo a comment the writer has changed since', async () => {
     const p = proposal('addComment', addPayload);
     await applyOne(p);
-    const [comment] = fake.comments.values();
+    const comment = [...fake.comments.values()][0]!;
     Object.assign(comment, { body: 'I answered this.', updatedAt: 'later' });
     const result = await undoProposal(applied(p));
     expect(result.ok).toBe(false);

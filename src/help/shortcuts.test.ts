@@ -83,7 +83,7 @@ describe('shortcuts list', () => {
       command('b', 'Find', 'Ctrl+Shift+F', { menu: 'Tools' }),
     ];
     const groups = shortcutGroups(same);
-    expect(rowsOf(groups, 'Edit')[0].shortcuts).toEqual([['Ctrl', 'F']]);
-    expect(rowsOf(groups, 'Tools')[0].shortcuts).toEqual([['Ctrl', 'Shift', 'F']]);
+    expect(rowsOf(groups, 'Edit')[0]!.shortcuts).toEqual([['Ctrl', 'F']]);
+    expect(rowsOf(groups, 'Tools')[0]!.shortcuts).toEqual([['Ctrl', 'Shift', 'F']]);
   });
 });

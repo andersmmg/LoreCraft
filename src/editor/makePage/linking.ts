@@ -25,7 +25,7 @@ const LEADING_NOISE = /^[\s"'“‘«([]+/u;
 const TRAILING_NOISE = /[\s"'”’»)\].,;:!?…—–-]+$/u;
 
 function wikiLinkType(doc: ProseNode): MarkType {
-  return doc.type.schema.marks.wikiLink;
+  return doc.type.schema.marks.wikiLink!;
 }
 
 /**
@@ -87,7 +87,7 @@ export function otherMentions(doc: ProseNode, names: string[], skip: { from: num
       if (skip && match.from < skip.to && match.to > skip.from) continue;
       const parent = doc.resolve(match.from).parent;
       if (parent.type.name === 'heading' || !parent.type.allowsMarkType(wikiLink)) continue;
-      if (linkTypes.some((type) => doc.rangeHasMark(match.from, match.to, type))) continue;
+      if (linkTypes.some((type) => doc.rangeHasMark(match.from, match.to, type!))) continue;
       found.push(match);
     }
   }

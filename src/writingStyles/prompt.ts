@@ -100,8 +100,8 @@ function shareOutAreas(parts: BlendPart[]): number[] {
     .sort((a, b) => b.rest - a.rest || a.i - b.i);
   for (const { i } of order) {
     if (left === 0) break;
-    if (owning[i] > 0) {
-      counts[i] += 1;
+    if (owning[i]! > 0) {
+      counts[i]! += 1;
       left -= 1;
     }
   }
@@ -136,7 +136,7 @@ export function blendStyles(parts: BlendPart[]): CustomStyle {
   if (parts.length === 0) throw new Error('A blend needs at least one style.');
   if (parts.length > 3) throw new Error('A blend can hold up to three styles.');
   const ordered = orderParts(parts);
-  const lead = ordered[0].style;
+  const lead = ordered[0]!.style;
   const counts = shareOutAreas(ordered);
 
   const traits = { ...lead.traits };
@@ -144,8 +144,8 @@ export function blendStyles(parts: BlendPart[]): CustomStyle {
   let next = 0;
   counts.forEach((count, i) => {
     for (const area of AREAS.slice(next, next + count)) {
-      traits[area] = ordered[i].style.traits[area];
-      owns[i].push(area);
+      traits[area] = ordered[i]!.style.traits[area];
+      owns[i]!.push(area);
     }
     next += count;
   });
@@ -157,7 +157,7 @@ export function blendStyles(parts: BlendPart[]): CustomStyle {
   traits.signature = [lead.traits.signature, ...extras].join(' ');
 
   const roles = ordered.map((part, i) => {
-    if (owns[i].length > 0) return `${part.style.name} decides ${joinWords(owns[i].map((a) => AREA_NAMES[a]))}.`;
+    if (owns[i]!.length > 0) return `${part.style.name} decides ${joinWords(owns[i]!.map((a) => AREA_NAMES[a]!))}.`;
     return `${part.style.name} adds only an occasional signature move.`;
   });
   const priority =
@@ -188,7 +188,7 @@ export function blendStyles(parts: BlendPart[]): CustomStyle {
 
   // A local model should not get far more than a single style would give it, so areas give
   // up their second sentences until it fits, the lightest style's first and the lead's last.
-  const lightestFirst = [...owns.slice(1).flat().reverse(), ...[...owns[0]].reverse()];
+  const lightestFirst = [...owns.slice(1).flat().reverse(), ...[...owns[0]!].reverse()];
   for (const area of lightestFirst) {
     if (countWords(buildStylePrompt(blend)) <= BLEND_WORD_TARGET) break;
     traits[area] = firstSentence(traits[area]);

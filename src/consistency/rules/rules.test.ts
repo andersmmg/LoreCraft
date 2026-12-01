@@ -32,7 +32,7 @@ function linked(before: string, label: string, target: string, after: string): P
 const KINDS: Record<string, InfoboxFieldKind> = { species: 'page', parents: 'pages', spouse: 'pages', location: 'page' };
 
 function f(key: string, value: string, changes?: FieldChange[]): InfoboxField {
-  return { key, label: key[0].toUpperCase() + key.slice(1), kind: KINDS[key] ?? 'text', value, ...(changes ? { changes } : {}) };
+  return { key, label: key[0]!.toUpperCase() + key.slice(1), kind: KINDS[key] ?? 'text', value, ...(changes ? { changes } : {}) };
 }
 
 function page(id: string, title: string, options: { status?: PageStatus; aliases?: string[]; fields?: InfoboxField[]; content?: PmNode; summary?: string; isHome?: boolean } = {}): WorldPage {
@@ -171,13 +171,13 @@ describe('shared aliases', () => {
   it('finds an alias on two pages', () => {
     const found = check([page('a', 'Aria', { aliases: ['The Swift'] }), page('b', 'Bram', { aliases: ['the swift'] })]);
     expect(rules(found)).toEqual(['shared-alias']);
-    expect(found[0].evidence.map((e) => e.sourceId)).toEqual(['a', 'b']);
+    expect(found[0]!.evidence.map((e) => e.sourceId)).toEqual(['a', 'b']);
   });
 
   it("finds an alias that is another page's title", () => {
     const found = check([page('a', 'Aria', { aliases: ['Bram'] }), page('b', 'Bram')]);
     expect(rules(found)).toEqual(['shared-alias']);
-    expect(found[0].detail).toContain('always goes to the page with that title, Bram');
+    expect(found[0]!.detail).toContain('always goes to the page with that title, Bram');
   });
 
   it('accepts an alias the same as the page title', () => {
@@ -195,7 +195,7 @@ describe('dates in the wrong order', () => {
   ])('finds %s after %s', (first, second, a, b) => {
     const found = check([page('a', 'Aria', { fields: [f(first, a), f(second, b)] })]);
     expect(rules(found)).toEqual(['date-order']);
-    expect(found[0].severity).toBe('error');
+    expect(found[0]!.severity).toBe('error');
   });
 
   it('accepts dates in order or on the same day', () => {
@@ -239,7 +239,7 @@ describe('children and parents', () => {
       page('t', 'Tobin', { fields: [f('born', '280')] }),
     ]);
     expect(rules(found)).toEqual(['parent-order']);
-    expect(found[0].fingerprint).toBe('parent-order:c:m');
+    expect(found[0]!.fingerprint).toBe('parent-order:c:m');
   });
 
   it('finds a child born more than a year after a parent died, comparing two pages', () => {
@@ -249,7 +249,7 @@ describe('children and parents', () => {
       page('t', 'Tobin', { fields: [f('born', '280'), f('died', '329')] }),
     ]);
     expect(rules(found)).toEqual(['born-after-parent-died']);
-    expect(found[0].fingerprint).toBe('born-after-parent-died:c:m');
+    expect(found[0]!.fingerprint).toBe('born-after-parent-died:c:m');
   });
 });
 
@@ -261,17 +261,17 @@ describe('after death', () => {
   it('finds the dead in a point of view or cast', () => {
     const pov = check([dead()], [scene('s', { date: '310', pov: 'a' })]);
     expect(rules(pov)).toEqual(['after-death']);
-    expect(pov[0].severity).toBe('error');
+    expect(pov[0]!.severity).toBe('error');
     const cast = check([dead()], [scene('s', { date: '310', cast: ['a'] })]);
     expect(rules(cast)).toEqual(['after-death']);
-    expect(cast[0].severity).toBe('error');
+    expect(cast[0]!.severity).toBe('error');
   });
 
   it('finds them named in the text, as a lesser warning that quotes the sentence', () => {
     const found = check([dead()], [scene('s', { date: '310', content: text('It rained. Aria drew her sword and ran.') })]);
     expect(rules(found)).toEqual(['after-death']);
-    expect(found[0].severity).toBe('warning');
-    expect(found[0].evidence[1].quote).toBe('Aria drew her sword and ran.');
+    expect(found[0]!.severity).toBe('warning');
+    expect(found[0]!.evidence[1]!.quote).toBe('Aria drew her sword and ran.');
   });
 
   it('finds them by alias', () => {
@@ -353,7 +353,7 @@ describe('age and birth date', () => {
       [scene('s', { date: '320', pov: 'a' })],
     );
     expect(rules(found)).toEqual(['age-vs-born']);
-    expect(found[0].detail).toContain('about 20');
+    expect(found[0]!.detail).toContain('about 20');
   });
 
   it('allows a year either way for a birthday', () => {
@@ -374,7 +374,7 @@ describe('age and birth date', () => {
     const wrong = page('b', 'Bram', { fields: [f('born', '300'), f('age', '20', [{ date: '330', value: '50' }])] });
     const found = check([wrong], [scene('one', { date: '320', pov: 'b' }), scene('two', { date: '335', pov: 'b' })]);
     expect(rules(found)).toEqual(['age-vs-born']);
-    expect(found[0].fingerprint).toBe('age-vs-born:b:50');
+    expect(found[0]!.fingerprint).toBe('age-vs-born:b:50');
   });
 
   it('says nothing without an order or a number', () => {
@@ -411,9 +411,9 @@ describe('broken links', () => {
       [scene('s', { content: linked('', 'Doom', 'Fort Doom', ' fell.') })],
     );
     expect(rules(found)).toEqual(['broken-link', 'broken-link']);
-    expect(found[0].severity).toBe('info');
-    expect(found[0].evidence[0].quote).toBe('She went to the fort.');
-    expect(found[1].evidence[0].quote).toBe('Doom fell.');
+    expect(found[0]!.severity).toBe('info');
+    expect(found[0]!.evidence[0]!.quote).toBe('She went to the fort.');
+    expect(found[1]!.evidence[0]!.quote).toBe('Doom fell.');
   });
 
   it('accepts a link to a title or an alias, in any case', () => {
@@ -444,7 +444,7 @@ describe('infobox fields that point nowhere', () => {
       page('b', 'Bram'),
     ]);
     expect(rules(found).sort()).toEqual(['broken-field-link', 'broken-field-link']);
-    expect(found.map((finding) => finding.evidence[0].quote).sort()).toEqual(['Parents: Nobody', 'Species: Selkie']);
+    expect(found.map((finding) => finding.evidence[0]!.quote).sort()).toEqual(['Parents: Nobody', 'Species: Selkie']);
   });
 
   it('checks a value the field held earlier as well', () => {
@@ -463,8 +463,8 @@ describe('canon pages relying on retconned ones', () => {
   it('finds a link stated as fact', () => {
     const found = check([old(), page('a', 'Aria', { content: linked('She lives in ', 'the tower', 'Old Tower', '.') })]);
     expect(rules(found)).toEqual(['retconned-link']);
-    expect(found[0].evidence[0].quote).toBe('She lives in the tower.');
-    expect(found[0].evidence[1].quote).toBe('A tower of glass.');
+    expect(found[0]!.evidence[0]!.quote).toBe('She lives in the tower.');
+    expect(found[0]!.evidence[1]!.quote).toBe('A tower of glass.');
   });
 
   it('finds an infobox field pointing at it', () => {

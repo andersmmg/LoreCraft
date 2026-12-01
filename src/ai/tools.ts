@@ -259,7 +259,7 @@ const handlers: Record<string, (input: Record<string, unknown>, context: ToolCon
         const list = matches.map((s) => `- "${s.title}" (id ${s.id})${s.synopsis ? `: ${strip(s.synopsis)}` : ''}`).join('\n');
         return { content: `Several scenes have that title. Call again with an id:\n${fence(list)}`, isError: true };
       }
-      id = matches[0].id;
+      id = matches[0]!.id;
     }
     const node = await lore.node(id);
     if (!node || node.deletedAt || node.kind !== 'scene' || isNodeHidden(limit, id)) {

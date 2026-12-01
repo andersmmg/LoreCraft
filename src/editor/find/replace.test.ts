@@ -83,7 +83,7 @@ describe('replacing', () => {
 
   it('joins text that ends up with the same formatting', () => {
     const result = replaced(doc(paragraph(text('axb'))), 'x', 'y') as { content: { content: unknown[] }[] };
-    expect(result.content[0].content).toHaveLength(1);
+    expect(result.content[0]!.content).toHaveLength(1);
   });
 
   it('leaves line breaks and citations in place', () => {
@@ -131,7 +131,7 @@ describe('replacing', () => {
     const matches = findMatches(before, { query: 'ser tolin', matchCase: false, wholeWord: false });
     const tr = EditorState.create({ doc: before }).tr;
     replaceAllMatches(tr, matches, 'Bram', 0);
-    const undone = tr.steps[0].invert(before).apply(tr.doc);
+    const undone = tr.steps[0]!.invert(before).apply(tr.doc);
     expect(undone.doc?.toJSON()).toEqual(before.toJSON());
   });
 

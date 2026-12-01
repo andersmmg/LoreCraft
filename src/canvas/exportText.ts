@@ -77,25 +77,25 @@ function blocksOf(markdown: string): Block[] {
     const heading = /^(#{1,6})\s+(.*)$/.exec(line);
     if (heading) {
       flush();
-      const size = HEADING_SIZES[heading[1].length - 1];
-      blocks.push({ text: plainInline(heading[2].replace(/\s+#+\s*$/, '')), style: { size, bold: true }, indent: 0, gapBefore: blocks.length ? 0.6 : 0 });
+      const size = HEADING_SIZES[heading[1]!.length - 1];
+      blocks.push({ text: plainInline(heading[2]!.replace(/\s+#+\s*$/, '')), style: { size: size!, bold: true }, indent: 0, gapBefore: blocks.length ? 0.6 : 0 });
       gap = 0.3;
       continue;
     }
     const item = /^(\s*)([-*+]|\d+[.)])\s+(?:\[([ xX])\]\s+)?(.*)$/.exec(line);
     if (item) {
       flush();
-      const depth = Math.floor(item[1].replace(/\t/g, '  ').length / 2);
+      const depth = Math.floor(item[1]!.replace(/\t/g, '  ').length / 2);
       const box = item[3] === undefined ? null : item[3] === ' ' ? '☐' : '☑';
-      const marker = box ?? (/\d/.test(item[2]) ? item[2] : '•');
-      blocks.push({ text: plainInline(item[4]), style: BODY, marker, indent: depth, gapBefore: 0 });
+      const marker = box ?? (/\d/.test(item[2]!) ? item[2] : '•');
+      blocks.push({ text: plainInline(item[4]!), style: BODY, marker, indent: depth, gapBefore: 0 });
       gap = 0.5;
       continue;
     }
     const quote = /^>\s?(.*)$/.exec(line);
     if (quote) {
       flush();
-      blocks.push({ text: plainInline(quote[1]), style: { ...BODY, italic: true }, marker: '│', indent: 0, gapBefore: 0 });
+      blocks.push({ text: plainInline(quote[1]!), style: { ...BODY, italic: true }, marker: '│', indent: 0, gapBefore: 0 });
       gap = 0.5;
       continue;
     }

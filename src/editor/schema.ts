@@ -43,12 +43,12 @@ export const WikiLink = Mark.create({
       markInputRule({
         find: /\[\[([^\[\]|]+)\|([^\[\]]+)\]\]$/,
         type: this.type,
-        getAttributes: (match) => ({ target: match[1].trim() }),
+        getAttributes: (match) => ({ target: match[1]!.trim() }),
       }),
       markInputRule({
         find: /\[\[([^\[\]|]+)\]\]$/,
         type: this.type,
-        getAttributes: (match) => ({ target: match[1].trim() }),
+        getAttributes: (match) => ({ target: match[1]!.trim() }),
       }),
     ];
   },

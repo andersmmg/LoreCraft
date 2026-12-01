@@ -148,7 +148,7 @@ function collectStretches(doc: ProseNode): Stretch[] {
       const at = pos + 1 + offset;
       if (child.isText) {
         const text = child.text ?? '';
-        for (let i = 0; i < text.length; i += 1) pushChar(current, text[i], at + i, at + i + 1);
+        for (let i = 0; i < text.length; i += 1) pushChar(current, text[i]!, at + i, at + i + 1);
       } else if (child.type.name === 'hardBreak') {
         pushChar(current, ' ', at, at + child.nodeSize);
       }
@@ -192,7 +192,7 @@ export function findAllQuotes(doc: ProseNode, quote: string): { from: number; to
   for (const stretch of stretches) {
     let at = stretch.text.indexOf(needle);
     while (at !== -1) {
-      found.push({ from: stretch.from[at], to: stretch.to[at + needle.length - 1] });
+      found.push({ from: stretch.from[at]!, to: stretch.to[at + needle.length - 1]! });
       at = stretch.text.indexOf(needle, at + needle.length);
     }
   }
@@ -215,7 +215,7 @@ export function findRange(doc: ProseNode, fromQuote: string, toQuote: string): Q
   if ('problem' in start) return start;
   const ends = findAllQuotes(doc, toQuote).filter((m) => m.from >= start.from && m.to >= start.to);
   if (ends.length > 1) return { problem: 'repeated' };
-  return ends.length === 1 ? { from: start.from, to: ends[0].to } : { problem: 'missing' };
+  return ends.length === 1 ? { from: start.from, to: ends[0]!.to } : { problem: 'missing' };
 }
 
 interface OldChar {
@@ -235,7 +235,7 @@ function oldChars(block: ProseNode, blockPos: number, from: number, to: number):
       const text = child.text ?? '';
       for (let i = 0; i < text.length; i += 1) {
         const pos = at + i;
-        if (pos >= from && pos < to) chars.push({ c: text[i], pos, size: 1, marks: child.marks });
+        if (pos >= from && pos < to) chars.push({ c: text[i]!, pos, size: 1, marks: child.marks });
       }
     } else if (child.type.name === 'hardBreak') {
       chars.push({ c: '\n', pos: at, size: child.nodeSize, marks: child.marks });
@@ -268,7 +268,7 @@ function parseInline(paragraph: string): NewChar[] {
       // By UTF-16 unit, like document positions and the comparison.
       const value = inline.text ?? '';
       for (let i = 0; i < value.length; i += 1) {
-        if (value[i] !== SENTINEL) out.push({ c: value[i], marks: inline.marks });
+        if (value[i] !== SENTINEL) out.push({ c: value[i]!, marks: inline.marks });
       }
     }
   });
@@ -341,7 +341,7 @@ function buildNodes(chars: NewChar[], inherited: readonly Mark[]): ProseNode[] {
   for (const ch of chars) {
     if (ch.c === '\n') {
       flush();
-      nodes.push(s.nodes.hardBreak.create());
+      nodes.push(s.nodes.hardBreak!.create());
       continue;
     }
     const next = withMarks(inherited, ch.marks);
@@ -366,8 +366,8 @@ function applyToBlock(tr: Transform, olds: OldChar[], news: NewChar[], rangeFrom
   const addMarks = (count: number) => {
     for (let i = 0; i < count; i += 1) {
       const older = olds[oldIndex + i];
-      for (const mark of news[newIndex + i].marks) {
-        if (older.size === 1 && !mark.isInSet(older.marks)) tr.addMark(older.pos, older.pos + 1, mark);
+      for (const mark of news[newIndex + i]!.marks) {
+        if (older!.size === 1 && !mark.isInSet(older!.marks)) tr.addMark(older!.pos, older!.pos + 1, mark);
       }
     }
   };
@@ -381,10 +381,10 @@ function applyToBlock(tr: Transform, olds: OldChar[], news: NewChar[], rangeFrom
   for (const change of [...changes].reverse()) {
     const removed = change.oldEnd > change.oldStart;
     const before = change.oldStart > 0 ? olds[change.oldStart - 1] : null;
-    const from = removed ? olds[change.oldStart].pos : before ? before.pos + before.size : rangeFrom;
-    const to = removed ? olds[change.oldEnd - 1].pos + olds[change.oldEnd - 1].size : from;
+    const from = removed ? olds[change.oldStart]!.pos : before ? before.pos + before.size : rangeFrom;
+    const to = removed ? olds[change.oldEnd - 1]!.pos + olds[change.oldEnd - 1]!.size : from;
     const inherited = removed
-      ? olds[change.oldStart].marks
+      ? olds[change.oldStart]!.marks
       : (before?.marks ?? olds[0]?.marks ?? []).filter((m) => !NOT_INHERITED.has(m.type.name));
     tr.replaceWith(from, to, buildNodes(news.slice(change.newStart, change.newEnd), inherited));
   }
@@ -428,7 +428,7 @@ export function applyEdit(content: PmNode, quote: string, replacement: string): 
       // Last block first, so positions earlier in the document still hold.
       for (let i = blocks.length - 1; i >= 0; i -= 1) {
         const block = blocks[i];
-        applyToBlock(tr, oldChars(block.node, block.pos, block.from, block.to), parseInline(paragraphs[i]), block.from);
+        applyToBlock(tr, oldChars(block!.node, block!.pos, block!.from, block!.to), parseInline(paragraphs[i]!), block!.from);
       }
       after = tr.doc;
     } else {
@@ -475,7 +475,7 @@ function planInsert(doc: ProseNode, payload: InsertPayload): PlannedChanges {
   const text = payload.text.trim();
   const insertAt = (position: number): PlannedChanges => {
     const hunks = computeInsertion(doc, position, text);
-    return hunks.length ? { from: hunks[0].from, to: hunks[0].to, hunks } : { stale: nothingChanges() };
+    return hunks.length ? { from: hunks[0]!.from, to: hunks[0]!.to, hunks } : { stale: nothingChanges() };
   };
   if (payload.at === 'start' || payload.at === 'end') {
     const block = payload.at === 'start' ? doc.firstChild : doc.lastChild;

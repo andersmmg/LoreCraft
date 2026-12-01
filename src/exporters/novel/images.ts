@@ -26,7 +26,7 @@ function sizeFromHeader(bytes: Uint8Array, mime: string): { width: number; heigh
       if (bytes[offset] !== 0xff) break;
       const marker = bytes[offset + 1];
       // SOF0 to SOF15, leaving out the markers that share the range but hold no size.
-      if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+      if (marker! >= 0xc0 && marker! <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
         return { width: view.getUint16(offset + 7), height: view.getUint16(offset + 5) };
       }
       offset += 2 + view.getUint16(offset + 2);

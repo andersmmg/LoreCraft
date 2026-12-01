@@ -53,9 +53,9 @@ export function titleFromPath(path: string): string {
 /** Several files can come in together only if they are Markdown. */
 export function sourceFromFiles(paths: string[]): Source | null {
   if (paths.length === 0) return null;
-  const kind = sourceKindOf(paths[0]);
+  const kind = sourceKindOf(paths[0]!);
   if (!kind || (paths.length > 1 && paths.some((path) => sourceKindOf(path) !== 'markdown'))) return null;
-  return { kind, path: paths[0], name: paths.length > 1 ? `${paths.length} files` : nameOf(paths[0]), paths };
+  return { kind, path: paths[0]!, name: paths.length > 1 ? `${paths.length} files` : nameOf(paths[0]!), paths };
 }
 
 async function readAsText(path: string): Promise<string> {
@@ -76,7 +76,7 @@ async function readFolder(root: string, options: MarkdownOptions, onProgress: (t
       onProgress(t('Reading {number} of {count} files…', { number: i + 1, count: markdown.length }));
       await breathe();
     }
-    files.push({ path: markdown[i], text: await readAsText(`${root}/${markdown[i]}`) });
+    files.push({ path: markdown[i]!, text: await readAsText(`${root}/${markdown[i]}`) });
   }
   onProgress(t('Converting…'));
   await breathe();

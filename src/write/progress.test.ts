@@ -87,7 +87,7 @@ describe('chartScale', () => {
     expect(scale.top).toBeGreaterThanOrEqual(1234);
     expect(scale.bottom).toBe(0);
     expect(scale.ticks.at(-1)).toBe(0);
-    const step = scale.ticks[0] - scale.ticks[1];
+    const step = scale.ticks[0]! - scale.ticks[1]!;
     expect([500, 1000]).toContain(step);
   });
 
@@ -96,7 +96,7 @@ describe('chartScale', () => {
     expect(scale.ticks).toContain(0);
     expect(scale.top).toBeGreaterThanOrEqual(2300);
     expect(scale.bottom).toBeGreaterThanOrEqual(700);
-    const steps = scale.ticks.slice(1).map((t, i) => scale.ticks[i] - t);
+    const steps = scale.ticks.slice(1).map((t, i) => scale.ticks[i]! - t);
     expect(new Set(steps).size).toBe(1);
     expect(scale.ticks.at(-1)).toBe(-scale.bottom);
   });

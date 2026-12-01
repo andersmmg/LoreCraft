@@ -246,7 +246,7 @@ function Board({ canvas }: { canvas: Canvas }) {
     (nodes: CanvasNode[], edges: CanvasEdge[] = [], edit = false) => {
       commit(addNodes(dataRef.current, nodes, edges));
       select(nodes.map((n) => n.id));
-      if (edit && nodes.length === 1) setEditing(nodes[0].id);
+      if (edit && nodes.length === 1) setEditing(nodes[0]!.id);
     },
     [commit, select],
   );
@@ -481,7 +481,7 @@ function Board({ canvas }: { canvas: Canvas }) {
       const node = nodeById(dataRef.current, nodeId);
       if (node?.type !== 'text') return;
       const text = node.text ?? '';
-      const first = text.trim().split('\n')[0].replace(/^#+\s*/, '').slice(0, 120);
+      const first = text.trim().split('\n')[0]!.replace(/^#+\s*/, '').slice(0, 120);
       const name = await promptText({ title: t('Make a wiki page'), label: t('Page title'), initial: first });
       if (!name?.trim()) return;
       try {
@@ -1028,7 +1028,7 @@ function Board({ canvas }: { canvas: Canvas }) {
     if (ctrl && e.key === '0') return void (e.preventDefault(), setView({ ...viewRef.current, zoom: 1 }));
     if (e.key === 'Enter' && selected.size === 1) {
       e.preventDefault();
-      editOrOpen(byId.get([...selected][0]));
+      editOrOpen(byId.get([...selected][0]!)!);
       return;
     }
     const arrows: Record<string, Point> = { ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 }, ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 } };

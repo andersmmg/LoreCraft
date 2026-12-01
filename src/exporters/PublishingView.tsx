@@ -149,7 +149,7 @@ function AppendixEditor({
             onChange={(e) => {
               const next = APPENDIX_KINDS.find((k) => k.kind === e.target.value) ?? APPENDIX_KINDS[0];
               const usual = APPENDIX_KINDS.some((k) => k.title === spec.title);
-              onChange({ ...spec, kind: next.kind, title: usual || !spec.title ? next.title : spec.title, pageTypes: next.pageTypes });
+              onChange({ ...spec, kind: next!.kind, title: usual || !spec.title ? next!.title : spec.title, pageTypes: next!.pageTypes });
             }}
           >
             {APPENDIX_KINDS.map((k) => (
@@ -334,7 +334,7 @@ function PublishingForm({ book }: { book: Book }) {
   const setAppendices = (next: AppendixSpec[]) => changeDetails({ appendices: next });
   const addAppendix = () => {
     const first = APPENDIX_KINDS[0];
-    setAppendices([...appendices, { title: first.title, kind: first.kind, categories: [], pageTypes: first.pageTypes, canonOnly: true, hideSpoilers: true }]);
+    setAppendices([...appendices, { title: first!.title, kind: first!.kind, categories: [], pageTypes: first!.pageTypes, canonOnly: true, hideSpoilers: true }]);
   };
   const isbnProblem = details.isbn?.trim() && !isbnLooksRight(details.isbn);
 
@@ -437,7 +437,7 @@ function PublishingForm({ book }: { book: Book }) {
             onChange={(next) => setAppendices(appendices.map((s, i) => (i === index ? next : s)))}
             onMove={(delta) => {
               const next = [...appendices];
-              [next[index], next[index + delta]] = [next[index + delta], next[index]];
+              [next[index]!, next[index + delta]!] = [next[index + delta]!, next[index]!];
               setAppendices(next);
             }}
             onRemove={() => setAppendices(appendices.filter((_, i) => i !== index))}

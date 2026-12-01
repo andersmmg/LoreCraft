@@ -85,7 +85,7 @@ async function insertVideo(editor: Editor) {
   });
   if (paths.length === 0 || editor.isDestroyed) return;
   if (how === 'embed') addPaths(editor.view, paths, pos);
-  else addLinkedVideo(editor.view, paths[0], pos);
+  else addLinkedVideo(editor.view, paths[0]!, pos);
 }
 
 async function insertVideoLink(editor: Editor) {

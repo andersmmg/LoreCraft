@@ -48,7 +48,7 @@ describe('splitDocAt', () => {
     );
     const inQuote = 1 + 'A heading'.length + 1 + 1 + 1 + 'Quoted '.length;
     const parts = splitDocAt(d, inQuote);
-    expect(parts?.before.content?.[0].type).toBe('heading');
+    expect(parts?.before.content?.[0]!.type).toBe('heading');
     expect(parts?.before.content?.[1]).toEqual({ type: 'blockquote', content: [para(text('Quoted '))] });
     expect(parts?.after.content?.[0]).toEqual({ type: 'blockquote', content: [para(text('line'))] });
     expect(parts?.after.content?.[1]).toEqual(para(text('After')));
@@ -65,7 +65,7 @@ describe('splitDocAt', () => {
   it('keeps a picture as content, not as a blank', () => {
     const d = doc(para(text('Words')), { type: 'image', attrs: { src: 'x.png' } });
     const parts = splitDocAt(d, 6);
-    expect(parts?.after.content?.[0].type).toBe('image');
+    expect(parts?.after.content?.[0]!.type).toBe('image');
   });
 
   it('loses nothing: the two halves hold all the text', () => {

@@ -40,7 +40,7 @@ describe('structure templates', () => {
         expect(b.at).toBeLessThanOrEqual(100);
         last = b.at;
       }
-      expect(s.beats[0].at).toBe(0);
+      expect(s.beats[0]!.at).toBe(0);
     }
   });
 
@@ -48,9 +48,9 @@ describe('structure templates', () => {
     const beats = structureById('storyCircle')!.beats;
     const chapters = chaptersFromBeats(beats);
     expect(chapters).toHaveLength(beats.length);
-    expect(chapters[0].title).toBe(beats[0].name);
-    expect(chapters[0].synopsis).toBe(beats[0].guidance);
-    expect(chapters[0].scenes).toHaveLength(1);
+    expect(chapters[0]!.title).toBe(beats[0]!.name);
+    expect(chapters[0]!.synopsis).toBe(beats[0]!.guidance);
+    expect(chapters[0]!.scenes).toHaveLength(1);
   });
 
   it('leaves out beats a book already has a chapter for', () => {
@@ -69,23 +69,23 @@ describe('reading model replies', () => {
       ],
     });
     expect(chapters).toHaveLength(1);
-    expect(chapters[0].title).toBe('The Gate');
-    expect(chapters[0].scenes[0]).toMatchObject({ title: 'Dawn', synopsis: 'She wakes.', pov: 'Aria', cast: ['Aria', 'Bren'] });
+    expect(chapters[0]!.title).toBe('The Gate');
+    expect(chapters[0]!.scenes[0]).toMatchObject({ title: 'Dawn', synopsis: 'She wakes.', pov: 'Aria', cast: ['Aria', 'Bren'] });
   });
 
   it('reads an outline from the messy JSON a small model writes', () => {
     const reply = 'Sure! Here it is:\n```json\n{"outline": [{"name": "One", "summary": "Start", "scenes": ["A scene with no title", {"name": "B", "description": "Then this", "characters": "Aria, Bren"}],},]}\n```';
     const value = extractJson(reply)?.value;
     const chapters = parseOutline(value);
-    expect(chapters[0].title).toBe('One');
-    expect(chapters[0].synopsis).toBe('Start');
-    expect(chapters[0].scenes[0].synopsis).toBe('A scene with no title');
-    expect(chapters[0].scenes[0].title).toBe('1');
-    expect(chapters[0].scenes[1]).toMatchObject({ title: 'B', synopsis: 'Then this', cast: ['Aria', 'Bren'] });
+    expect(chapters[0]!.title).toBe('One');
+    expect(chapters[0]!.synopsis).toBe('Start');
+    expect(chapters[0]!.scenes[0]!.synopsis).toBe('A scene with no title');
+    expect(chapters[0]!.scenes[0]!.title).toBe('1');
+    expect(chapters[0]!.scenes[1]).toMatchObject({ title: 'B', synopsis: 'Then this', cast: ['Aria', 'Bren'] });
   });
 
   it('reads a bare array of chapters, and refuses a reply with none', () => {
-    expect(parseOutline([{ title: 'Only' }])[0].scenes).toEqual([]);
+    expect(parseOutline([{ title: 'Only' }])[0]!.scenes).toEqual([]);
     expect(() => parseOutline({ chapters: [] })).toThrow(/chapters/);
     expect(() => parseOutline('nothing')).toThrow();
   });
@@ -98,9 +98,9 @@ describe('reading model replies', () => {
     );
     expect(list.map((e) => e.name)).toEqual(['Silver Gate', 'The Watch', 'Lantern']);
     expect(list[0]).toMatchObject({ pageType: 'place', role: 'The pass', description: 'Old.' });
-    expect(list[1].pageType).toBe('place');
+    expect(list[1]!.pageType).toBe('place');
     expect(() => parseEntities({ items: [] }, ['character'], 'character')).toThrow();
-    expect(parseEntities({ characters: [{ title: 'Aria' }] }, ['character'], 'character')[0].name).toBe('Aria');
+    expect(parseEntities({ characters: [{ title: 'Aria' }] }, ['character'], 'character')[0]!.name).toBe('Aria');
   });
 });
 
@@ -185,7 +185,7 @@ describe('the creation plan', () => {
     const plan = buildCreationPlan(sample(), existing);
     expect(plan.pages.map((p) => p.name)).toEqual(['Bren Holt', 'The Watch']);
     expect(plan.pages[0]).toMatchObject({ pageType: 'character', summary: 'Smuggler', description: 'Charming.' });
-    expect(plan.pages[1].pageType).toBe('faction');
+    expect(plan.pages[1]!.pageType).toBe('faction');
     expect(plan.linked).toEqual([
       { name: 'Aria Vale', pageId: 'p-aria' },
       { name: 'Silver Gate', pageId: 'p-gate' },
@@ -197,8 +197,8 @@ describe('the creation plan', () => {
   it('keeps chapters and scenes with something in them, and tidies the cast', () => {
     const plan = buildCreationPlan(sample(), existing);
     expect(plan.chapters).toHaveLength(1);
-    expect(plan.chapters[0].title).toBe('Arrival');
-    expect(plan.chapters[0].scenes).toEqual([{ title: 'Dawn', synopsis: 'Bren arrives.', pov: 'Bren Holt', cast: ['Aria', 'Bren Holt'] }]);
+    expect(plan.chapters[0]!.title).toBe('Arrival');
+    expect(plan.chapters[0]!.scenes).toEqual([{ title: 'Dawn', synopsis: 'Bren arrives.', pov: 'Bren Holt', cast: ['Aria', 'Bren Holt'] }]);
   });
 
   it('finds point of view and cast among new pages first, then the wiki', () => {

@@ -23,7 +23,7 @@ describe('brainstorm ideas', () => {
       { title: 'The map is a lie', detail: 'Drawn by the enemy.' },
     ]);
     // Numbers in a title are kept.
-    expect(parseIdeas(['1984 Harbour Street'])[0].title).toBe('1984 Harbour Street');
+    expect(parseIdeas(['1984 Harbour Street'])[0]!.title).toBe('1984 Harbour Street');
   });
 
   it('works with the loose JSON reader on a messy reply', () => {
@@ -41,8 +41,8 @@ describe('brainstorm ideas', () => {
 
   it('caps the length of a card', () => {
     const [idea] = parseIdeas([{ title: 'x'.repeat(500), detail: 'y'.repeat(1000) }]);
-    expect(idea.title.length).toBeLessThanOrEqual(160);
-    expect(idea.detail.length).toBeLessThanOrEqual(400);
+    expect(idea!.title.length).toBeLessThanOrEqual(160);
+    expect(idea!.detail.length).toBeLessThanOrEqual(400);
   });
 
   it('asks for the category, the note, the focus and more like a card', () => {

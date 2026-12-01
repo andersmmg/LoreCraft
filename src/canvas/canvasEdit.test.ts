@@ -40,12 +40,12 @@ describe('copy and paste', () => {
     expect(copy.nodes).toHaveLength(2);
     for (const n of copy.nodes) expect(['a', 'b']).not.toContain(n.id);
     expect(copy.nodes.map((n) => [n.x, n.y])).toEqual([[70, 70], [330, 70]]);
-    expect(copy.nodes[0].text).toBe('A');
+    expect(copy.nodes[0]!.text).toBe('A');
     expect(copy.edges).toHaveLength(1);
-    expect(copy.edges[0].fromNode).toBe(copy.nodes[0].id);
-    expect(copy.edges[0].toNode).toBe(copy.nodes[1].id);
-    expect(copy.edges[0].label).toBe('then');
-    expect(copy.edges[0].id).not.toBe('ab');
+    expect(copy.edges[0]!.fromNode).toBe(copy.nodes[0]!.id);
+    expect(copy.edges[0]!.toNode).toBe(copy.nodes[1]!.id);
+    expect(copy.edges[0]!.label).toBe('then');
+    expect(copy.edges[0]!.id).not.toBe('ab');
   });
 
   it('reads only canvas fragments as cards', () => {
@@ -53,7 +53,7 @@ describe('copy and paste', () => {
     expect(readFragment('{"a": 1}')).toBeNull();
     expect(readFragment('{"nodes": []}')).toBeNull();
     expect(readFragment('{"nodes": [ broken')).toBeNull();
-    expect(readFragment('{"nodes":[{"id":"x","type":"text","text":"hi","x":0,"y":0,"width":10,"height":10}]}')?.nodes[0].text).toBe('hi');
+    expect(readFragment('{"nodes":[{"id":"x","type":"text","text":"hi","x":0,"y":0,"width":10,"height":10}]}')?.nodes[0]!.text).toBe('hi');
   });
 });
 
@@ -80,7 +80,7 @@ describe('editing one section of a page', () => {
     expect(sliceToHeading(doc, 'Past').content).toHaveLength(4);
     const edited: PmNode = { type: 'doc', content: [h(2, 'Long ago'), p('rewritten')] };
     const whole = spliceRange(doc, range, edited);
-    expect(whole.content!.map((b) => b.content?.[0].text)).toEqual(['intro', 'Long ago', 'rewritten', 'Now', 'new']);
+    expect(whole.content!.map((b) => b.content?.[0]!.text)).toEqual(['intro', 'Long ago', 'rewritten', 'Now', 'new']);
   });
 
   it('edits the whole document without a heading, or when it is gone', () => {

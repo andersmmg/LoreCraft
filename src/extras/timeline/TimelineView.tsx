@@ -545,9 +545,9 @@ export function TimelineView(): ReactNode {
                     className="tl-list"
                     count={items.length}
                     rowRem={DETAIL_ROW_REM}
-                    rowKey={(i) => items[i].key}
+                    rowKey={(i) => items[i]!.key}
                     renderRow={(i, tabIndex) => (
-                      <DetailRow item={items[i]} newYear={startsNewYear(items, i)} tabIndex={tabIndex} />
+                      <DetailRow item={items[i]!} newYear={startsNewYear(items, i)} tabIndex={tabIndex} />
                     )}
                   />
                 ) : (
@@ -561,7 +561,7 @@ export function TimelineView(): ReactNode {
                     isFocusable={(i) => buckets[i]?.type === 'bucket'}
                     renderRow={(i, tabIndex) => (
                       <OverviewRowView
-                        row={buckets[i]}
+                        row={buckets[i]!}
                         largest={largest}
                         tabIndex={tabIndex}
                         onZoom={(year) => zoomBy(1, year)}
@@ -583,8 +583,8 @@ export function TimelineView(): ReactNode {
                     className="tl-unplaced-list"
                     count={filtered.unplaced.length}
                     rowRem={UNPLACED_ROW_REM}
-                    rowKey={(i) => filtered.unplaced[i].key}
-                    renderRow={(i, tabIndex) => <UnplacedRow item={filtered.unplaced[i]} tabIndex={tabIndex} />}
+                    rowKey={(i) => filtered.unplaced[i]!.key}
+                    renderRow={(i, tabIndex) => <UnplacedRow item={filtered.unplaced[i]!} tabIndex={tabIndex} />}
                   />
                 </aside>
               )}

@@ -86,8 +86,8 @@ function extractImages(root: Element): PayloadAsset[] {
       return;
     }
     const id = `import-${stamp}-${index + 1}`;
-    const extension = match[1].split('/')[1].replace('jpeg', 'jpg');
-    assets.push({ id, name: `image-${index + 1}.${extension}`, mime: match[1], base64: match[2] });
+    const extension = match[1]!.split('/')[1]!.replace('jpeg', 'jpg');
+    assets.push({ id, name: `image-${index + 1}.${extension}`, mime: match[1]!, base64: match[2]! });
     img.setAttribute('src', `asset:${id}`);
     img.setAttribute('data-asset-id', id);
   });
@@ -112,27 +112,27 @@ function intoFigures(blocks: PmNode[], captions: Set<string>): PmNode[] {
     const block = blocks[i];
     const next = blocks[i + 1];
     const labeled = next?.type === 'paragraph' && captions.has(plain(next));
-    if (block.type !== 'image' && !(block.type === 'table' && labeled)) {
-      out.push(block);
+    if (block!.type !== 'image' && !(block!.type === 'table' && labeled)) {
+      out.push(block!);
       continue;
     }
     let caption: PmNode[] = [];
-    let kind = block.type === 'table' ? 'table' : 'figure';
+    let kind = block!.type === 'table' ? 'table' : 'figure';
     if (labeled) {
       const label = FIGURE_LABEL.exec(plain(next));
-      if (label && block.type === 'image' && label[1].toLowerCase() === 'picture') kind = 'picture';
+      if (label && block!.type === 'image' && label[1]!.toLowerCase() === 'picture') kind = 'picture';
       caption = (next.content ?? []).map((node, index) => {
         if (index !== 0 || node.type !== 'text' || !label) return node;
         return { ...node, text: (node.text ?? '').replace(FIGURE_LABEL, '') };
       }).filter((node) => node.type !== 'text' || node.text);
       i += 1;
     }
-    const description = String(block.attrs?.alt ?? '');
+    const description = String(block!.attrs?.alt ?? '');
     const figcaption: PmNode = caption.length > 0 ? { type: 'figcaption', content: caption } : { type: 'figcaption' };
     out.push({
       type: 'figure',
       attrs: { kind, align: 'center', width: null, description },
-      content: [block, figcaption],
+      content: [block!, figcaption],
     });
   }
   return out;

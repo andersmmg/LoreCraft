@@ -30,7 +30,7 @@ export function extractHeadings(doc: PmNode): OutlineHeading[] {
   // Numbering follows nesting, so an article that skips a level still reads cleanly.
   const stack: { level: number; count: number }[] = [];
   return raw.map((heading, index) => {
-    while (stack.length > 0 && stack[stack.length - 1].level > heading.level) stack.pop();
+    while (stack.length > 0 && stack[stack.length - 1]!.level > heading.level) stack.pop();
     const top = stack[stack.length - 1];
     if (top && top.level === heading.level) top.count += 1;
     else stack.push({ level: heading.level, count: 1 });

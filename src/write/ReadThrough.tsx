@@ -110,7 +110,7 @@ function ReadSection({ scene, active }: { scene: NodeMeta; active: boolean }) {
 
 function isEmptyDoc(doc: PmNode): boolean {
   const blocks = doc.content ?? [];
-  return blocks.length === 0 || (blocks.length === 1 && blocks[0].type === 'paragraph' && !blocks[0].content?.length);
+  return blocks.length === 0 || (blocks.length === 1 && blocks[0]!.type === 'paragraph' && !blocks[0]!.content?.length);
 }
 
 /** The chapter to show for whatever is selected: its own, or the first in the book. */

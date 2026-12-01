@@ -397,7 +397,7 @@ function inlineToMarkdown(inline: PmNode[] | undefined): string {
     const stacked = marks.map((m) => m.type).filter((t) => t in STACK_MARKS);
     // Marks that continue from the previous run stay open.
     let shared = 0;
-    while (shared < open.length && stacked.includes(open[shared])) shared += 1;
+    while (shared < open.length && stacked.includes(open[shared]!)) shared += 1;
     closeTo(open.slice(0, shared));
     for (const type of stacked) {
       if (!open.includes(type)) {
@@ -487,7 +487,7 @@ function tableToMarkdown(table: PmNode): string {
   const line = (cells: string[]) =>
     `| ${Array.from({ length: width }, (_, i) => cells[i] ?? '').join(' | ')} |`;
   return [
-    line(rows[0]),
+    line(rows[0]!),
     line(Array.from({ length: width }, () => '---')),
     ...rows.slice(1).map(line),
   ].join('\n');
@@ -558,7 +558,7 @@ function wikiLinkRule(state: StateInline, silent: boolean): boolean {
   let split = -1;
   for (let i = pos + 2; i + 1 < posMax; i += 1) {
     const c = src[i];
-    if (c === '\\' && '\\[]|'.includes(src[i + 1])) i += 1;
+    if (c === '\\' && '\\[]|'.includes(src[i + 1]!)) i += 1;
     else if (c === '[' || c === '\n') return false;
     else if (c === '|' && split < 0) split = i;
     else if (c === ']' && src[i + 1] === ']') {
@@ -796,24 +796,24 @@ function tokensToBlocks(tokens: Token[]): PmNode[] {
     const blocks: PmNode[] = [];
     while (index < tokens.length) {
       const token = tokens[index];
-      if (close && token.type === close) {
+      if (close && token!.type === close) {
         index += 1;
         return liftFigures(blocks);
       }
       index += 1;
-      switch (token.type) {
+      switch (token!.type) {
         case 'paragraph_open': {
           const inline = tokens[index];
           index += 2; // inline, paragraph_close
-          blocks.push(withContent({ type: 'paragraph' }, inlineTokensToPm(inline.children ?? [])));
+          blocks.push(withContent({ type: 'paragraph' }, inlineTokensToPm(inline!.children ?? [])));
           break;
         }
         case 'heading_open': {
           const inline = tokens[index];
           index += 2;
-          const level = Math.min(4, Number(token.tag.slice(1)));
+          const level = Math.min(4, Number(token!.tag.slice(1)));
           blocks.push(
-            withContent({ type: 'heading', attrs: { level } }, figuresToText(inlineTokensToPm(inline.children ?? []))),
+            withContent({ type: 'heading', attrs: { level } }, figuresToText(inlineTokensToPm(inline!.children ?? []))),
           );
           break;
         }
@@ -824,7 +824,7 @@ function tokensToBlocks(tokens: Token[]): PmNode[] {
           blocks.push({ type: 'bulletList', content: parseItems('bullet_list_close') });
           break;
         case 'ordered_list_open': {
-          const start = Number(token.attrGet('start') ?? 1);
+          const start = Number(token!.attrGet('start') ?? 1);
           blocks.push({
             type: 'orderedList',
             attrs: { start },
@@ -834,8 +834,8 @@ function tokensToBlocks(tokens: Token[]): PmNode[] {
         }
         case 'fence':
         case 'code_block': {
-          const code = token.content.replace(/\n$/, '');
-          const language = token.info.trim() || null;
+          const code = token!.content.replace(/\n$/, '');
+          const language = token!.info.trim() || null;
           blocks.push(
             withContent({ type: 'codeBlock', attrs: { language } }, code ? [{ type: 'text', text: code }] : []),
           );
@@ -862,11 +862,11 @@ function tokensToBlocks(tokens: Token[]): PmNode[] {
     while (index < tokens.length) {
       const token = tokens[index];
       index += 1;
-      if (token.type === close) break;
-      if (token.type === 'list_item_open') {
+      if (token!.type === close) break;
+      if (token!.type === 'list_item_open') {
         const content = nonEmpty(parseUntil('list_item_close'));
         // A list item must begin with a paragraph.
-        if (content[0].type !== 'paragraph') content.unshift({ type: 'paragraph' });
+        if (content[0]!.type !== 'paragraph') content.unshift({ type: 'paragraph' });
         items.push({ type: 'listItem', content });
       }
     }
@@ -879,15 +879,15 @@ function tokensToBlocks(tokens: Token[]): PmNode[] {
     while (index < tokens.length) {
       const token = tokens[index];
       index += 1;
-      if (token.type === 'table_close') break;
-      if (token.type === 'tr_open') row = [];
-      else if (token.type === 'tr_close') rows.push({ type: 'tableRow', content: row });
-      else if (token.type === 'th_open' || token.type === 'td_open') {
+      if (token!.type === 'table_close') break;
+      if (token!.type === 'tr_open') row = [];
+      else if (token!.type === 'tr_close') rows.push({ type: 'tableRow', content: row });
+      else if (token!.type === 'th_open' || token!.type === 'td_open') {
         const inline = tokens[index];
         index += 2;
         row.push({
-          type: token.type === 'th_open' ? 'tableHeader' : 'tableCell',
-          content: nonEmpty(liftFigures([withContent({ type: 'paragraph' }, inlineTokensToPm(inline.children ?? []))])),
+          type: token!.type === 'th_open' ? 'tableHeader' : 'tableCell',
+          content: nonEmpty(liftFigures([withContent({ type: 'paragraph' }, inlineTokensToPm(inline!.children ?? []))])),
         });
       }
     }
@@ -943,7 +943,7 @@ export interface HtmlOptions {
 export function safeUrl(url: string): string | null {
   // eslint-disable-next-line no-control-regex
   const seen = url.replace(/[\t\n\r]/g, '').replace(/^[\x00-\x20]+|[\x00-\x20]+$/g, '');
-  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(seen)?.[1].toLowerCase();
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(seen)?.[1]!.toLowerCase();
   if (scheme !== undefined) return ['http', 'https', 'mailto'].includes(scheme) ? escapeUrl(seen) : null;
   return /^[/\\]{2}/.test(seen) ? null : escapeUrl(seen);
 }
@@ -1124,11 +1124,11 @@ safeRenderer.disable('image');
 // program on the computer, stays plain text.
 safeRenderer.validateLink = (url) => /^(https?|mailto):/i.test(url.trim());
 safeRenderer.renderer.rules.wiki_link = (tokens, idx) => {
-  const meta = tokens[idx].meta as { target: string; label: string };
+  const meta = tokens[idx]!.meta as { target: string; label: string };
   return `<a class="wiki-link" data-wiki-target="${escapeHtml(meta.target)}">${escapeHtml(meta.label)}</a>`;
 };
 safeRenderer.renderer.rules.reference = (tokens, idx) =>
-  `<sup class="reference-inline">[${escapeHtml(tokens[idx].content)}]</sup>`;
+  `<sup class="reference-inline">[${escapeHtml(tokens[idx]!.content)}]</sup>`;
 
 /**
  * Turns untrusted Markdown into HTML that is safe to insert. Raw HTML is escaped,

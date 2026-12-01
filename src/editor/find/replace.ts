@@ -50,7 +50,7 @@ class Rewriter {
   /** This node at this position, with the matches in it replaced. Untouched nodes are reused. */
   node(node: ProseNode, pos: number): ProseNode {
     const end = pos + node.nodeSize;
-    if (this.next >= this.matches.length || this.matches[this.next].from >= end) return node;
+    if (this.next >= this.matches.length || this.matches[this.next]!.from >= end) return node;
     if (node.isTextblock) return this.textblock(node, pos + 1);
     const children: ProseNode[] = [];
     node.forEach((child, offset) => {
@@ -64,15 +64,15 @@ class Rewriter {
     const pieces: ProseNode[] = [];
     const add = (fragment: Fragment) => fragment.forEach((piece) => pieces.push(piece));
     let done = 0;
-    while (this.next < this.matches.length && this.matches[this.next].from < end) {
+    while (this.next < this.matches.length && this.matches[this.next]!.from < end) {
       const match = this.matches[this.next];
       this.next += 1;
-      const from = match.from - start;
+      const from = match!.from - start;
       add(block.content.cut(done, from));
       if (this.text) {
         pieces.push(block.type.schema.text(this.text, block.childAfter(from).node?.marks));
       }
-      done = match.to - start;
+      done = match!.to - start;
     }
     add(block.content.cut(done));
     // This also joins neighboring text with the same formatting.
@@ -85,12 +85,12 @@ export function replaceAllMatches(tr: Transaction, matches: FindMatch[], text: s
   if (matches.length === 0) return;
   if (matches.length <= maxSteps) {
     // From the end, so the positions of matches still to come stay true.
-    for (let i = matches.length - 1; i >= 0; i -= 1) replaceMatch(tr, matches[i], text);
+    for (let i = matches.length - 1; i >= 0; i -= 1) replaceMatch(tr, matches[i]!, text);
     return;
   }
   const { doc, selection } = tr;
-  const first = doc.resolve(matches[0].from);
-  const lastIndex = doc.resolve(matches[matches.length - 1].from).index(0);
+  const first = doc.resolve(matches[0]!.from);
+  const lastIndex = doc.resolve(matches[matches.length - 1]!.from).index(0);
   const start = first.before(1);
   const rewriter = new Rewriter(matches, text);
   const rewritten: ProseNode[] = [];

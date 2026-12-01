@@ -58,7 +58,7 @@ describe('foldUnchanged', () => {
   it('keeps context beside changes and folds the rest', () => {
     const lines = [same('a'), same('b'), same('c'), same('d'), changed('X'), same('e'), same('f'), same('g'), same('h')];
     const folded = foldUnchanged(lines, 1);
-    expect(folded.map((item) => (item.kind === 'skip' ? `skip ${item.lines.length}` : item.runs[0].text))).toEqual([
+    expect(folded.map((item) => (item.kind === 'skip' ? `skip ${item.lines.length}` : item.runs[0]!.text))).toEqual([
       'skip 3',
       'd',
       'X',
@@ -75,7 +75,7 @@ describe('foldUnchanged', () => {
   it('folds between two distant changes', () => {
     const lines = [changed('X'), same('a'), same('b'), same('c'), same('d'), same('e'), changed('Y')];
     const folded = foldUnchanged(lines, 1);
-    expect(folded.map((item) => (item.kind === 'skip' ? `skip ${item.lines.length}` : item.runs[0].text))).toEqual([
+    expect(folded.map((item) => (item.kind === 'skip' ? `skip ${item.lines.length}` : item.runs[0]!.text))).toEqual([
       'X',
       'a',
       'skip 3',

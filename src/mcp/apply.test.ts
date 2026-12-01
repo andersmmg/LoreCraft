@@ -70,11 +70,11 @@ describe('applyEdit', () => {
       ),
     );
     const after = applied(before, 'drew the Ember Blade and ran for the gate', 'drew the Ember Blade and sprinted for the old gate');
-    const nodes = after.content?.[0].content ?? [];
+    const nodes = after.content?.[0]!.content ?? [];
     expect(pmToPlainText(after)).toBe('Aria drew the Ember Blade and sprinted for the old gate.');
     expect(nodes.find((n) => n.text === 'Ember Blade')?.marks).toEqual(wiki('Ember Blade'));
     // A word changed inside italics stays italic.
-    expect(nodes.find((n) => n.text === 'sprinted')?.marks?.[0].type).toBe('italic');
+    expect(nodes.find((n) => n.text === 'sprinted')?.marks?.[0]!.type).toBe('italic');
   });
 
   it('keeps curly quotes the replacement only straightened', () => {
@@ -87,15 +87,15 @@ describe('applyEdit', () => {
     const before = doc(para(text('She saw the gate.')));
     const after = applied(before, 'She saw the gate', 'She saw *the* [[Iron Gate|gate]]');
     expect(pmToPlainText(after)).toBe('She saw the gate.');
-    const nodes = after.content?.[0].content ?? [];
-    expect(nodes.find((n) => n.text === 'the')?.marks?.[0].type).toBe('italic');
+    const nodes = after.content?.[0]!.content ?? [];
+    expect(nodes.find((n) => n.text === 'the')?.marks?.[0]!.type).toBe('italic');
     expect(nodes.find((n) => n.text === 'gate')?.marks?.[0]).toEqual(wiki('Iron Gate')[0]);
   });
 
   it('does not read a plain line as a list when part of a paragraph is replaced', () => {
     const after = applied(doc(para(text('Chapter one begins.'))), 'one begins', '1. begins again');
     expect(after.content).toHaveLength(1);
-    expect(after.content?.[0].type).toBe('paragraph');
+    expect(after.content?.[0]!.type).toBe('paragraph');
     expect(pmToPlainText(after)).toContain('1. begins again');
   });
 
@@ -149,7 +149,7 @@ describe('applyEdit', () => {
   it('keeps a hard break the replacement leaves alone', () => {
     const before = doc(para(text('Line one'), { type: 'hardBreak' }, text('line two.')));
     const after = applied(before, 'Line one line two.', 'Line one\nline 2.');
-    const nodes = after.content?.[0].content ?? [];
+    const nodes = after.content?.[0]!.content ?? [];
     expect(nodes.some((n) => n.type === 'hardBreak')).toBe(true);
     expect(pmToPlainText(after)).toBe('Line one\nline 2.');
   });

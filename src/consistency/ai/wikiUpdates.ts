@@ -148,7 +148,7 @@ export async function proposeWikiUpdates(world: World, chapterId: string, backen
       for (const page of pagesForScene(world, node, [], backend.cloud)) pages.set(page.id, page);
     }
     const last = stretch[stretch.length - 1];
-    const lore = loreBlock([...pages.values()].map((page) => pageBlock(page.title, page.status, renderPage(world, page, momentOf(world, last), backend.cloud))));
+    const lore = loreBlock([...pages.values()].map((page) => pageBlock(page.title, page.status, renderPage(world, page, momentOf(world, last!), backend.cloud))));
     const sceneBlocks = stretch.map((node) => sceneBlock({ title: sceneTitle(node), 'story-date': sceneDate(world, node) }, pmToPlainText(node.content)));
     const prompt = `Propose wiki updates from this chapter.\n\n${lore}\n\n${sceneBlocks.join('\n\n')}`;
     const answer = await backend.json({ task: 'extract', system: WIKI_UPDATE_SYSTEM, prompt, schema: WIKI_UPDATE_SCHEMA, signal }, parseAnswer);
@@ -262,7 +262,7 @@ export function withFieldValue(infobox: Infobox, proposal: FieldProposal, how: '
     fields.push({ key: proposal.key, label: proposal.label, kind: proposal.fieldKind, value: proposal.value });
     return { ...infobox, fields };
   }
-  const field = fields[at];
+  const field = fields[at]!;
   if (!field.value.trim() && !field.changes?.length) {
     fields[at] = { ...field, value: proposal.value };
   } else if (how === 'replace') {

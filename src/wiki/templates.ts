@@ -35,7 +35,7 @@ export const SEMANTIC_FIELDS: Record<string, { label: string; kind: InfoboxField
 /** A semantic field, optionally with a label that suits the page type. */
 function field(key: string, label?: string): InfoboxField {
   const known = SEMANTIC_FIELDS[key];
-  return { key, label: label ?? known.label, kind: known.kind, value: '' };
+  return { key, label: label ?? known!.label, kind: known!.kind, value: '' };
 }
 
 export interface PageTemplate {
@@ -279,13 +279,13 @@ export function isBuiltInType(type: string): boolean {
 }
 
 export function templateFor(type: string): PageTemplate {
-  return allTemplates().find((t) => t.type === type) ?? TEMPLATES[0];
+  return allTemplates().find((t) => t.type === type) ?? TEMPLATES[0]!;
 }
 
 /** A page keeps its type when that type is deleted, so any stored type must have a name. */
 function humanize(type: string): string {
   const words = type.replace(/_/g, ' ');
-  return words ? words[0].toUpperCase() + words.slice(1) : t('Article');
+  return words ? words[0]!.toUpperCase() + words.slice(1) : t('Article');
 }
 
 export function typeLabel(type: string): string {

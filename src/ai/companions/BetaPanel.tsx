@@ -85,8 +85,8 @@ function toOptions(books: Book[], trees: NodeMeta[][]): Option[] {
   const many = books.length > 1;
   books.forEach((book, index) => {
     const nodes = trees[index];
-    const { index: order } = buildReadingOrder([{ nodes }]);
-    const sorted = [...nodes].sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+    const { index: order } = buildReadingOrder([{ nodes: nodes! }]);
+    const sorted = [...nodes!].sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
     for (const node of sorted) {
       if (node.kind === 'part') continue;
       const name = node.title || (node.kind === 'scene' ? t('Untitled scene') : t('Untitled chapter'));

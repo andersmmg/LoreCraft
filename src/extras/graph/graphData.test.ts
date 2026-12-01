@@ -47,9 +47,9 @@ describe('buildGraph', () => {
     const { edges } = buildGraph(data, ALL);
     expect(edges).toHaveLength(3);
     const ab = edges[0];
-    expect(ab.linked).toBe(true);
-    expect(ab.relationships.map((r) => r.kind)).toEqual(['parent of', 'ally']);
-    expect(edges[1].relationships).toEqual([]);
+    expect(ab!.linked).toBe(true);
+    expect(ab!.relationships.map((r) => r.kind)).toEqual(['parent of', 'ally']);
+    expect(edges[1]!.relationships).toEqual([]);
   });
 
   it('counts connections by page, not by link', () => {
@@ -108,7 +108,7 @@ describe('buildGraph', () => {
     };
     const view = buildGraph(broken, ALL);
     expect(view.edges).toEqual([]);
-    expect(view.nodes[0].linkCount).toBe(0);
+    expect(view.nodes[0]!.linkCount).toBe(0);
   });
 
   it('handles 500 pages and thousands of edges quickly', () => {

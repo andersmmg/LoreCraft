@@ -127,12 +127,12 @@ const hasScheme = (url: string) => /^[a-z][a-z0-9+.-]*:/i.test(url) || url.start
 /** A relative URL resolved against the file it is in, as a zip entry name. */
 function resolve(from: string, url: string): string | null {
   const [beforeFragment, ...fragment] = url.split('#');
-  const path = beforeFragment.split('?')[0];
-  const escaped = URL_SAFE.test(beforeFragment) && fragment.length <= 1 && URL_SAFE.test(fragment[0] ?? '');
-  if (hasScheme(url) || path.startsWith('/') || !escaped) return null;
+  const path = beforeFragment!.split('?')[0];
+  const escaped = URL_SAFE.test(beforeFragment!) && fragment.length <= 1 && URL_SAFE.test(fragment[0] ?? '');
+  if (hasScheme(url) || path!.startsWith('/') || !escaped) return null;
   const parts = from.split('/').slice(0, -1);
   if (path === '') return from;
-  for (const segment of path.split('/')) {
+  for (const segment of path!.split('/')) {
     let decoded: string;
     try {
       decoded = decodeURIComponent(segment);
@@ -148,9 +148,9 @@ function resolve(from: string, url: string): string | null {
 function load(bytes: Uint8Array): Epub {
   const files = unzipSync(bytes);
   const entries = zipEntries(bytes);
-  const container = parseXml(strFromU8(files['META-INF/container.xml']));
+  const container = parseXml(strFromU8(files['META-INF/container.xml']!));
   const opfPath = container.getElementsByTagNameNS(NS.container, 'rootfile')[0]?.getAttribute('full-path') ?? '';
-  const opf = parseXml(strFromU8(files[opfPath]));
+  const opf = parseXml(strFromU8(files[opfPath]!));
   const items: Item[] = [...opf.getElementsByTagNameNS(NS.opf, 'item')].map((el) => {
     const href = el.getAttribute('href') ?? '';
     return {
@@ -169,7 +169,7 @@ function load(bytes: Uint8Array): Epub {
   const docs = new Map<string, Document>();
   for (const item of items) {
     if (item.mediaType === 'application/xhtml+xml' && item.path && files[item.path]) {
-      docs.set(item.path, parseXml(strFromU8(files[item.path]), 'application/xhtml+xml'));
+      docs.set(item.path, parseXml(strFromU8(files[item.path]!), 'application/xhtml+xml'));
     }
   }
   return {
@@ -235,17 +235,17 @@ const zipContainer: Check = ({ bytes, files, entries }) => {
   const problems: string[] = [];
   const first = entries.slice().sort((a, b) => a.offset - b.offset)[0];
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  if (first.name !== 'mimetype' || first.offset !== 0) problems.push(`first entry is ${first.name} at ${first.offset}`);
-  if (first.localMethod !== 0 || first.method !== 0) problems.push('mimetype is compressed');
-  if (first.localExtra !== 0) problems.push('mimetype has an extra field');
-  if (first.localFlags & 0x8 || first.flags & 0x8) problems.push('mimetype has a data descriptor (bit 3)');
-  if (first.localFlags & 0x1) problems.push('mimetype is encrypted');
+  if (first!.name !== 'mimetype' || first!.offset !== 0) problems.push(`first entry is ${first!.name} at ${first!.offset}`);
+  if (first!.localMethod !== 0 || first!.method !== 0) problems.push('mimetype is compressed');
+  if (first!.localExtra !== 0) problems.push('mimetype has an extra field');
+  if (first!.localFlags & 0x8 || first!.flags & 0x8) problems.push('mimetype has a data descriptor (bit 3)');
+  if (first!.localFlags & 0x1) problems.push('mimetype is encrypted');
   if (view.getUint32(18, true) !== 20 || view.getUint32(22, true) !== 20) problems.push('mimetype sizes are not 20 in the local header');
-  if (view.getUint32(14, true) !== crc32(files.mimetype)) problems.push('mimetype CRC is wrong');
+  if (view.getUint32(14, true) !== crc32(files.mimetype!)) problems.push('mimetype CRC is wrong');
   if (strFromU8(bytes.subarray(30, 38)) !== 'mimetype' || strFromU8(bytes.subarray(38, 58)) !== 'application/epub+zip') {
     problems.push('mimetype bytes are not at 30 and 38');
   }
-  if (strFromU8(files.mimetype) !== 'application/epub+zip') problems.push('mimetype content is wrong');
+  if (strFromU8(files.mimetype!) !== 'application/epub+zip') problems.push('mimetype content is wrong');
   const folded = new Set<string>();
   for (const entry of entries) {
     if (entry.name !== entry.localName) problems.push(`${entry.name}: local and central names differ`);
@@ -268,7 +268,7 @@ const zipContainer: Check = ({ bytes, files, entries }) => {
 
 const containerFile: Check = ({ files }) => {
   const problems: string[] = [];
-  const container = parseXml(strFromU8(files['META-INF/container.xml']));
+  const container = parseXml(strFromU8(files['META-INF/container.xml']!));
   const root = container.documentElement;
   if (root.namespaceURI !== NS.container || root.localName !== 'container') problems.push('container root or namespace is wrong');
   if (root.getAttribute('version') !== '1.0') problems.push('container version is not 1.0');
@@ -299,7 +299,7 @@ const packageMetadata: Check = ({ opf }) => {
   for (const el of all(opf, NS.dc, '*')) if (!words(el)) problems.push(`dc:${el.localName} is empty`);
   const modified = all(opf, NS.opf, 'meta').filter((m) => m.getAttribute('property') === 'dcterms:modified' && !m.getAttribute('refines'));
   if (modified.length !== 1) problems.push(`${modified.length} dcterms:modified`);
-  else if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(modified[0].textContent ?? '')) problems.push(`dcterms:modified "${modified[0].textContent}"`);
+  else if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(modified[0]!.textContent ?? '')) problems.push(`dcterms:modified "${modified[0]!.textContent}"`);
   const allIds = [...opf.querySelectorAll('[id]')].map((el) => el.getAttribute('id') ?? '');
   if (new Set(allIds).size !== allIds.length) problems.push('ids in the package repeat');
   for (const id of allIds) if (!NCNAME.test(id)) problems.push(`id "${id}" is not an XML name`);
@@ -512,7 +512,7 @@ const contentDocuments: Check = (epub) => {
     const html = document.documentElement;
     if (html.namespaceURI !== NS.xhtml || html.localName !== 'html') at('root is not XHTML html');
     const titles = all(document, NS.xhtml, 'title');
-    if (titles.length !== 1 || !words(titles[0])) at('title is missing or empty');
+    if (titles.length !== 1 || !words(titles[0]!)) at('title is missing or empty');
     const xmlLang = html.getAttributeNS(NS.xml, 'lang');
     const lang = html.getAttribute('lang');
     if (xmlLang !== lang) at(`xml:lang "${xmlLang}" and lang "${lang}" differ`);
@@ -610,7 +610,7 @@ const ncxCheck: Check = (epub) => {
   const item = epub.items.find((i) => i.mediaType === 'application/x-dtbncx+xml');
   if (!item) return [];
   const problems: string[] = [];
-  const ncx = parseXml(strFromU8(epub.files[item.path!]));
+  const ncx = parseXml(strFromU8(epub.files[item.path!]!));
   const root = ncx.documentElement;
   if (root.namespaceURI !== NS.ncx || root.localName !== 'ncx' || root.getAttribute('version') !== '2005-1') problems.push('NCX root is wrong');
   const meta = (name: string) => all(ncx, NS.ncx, 'meta').find((m) => m.getAttribute('name') === name)?.getAttribute('content');
@@ -623,7 +623,7 @@ const ncxCheck: Check = (epub) => {
   if (points.length === 0) problems.push('NCX has no navPoint');
   const depth = (el: Element): number => 1 + Math.max(0, ...[...el.children].filter((c) => c.localName === 'navPoint').map(depth));
   const navMap = all(ncx, NS.ncx, 'navMap')[0];
-  const deepest = Math.max(0, ...[...navMap.children].filter((c) => c.localName === 'navPoint').map(depth));
+  const deepest = Math.max(0, ...[...navMap!.children].filter((c) => c.localName === 'navPoint').map(depth));
   if (Number(meta('dtb:depth')) !== deepest) problems.push(`dtb:depth ${meta('dtb:depth')} but the navMap is ${deepest} deep`);
   const pointIds = points.map((p) => p.getAttribute('id') ?? '');
   if (new Set(pointIds).size !== pointIds.length || pointIds.some((id) => !NCNAME.test(id))) problems.push('navPoint ids repeat or are not XML names');
@@ -665,11 +665,11 @@ const cover: Check = (epub) => {
   }
   const [image] = covers;
   const legacy = all(epub.opf, NS.opf, 'meta').find((m) => m.getAttribute('name') === 'cover');
-  if (legacy && legacy.getAttribute('content') !== image.id) problems.push('meta name="cover" names another item');
-  const first = epub.byId.get(epub.spine[0].idref)!;
+  if (legacy && legacy.getAttribute('content') !== image!.id) problems.push('meta name="cover" names another item');
+  const first = epub.byId.get(epub.spine[0]!.idref)!;
   const page = epub.docs.get(first.path!)!;
   const img = page.querySelector('img');
-  if (!img || resolve(first.path!, img.getAttribute('src') ?? '') !== image.path) problems.push('the first page in the spine does not show the cover image');
+  if (!img || resolve(first.path!, img.getAttribute('src') ?? '') !== image!.path) problems.push('the first page in the spine does not show the cover image');
   const navItem = epub.items.find((i) => i.properties.includes('nav'))!;
   const landmark = [...epub.docs.get(navItem.path!)!.querySelectorAll('a')].find((a) => epubTypes(a).includes('cover'));
   if (!landmark || resolve(navItem.path!, landmark.getAttribute('href') ?? '') !== first.path) problems.push('no cover landmark to the cover page');
@@ -721,8 +721,8 @@ const FULL: BookPublishing = {
 
 function world(first?: BookPublishing, second?: BookPublishing): ExportSnapshot {
   const snapshot = fixtureSnapshot();
-  if (first) snapshot.books[0].publishing = first;
-  if (second) snapshot.books[1].publishing = second;
+  if (first) snapshot.books[0]!.publishing = first;
+  if (second) snapshot.books[1]!.publishing = second;
   return snapshot;
 }
 
@@ -740,7 +740,7 @@ const CASES: [string, () => Uint8Array][] = [
   ['all books, with details on the first and no title page on the second', () => exportEpub(fixtureInput({ scope: 'books' }, world(FULL, { titlePage: false })))],
   ['manuscript format, which EPUB leaves to the other formats', () => exportEpub(fixtureInput({ ...oneBook, manuscriptFormat: true }, world(FULL)))],
   ['an empty book', () => exportEpub(fixtureInput(oneBook, emptyBook()))],
-  ['an empty book with a cover and no title page', () => exportEpub(fixtureInput(oneBook, (() => { const s = emptyBook(); s.books[0].publishing = { coverAssetId: 'asset-map', titlePage: false }; return s; })()))],
+  ['an empty book with a cover and no title page', () => exportEpub(fixtureInput(oneBook, (() => { const s = emptyBook(); s.books[0]!.publishing = { coverAssetId: 'asset-map', titlePage: false }; return s; })()))],
   ['no books at all', () => exportEpub(fixtureInput({ scope: 'book', bookId: 'no-such-book' }))],
   ['scene titles', () => exportEpub(fixtureInput({ ...oneBook, sceneTitles: true }))],
   ['the second book, with an empty chapter', () => exportEpub(fixtureInput({ scope: 'book', bookId: 'book-2' }))],
@@ -762,7 +762,7 @@ function awkwardAssetInput() {
 
 function controlTitles(): ExportSnapshot {
   const snapshot = fixtureSnapshot();
-  snapshot.books[0].title = '\u0001';
+  snapshot.books[0]!.title = '\u0001';
   for (const node of snapshot.nodes) node.title = '\u0002 \u000B';
   return snapshot;
 }
@@ -789,10 +789,10 @@ if (madeElsewhere.length > 0) {
 describe('EPUB details a validator would reject', () => {
   it('turns a language typed by hand into a tag, and says when it cannot', () => {
     const typed = load(exportEpub(fixtureInput({ ...oneBook, language: ' pt_BR ' })));
-    expect(all(typed.opf, NS.dc, 'language')[0].textContent).toBe('pt-BR');
+    expect(all(typed.opf, NS.dc, 'language')[0]!.textContent).toBe('pt-BR');
     const warnings: string[] = [];
     const epub = load(exportEpub(fixtureInput({ ...oneBook, language: 'Français' }, undefined, warnings)));
-    expect(all(epub.opf, NS.dc, 'language')[0].textContent).toBe('en');
+    expect(all(epub.opf, NS.dc, 'language')[0]!.textContent).toBe('en');
     expect(warnings.join(' ')).toContain('Français');
     expect([...epub.docs.values()].every((d) => d.documentElement.getAttribute('lang') === 'en')).toBe(true);
   });
@@ -807,18 +807,18 @@ describe('EPUB details a validator would reject', () => {
 
   it('numbers a chapter or part whose title is only characters XML cannot hold, as it does an untitled one', () => {
     const files = unzipSync(exportEpub(fixtureInput(oneBook, controlTitles())));
-    const nav = new DOMParser().parseFromString(strFromU8(files['OEBPS/nav.xhtml']), 'application/xhtml+xml');
+    const nav = new DOMParser().parseFromString(strFromU8(files['OEBPS/nav.xhtml']!), 'application/xhtml+xml');
     const links = [...nav.querySelector('nav')!.querySelectorAll('a')].map((a) => a.textContent);
     expect(links).toEqual(['Chapter 1', 'Part 1', 'Chapter 2']);
   });
 
   it('gives a book entry and its first chapter one play order when they are the same page', () => {
     const epub = load(exportEpub(fixtureInput({ scope: 'books' }, world(undefined, { titlePage: false }))));
-    const ncx = parseXml(strFromU8(epub.files['OEBPS/toc.ncx']));
-    const second = [...all(ncx, NS.ncx, 'navMap')[0].children][1];
-    const firstChild = [...second.children].find((c) => c.localName === 'navPoint')!;
+    const ncx = parseXml(strFromU8(epub.files['OEBPS/toc.ncx']!));
+    const second = [...all(ncx, NS.ncx, 'navMap')[0]!.children][1];
+    const firstChild = [...second!.children].find((c) => c.localName === 'navPoint')!;
     const src = (el: Element) => [...el.children].find((c) => c.localName === 'content')!.getAttribute('src');
-    expect(src(second)).toBe(src(firstChild));
-    expect(second.getAttribute('playOrder')).toBe(firstChild.getAttribute('playOrder'));
+    expect(src(second!)).toBe(src(firstChild));
+    expect(second!.getAttribute('playOrder')).toBe(firstChild.getAttribute('playOrder'));
   });
 });

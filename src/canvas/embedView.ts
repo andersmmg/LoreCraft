@@ -136,7 +136,7 @@ export async function insertCanvasEmbed(editor: Editor) {
   const name = await promptText({
     title: t('Insert a canvas'),
     label: t('Canvas name'),
-    initial: list[0].title,
+    initial: list[0]!.title,
     validate: (v) => (list.some((c) => titleKey(c.title) === titleKey(v)) ? null : t('There is no canvas with that name.')),
   });
   const found = list.find((c) => name && titleKey(c.title) === titleKey(name));

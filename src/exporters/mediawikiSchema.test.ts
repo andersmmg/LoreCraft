@@ -96,22 +96,22 @@ function checkSequence(element: Element, where: string, problems: string[]) {
       problems.push(`${where}: <${child.tagName}> is not in ${MW}`);
       continue;
     }
-    while (at < sequence.length && !sequence[at].names.includes(child.localName)) {
-      if (count < sequence[at].min) problems.push(`${where}: <${sequence[at].names.join('|')}> missing before <${child.localName}>`);
+    while (at < sequence!.length && !sequence![at]!.names.includes(child.localName)) {
+      if (count < sequence![at]!.min) problems.push(`${where}: <${sequence![at]!.names.join('|')}> missing before <${child.localName}>`);
       at += 1;
       count = 0;
     }
-    if (at === sequence.length) {
+    if (at === sequence!.length) {
       problems.push(`${where}: <${child.localName}> is not allowed here, or out of order`);
       return;
     }
     count += 1;
-    if (count > sequence[at].max) problems.push(`${where}: more than ${sequence[at].max} <${child.localName}>`);
+    if (count > sequence![at]!.max) problems.push(`${where}: more than ${sequence![at]!.max} <${child.localName}>`);
     if (SEQUENCES[child.localName]) checkSequence(child, `${where}/${child.localName}`, problems);
     else if (SIMPLE.has(child.localName) && child.children.length) problems.push(`${where}/${child.localName}: holds elements`);
   }
-  for (; at < sequence.length; at += 1, count = 0) {
-    if (count < sequence[at].min) problems.push(`${where}: <${sequence[at].names.join('|')}> missing`);
+  for (; at < sequence!.length; at += 1, count = 0) {
+    if (count < sequence![at]!.min) problems.push(`${where}: <${sequence![at]!.names.join('|')}> missing`);
   }
 }
 
@@ -165,14 +165,14 @@ function schemaProblems(xml: string): string[] {
     if (title !== normalTitle(title)) problems.push(`${where}: title is not in text form (underscores, marks or spare spaces)`);
     const read = normalTitle(title).replace(/^: ?/, '');
     const match = /^(.+?) ?: ?(.*)$/.exec(read);
-    const prefixNs = match ? nsByName.get(match[1].toLowerCase()) : undefined;
+    const prefixNs = match ? nsByName.get(match[1]!.toLowerCase()) : undefined;
     const expectedNs = prefixNs ?? 0;
     const rest = prefixNs === undefined ? read : match![2];
     if (expectedNs < 0) problems.push(`${where}: lands in namespace ${expectedNs}, which holds no pages`);
     if (String(expectedNs) !== ns) problems.push(`${where}: MediaWiki reads namespace ${expectedNs} from the title, the dump says ${ns}`);
     if (!rest) problems.push(`${where}: nothing after the namespace`);
-    if (utf8(rest).length > 255) problems.push(`${where}: ${utf8(rest).length} bytes, more than 255`);
-    const key = `${expectedNs}:${upperFirst(rest)}`;
+    if (utf8(rest!).length > 255) problems.push(`${where}: ${utf8(rest!).length} bytes, more than 255`);
+    const key = `${expectedNs}:${upperFirst(rest!)}`;
     if (titles.has(key)) problems.push(`${where}: MediaWiki sees the same page as "${titles.get(key)}"`);
     titles.set(key, title);
     const redirect = kid(page, 'redirect');
@@ -214,8 +214,8 @@ function schemaProblems(xml: string): string[] {
   for (const [where, target] of redirects) {
     const read = normalTitle(target);
     const match = /^(.+?) ?: ?(.*)$/.exec(read);
-    const prefixNs = match ? nsByName.get(match[1].toLowerCase()) : undefined;
-    const key = prefixNs === undefined ? `0:${upperFirst(read)}` : `${prefixNs}:${upperFirst(match![2])}`;
+    const prefixNs = match ? nsByName.get(match[1]!.toLowerCase()) : undefined;
+    const key = prefixNs === undefined ? `0:${upperFirst(read)}` : `${prefixNs}:${upperFirst(match![2]!)}`;
     if (!titles.has(key)) problems.push(`${where}: redirects to "${target}", which the dump does not hold`);
   }
   return problems;
@@ -306,15 +306,15 @@ describe('MediaWiki XML against the export-0.11 schema', () => {
     const xml = exportXml({ scope: 'wiki' }, trickySnapshot());
     expect(schemaProblems(xml)).toEqual([]);
     const pages = [...parseXml(xml).getElementsByTagNameNS(MW, 'page')];
-    const titleOf = (id: string) => pages.map((p) => kid(p, 'title').textContent!).find((t) => t.includes(id));
+    const titleOf = (id: string) => pages.map((p) => kid(p, 'title')!.textContent!).find((t) => t.includes(id));
     expect(titleOf('Under')).toBe('Talk - Under');
     expect(titleOf('Double')).toBe('User talk - Double');
     expect(titleOf('Spaced')).toBe('Category - Spaced');
     expect(titleOf('Mixed')).toBe('Help talk - Mixed');
     expect(titleOf('Marked')).toBe('Talk - Marked');
     // Silver_Vale and Silver Vale are one page to MediaWiki.
-    expect(pages.map((p) => kid(p, 'title').textContent)).toContain('Silver Vale (2)');
-    const long = pages.map((p) => kid(p, 'title').textContent!).filter((t) => t.startsWith('xxx'));
+    expect(pages.map((p) => kid(p, 'title')!.textContent)).toContain('Silver Vale (2)');
+    const long = pages.map((p) => kid(p, 'title')!.textContent!).filter((t) => t.startsWith('xxx'));
     expect(long).toHaveLength(2);
     for (const title of long) expect(utf8(title).length).toBeLessThanOrEqual(255);
   });
@@ -322,7 +322,7 @@ describe('MediaWiki XML against the export-0.11 schema', () => {
   it('writes a timestamp MediaWiki reads for any date, even one it cannot read', () => {
     const xml = exportXml({ scope: 'wiki' }, trickySnapshot());
     const pages = [...parseXml(xml).getElementsByTagNameNS(MW, 'page')];
-    const time = (title: string) => kid(kid(pages.find((p) => kid(p, 'title').textContent === title)!, 'revision'), 'timestamp').textContent;
+    const time = (title: string) => kid(kid(pages.find((p) => kid(p, 'title')!.textContent === title)!, 'revision')!, 'timestamp')!.textContent;
     // Out of range or unreadable, the export time stands in.
     expect(time('Far Future')).toBe('2024-06-01T12:00:00Z');
     expect(time('Year Zero')).toBe('2024-06-01T12:00:00Z');

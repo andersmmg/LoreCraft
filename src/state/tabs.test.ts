@@ -99,7 +99,7 @@ describe('tabs', () => {
   it('opens a new tab just after the current one', () => {
     let layout = openTab(freshLayout(), 'main', page('a'));
     layout = openTab(layout, 'main', page('b'));
-    layout = activateTab(layout, paneById(layout, 'main')!.tabs[1].id);
+    layout = activateTab(layout, paneById(layout, 'main')!.tabs[1]!.id);
     layout = openTab(layout, 'main', page('c'));
     expect(routes(layout)).toEqual(['home', 'a', 'c', 'b']);
     expect(focusedTab(layout).route).toEqual(page('c'));
@@ -108,17 +108,17 @@ describe('tabs', () => {
   it('closes to the next tab, or the one before it at the end', () => {
     let layout = openTab(openTab(freshLayout(), 'main', page('a')), 'main', page('b'));
     const tabs = paneById(layout, 'main')!.tabs;
-    layout = activateTab(layout, tabs[1].id);
-    layout = closeTab(layout, tabs[1].id);
+    layout = activateTab(layout, tabs[1]!.id);
+    layout = closeTab(layout, tabs[1]!.id);
     expect(focusedTab(layout).route).toEqual(page('b'));
-    layout = closeTab(layout, tabs[2].id);
+    layout = closeTab(layout, tabs[2]!.id);
     expect(focusedTab(layout).route).toEqual({ view: 'home' });
   });
 
   it('keeps the current tab when another one closes', () => {
     let layout = openTab(openTab(freshLayout(), 'main', page('a')), 'main', page('b'));
     const tabs = paneById(layout, 'main')!.tabs;
-    layout = closeTab(layout, tabs[0].id);
+    layout = closeTab(layout, tabs[0]!.id);
     expect(focusedTab(layout).route).toEqual(page('b'));
     expect(routes(layout)).toEqual(['a', 'b']);
   });
@@ -142,16 +142,16 @@ describe('tabs', () => {
   it('reorders within a pane', () => {
     const layout = openTab(openTab(freshLayout(), 'main', page('a')), 'main', page('b'));
     const [home] = paneById(layout, 'main')!.tabs;
-    const moved = moveTab(layout, home.id, 'main', 2);
+    const moved = moveTab(layout, home!.id, 'main', 2);
     expect(routes(moved)).toEqual(['a', 'b', 'home']);
     expect(focusedTab(moved).route).toEqual(page('b'));
-    expect(moveTab(layout, home.id, 'main', 0)).toBe(layout);
+    expect(moveTab(layout, home!.id, 'main', 0)).toBe(layout);
   });
 
   it('closes the others', () => {
     const layout = openTab(openTab(freshLayout(), 'main', page('a')), 'main', page('b'));
     const keep = paneById(layout, 'main')!.tabs[1];
-    expect(routes(closeOtherTabs(layout, keep.id))).toEqual(['a']);
+    expect(routes(closeOtherTabs(layout, keep!.id))).toEqual(['a']);
   });
 });
 
@@ -204,7 +204,7 @@ describe('the split', () => {
 
   it('lets the second pane take over when the first closes', () => {
     let layout = openBeside(freshLayout(), page('a'));
-    layout = closeTab(layout, paneById(layout, 'main')!.tabs[0].id);
+    layout = closeTab(layout, paneById(layout, 'main')!.tabs[0]!.id);
     expect(layout.panes.map((p) => p.id)).toEqual(['main']);
     expect(routes(layout)).toEqual(['a']);
     expect(layout.focusedPaneId).toBe('main');
@@ -245,7 +245,7 @@ describe('remembering a layout', () => {
     let layout = openTab(freshLayout(), 'main', page('a'));
     layout = openBeside(layout, { view: 'write', nodeId: 'n' });
     layout = setRatio(layout, 0.6);
-    const scroll = new Map([[paneById(layout, 'main')!.tabs[1].id, 420]]);
+    const scroll = new Map([[paneById(layout, 'main')!.tabs[1]!.id, 420]]);
     const saved = JSON.parse(JSON.stringify(saveLayout(layout, (id) => scroll.get(id) ?? 0)));
     const restoredScroll = new Map<string, number>();
     const back = restoreLayout(saved, () => true, (id, top) => restoredScroll.set(id, top))!;
@@ -255,7 +255,7 @@ describe('remembering a layout', () => {
     expect(back.splitRatio).toBe(0.6);
     expect(activeTab(paneById(back, 'main')!).route).toEqual(page('a'));
     expect([...restoredScroll.values()]).toEqual([420]);
-    expect(restoredScroll.has(paneById(back, 'main')!.tabs[1].id)).toBe(true);
+    expect(restoredScroll.has(paneById(back, 'main')!.tabs[1]!.id)).toBe(true);
   });
 
   it('keeps the history of each tab, without what no longer exists', () => {

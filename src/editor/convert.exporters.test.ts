@@ -77,7 +77,7 @@ describe('Markdown keeps awkward text literal', () => {
 
   it('does not treat text as code because it starts with spaces', () => {
     const back = markdownToPm(pmToMarkdown(doc(para(text('    indented')))));
-    expect(back.content![0].type).toBe('paragraph');
+    expect(back.content![0]!.type).toBe('paragraph');
     expect(pmToPlainText(back)).toBe('indented');
   });
 
@@ -112,7 +112,7 @@ describe('wiki links and citations with brackets', () => {
   });
 
   it('still reads links the way people type them', () => {
-    expect(markdownToPm('[[A]b]]').content![0].content![0].marks![0].attrs!.target).toBe('A]b');
+    expect(markdownToPm('[[A]b]]').content![0]!.content![0]!.marks![0]!.attrs!.target).toBe('A]b');
     expect(pmToPlainText(markdownToPm('[[ not [ a link ]]'))).toBe('[[ not [ a link ]]');
     expect(pmToPlainText(markdownToPm('[[unclosed'))).toBe('[[unclosed');
   });
@@ -122,7 +122,7 @@ describe('links and images with awkward addresses', () => {
   it('keeps a link with spaces and parentheses', () => {
     const original = doc(para(text('x', { type: 'link', attrs: { href: 'https://example.com/a(b) c' } })));
     const back = markdownToPm(pmToMarkdown(original));
-    expect(back.content![0].content![0].marks![0].attrs!.href).toBe('https://example.com/a%28b%29%20c');
+    expect(back.content![0]!.content![0]!.marks![0]!.attrs!.href).toBe('https://example.com/a%28b%29%20c');
   });
 });
 

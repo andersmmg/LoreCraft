@@ -698,7 +698,7 @@ export async function moveBook(id: string, by: -1 | 1): Promise<void> {
   const from = ids.indexOf(id);
   const to = from + by;
   if (from < 0 || to < 0 || to >= ids.length) return;
-  [ids[from], ids[to]] = [ids[to], ids[from]];
+  [ids[from]!, ids[to]!] = [ids[to]!, ids[from]!];
   await reorderBooks(ids);
 }
 

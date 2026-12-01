@@ -110,11 +110,11 @@ function CalendarEditor(props: { months: MonthRow[]; onChange: (months: MonthRow
 
   const move = (index: number, delta: -1 | 1) => {
     const next = [...months];
-    [next[index], next[index + delta]] = [next[index + delta], next[index]];
+    [next[index]!, next[index + delta]!] = [next[index + delta]!, next[index]!];
     const reachedEnd = index + delta === 0 || index + delta === months.length - 1;
     const stays = delta < 0 ? 'up' : 'down';
     const other = delta < 0 ? 'down' : 'up';
-    focusAfter.current = `[data-month="${months[index].key}"] [data-action="${reachedEnd ? other : stays}"]`;
+    focusAfter.current = `[data-month="${months[index]!.key}"] [data-action="${reachedEnd ? other : stays}"]`;
     onChange(next);
   };
   return (

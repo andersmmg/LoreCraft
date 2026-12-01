@@ -360,7 +360,7 @@ export function filterTimeline(timeline: Timeline, filter: TimelineFilter): Time
 
 /** Whether this item is the first of its year, which the detailed list marks with a rule. */
 export function startsNewYear(items: TimelineItem[], index: number): boolean {
-  return index === 0 || storyYear(items[index].sort) !== storyYear(items[index - 1].sort);
+  return index === 0 || storyYear(items[index]!.sort) !== storyYear(items[index - 1]!.sort);
 }
 
 /** The first item in a year or later, or -1. */
@@ -396,16 +396,16 @@ const MIN_ITEMS_FOR_OVERVIEW = 3;
  */
 export function zoomSteps(items: TimelineItem[]): number[] {
   if (items.length < MIN_ITEMS_FOR_OVERVIEW) return [];
-  const span = storyYear(items[items.length - 1].sort) - storyYear(items[0].sort) + 1;
+  const span = storyYear(items[items.length - 1]!.sort) - storyYear(items[0]!.sort) + 1;
   const target = Math.min(
     MAX_OVERVIEW_BUCKETS,
     Math.max(MIN_OVERVIEW_BUCKETS, Math.ceil(Math.sqrt(items.length) * 2)),
   );
   const widest =
-    NICE_STEPS.find((step) => step * target >= span) ?? NICE_STEPS[NICE_STEPS.length - 1];
+    NICE_STEPS.find((step) => step * target >= span) ?? NICE_STEPS[NICE_STEPS.length - 1]!;
   const steps = [widest];
   while (steps.length < MAX_LADDER_LEVELS) {
-    const current = steps[steps.length - 1];
+    const current = steps[steps.length - 1]!;
     if (current === 1) break;
     const finer = [...NICE_STEPS].reverse().find((step) => step <= current / 5);
     if (finer === undefined) break;

@@ -186,7 +186,7 @@ const CLOSER = /["'”’)\]»]/;
 
 function endsWithAbbreviation(text: string, dot: number): boolean {
   let start = dot;
-  while (start > 0 && /[\p{L}.]/u.test(text[start - 1])) start -= 1;
+  while (start > 0 && /[\p{L}.]/u.test(text[start - 1]!)) start -= 1;
   const word = text.slice(start, dot);
   // An initial, as in J. R. Tolkien. "I" is far more often the end of "So do I."
   if (word.length === 1 && word !== 'I' && /\p{Lu}/u.test(word)) return true;
@@ -203,8 +203,8 @@ export function splitSentences(text: string): { start: number; end: number }[] {
   const push = (start: number, end: number) => {
     let from = start;
     let to = end;
-    while (from < to && /\s/.test(text[from])) from += 1;
-    while (to > from && /\s/.test(text[to - 1])) to -= 1;
+    while (from < to && /\s/.test(text[from]!)) from += 1;
+    while (to > from && /\s/.test(text[to - 1]!)) to -= 1;
     if (from < to) out.push({ start: from, end: to });
   };
   let sentenceStart = 0;
@@ -217,17 +217,17 @@ export function splitSentences(text: string): { start: number; end: number }[] {
       i += 1;
       continue;
     }
-    if (!TERMINATOR.test(c)) {
+    if (!TERMINATOR.test(c!)) {
       i += 1;
       continue;
     }
     let end = i + 1;
     let onlyOneDot = c === '.';
-    while (end < text.length && TERMINATOR.test(text[end])) {
+    while (end < text.length && TERMINATOR.test(text[end]!)) {
       onlyOneDot = false;
       end += 1;
     }
-    while (end < text.length && CLOSER.test(text[end])) end += 1;
+    while (end < text.length && CLOSER.test(text[end]!)) end += 1;
     const next = text[end];
     let after = end;
     while (after < text.length && text[after] === ' ') after += 1;
@@ -329,8 +329,8 @@ function sentencesOf(segment: ProseSegment): { start: number; end: number; token
   let index = 0;
   return splitSentences(segment.text).map((sentence) => {
     const tokens: WordToken[] = [];
-    while (index < all.length && all[index].start < sentence.end) {
-      if (all[index].start >= sentence.start) tokens.push(all[index]);
+    while (index < all.length && all[index]!.start < sentence.end) {
+      if (all[index]!.start >= sentence.start) tokens.push(all[index]!);
       index += 1;
     }
     return { ...sentence, tokens };
@@ -343,9 +343,9 @@ function eachPhrase(tokens: WordToken[], visit: (key: string, first: number, las
       const last = i + length - 1;
       if (last >= tokens.length) break;
       // A phrase starts and ends on a word that carries meaning, so "of the" is not one.
-      if (COMMON.has(tokens[i].key) || COMMON.has(tokens[last].key)) continue;
-      let key = tokens[i].key;
-      for (let j = i + 1; j <= last; j += 1) key += ` ${tokens[j].key}`;
+      if (COMMON.has(tokens[i]!.key) || COMMON.has(tokens[last]!.key)) continue;
+      let key = tokens[i]!.key;
+      for (let j = i + 1; j <= last; j += 1) key += ` ${tokens[j]!.key}`;
       visit(key, i, last);
     }
   }
@@ -563,7 +563,7 @@ export function analyze(segments: readonly ProseSegment[], options: ProseOptions
           if (terms.has(token.key)) found.push({ start: token.start, end: token.end, term: token.key });
         }
         eachPhrase(tokens, (key, first, last) => {
-          if (terms.has(key)) found.push({ start: tokens[first].start, end: tokens[last].end, term: key });
+          if (terms.has(key)) found.push({ start: tokens[first]!.start, end: tokens[last]!.end, term: key });
         });
         // Segments are in reading order already, and positions restart in each scene, so
         // only the words of one sentence need putting in order.

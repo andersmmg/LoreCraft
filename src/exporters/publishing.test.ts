@@ -40,7 +40,7 @@ const FULL: BookPublishing = {
 
 function world(details: BookPublishing = FULL): ExportSnapshot {
   const snapshot = fixtureSnapshot();
-  snapshot.books[0].publishing = details;
+  snapshot.books[0]!.publishing = details;
   return snapshot;
 }
 
@@ -57,7 +57,7 @@ describe('what surrounds a book', () => {
   const bookOf = (snapshot: ExportSnapshot) => snapshot.books[0];
 
   it('comes in the usual order', () => {
-    const resolved = resolveMatter(bookOf(world()), world());
+    const resolved = resolveMatter(bookOf(world())!, world());
     expect(resolved.front.map((s) => s.key)).toEqual(['copyright', 'dedication', 'epigraph']);
     expect(resolved.back.map((s) => s.title)).toEqual(['Who Is Who', 'Terms', 'The Maps', 'Acknowledgments', 'About the Author']);
     expect(resolved.titlePage).toBe(true);
@@ -65,8 +65,8 @@ describe('what surrounds a book', () => {
   });
 
   it('writes a standard copyright notice from the details when none is written', () => {
-    const resolved = resolveMatter(bookOf(world()), world());
-    const notice = resolved.front[0].doc.content!.map((p) => p.content![0].text);
+    const resolved = resolveMatter(bookOf(world())!, world());
+    const notice = resolved.front[0]!.doc.content!.map((p) => p.content![0]!.text);
     expect(notice).toEqual([
       'Copyright © 2026 Élodie "E." Writer',
       'All rights reserved.',
@@ -82,7 +82,7 @@ describe('what surrounds a book', () => {
       dedication: { include: false, content: doc(para(text('Hidden.'))) },
       epigraph: { include: true, content: doc(para()) },
     };
-    const resolved = resolveMatter(bookOf(world(details)), world(details));
+    const resolved = resolveMatter(bookOf(world(details))!, world(details));
     expect(resolved.front).toEqual([]);
     expect(resolved.back).toEqual([]);
     expect(resolved.titlePage).toBe(false);
@@ -93,7 +93,7 @@ describe('what surrounds a book', () => {
       coverAssetId: 'gone',
       appendices: [{ title: 'Nobody', kind: 'cast', categories: ['No such category'], pageTypes: [], canonOnly: true, hideSpoilers: true }],
     };
-    const resolved = resolveMatter(bookOf(world(details)), world(details));
+    const resolved = resolveMatter(bookOf(world(details))!, world(details));
     expect(resolved.coverAssetId).toBeNull();
     expect(resolved.back).toEqual([]);
     expect(resolved.warnings.join(' ')).toMatch(/Nobody/);
@@ -101,25 +101,25 @@ describe('what surrounds a book', () => {
   });
 
   describe('an appendix', () => {
-    const titles = (doc_: PmNode) => doc_.content!.map((p) => p.content![0].text);
+    const titles = (doc_: PmNode) => doc_.content!.map((p) => p.content![0]!.text);
     const onlyAppendix = (snapshot: ExportSnapshot, spec: Partial<NonNullable<BookPublishing['appendices']>[number]>) => {
-      snapshot.books[0].publishing = {
+      snapshot.books[0]!.publishing = {
         appendices: [{ title: 'A', kind: 'cast', categories: [], pageTypes: ['character'], canonOnly: true, hideSpoilers: true, ...spec }],
       };
-      return resolveMatter(snapshot.books[0], snapshot).back[0];
+      return resolveMatter(snapshot.books[0]!, snapshot).back[0];
     };
 
     it('lists pages by title with their summaries', () => {
       const section = onlyAppendix(fixtureSnapshot(), {});
-      expect(titles(section.doc)).toContain('Aria Vale');
-      const aria = section.doc.content!.find((p) => p.content![0].text === 'Aria Vale')!;
-      expect(aria.content![0].marks).toEqual([{ type: 'bold' }]);
-      expect(aria.content![1].text).toBe(' A ranger of the north & beyond.');
+      expect(titles(section!.doc)).toContain('Aria Vale');
+      const aria = section!.doc.content!.find((p) => p.content![0]!.text === 'Aria Vale')!;
+      expect(aria.content![0]!.marks).toEqual([{ type: 'bold' }]);
+      expect(aria.content![1]!.text).toBe(' A ranger of the north & beyond.');
     });
 
     it('never holds retconned pages or the main page, whatever is asked', () => {
       const section = onlyAppendix(fixtureSnapshot(), { pageTypes: ['article', 'home'], canonOnly: false });
-      const names = titles(section.doc);
+      const names = titles(section!.doc);
       expect(names).not.toContain('Old Tale');
       expect(names).not.toContain('Main Page');
     });
@@ -130,7 +130,7 @@ describe('what surrounds a book', () => {
       expect(onlyAppendix(snapshot, { pageTypes: ['character'], canonOnly: true })).toBeUndefined();
       const snapshotAgain = fixtureSnapshot();
       snapshotAgain.pages.find((p) => p.id === 'aria')!.status = 'draft';
-      expect(titles(onlyAppendix(snapshotAgain, { canonOnly: false }).doc)).toContain('Aria Vale');
+      expect(titles(onlyAppendix(snapshotAgain, { canonOnly: false })!.doc)).toContain('Aria Vale');
     });
 
     it('holds back a page revealed in a later book, but not one revealed by now', () => {
@@ -140,10 +140,10 @@ describe('what surrounds a book', () => {
 
       const allowed = fixtureSnapshot();
       allowed.nodes.find((n) => n.id === 'scene-gate')!.bookId = 'book-2';
-      expect(titles(onlyAppendix(allowed, { hideSpoilers: false }).doc)).toContain('Aria Vale');
+      expect(titles(onlyAppendix(allowed, { hideSpoilers: false })!.doc)).toContain('Aria Vale');
 
       // Aria's reveal is in this book, so by its end she is no secret.
-      expect(titles(onlyAppendix(fixtureSnapshot(), {}).doc)).toContain('Aria Vale');
+      expect(titles(onlyAppendix(fixtureSnapshot(), {})!.doc)).toContain('Aria Vale');
     });
 
     it('of maps shows each picture, and the places that may be named', () => {
@@ -162,12 +162,12 @@ describe('what surrounds a book', () => {
         { id: 'm2', title: 'No picture', assetId: null, pins: [] },
       ];
       const section = onlyAppendix(snapshot, { kind: 'maps', pageTypes: [], canonOnly: false });
-      expect(section.doc.content![0].type).toBe('figure');
-      expect(section.doc.content![0].content![0].attrs!.assetId).toBe('asset-map');
-      const places = section.doc.content![1].content![0].text;
+      expect(section!.doc.content![0]!.type).toBe('figure');
+      expect(section!.doc.content![0]!.content![0]!.attrs!.assetId).toBe('asset-map');
+      const places = section!.doc.content![1]!.content![0]!.text;
       expect(places).toContain('Lone Tower');
       expect(places).not.toContain('Retconned Place');
-      expect(section.doc.content).toHaveLength(2);
+      expect(section!.doc.content).toHaveLength(2);
     });
   });
 
@@ -183,18 +183,18 @@ describe('what surrounds a book', () => {
 
   it('stays out of a manuscript', () => {
     const scoped = applyScope(world(), { ...DEFAULT_OPTIONS, ...OPTIONS, manuscriptFormat: true }).snapshot;
-    expect(scoped.books[0].matter).toBeUndefined();
+    expect(scoped.books[0]!.matter).toBeUndefined();
   });
 
   it('can be turned off for an export', () => {
     const scoped = applyScope(world(), { ...DEFAULT_OPTIONS, ...OPTIONS, bookMatter: false }).snapshot;
-    expect(scoped.books[0].matter).toBeUndefined();
+    expect(scoped.books[0]!.matter).toBeUndefined();
   });
 });
 
 describe('an EPUB with publishing details', () => {
   const files = unzipSync(exportEpub(fixtureInput({ ...OPTIONS, language: 'fr' }, world())));
-  const opf = parse(strFromU8(files['OEBPS/content.opf']));
+  const opf = parse(strFromU8(files['OEBPS/content.opf']!));
   const metaByProperty = (name: string) => [...opf.getElementsByTagName('meta')].find((m) => m.getAttribute('property') === name);
 
   it('names everything in its metadata', () => {
@@ -219,15 +219,15 @@ describe('an EPUB with publishing details', () => {
     expect(files[`OEBPS/${cover.getAttribute('href')}`]).toBeDefined();
     const legacy = [...opf.getElementsByTagName('meta')].find((m) => m.getAttribute('name') === 'cover')!;
     expect(legacy.getAttribute('content')).toBe('img-asset-portrait');
-    const first = opf.getElementsByTagName('itemref')[0].getAttribute('idref')!;
+    const first = opf.getElementsByTagName('itemref')[0]!.getAttribute('idref')!;
     expect(first).toMatch(/^cover/);
-    expect(strFromU8(files[`OEBPS/${first}.xhtml`])).toContain('epub:type="cover"');
-    expect(strFromU8(files[`OEBPS/${first}.xhtml`])).toContain(cover.getAttribute('href')!);
+    expect(strFromU8(files[`OEBPS/${first}.xhtml`]!)).toContain('epub:type="cover"');
+    expect(strFromU8(files[`OEBPS/${first}.xhtml`]!)).toContain(cover.getAttribute('href')!);
   });
 
   it('reads in the right order, and every page is well-formed', () => {
     const spine = [...opf.getElementsByTagName('itemref')].map((r) => r.getAttribute('idref')!);
-    const textOf = (id: string) => strFromU8(files[`OEBPS/${id}.xhtml`]);
+    const textOf = (id: string) => strFromU8(files[`OEBPS/${id}.xhtml`]!);
     for (const id of spine) parse(textOf(id));
     const position = (words: string) => spine.findIndex((id) => textOf(id).includes(words));
     const order = [
@@ -248,7 +248,7 @@ describe('an EPUB with publishing details', () => {
   });
 
   it('lists the back matter in the table of contents', () => {
-    const nav = strFromU8(files['OEBPS/nav.xhtml']);
+    const nav = strFromU8(files['OEBPS/nav.xhtml']!);
     parse(nav);
     for (const title of ['Arrival', 'Who Is Who', 'Acknowledgments', 'About the Author']) expect(nav).toContain(title);
     expect(nav).toContain('epub:type="cover"');
@@ -263,7 +263,7 @@ describe('an EPUB with publishing details', () => {
 
   it('has no cover or series metadata when a book has none', () => {
     const plain = unzipSync(exportEpub(fixtureInput(OPTIONS)));
-    const text_ = strFromU8(plain['OEBPS/content.opf']);
+    const text_ = strFromU8(plain['OEBPS/content.opf']!);
     expect(text_).not.toContain('cover-image');
     expect(text_).not.toContain('belongs-to-collection');
     expect(text_).not.toContain('dc:publisher');
@@ -273,20 +273,20 @@ describe('an EPUB with publishing details', () => {
 describe('a Word document with publishing details', () => {
   it('has the cover first, then everything in order, with chapters numbered from 1', async () => {
     const files = unzipSync(await exportDocx(fixtureInput(OPTIONS, world())));
-    const documentXml = strFromU8(files['word/document.xml']);
+    const documentXml = strFromU8(files['word/document.xml']!);
     parse(documentXml);
     const picture = documentXml.indexOf('<w:drawing>');
     const places = ['The Silver Road', 'Copyright ©', 'For the riders.', 'Not all roads run north.', 'Arrival', 'Who Is Who', 'My thanks to the Wardens.', 'She lives by the sea.']
       .map((words) => documentXml.indexOf(words));
     expect(places.every((at) => at >= 0)).toBe(true);
     expect([...places].sort((a, b) => a - b)).toEqual(places);
-    expect(picture).toBeLessThan(places[0]);
+    expect(picture).toBeLessThan(places[0]!);
 
     // Front matter is a section of its own, and numbering starts again after it.
     expect(documentXml).toContain('w:pgNumType');
     expect(documentXml.match(/<w:start="1"|w:start="1"/)).toBeTruthy();
     expect(documentXml.match(/<w:sectPr/g)!.length).toBe(2);
-    expect(strFromU8(files['docProps/core.xml'])).toContain('A ranger rides');
+    expect(strFromU8(files['docProps/core.xml']!)).toContain('A ranger rides');
   });
 
   it('reads back', async () => {
@@ -299,7 +299,7 @@ describe('a Word document with publishing details', () => {
 
   it('is a plain manuscript in manuscript format', async () => {
     const files = unzipSync(await exportDocx(fixtureInput({ ...OPTIONS, manuscriptFormat: true }, world())));
-    const documentXml = strFromU8(files['word/document.xml']);
+    const documentXml = strFromU8(files['word/document.xml']!);
     expect(documentXml).not.toContain('For the riders.');
     expect(documentXml).not.toContain('Who Is Who');
     expect(documentXml.match(/<w:sectPr/g)!.length).toBe(1);
@@ -388,7 +388,7 @@ describe('publishing details in a LoreCraft file', () => {
     expect(file.books[0].publishing.series).toBe('The Vale & Beyond');
     const { payload, problems } = normalizeLorebookFile(file);
     expect(problems.filter((p) => p.severity === 'error')).toEqual([]);
-    expect(payload.books[0].publishing).toEqual(FULL);
+    expect(payload.books[0]!.publishing).toEqual(FULL);
     expect(file.assets.map((a: { id: string }) => a.id)).toContain('asset-portrait');
   });
 
@@ -402,7 +402,7 @@ describe('publishing details in a LoreCraft file', () => {
       }],
     });
     expect(problems).toEqual([]);
-    const details = payload.books[0].publishing!;
+    const details = payload.books[0]!.publishing!;
     expect(details.seriesNumber).toBe('2');
     expect(details.copyrightYear).toBe('2026');
     expect(details.dedication?.include).toBe(true);
@@ -420,7 +420,7 @@ describe('publishing details in a LoreCraft file', () => {
     expect(fields).toContain('publishing.isbn');
     expect(fields).toContain('publishing.appendices[0].kind');
     expect(fields).toContain('publishing.dedication');
-    expect(problems[0].item).toContain('"B"');
+    expect(problems[0]!.item).toContain('"B"');
   });
 });
 

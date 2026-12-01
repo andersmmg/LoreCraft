@@ -80,18 +80,18 @@ describe('threadRows', () => {
       { nodeId: 'S1', threadId: 'B' },
     ];
     const [a, b, c] = threadRows([thread('A'), thread('B'), thread('C')], links, book());
-    expect(a.cells.map((cell) => cell.sceneIds.length)).toEqual([0, 1, 0, 1, 0, 0, 0]);
-    expect(a.cells.map((cell) => cell.quiet)).toEqual([false, false, true, false, true, true, true]);
-    expect(a.appears).toBe(2);
-    expect(b.cells[0].sceneIds).toEqual(['S1']);
-    expect(c.appears).toBe(0);
-    expect(c.cells.every((cell) => !cell.quiet)).toBe(true);
-    expect(a.cells[6].scenes).toEqual([]);
+    expect(a!.cells.map((cell) => cell.sceneIds.length)).toEqual([0, 1, 0, 1, 0, 0, 0]);
+    expect(a!.cells.map((cell) => cell.quiet)).toEqual([false, false, true, false, true, true, true]);
+    expect(a!.appears).toBe(2);
+    expect(b!.cells[0]!.sceneIds).toEqual(['S1']);
+    expect(c!.appears).toBe(0);
+    expect(c!.cells.every((cell) => !cell.quiet)).toBe(true);
+    expect(a!.cells[6]!.scenes).toEqual([]);
   });
 
   it('copes with a book that has no chapters', () => {
     const [row] = threadRows([thread('A')], [], indexTree([]));
-    expect(row.cells).toEqual([]);
+    expect(row!.cells).toEqual([]);
   });
 });
 
@@ -110,18 +110,18 @@ describe('presenceRows', () => {
   it('orders characters by first appearance and adds up each chapter', () => {
     const rows = presenceRows([person('late'), person('never'), person('early')], presence, book());
     expect(rows.map((r) => r.page.id)).toEqual(['early', 'late']);
-    expect(rows[0].cells.map((c) => c.named)).toEqual([2, 0, 0, 0, 9, 0, 0]);
-    expect(rows[1].cells.map((c) => c.cast)).toEqual([0, 0, 1, 0, 0, 0, 0]);
+    expect(rows[0]!.cells.map((c) => c.named)).toEqual([2, 0, 0, 0, 9, 0, 0]);
+    expect(rows[1]!.cells.map((c) => c.cast)).toEqual([0, 0, 1, 0, 0, 0, 0]);
   });
 
   it('points out anyone away for several chapters', () => {
     const [early, late] = presenceRows([person('early'), person('late')], presence, book());
     // Chapters 2 to 4 are three away, and the last two are only two.
-    expect(early.cells.map((c) => c.absent)).toEqual([false, true, true, true, false, false, false]);
-    expect(early.longestAbsence).toBe(3);
+    expect(early!.cells.map((c) => c.absent)).toEqual([false, true, true, true, false, false, false]);
+    expect(early!.longestAbsence).toBe(3);
     // In the cast counts as present, even when not named. Then gone for four.
-    expect(late.cells.map((c) => c.absent)).toEqual([false, false, false, true, true, true, true]);
-    expect(late.longestAbsence).toBe(4);
+    expect(late!.cells.map((c) => c.absent)).toEqual([false, false, false, true, true, true, true]);
+    expect(late!.longestAbsence).toBe(4);
   });
 });
 

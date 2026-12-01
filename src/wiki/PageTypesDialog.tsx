@@ -45,7 +45,7 @@ function TypeEditor(props: { draft: TypeDraft; onDone: () => void }) {
     const field =
       choice === CUSTOM_FIELD
         ? { key: keyFromLabel('New field', taken), label: t('New field'), kind: 'text' as InfoboxFieldKind, value: '' }
-        : { key: choice, ...SEMANTIC_FIELDS[choice], label: fieldLabel(SEMANTIC_FIELDS[choice].label), value: '' };
+        : { key: choice, ...SEMANTIC_FIELDS[choice]!, label: fieldLabel(SEMANTIC_FIELDS[choice]!.label), value: '' };
     change({ fields: [...draft.fields, field] });
   };
 

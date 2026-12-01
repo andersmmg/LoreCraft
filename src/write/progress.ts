@@ -15,7 +15,7 @@ export function isoDay(date: Date): string {
 /** Calendar arithmetic, which daylight saving cannot throw off the way adding hours can. */
 function shiftDay(iso: string, days: number): string {
   const [year, month, day] = iso.split('-').map(Number);
-  return isoDay(new Date(year, month - 1, day + days));
+  return isoDay(new Date(year!, month! - 1, day! + days));
 }
 
 /** The last `count` days ending today, oldest first, with days of no writing filled in. */

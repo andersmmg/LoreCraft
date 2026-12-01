@@ -14,15 +14,15 @@ describe('AI commands', () => {
   it('are hidden and unavailable while AI is off', () => {
     setEnabled(false);
     const [command] = aiCommands([{ id: 'ai.test', title: 'Test', menu: 'AI', run: () => {} }]);
-    expect(command.hideWhenDisabled).toBe(true);
-    expect(command.when?.()).toBe(false);
+    expect(command!.hideWhenDisabled).toBe(true);
+    expect(command!.when?.()).toBe(false);
   });
 
   it('keep their own condition while AI is on', () => {
     setEnabled(true);
     const [command] = aiCommands([{ id: 'ai.test', title: 'Test', when: () => false, run: () => {} }]);
-    expect(command.when?.()).toBe(false);
+    expect(command!.when?.()).toBe(false);
     const [open] = aiCommands([{ id: 'ai.open', title: 'Open', run: () => {} }]);
-    expect(open.when?.()).toBe(true);
+    expect(open!.when?.()).toBe(true);
   });
 });

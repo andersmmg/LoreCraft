@@ -14,13 +14,13 @@ describe('where the pinned list opens', () => {
   it('reuses the tab already showing it, in whichever pane', () => {
     const layout = openBeside(freshLayout({ view: 'write' }), LIST);
     const side = layout.panes[1];
-    expect(showListIn(layout)).toEqual({ kind: 'activate', tabId: side.activeTabId, paneId: 'side' });
+    expect(showListIn(layout)).toEqual({ kind: 'activate', tabId: side!.activeTabId, paneId: 'side' });
     expect(listInSight(layout)).toBe(true);
   });
 
   it('brings a list in a back tab to the front, instead of opening a second one', () => {
     const start = freshLayout(LIST);
-    const listTab = start.panes[0].tabs[0].id;
+    const listTab = start.panes[0]!.tabs[0]!.id;
     const layout: Layout = openTab(start, 'main', { view: 'home' });
     expect(listInSight(layout)).toBe(false);
     expect(showListIn(layout)).toEqual({ kind: 'activate', tabId: listTab, paneId: 'main' });

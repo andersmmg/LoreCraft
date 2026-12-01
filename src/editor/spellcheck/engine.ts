@@ -45,25 +45,25 @@ export function typingDistance(a: string, b: string): number {
   for (let i = 0; i <= a.length; i += 1) {
     rows[i] = [i];
   }
-  for (let j = 1; j <= b.length; j += 1) rows[0][j] = j;
+  for (let j = 1; j <= b.length; j += 1) rows[0]![j] = j;
   for (let i = 1; i <= a.length; i += 1) {
     for (let j = 1; j <= b.length; j += 1) {
       const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      let best = Math.min(rows[i - 1][j] + 1, rows[i][j - 1] + 1, rows[i - 1][j - 1] + cost);
+      let best = Math.min(rows[i - 1]![j]! + 1, rows[i]![j - 1]! + 1, rows[i - 1]![j - 1]! + cost);
       if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
-        best = Math.min(best, rows[i - 2][j - 2] + 0.5);
+        best = Math.min(best, rows[i - 2]![j - 2]! + 0.5);
       }
-      rows[i][j] = best;
+      rows[i]![j] = best;
     }
   }
-  return rows[a.length][b.length];
+  return rows[a.length]![b.length]!;
 }
 
 /** Makes a suggestion match how the word was typed at its start. */
 function matchCase(suggestion: string, word: string): string {
   if (word.length > 1 && word === word.toUpperCase()) return suggestion.toUpperCase();
-  if (word[0] === word[0].toUpperCase() && word[0] !== word[0].toLowerCase()) {
-    return suggestion[0].toUpperCase() + suggestion.slice(1);
+  if (word[0] === word[0]!.toUpperCase() && word[0] !== word[0].toLowerCase()) {
+    return suggestion[0]!.toUpperCase() + suggestion.slice(1);
   }
   return suggestion;
 }

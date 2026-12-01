@@ -45,9 +45,9 @@ export function headingRange(doc: PmNode, heading: string | undefined): [number,
   const key = heading.trim().toLowerCase();
   const start = blocks.findIndex((b) => b.type === 'heading' && textOf(b).trim().toLowerCase() === key);
   if (start < 0) return null;
-  const level = Number(blocks[start].attrs?.level ?? 1);
+  const level = Number(blocks[start]!.attrs?.level ?? 1);
   let end = start + 1;
-  while (end < blocks.length && !(blocks[end].type === 'heading' && Number(blocks[end].attrs?.level ?? 1) <= level)) end++;
+  while (end < blocks.length && !(blocks[end]!.type === 'heading' && Number(blocks[end]!.attrs?.level ?? 1) <= level)) end++;
   return [start, end];
 }
 
@@ -266,7 +266,7 @@ export function describeNode(node: CanvasNode, titleOf: (ref: LoreRef) => string
     const ref = parseRef(node.file);
     return t('Card: {name}', { name: (ref && titleOf(ref)) || node.file || '' });
   }
-  const first = (node.text ?? '').trim().split('\n')[0].slice(0, 60);
+  const first = (node.text ?? '').trim().split('\n')[0]!.slice(0, 60);
   return t('Text card: {text}', { text: first || t('empty') });
 }
 

@@ -102,7 +102,7 @@ describe('Word document', () => {
     html = (await mammoth.convertToHtml({ buffer: Buffer.from(bytes) })).value;
   }, 60_000);
 
-  const xmlFile = (name: string) => parseStrict(strFromU8(files[name]), 'application/xml');
+  const xmlFile = (name: string) => parseStrict(strFromU8(files[name]!), 'application/xml');
 
   it('every part of the package is well-formed XML', () => {
     expect(Object.keys(files)).toContain('word/document.xml');
@@ -138,7 +138,7 @@ describe('Word document', () => {
     expect(html).toContain('<table>');
     expect(html).toContain('<li>one</li>');
     expect(html).not.toContain('\u0001');
-    expect(strFromU8(files['word/document.xml'])).not.toContain('\u0001');
+    expect(strFromU8(files['word/document.xml']!)).not.toContain('\u0001');
   });
 
   it('turns wiki links into plain words', () => {
@@ -150,11 +150,11 @@ describe('Word document', () => {
     expect(Object.keys(files).some((name) => name.startsWith('word/media/'))).toBe(true);
     expect(html).toContain('Picture 1. ');
     expect(html).toContain('Aria, by Silver');
-    expect(strFromU8(files['word/document.xml'])).toContain('descr="Aria, by Silver"');
+    expect(strFromU8(files['word/document.xml']!)).toContain('descr="Aria, by Silver"');
   });
 
   it('wraps text around a left or right figure with a frame shared by its label', () => {
-    const document = strFromU8(files['word/document.xml']);
+    const document = strFromU8(files['word/document.xml']!);
     const frames = document.match(/<w:framePr [^>]*>/g) ?? [];
     expect(frames.length).toBe(2);
     expect(frames[0]).toBe(frames[1]);
@@ -174,7 +174,7 @@ describe('Word document', () => {
   });
 
   it('keeps references as footnotes', () => {
-    expect(strFromU8(files['word/footnotes.xml'])).toContain('A source');
+    expect(strFromU8(files['word/footnotes.xml']!)).toContain('A source');
     expect(html).toContain('A source');
   });
 
@@ -189,12 +189,12 @@ describe('Word document', () => {
   });
 
   it('has page numbers', () => {
-    const footer = Object.keys(files).filter((n) => n.startsWith('word/footer')).map((n) => strFromU8(files[n])).join('');
+    const footer = Object.keys(files).filter((n) => n.startsWith('word/footer')).map((n) => strFromU8(files[n]!)).join('');
     expect(footer).toContain('PAGE');
   });
 
   it('records the title and author', () => {
-    const core = strFromU8(files['docProps/core.xml']);
+    const core = strFromU8(files['docProps/core.xml']!);
     expect(core).toContain('The Silver Road');
     expect(core).toContain('Élodie');
   });
@@ -210,16 +210,16 @@ describe('Word document', () => {
     }, 60_000);
 
     it('is 12 point, double spaced, with one-inch margins', () => {
-      const styles = strFromU8(manuscript['word/styles.xml']);
+      const styles = strFromU8(manuscript['word/styles.xml']!);
       expect(styles).toContain('w:line="480"');
       expect(styles).toContain('<w:sz w:val="24"/>');
       expect(styles).toContain('Times New Roman');
-      const document = strFromU8(manuscript['word/document.xml']);
+      const document = strFromU8(manuscript['word/document.xml']!);
       expect(document).toMatch(/w:top="1440"[^>]*w:left="1440"|w:left="1440"[^>]*w:top="1440"/);
     });
 
     it('has a running head with author, title and page number', () => {
-      const headers = Object.keys(manuscript).filter((n) => n.startsWith('word/header')).map((n) => strFromU8(manuscript[n])).join('');
+      const headers = Object.keys(manuscript).filter((n) => n.startsWith('word/header')).map((n) => strFromU8(manuscript[n]!)).join('');
       expect(headers).toContain('Writer / The Silver Road / ');
       expect(headers).toContain('PAGE');
     });
@@ -257,7 +257,7 @@ describe('EPUB', () => {
 
   it('starts with an uncompressed mimetype, as readers require', () => {
     expect(names[0]).toBe('mimetype');
-    expect(strFromU8(files.mimetype)).toBe('application/epub+zip');
+    expect(strFromU8(files.mimetype!)).toBe('application/epub+zip');
     // The zip's first local file header: name at 30, no extra field, stored, and data at once.
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     expect(view.getUint32(0, true)).toBe(0x04034b50);
@@ -268,19 +268,19 @@ describe('EPUB', () => {
   });
 
   it('has a container that leads to the package', () => {
-    const container = parseStrict(strFromU8(files['META-INF/container.xml']), 'application/xml');
+    const container = parseStrict(strFromU8(files['META-INF/container.xml']!), 'application/xml');
     expect(container.querySelector('rootfile')!.getAttribute('full-path')).toBe('OEBPS/content.opf');
   });
 
-  const opf = parseStrict(strFromU8(files['OEBPS/content.opf']), 'application/xml');
+  const opf = parseStrict(strFromU8(files['OEBPS/content.opf']!), 'application/xml');
 
   it('has the metadata EPUB 3 requires', () => {
     expect(opf.documentElement.getAttribute('version')).toBe('3.0');
     const id = opf.documentElement.getAttribute('unique-identifier');
     expect(opf.getElementById(id!)!.textContent).toBe('urn:uuid:book-1');
-    expect(opf.getElementsByTagName('dc:title')[0].textContent).toBe('The Silver Road');
-    expect(opf.getElementsByTagName('dc:language')[0].textContent).toBe('en-GB');
-    expect(opf.getElementsByTagName('dc:creator')[0].textContent).toBe('Élodie "E." Writer');
+    expect(opf.getElementsByTagName('dc:title')[0]!.textContent).toBe('The Silver Road');
+    expect(opf.getElementsByTagName('dc:language')[0]!.textContent).toBe('en-GB');
+    expect(opf.getElementsByTagName('dc:creator')[0]!.textContent).toBe('Élodie "E." Writer');
     const modified = [...opf.getElementsByTagName('meta')].find((m) => m.getAttribute('property') === 'dcterms:modified')!;
     expect(modified.textContent).toBe('2024-06-01T12:00:00Z');
   });
@@ -306,14 +306,14 @@ describe('EPUB', () => {
     const pages = names.filter((n) => n.endsWith('.xhtml'));
     expect(pages.length).toBeGreaterThan(3);
     for (const name of pages) {
-      const doc = parseStrict(strFromU8(files[name]), 'application/xhtml+xml');
+      const doc = parseStrict(strFromU8(files[name]!), 'application/xhtml+xml');
       expect(doc.documentElement.namespaceURI).toBe('http://www.w3.org/1999/xhtml');
       expect(doc.querySelector('title')!.textContent).toBeTruthy();
     }
-    parseStrict(strFromU8(files['OEBPS/toc.ncx']), 'application/xml');
+    parseStrict(strFromU8(files['OEBPS/toc.ncx']!), 'application/xml');
   });
 
-  const nav = parseStrict(strFromU8(files['OEBPS/nav.xhtml']), 'application/xhtml+xml');
+  const nav = parseStrict(strFromU8(files['OEBPS/nav.xhtml']!), 'application/xhtml+xml');
 
   it('has a working table of contents, nested by part', () => {
     const toc = nav.querySelector('nav[*|type="toc"], nav')!;
@@ -321,11 +321,11 @@ describe('EPUB', () => {
     expect(links.map((a) => a.textContent)).toEqual(['Arrival', 'Part Two: Night', 'Snow & Ice']);
     for (const link of links) expect(names).toContain(`OEBPS/${link.getAttribute('href')}`);
     expect(toc.querySelector('li > ol > li > a')!.textContent).toBe('Snow & Ice');
-    const chapter = parseStrict(strFromU8(files[`OEBPS/${links[0].getAttribute('href')}`]), 'application/xhtml+xml');
+    const chapter = parseStrict(strFromU8(files[`OEBPS/${links[0]!.getAttribute('href')}`]!), 'application/xhtml+xml');
     expect(chapter.querySelector('h1')!.textContent).toBe('Arrival');
   });
 
-  const chapterText = () => names.filter((n) => n.includes('chapter')).map((n) => strFromU8(files[n])).join('');
+  const chapterText = () => names.filter((n) => n.includes('chapter')).map((n) => strFromU8(files[n]!)).join('');
 
   it('holds the text, escaped, with scene separators and no wiki links', () => {
     const text = chapterText();
@@ -359,28 +359,28 @@ describe('EPUB', () => {
   });
 
   it('has a title page and part page', () => {
-    const titlePage = strFromU8(files[names.find((n) => n.includes('title'))!]);
+    const titlePage = strFromU8(files[names.find((n) => n.includes('title'))!]!);
     expect(titlePage).toContain('The Silver Road');
     expect(titlePage).toContain('Book One');
     expect(titlePage).toContain('Élodie &quot;E.&quot; Writer');
-    expect(strFromU8(files[names.find((n) => n.includes('part'))!])).toContain('Part Two: Night');
+    expect(strFromU8(files[names.find((n) => n.includes('part'))!]!)).toContain('Part Two: Night');
   });
 
   it('holds all books, with each one in the contents', () => {
     const all = unzipSync(exportEpub(fixtureInput({ scope: 'books' })));
-    const navText = parseStrict(strFromU8(all['OEBPS/nav.xhtml']), 'application/xhtml+xml');
+    const navText = parseStrict(strFromU8(all['OEBPS/nav.xhtml']!), 'application/xhtml+xml');
     const top = [...navText.querySelector('nav')!.querySelector('ol')!.children].map((li) => li.querySelector('a')!.textContent);
     expect(top).toEqual(['The Silver Road', 'Second & Last']);
-    const package_ = parseStrict(strFromU8(all['OEBPS/content.opf']), 'application/xml');
-    expect(package_.getElementsByTagName('dc:title')[0].textContent).toBe('The Vale & <Co>');
+    const package_ = parseStrict(strFromU8(all['OEBPS/content.opf']!), 'application/xml');
+    expect(package_.getElementsByTagName('dc:title')[0]!.textContent).toBe('The Vale & <Co>');
   });
 
   it('still makes a valid file from an empty book', () => {
     const snapshot = fixtureSnapshot();
     snapshot.nodes = [];
     const empty = unzipSync(exportEpub(fixtureInput({ ...oneBook }, snapshot)));
-    parseStrict(strFromU8(empty['OEBPS/nav.xhtml']), 'application/xhtml+xml');
-    expect(parseStrict(strFromU8(empty['OEBPS/content.opf']), 'application/xml').getElementsByTagName('itemref').length).toBeGreaterThan(0);
+    parseStrict(strFromU8(empty['OEBPS/nav.xhtml']!), 'application/xhtml+xml');
+    expect(parseStrict(strFromU8(empty['OEBPS/content.opf']!), 'application/xml').getElementsByTagName('itemref').length).toBeGreaterThan(0);
   });
 });
 
@@ -558,7 +558,7 @@ describe('a 100,000-word book', () => {
 
   it('the site handles many pages', () => {
     const many = fixtureSnapshot();
-    const template = many.pages[1];
+    const template = many.pages[1]!;
     for (let i = 0; i < 1000; i += 1) {
       many.pages.push({ ...template, id: `extra-${i}`, title: `Extra Page ${i}`, aliases: [], infobox: { fields: [] } });
     }

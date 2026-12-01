@@ -35,7 +35,7 @@ describe('prompt files', () => {
     });
     const read = readPromptFile(file);
     expect(read.prompts.map((p) => p.name)).toEqual(['Good', 'Chat default']);
-    expect(read.prompts[1].action).toBe('chat');
+    expect(read.prompts[1]!.action).toBe('chat');
     expect(read.problems.map((p) => [p.index, p.message])).toEqual([
       [2, 'bad-scope'],
       [3, 'bad-action'],

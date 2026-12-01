@@ -24,8 +24,8 @@ function custom(overrides: Partial<CustomStyle> = {}): CustomStyle {
 
 describe('search', () => {
   it('finds by name, genre, title and trait text, ignoring accents and case', () => {
-    expect(searchStyles(LIBRARY, 'clancy')[0].name).toBe('Tom Clancy');
-    expect(searchStyles(LIBRARY, 'garcia marquez')[0].name).toBe('Gabriel García Márquez');
+    expect(searchStyles(LIBRARY, 'clancy')[0]!.name).toBe('Tom Clancy');
+    expect(searchStyles(LIBRARY, 'garcia marquez')[0]!.name).toBe('Gabriel García Márquez');
     expect(matchesStyle(clancy, 'technothriller')).toBe(true);
     expect(matchesStyle(clancy, 'Red October')).toBe(true);
     expect(matchesStyle(clancy, 'sonar')).toBe(true);
@@ -34,7 +34,7 @@ describe('search', () => {
 
   it('puts name matches before text matches', () => {
     const results = searchStyles(LIBRARY, 'king');
-    expect(results[0].name).toBe('Stephen King');
+    expect(results[0]!.name).toBe('Stephen King');
   });
 
   it('sorts authors by surname, with exceptions', () => {

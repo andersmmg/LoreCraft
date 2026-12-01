@@ -175,7 +175,7 @@ function move<T>(list: T[], from: number, by: number): T[] {
   if (to < 0 || to >= list.length) return list;
   const next = [...list];
   const [item] = next.splice(from, 1);
-  next.splice(to, 0, item);
+  next.splice(to, 0, item!);
   return next;
 }
 
@@ -462,7 +462,7 @@ function Review({ plan, books, created, onCreated }: { plan: PlanState; books: B
               type="radio"
               name="plan-target"
               checked={target.kind === 'existing'}
-              onChange={() => updatePlan({ target: { kind: 'existing', bookId: books[0].id } })}
+              onChange={() => updatePlan({ target: { kind: 'existing', bookId: books[0]!.id } })}
             />
             <span>{t('The end of an existing book')}</span>
           </label>
@@ -776,7 +776,7 @@ export function PlanView({ bookId }: { bookId?: string }) {
       </section>
 
       <footer className="plan-actions">
-        <button type="button" className="btn" disabled={index === 0} onClick={() => goTo(STEPS[index - 1])}>
+        <button type="button" className="btn" disabled={index === 0} onClick={() => goTo(STEPS[index - 1]!)}>
           {t('Back')}
         </button>
         <span className="plan-spacer" />
@@ -793,12 +793,12 @@ export function PlanView({ bookId }: { bookId?: string }) {
               onClick={() => {
                 // Skipped steps are not asked about on their own when you come back.
                 updatePlan((p) => ({ asked: p.asked.includes(step) ? p.asked : [...p.asked, step] }));
-                goTo(STEPS[index + 1]);
+                goTo(STEPS[index + 1]!);
               }}
             >
               {t('Skip')}
             </button>
-            <button type="button" className="btn btn-primary" onClick={() => goTo(STEPS[index + 1])}>
+            <button type="button" className="btn btn-primary" onClick={() => goTo(STEPS[index + 1]!)}>
               {t('Next')}
             </button>
           </>

@@ -242,11 +242,11 @@ class LinkPopup {
     const { state } = view;
     const type = state.schema.marks.wikiLink;
     const text = active.label?.trim() || option.text;
-    const marks = type.create({ target: option.target }).addToSet(state.doc.resolve(active.from).marks());
+    const marks = type!.create({ target: option.target }).addToSet(state.doc.resolve(active.from).marks());
     const tr = state.tr.replaceWith(active.from, active.to, state.schema.text(text, marks));
     tr.setSelection(TextSelection.create(tr.doc, active.from + text.length));
     // Typing straight after a link should not extend it.
-    tr.removeStoredMark(type);
+    tr.removeStoredMark(type!);
     this.hide();
     view.dispatch(tr.scrollIntoView());
     view.focus();

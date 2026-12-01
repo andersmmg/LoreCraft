@@ -72,7 +72,7 @@ const BUILTIN_LABELS: Record<string, () => string> = {
 export function kindLabel(kind: string): string {
   if (currentLocale() === 'en') return kind;
   const key = kind.trim().replace(/\s+/g, ' ').toLowerCase();
-  return Object.hasOwn(BUILTIN_LABELS, key) ? BUILTIN_LABELS[key]() : kind;
+  return Object.hasOwn(BUILTIN_LABELS, key) ? BUILTIN_LABELS[key]!() : kind;
 }
 
 /** Parent and spouse relationships also appear in infobox fields. */
@@ -82,7 +82,7 @@ export function isFamilyKind(kind: string): boolean {
 }
 
 function capitalize(text: string): string {
-  return text ? text[0].toUpperCase() + text.slice(1) : text;
+  return text ? text[0]!.toUpperCase() + text.slice(1) : text;
 }
 
 /** How a relationship reads from one page, as text around the other page's name. */

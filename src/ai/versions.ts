@@ -20,7 +20,7 @@ export function newestLeaf<T extends VersionNode>(all: T[], fromId: string | nul
   for (let guard = 0; guard <= all.length; guard += 1) {
     const children = childrenOf(all, at);
     if (children.length === 0) return at;
-    at = children[children.length - 1].id;
+    at = children[children.length - 1]!.id;
   }
   return at;
 }

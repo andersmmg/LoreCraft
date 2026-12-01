@@ -117,13 +117,13 @@ describe('verifyNotes', () => {
 
   it("shows the writer's text rather than the model's copy of it", () => {
     const { notes } = verifyNotes([{ quote: 'The "old" dragon', note: 'x' }], scenes);
-    expect(notes[0].quote).toBe('The “old” dragon');
+    expect(notes[0]!.quote).toBe('The “old” dragon');
   });
 
   it('gives a quote to the first scene it occurs in', () => {
     const { notes } = verifyNotes([{ quote: 'dragon', note: 'x' }], scenes);
-    expect(notes[0].sceneId).toBe('s1');
-    expect(notes[0].sceneTitle).toBe('One');
+    expect(notes[0]!.sceneId).toBe('s1');
+    expect(notes[0]!.sceneTitle).toBe('One');
   });
 
   it('does not repeat a note given twice, and does not count that as dropped', () => {

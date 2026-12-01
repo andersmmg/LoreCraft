@@ -55,11 +55,11 @@ export function paneById(layout: Layout, id: PaneId): NavPane | undefined {
 }
 
 export function activeTab(pane: NavPane): NavTab {
-  return pane.tabs.find((t) => t.id === pane.activeTabId) ?? pane.tabs[0];
+  return pane.tabs.find((t) => t.id === pane.activeTabId) ?? pane.tabs[0]!;
 }
 
 export function focusedPane(layout: Layout): NavPane {
-  return paneById(layout, layout.focusedPaneId) ?? layout.panes[0];
+  return paneById(layout, layout.focusedPaneId) ?? layout.panes[0]!;
 }
 
 export function focusedTab(layout: Layout): NavTab {
@@ -101,7 +101,7 @@ function settle(layout: Layout): Layout {
     const tab = newTab(HOME);
     panes = [{ id: 'main', tabs: [tab], activeTabId: tab.id }];
   }
-  const fixed = panes.map((p) => (p.tabs.some((t) => t.id === p.activeTabId) ? p : { ...p, activeTabId: p.tabs[0].id }));
+  const fixed = panes.map((p) => (p.tabs.some((t) => t.id === p.activeTabId) ? p : { ...p, activeTabId: p.tabs[0]!.id }));
   const focused = fixed.some((p) => p.id === layout.focusedPaneId) ? layout.focusedPaneId : 'main';
   return { ...layout, panes: fixed, focusedPaneId: focused };
 }
@@ -180,7 +180,7 @@ export function closeTab(layout: Layout, tabId: string): Layout {
   if (!pane) return layout;
   // Closing a bare main page, alone in the window, would only show the same thing again.
   const only = layout.panes.length === 1 && pane.tabs.length === 1;
-  if (only && pane.tabs[0].route.view === 'home' && pane.tabs[0].back.length === 0) return layout;
+  if (only && pane.tabs[0]!.route.view === 'home' && pane.tabs[0]!.back.length === 0) return layout;
   const at = pane.tabs.findIndex((t) => t.id === tabId);
   const tabs = pane.tabs.filter((t) => t.id !== tabId);
   const heir = pane.activeTabId === tabId ? (tabs[at] ?? tabs[at - 1])?.id : pane.activeTabId;
@@ -198,7 +198,7 @@ export function cycleTab(layout: Layout, paneId: PaneId, direction: 1 | -1): Lay
   if (!pane || pane.tabs.length < 2) return layout;
   const at = pane.tabs.findIndex((t) => t.id === pane.activeTabId);
   const next = pane.tabs[(at + direction + pane.tabs.length) % pane.tabs.length];
-  return activateTab(layout, next.id);
+  return activateTab(layout, next!.id);
 }
 
 /** Moves a tab to a place in a pane, which is made if it does not exist yet. */
@@ -210,7 +210,7 @@ export function moveTab(layout: Layout, tabId: string, toPaneId: PaneId, toIndex
     const rest = from.tabs.filter((t) => t.id !== tabId);
     const at = Math.max(0, Math.min(rest.length, toIndex));
     const tabs = [...rest.slice(0, at), tab, ...rest.slice(at)];
-    if (tabs.every((t, i) => t.id === from.tabs[i].id)) return layout;
+    if (tabs.every((t, i) => t.id === from.tabs[i]!.id)) return layout;
     return withPane(layout, from.id, (p) => ({ ...p, tabs }));
   }
   const at = from.tabs.findIndex((t) => t.id === tabId);
@@ -374,7 +374,7 @@ export function restoreLayout(
     });
     if (tabs.length === 0) return;
     const id: PaneId = panes.length === 0 ? 'main' : 'side';
-    panes.push({ id, tabs, activeTabId: activeTabId || tabs[0].id });
+    panes.push({ id, tabs, activeTabId: activeTabId || tabs[0]!.id });
     if (paneIndex === source.focused) focused = id;
   });
   if (panes.length === 0) return null;

@@ -89,7 +89,7 @@ export function nearestFigurePos(doc: ProseNode, pos: number): number {
   }
   if (top === $pos.depth && !$pos.parent.inlineContent) {
     const index = $pos.index();
-    if ($pos.parent.canReplaceWith(index, index, type)) return $pos.pos;
+    if ($pos.parent.canReplaceWith(index, index, type!)) return $pos.pos;
   }
   for (let depth = Math.min(top, $pos.depth - 1); depth >= 0; depth -= 1) {
     const parent = $pos.node(depth);
@@ -102,7 +102,7 @@ export function nearestFigurePos(doc: ProseNode, pos: number): number {
     ];
     if ($pos.pos > (before + after) / 2) places.reverse();
     for (const [at, place] of places) {
-      if (parent.canReplaceWith(at, at, type)) return place;
+      if (parent.canReplaceWith(at, at, type!)) return place;
     }
   }
   return doc.content.size;
@@ -125,11 +125,11 @@ export interface NewFigure {
 }
 
 export function createFigure(schema: Schema, spec: NewFigure): ProseNode {
-  const media = spec.media.node ?? schema.nodes[spec.media.type].create(spec.media.attrs ?? {});
+  const media = spec.media.node ?? schema.nodes[spec.media.type]!.create(spec.media.attrs ?? {});
   const caption = spec.caption
-    ? schema.nodes.figcaption.create(null, schema.text(spec.caption))
-    : schema.nodes.figcaption.create();
-  return schema.nodes.figure.create(
+    ? schema.nodes.figcaption!.create(null, schema.text(spec.caption))
+    : schema.nodes.figcaption!.create();
+  return schema.nodes.figure!.create(
     {
       kind: spec.kind,
       align: spec.align ?? 'right',
@@ -143,10 +143,10 @@ export function createFigure(schema: Schema, spec: NewFigure): ProseNode {
 /** A new table, with a header row. */
 export function createTable(schema: Schema, rows = 3, columns = 3): ProseNode {
   const cell = (type: 'tableCell' | 'tableHeader') =>
-    schema.nodes[type].create(null, schema.nodes.paragraph.create());
+    schema.nodes[type]!.create(null, schema.nodes.paragraph!.create());
   const row = (type: 'tableCell' | 'tableHeader') =>
-    schema.nodes.tableRow.create(null, Array.from({ length: columns }, () => cell(type)));
-  return schema.nodes.table.create(null, [
+    schema.nodes.tableRow!.create(null, Array.from({ length: columns }, () => cell(type)));
+  return schema.nodes.table!.create(null, [
     row('tableHeader'),
     ...Array.from({ length: Math.max(0, rows - 1) }, () => row('tableCell')),
   ]);
@@ -198,8 +198,8 @@ export const leaveCaption: Command = (state, dispatch) => {
     } else {
       const index = $after.index();
       const paragraph = state.schema.nodes.paragraph;
-      if ($after.parent.canReplaceWith(index, index, paragraph)) {
-        tr.insert(after, paragraph.create());
+      if ($after.parent.canReplaceWith(index, index, paragraph!)) {
+        tr.insert(after, paragraph!.create());
         tr.setSelection(TextSelection.create(tr.doc, after + 1));
       } else {
         tr.setSelection(TextSelection.near(tr.doc.resolve(after), 1));

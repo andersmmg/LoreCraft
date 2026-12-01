@@ -17,7 +17,7 @@ const doc = (...content: PmNode[]): PmNode => ({ type: 'doc', content });
 
 const change: LabelChange = { oldLabel: 'Old', newLabel: 'New', oldDescription: 'Old detail', newDescription: 'New detail' };
 
-const captionOf = (node: PmNode) => node.content?.[1].content?.map((c) => c.text).join('') ?? '';
+const captionOf = (node: PmNode) => node.content?.[1]!.content?.map((c) => c.text).join('') ?? '';
 
 describe('relabelFigures', () => {
   it('changes figures that share the old label, and fills in empty ones', () => {
@@ -44,8 +44,8 @@ describe('relabelFigures', () => {
     const { doc: after, changed, kept } = relabelFigures(before, 'a', change);
     expect(changed).toBe(1);
     expect(kept).toBe(1);
-    expect(captionOf(after.content![0])).toBe('Written for this page');
-    expect(after.content![0].attrs?.description).toBe('New detail');
+    expect(captionOf(after.content![0]!)).toBe('Written for this page');
+    expect(after.content![0]!.attrs?.description).toBe('New detail');
   });
 
   it('leaves a label holding a link, which plain text would lose', () => {
@@ -53,7 +53,7 @@ describe('relabelFigures', () => {
     const before = doc(figure('a', linked));
     const { doc: after, kept } = relabelFigures(before, 'a', { ...change, newDescription: '' , oldDescription: '' });
     expect(kept).toBe(1);
-    expect(after.content![0].content![1].content).toEqual(linked);
+    expect(after.content![0]!.content![1]!.content).toEqual(linked);
   });
 
   it('does not touch figures of other assets', () => {
@@ -68,13 +68,13 @@ describe('relabelFigures', () => {
     const quote = { type: 'blockquote', content: [figure('a', 'Old')] };
     const paragraph = { type: 'paragraph', content: [{ type: 'text', text: 'Old' }] };
     const { doc: after } = relabelFigures(doc(paragraph, quote), 'a', change);
-    expect(captionOf(after.content![1].content![0])).toBe('New');
+    expect(captionOf(after.content![1]!.content![0]!)).toBe('New');
     expect(after.content![0]).toBe(paragraph);
   });
 
   it('clears a label without leaving an empty text node, which the schema forbids', () => {
     const { doc: after } = relabelFigures(doc(figure('a', 'Old')), 'a', { ...change, newLabel: '' });
-    expect(after.content![0].content![1]).toEqual({ type: 'figcaption' });
+    expect(after.content![0]!.content![1]).toEqual({ type: 'figcaption' });
   });
 
   it('finds a linked video the same way as a stored picture', () => {

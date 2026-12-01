@@ -19,10 +19,10 @@ import { structures, type Beat } from './templates';
 function ApplyForm({ chapterTitles, bookTitle, close }: { chapterTitles: string[]; bookTitle: string; close: (beats: Beat[] | null) => void }) {
   useLocale();
   const list = structures();
-  const [id, setId] = useState(list[0].id);
+  const [id, setId] = useState(list[0]!.id);
   const structure = list.find((s) => s.id === id) ?? list[0];
   const [wanted, setWanted] = useState<Record<string, boolean>>({});
-  const rows = beatsToApply(structure.beats, chapterTitles);
+  const rows = beatsToApply(structure!.beats, chapterTitles);
   const isWanted = (name: string, initial: boolean) => wanted[`${id}:${name}`] ?? initial;
   const chosen = rows.filter((r) => isWanted(r.beat.name, r.wanted)).map((r) => r.beat);
   return (
@@ -44,7 +44,7 @@ function ApplyForm({ chapterTitles, bookTitle, close }: { chapterTitles: string[
           ))}
         </select>
       </label>
-      <p className="muted small">{structure.description}</p>
+      <p className="muted small">{structure!.description}</p>
       <ul className="plan-apply-list" aria-label={t('Beats to add')}>
         {rows.map((r) => (
           <li key={r.beat.name}>

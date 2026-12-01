@@ -76,7 +76,7 @@ line two ^[A citation] and [[Aria Vale|Aria]] and [[Silver Vale]].
 
   it('reads wiki links with and without labels', () => {
     const doc = markdownToPm('[[Aria Vale|Aria]] met [[Silver Vale]].');
-    expect(doc.content![0].content).toEqual([
+    expect(doc.content![0]!.content).toEqual([
       text('Aria', { type: 'wikiLink', attrs: { target: 'Aria Vale' } }),
       text(' met '),
       text('Silver Vale', { type: 'wikiLink', attrs: { target: 'Silver Vale' } }),
@@ -109,7 +109,7 @@ describe('pmToMarkdown round trip', () => {
     const md = pmToMarkdown(markdownToPm('- a\n  - b\n  - c\n- d\n'));
     const doc = markdownToPm(md);
     assertValid(doc);
-    expect(doc.content![0].content!.length).toBe(2);
+    expect(doc.content![0]!.content!.length).toBe(2);
   });
 
   it('keeps tables', () => {
@@ -121,22 +121,22 @@ describe('pmToMarkdown round trip', () => {
     const doc = markdownToPm('![Map of the Vale](asset:x1 "Hand-drawn, north is up")');
     assertValid(doc);
     const figure = doc.content![0];
-    expect(figure.type).toBe('figure');
-    expect(figure.attrs?.description).toBe('Hand-drawn, north is up');
-    expect(figure.content![0].attrs?.assetId).toBe('x1');
+    expect(figure!.type).toBe('figure');
+    expect(figure!.attrs?.description).toBe('Hand-drawn, north is up');
+    expect(figure!.content![0]!.attrs?.assetId).toBe('x1');
     expect(pmToMarkdown(doc)).toBe('![Map of the Vale](asset:x1 "Hand-drawn, north is up")');
   });
 
   it('keeps stored and linked videos', () => {
     const stored = markdownToPm('![Reference](video:asset:v1)');
     assertValid(stored);
-    expect(stored.content![0].attrs?.kind).toBe('video');
-    expect(stored.content![0].content![0]).toEqual({ type: 'video', attrs: { assetId: 'v1', url: null } });
+    expect(stored.content![0]!.attrs?.kind).toBe('video');
+    expect(stored.content![0]!.content![0]).toEqual({ type: 'video', attrs: { assetId: 'v1', url: null } });
     expect(pmToMarkdown(stored)).toBe('![Reference](video:asset:v1)');
 
     const linked = markdownToPm('![Sword forms](video:https://example.com/watch?v=1)');
     assertValid(linked);
-    expect(linked.content![0].content![0].attrs?.url).toBe('https://example.com/watch?v=1');
+    expect(linked.content![0]!.content![0]!.attrs?.url).toBe('https://example.com/watch?v=1');
     expect(pmToMarkdown(linked)).toBe('![Sword forms](video:https://example.com/watch?v=1)');
   });
 
@@ -145,8 +145,8 @@ describe('pmToMarkdown round trip', () => {
     const doc = markdownToPm(md);
     assertValid(doc);
     expect(doc.content).toHaveLength(1);
-    expect(doc.content![0].type).toBe('figure');
-    expect(doc.content![0].attrs?.kind).toBe('table');
+    expect(doc.content![0]!.type).toBe('figure');
+    expect(doc.content![0]!.attrs?.kind).toBe('table');
     expect(pmToMarkdown(doc)).toBe(md);
   });
 

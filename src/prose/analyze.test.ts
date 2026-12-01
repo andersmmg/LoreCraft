@@ -144,7 +144,7 @@ describe('words repeated close together', () => {
   it('notices across paragraphs', () => {
     const { matches } = analyze(segmentsOf('The lantern swung.', 'A lantern fell.'));
     expect(matches.repeated.length).toBe(2);
-    expect(matches.repeated[1].from).toBeGreaterThan(matches.repeated[0].to);
+    expect(matches.repeated[1]!.from).toBeGreaterThan(matches.repeated[0]!.to);
   });
 
   it('leaves far-apart uses alone', () => {
@@ -174,7 +174,7 @@ describe('long sentences', () => {
   it('flags sentences over the limit, whole', () => {
     const { matches, longestSentenceWords } = analyze([paragraph(`Short one. ${long} Another short one.`)]);
     expect(matches.longSentence.length).toBe(1);
-    expect(matches.longSentence[0].text).toBe(long);
+    expect(matches.longSentence[0]!.text).toBe(long);
     expect(longestSentenceWords).toBe(40);
   });
 
@@ -263,8 +263,8 @@ describe('overused words and phrases', () => {
   it('with nothing to compare against, uses the share of the text', () => {
     const scope = [paragraph(`${repeats('ember', 8)} ${filler(200)}.`)];
     const { overused } = analyze(scope);
-    expect(overused[0].text).toBe('ember');
-    expect(overused[0].restPerThousand).toBeNull();
+    expect(overused[0]!.text).toBe('ember');
+    expect(overused[0]!.restPerThousand).toBeNull();
   });
 
   it('ignores common words whatever their count', () => {
@@ -303,7 +303,7 @@ describe('overused words and phrases', () => {
     const { matches } = analyze([earlier, later]);
     const scenes = matches.overused.map((m) => m.scene);
     expect(scenes.indexOf('second')).toBeGreaterThan(scenes.lastIndexOf('first'));
-    expect(matches.overused[0].from).toBe(500);
+    expect(matches.overused[0]!.from).toBe(500);
   });
 
   it('names the term each use belongs to, even with punctuation inside a phrase', () => {
@@ -312,7 +312,7 @@ describe('overused words and phrases', () => {
     expect(overused.map((t) => t.text)).toContain('old stone gate');
     const uses = matches.overused.filter((m) => m.term === 'old stone gate');
     expect(uses.length).toBe(5);
-    expect(uses[0].text).toBe('old, stone gate');
+    expect(uses[0]!.text).toBe('old, stone gate');
   });
 
   it('merges counts from several scenes', () => {
@@ -376,7 +376,7 @@ describe('figures for the whole text', () => {
 
   it('labels matches with their scene', () => {
     const { matches } = analyze([{ text: 'She felt it.', from: 1, scene: 'scene-1' }]);
-    expect(matches.filter[0].scene).toBe('scene-1');
+    expect(matches.filter[0]!.scene).toBe('scene-1');
   });
 
   it('reads a large text in reasonable time', () => {
@@ -451,14 +451,14 @@ describe('segmentsFromDoc', () => {
   });
 
   it('labels a scene when asked', () => {
-    expect(segmentsFromDoc(doc, 'abc')[0].scene).toBe('abc');
-    expect(segmentsFromDoc(doc)[0].scene).toBeUndefined();
+    expect(segmentsFromDoc(doc, 'abc')[0]!.scene).toBe('abc');
+    expect(segmentsFromDoc(doc)[0]!.scene).toBeUndefined();
   });
 
   it('highlights land on the right words in a real document', () => {
     const real = schema.nodeFromJSON(doc);
     const { matches } = analyze(segmentsFromDoc(doc));
-    expect(real.textBetween(matches.filter[0].from, matches.filter[0].to)).toBe('felt');
+    expect(real.textBetween(matches.filter[0]!.from, matches.filter[0]!.to)).toBe('felt');
   });
 
   it('gives sentence ranges for reading aloud', () => {

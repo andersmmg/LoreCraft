@@ -112,7 +112,7 @@ const GraphCanvas = memo(function GraphCanvas(props: CanvasProps) {
   useEffect(() => {
     engine.current?.setMatches(matches);
     // One match is worth moving to. Several are shown where they are.
-    if (matches?.length === 1) engine.current?.centerOn(matches[0]);
+    if (matches?.length === 1) engine.current?.centerOn(matches[0]!);
   }, [matches]);
 
   return (
@@ -185,7 +185,7 @@ function PageList({ view, search }: { view: GraphViewData; search: string }) {
     return <div className="empty-state atlas-empty"><p>{t('No pages match.')}</p></div>;
   }
   const renderRow = (index: number, tabIndex: 0 | -1) => {
-    const node: GraphNodeView = rows[index];
+    const node: GraphNodeView = rows[index]!;
     const connected = connectionsText(node.id, connections, titles);
     return (
       <div className="graph-list-row" data-graph-row={node.title}>
@@ -223,7 +223,7 @@ function PageList({ view, search }: { view: GraphViewData; search: string }) {
       className="graph-list"
       count={rows.length}
       rowRem={LIST_ROW_REM}
-      rowKey={(i) => rows[i].id}
+      rowKey={(i) => rows[i]!.id}
       renderRow={renderRow}
     />
   );
@@ -263,36 +263,36 @@ function RelationshipList({ view, search }: { view: GraphViewData; search: strin
       className="graph-list"
       count={rows.length}
       rowRem={REL_ROW_REM}
-      rowKey={(i) => rows[i].id}
+      rowKey={(i) => rows[i]!.id}
       renderRow={(index, tabIndex) => {
         const rel = rows[index];
         return (
-          <div className="rel-row" data-relationship={`${rel.fromTitle} ${rel.kind} ${rel.toTitle}`}>
+          <div className="rel-row" data-relationship={`${rel!.fromTitle} ${rel!.kind} ${rel!.toTitle}`}>
             <button
               type="button"
               className="link-button truncate"
               data-row-focus
               tabIndex={tabIndex}
-              data-wiki-target={rel.fromTitle}
-              onClick={() => go({ view: 'page', id: rel.fromPageId })}
+              data-wiki-target={rel!.fromTitle}
+              onClick={() => go({ view: 'page', id: rel!.fromPageId })}
             >
-              {rel.fromTitle}
+              {rel!.fromTitle}
             </button>
-            <span className="rel-kind truncate">{kindLabel(rel.kind)}</span>
+            <span className="rel-kind truncate">{kindLabel(rel!.kind)}</span>
             <button
               type="button"
               className="link-button truncate"
               tabIndex={tabIndex}
-              data-wiki-target={rel.toTitle}
-              onClick={() => go({ view: 'page', id: rel.toPageId })}
+              data-wiki-target={rel!.toTitle}
+              onClick={() => go({ view: 'page', id: rel!.toPageId })}
             >
-              {rel.toTitle}
+              {rel!.toTitle}
             </button>
-            <span className="rel-note truncate" title={rel.note}>{rel.note}</span>
-            <button type="button" className="btn btn-sm" tabIndex={tabIndex} aria-label={t('Edit {from} {kind} {to}', { from: rel.fromTitle, kind: kindLabel(rel.kind), to: rel.toTitle })} onClick={() => void editRelationship(rel)}>
+            <span className="rel-note truncate" title={rel!.note}>{rel!.note}</span>
+            <button type="button" className="btn btn-sm" tabIndex={tabIndex} aria-label={t('Edit {from} {kind} {to}', { from: rel!.fromTitle, kind: kindLabel(rel!.kind), to: rel!.toTitle })} onClick={() => void editRelationship(rel!)}>
               {t('Edit')}
             </button>
-            <button type="button" className="btn btn-sm" tabIndex={tabIndex} aria-label={t('Delete {from} {kind} {to}', { from: rel.fromTitle, kind: kindLabel(rel.kind), to: rel.toTitle })} onClick={() => void deleteRelationship(rel)}>
+            <button type="button" className="btn btn-sm" tabIndex={tabIndex} aria-label={t('Delete {from} {kind} {to}', { from: rel!.fromTitle, kind: kindLabel(rel!.kind), to: rel!.toTitle })} onClick={() => void deleteRelationship(rel!)}>
               {t('Delete')}
             </button>
           </div>

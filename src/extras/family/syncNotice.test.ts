@@ -10,8 +10,8 @@ describe('familyNotices', () => {
   });
 
   it('names a single change', () => {
-    expect(familyNotices([change({})])[0].text).toBe("Aria was added to Bran's Spouse field.");
-    expect(familyNotices([change({ type: 'removed' })])[0].text).toBe("Aria was removed from Bran's Spouse field.");
+    expect(familyNotices([change({})])[0]!.text).toBe("Aria was added to Bran's Spouse field.");
+    expect(familyNotices([change({ type: 'removed' })])[0]!.text).toBe("Aria was removed from Bran's Spouse field.");
   });
 
   it('sums up several ordinary changes in one line', () => {
@@ -38,12 +38,12 @@ describe('familyNotices', () => {
 
   it('explains a relationship kept for its note', () => {
     const [notice] = familyNotices([change({ type: 'kept' })]);
-    expect(notice.text).toContain('has a note, so it was kept');
+    expect(notice!.text).toContain('has a note, so it was kept');
   });
 
   it('reports a title that would not fit as an error, which stays until dismissed', () => {
     const [notice] = familyNotices([change({ type: 'noRoom', other: 'Tomas, Lord of Reeds' })]);
-    expect(notice.kind).toBe('error');
-    expect(notice.text).toContain("Tomas, Lord of Reeds could not be added to Bran's Spouse field");
+    expect(notice!.kind).toBe('error');
+    expect(notice!.text).toContain("Tomas, Lord of Reeds could not be added to Bran's Spouse field");
   });
 });

@@ -474,7 +474,7 @@ export async function compareBetweenScenes(
   for (let index = 0; index < requests.length; index += 1) {
     onStep?.(index, requests.length);
     const numbered: { item: SceneClaim; group: Group }[] = [];
-    const sections = requests[index].map((group) => {
+    const sections = requests[index]!.map((group) => {
       const lines = group.items.map((item) => {
         numbered.push({ item, group });
         const date = sceneDate(world, item.node);
@@ -515,7 +515,7 @@ export async function compareBetweenScenes(
         continue;
       }
       const [first, second] = [left, right].sort((x, y) => (x.item.node.id < y.item.node.id ? -1 : 1));
-      const fingerprint = `ai:scene-vs-scene:${first.item.node.id}:${second.item.node.id}:${contentHash(sentenceHolding(first.item.quote, pmToPlainText(first.item.node.content)))}:${contentHash(sentenceHolding(second.item.quote, pmToPlainText(second.item.node.content)))}`;
+      const fingerprint = `ai:scene-vs-scene:${first!.item.node.id}:${second!.item.node.id}:${contentHash(sentenceHolding(first!.item.quote, pmToPlainText(first!.item.node.content)))}:${contentHash(sentenceHolding(second!.item.quote, pmToPlainText(second!.item.node.content)))}`;
       if (seen.has(fingerprint)) continue;
       seen.add(fingerprint);
       stats.kept += 1;

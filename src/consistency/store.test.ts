@@ -68,11 +68,11 @@ describe('proposed wiki updates', () => {
 
   it('keep what was not applied, in the project too', async () => {
     await loadWikiUpdates();
-    const first = useConsistency.getState().updates!.result!.proposals[0];
+    const first = useConsistency.getState().updates!.result!.proposals[0]!;
     await applyApproved([{ proposal: first, how: 'change' }]);
     expect(applied).toEqual(['a']);
     expect(useConsistency.getState().updates?.result?.proposals.map((p) => p.id)).toEqual(['b']);
-    expect(stored()[0].result.proposals.map((p) => p.id)).toEqual(['b']);
+    expect(stored()[0]!.result.proposals.map((p) => p.id)).toEqual(['b']);
 
     // As after a restart: nothing in memory, and the project still has the rest.
     resetConsistency();

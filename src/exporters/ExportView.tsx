@@ -153,7 +153,7 @@ export default function ExportView() {
   });
   const [formatId, setFormatId] = useState<FormatId>(initial.format);
   const format = formatById(formatId);
-  const [scope, setScope] = useState<ExportScope>(format.scopes[0]);
+  const [scope, setScope] = useState<ExportScope>(format.scopes[0]!);
   const [bookId, setBookId] = useState<string>();
   const [pageId, setPageId] = useState<string | undefined>(initial.pageId);
   const [choices, setChoices] = useState<Partial<ExportOptions>>({});
@@ -200,7 +200,7 @@ export default function ExportView() {
     const next = formatById(id);
     setFormatId(id);
     // A format like this one keeps the choice. Otherwise its usual scope is the likely one.
-    if (next.scopes.join() !== format.scopes.join()) setScope(next.scopes[0]);
+    if (next.scopes.join() !== format.scopes.join()) setScope(next.scopes[0]!);
     // A format's own defaults apply until the person chooses otherwise for that format.
     setChoices((c) => {
       const kept = { ...c };

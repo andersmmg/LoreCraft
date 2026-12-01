@@ -248,7 +248,7 @@ export function extensionFor(asset: Pick<AssetMeta, 'mime' | 'name'>): string {
   const known = EXTENSIONS[asset.mime];
   if (known) return known;
   const match = /\.([a-z0-9]{1,8})$/i.exec(asset.name);
-  return match ? match[1].toLowerCase() : 'bin';
+  return match ? match[1]!.toLowerCase() : 'bin';
 }
 
 /** A file name for an asset that keeps its own name where it can. */

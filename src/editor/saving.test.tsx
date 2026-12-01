@@ -74,12 +74,12 @@ describe('useDocSaver', () => {
     expect(status()).toBe('Not saved yet, trying again');
 
     // It tries again by itself, waiting longer each time.
-    await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAYS_MS[0]));
+    await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAYS_MS[0]!));
     expect(disk.tries).toBe(2);
     expect(unwrittenValue('doc:a')).toBe('typed text');
 
     disk.failing = false;
-    await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAYS_MS[1]));
+    await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAYS_MS[1]!));
     expect(disk.stored).toEqual(['typed text']);
     expect(hasUnwritten('doc:a')).toBe(false);
     expect(status()).toBeUndefined();

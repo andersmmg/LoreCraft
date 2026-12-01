@@ -49,7 +49,7 @@ export function nextReady(before: string[], handledId: string, now: string[]): s
     const earlier = before.slice(0, at).reverse().find((id) => now.includes(id));
     if (earlier) return earlier;
   }
-  return now[0];
+  return now[0]!;
 }
 
 /** Asks the list to put the keyboard on its first suggestion, as after opening it from the badge. */

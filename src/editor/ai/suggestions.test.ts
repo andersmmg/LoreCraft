@@ -34,9 +34,9 @@ function find(state: EditorState, needle: string): number {
 
 function acceptFirst(state: EditorState): EditorState {
   const suggestion = only(state);
-  const hunk = suggestion.hunks[0];
-  const tr = state.tr.replace(hunk.from, hunk.to, hunk.slice);
-  tr.setMeta(suggestionsKey, { type: 'accepted', suggestionId: suggestion.id, hunkIds: [hunk.id] });
+  const hunk = suggestion!.hunks[0];
+  const tr = state.tr.replace(hunk!.from, hunk!.to, hunk!.slice);
+  tr.setMeta(suggestionsKey, { type: 'accepted', suggestionId: suggestion!.id, hunkIds: [hunk!.id] });
   return state.apply(tr);
 }
 
@@ -53,7 +53,7 @@ describe('a suggestion', () => {
     const { from, to } = selected(state);
     const next = suggest(state, from, to, REPLY);
     expect(next.doc.eq(state.doc)).toBe(true);
-    expect(only(next).hunks).toHaveLength(2);
+    expect(only(next)!.hunks).toHaveLength(2);
     expect(plugin(next).decorations.find().length).toBeGreaterThan(0);
   });
 
@@ -61,11 +61,11 @@ describe('a suggestion', () => {
     let state = start(SENTENCE);
     const { from, to } = selected(state);
     state = suggest(state, from, to, REPLY);
-    const before = only(state).hunks.map((h) => state.doc.textBetween(h.from, h.to));
+    const before = only(state)!.hunks.map((h) => state.doc.textBetween(h.from, h.to));
     state = state.apply(state.tr.insertText('NEW ', 1));
-    expect(only(state).stale).toBe(false);
-    expect(only(state).hunks.map((h) => state.doc.textBetween(h.from, h.to))).toEqual(before);
-    expect(state.doc.textBetween(only(state).from, only(state).to)).toBe('one two three four five.');
+    expect(only(state)!.stale).toBe(false);
+    expect(only(state)!.hunks.map((h) => state.doc.textBetween(h.from, h.to))).toEqual(before);
+    expect(state.doc.textBetween(only(state)!.from, only(state)!.to)).toBe('one two three four five.');
   });
 
   it('follows its text when something after it changes, without going stale', () => {
@@ -73,18 +73,18 @@ describe('a suggestion', () => {
     const { from, to } = selected(state);
     state = suggest(state, from, to, REPLY);
     state = state.apply(state.tr.insertText('!', state.doc.content.size - 1));
-    expect(only(state).stale).toBe(false);
+    expect(only(state)!.stale).toBe(false);
   });
 
   it('is not disturbed by typing right at its edges', () => {
     let state = start(SENTENCE);
     const { from, to } = selected(state);
     state = suggest(state, from, to, REPLY);
-    state = state.apply(state.tr.insertText('X', only(state).to));
-    expect(only(state).stale).toBe(false);
-    state = state.apply(state.tr.insertText('Y', only(state).from));
-    expect(only(state).stale).toBe(false);
-    expect(state.doc.textBetween(only(state).from, only(state).to)).toBe('one two three four five.');
+    state = state.apply(state.tr.insertText('X', only(state)!.to));
+    expect(only(state)!.stale).toBe(false);
+    state = state.apply(state.tr.insertText('Y', only(state)!.from));
+    expect(only(state)!.stale).toBe(false);
+    expect(state.doc.textBetween(only(state)!.from, only(state)!.to)).toBe('one two three four five.');
   });
 
   it('goes stale when the text inside it is edited, even between its changes', () => {
@@ -92,9 +92,9 @@ describe('a suggestion', () => {
     const { from, to } = selected(state);
     state = suggest(state, from, to, REPLY);
     state = state.apply(state.tr.insertText('X', find(state, 'three')));
-    expect(only(state).stale).toBe(true);
+    expect(only(state)!.stale).toBe(true);
     // It stays around to be dismissed, and its changes no longer show.
-    expect(only(state).hunks).toHaveLength(2);
+    expect(only(state)!.hunks).toHaveLength(2);
     expect(plugin(state).decorations.find().every((d) => (d.spec as { key?: string }).key === undefined)).toBe(true);
   });
 
@@ -103,16 +103,16 @@ describe('a suggestion', () => {
     const { from, to } = selected(state);
     state = suggest(state, from, to, REPLY);
     state = state.apply(state.tr.delete(from, from + 3));
-    expect(only(state).stale).toBe(true);
+    expect(only(state)!.stale).toBe(true);
   });
 
   it('goes stale when the whole document is replaced', () => {
     let state = start(SENTENCE);
     const { from, to } = selected(state);
     state = suggest(state, from, to, REPLY);
-    const replacement = schema.nodes.paragraph.create(null, schema.text('Different.'));
+    const replacement = schema.nodes.paragraph!.create(null, schema.text('Different.'));
     state = state.apply(state.tr.replaceWith(0, state.doc.content.size, replacement));
-    expect(only(state).stale).toBe(true);
+    expect(only(state)!.stale).toBe(true);
   });
 
   it('goes stale when typing lands right where a pure insertion would go', () => {
@@ -125,7 +125,7 @@ describe('a suggestion', () => {
     };
     state = state.apply(state.tr.setMeta(suggestionsKey, { type: 'add', suggestion }));
     state = state.apply(state.tr.insertText('Z', at));
-    expect(only(state).stale).toBe(true);
+    expect(only(state)!.stale).toBe(true);
   });
 });
 
@@ -136,17 +136,17 @@ describe('accepting and rejecting', () => {
     state = suggest(state, from, to, REPLY);
     state = acceptFirst(state);
     expect(text(state)).toBe('Start here. ONE two three four five. End here.');
-    expect(only(state).stale).toBe(false);
-    expect(only(state).hunks).toHaveLength(1);
-    const left = only(state).hunks[0];
-    expect(state.doc.textBetween(left.from, left.to)).toBe('five');
+    expect(only(state)!.stale).toBe(false);
+    expect(only(state)!.hunks).toHaveLength(1);
+    const left = only(state)!.hunks[0];
+    expect(state.doc.textBetween(left!.from, left!.to)).toBe('five');
   });
 
   it('drops a suggestion when its last change is rejected, leaving the text alone', () => {
     let state = start(SENTENCE);
     const { from, to } = selected(state);
     state = suggest(state, from, to, REPLY);
-    const ids = only(state).hunks.map((h) => h.id);
+    const ids = only(state)!.hunks.map((h) => h.id);
     state = state.apply(state.tr.setMeta(suggestionsKey, { type: 'reject', suggestionId: 's1', hunkIds: ids }));
     expect(plugin(state).suggestions).toHaveLength(0);
     expect(text(state)).toBe(SENTENCE);
@@ -162,9 +162,9 @@ describe('accepting and rejecting', () => {
     expect(undo(state, (tr) => { undone = tr; })).toBe(true);
     state = state.apply(undone!);
     expect(text(state)).toBe(SENTENCE);
-    expect(only(state).stale).toBe(false);
-    const left = only(state).hunks[0];
-    expect(state.doc.textBetween(left.from, left.to)).toBe('five');
+    expect(only(state)!.stale).toBe(false);
+    const left = only(state)!.hunks[0];
+    expect(state.doc.textBetween(left!.from, left!.to)).toBe('five');
   });
 
   it('keeps suggesting and undo apart: making a suggestion adds no undo step', () => {
@@ -203,10 +203,10 @@ describe('tracked ranges', () => {
     const { from, to } = selected(state);
     state = track(state, from, to);
     state = state.apply(state.tr.insertText('NEW ', 1));
-    expect(state.doc.textBetween(item(state).from, item(state).to)).toBe('one two three four five.');
-    expect(item(state).touched).toBe(false);
-    state = state.apply(state.tr.insertText('X', item(state).from + 2));
-    expect(item(state).touched).toBe(true);
+    expect(state.doc.textBetween(item(state)!.from, item(state)!.to)).toBe('one two three four five.');
+    expect(item(state)!.touched).toBe(false);
+    state = state.apply(state.tr.insertText('X', item(state)!.from + 2));
+    expect(item(state)!.touched).toBe(true);
   });
 
   it('can be reset, for when the text is read afresh', () => {
@@ -214,8 +214,8 @@ describe('tracked ranges', () => {
     const { from, to } = selected(state);
     state = track(state, from, to);
     state = state.apply(state.tr.insertText('X', from + 2));
-    expect(item(state).touched).toBe(true);
+    expect(item(state)!.touched).toBe(true);
     state = state.apply(state.tr.setMeta(suggestionsKey, { type: 'freshRead', id: 't1' }));
-    expect(item(state).touched).toBe(false);
+    expect(item(state)!.touched).toBe(false);
   });
 });

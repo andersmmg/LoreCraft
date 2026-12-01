@@ -25,7 +25,7 @@ describe('PNG export text layout', () => {
     expect(bullets).toHaveLength(2);
     const aria = lines.find((l) => l.text === 'Aria flees')!;
     expect(aria.x).toBeGreaterThan(0);
-    expect(aria.y).toBeGreaterThan(body[1].y);
+    expect(aria.y).toBeGreaterThan(body[1]!.y);
   });
 
   it('stops at the bottom of the card', () => {

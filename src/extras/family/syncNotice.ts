@@ -63,7 +63,7 @@ export function familyNotices(changes: FamilyChange[]): FamilyNotice[] {
     }
   }
   if (plain.length === 1) {
-    const [{ type, title, field, other }] = plain;
+    const { type, title, field, other } = plain[0]!;
     notices.unshift({
       text:
         type === 'added'

@@ -39,8 +39,8 @@ export function locateQuote(doc: PmDoc, quote: string): DocRange | null {
     const at = indexOfWhole(normalized.text, needle);
     if (at >= 0) {
       found = {
-        from: positions[normalized.map[at]],
-        to: positions[normalized.map[at + needle.length - 1]] + 1,
+        from: positions[normalized.map[at]!]!,
+        to: positions[normalized.map[at + needle.length - 1]!]! + 1,
       };
     }
     return false;

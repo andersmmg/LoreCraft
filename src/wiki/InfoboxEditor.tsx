@@ -220,7 +220,7 @@ export function InfoboxEditor(props: {
     const base =
       choice === CUSTOM_FIELD
         ? { key: keyFromLabel('New field', taken), label: t('New field'), kind: 'text' as InfoboxFieldKind }
-        : { key: choice, ...SEMANTIC_FIELDS[choice], label: fieldLabel(SEMANTIC_FIELDS[choice].label) };
+        : { key: choice, ...SEMANTIC_FIELDS[choice]!, label: fieldLabel(SEMANTIC_FIELDS[choice]!.label) };
     const row = toRow({ ...base, value: '' });
     if (choice === CUSTOM_FIELD) {
       setArranging(true);

@@ -143,7 +143,7 @@ describe('running tools', () => {
     expect(good.content).toContain('Nothing has changed');
     const bad = await runTool(call('propose_edit', { kind: 'page', title: 'Aria', find: 'not there', replace: 'x' }), open);
     expect(bad.isError).toBe(true);
-    expect((await lore.page('a'))?.content).toEqual(pages[0].content);
+    expect((await lore.page('a'))?.content).toEqual(pages[0]!.content);
   });
 
   it('propose_new_page refuses a name that exists, and creates nothing', async () => {

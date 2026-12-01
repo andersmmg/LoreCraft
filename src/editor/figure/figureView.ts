@@ -112,7 +112,7 @@ export class FigureView implements NodeView {
     for (const kind of FIGURE_KINDS) {
       const option = document.createElement('option');
       option.value = kind;
-      option.textContent = labels[kind];
+      option.textContent = labels[kind] ?? kind;
       this.kindSelect.append(option);
     }
     this.kindSelect.addEventListener('change', () => {

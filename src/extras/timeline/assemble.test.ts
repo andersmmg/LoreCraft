@@ -75,9 +75,9 @@ describe('assembleTimeline', () => {
     );
     expect(unplaced).toEqual([]);
     expect(titles(items)).toEqual(['The Long War', 'Treaty']);
-    expect(items[0].endSort).toBe(310);
-    expect(dateRange(items[0])).toBe('300 to 310');
-    expect(dateRange(items[1])).toBe('305');
+    expect(items[0]!.endSort).toBe(310);
+    expect(dateRange(items[0]!)).toBe('300 to 310');
+    expect(dateRange(items[1]!)).toBe('305');
   });
 
   it('flags a span that ends before it starts, without moving it', () => {
@@ -85,8 +85,8 @@ describe('assembleTimeline', () => {
       sources([page('Backwards', 'event', field('start', '310'), field('end', '300'))]),
       [],
     );
-    expect(items[0].sort).toBe(310);
-    expect(items[0].problem).toBe('Ends before it starts');
+    expect(items[0]!.sort).toBe(310);
+    expect(items[0]!.problem).toBe('Ends before it starts');
   });
 
   it('lists what it cannot order instead of dropping or guessing', () => {
@@ -121,7 +121,7 @@ describe('assembleTimeline', () => {
 
   it('links an unplaced scene to the scene, so it can be fixed', () => {
     const { unplaced } = assembleTimeline(sources([], [scene('Foggy', 'a Tuesday', 1)]), []);
-    expect(unplaced[0].link).toEqual({ kind: 'scene', id: 'Foggy', bookId: 'b1' });
+    expect(unplaced[0]!.link).toEqual({ kind: 'scene', id: 'Foggy', bookId: 'b1' });
   });
 
   it('uses project eras when ordering', () => {
@@ -180,7 +180,7 @@ describe('assembleTimeline', () => {
     );
     expect(unplaced).toEqual([]);
     expect(items).toHaveLength(1);
-    expect(dateRange(items[0])).toBe('340 to 350');
+    expect(dateRange(items[0]!)).toBe('340 to 350');
   });
 
   it('never loses a date on an event that also has a start', () => {
@@ -234,7 +234,7 @@ describe('assembleTimeline', () => {
 
   it('calls untitled scenes something', () => {
     const { items } = assembleTimeline(sources([], [scene('   ', '1', 1)]), []);
-    expect(items[0].title).toBe('Untitled scene');
+    expect(items[0]!.title).toBe('Untitled scene');
   });
 
   it('assembles 2,000 items quickly', () => {
@@ -246,7 +246,7 @@ describe('assembleTimeline', () => {
     expect(items).toHaveLength(2000);
     expect(performance.now() - started).toBeLessThan(200);
     for (let i = 1; i < items.length; i += 1) {
-      expect(items[i].sort).toBeGreaterThanOrEqual(items[i - 1].sort);
+      expect(items[i]!.sort).toBeGreaterThanOrEqual(items[i - 1]!.sort);
     }
   });
 });
@@ -311,7 +311,7 @@ describe('zoom', () => {
     const items = Array.from({ length: 2000 }, (_, i) => item(`e${i}`, i * 3));
     const steps = zoomSteps(items);
     expect(steps).toEqual([200, 20, 2]);
-    const widest = overviewRows(items, steps[0], []);
+    const widest = overviewRows(items, steps[0]!, []);
     expect(widest.length).toBeLessThanOrEqual(30);
   });
 
@@ -319,7 +319,7 @@ describe('zoom', () => {
     const items = [10, 12, 300, 310, 900, 905, 1400].map((year) => item(`y${year}`, year));
     const steps = zoomSteps(items);
     expect(steps[0]).toBe(500);
-    expect(overviewRows(items, steps[0], []).filter((r) => r.type === 'bucket').length).toBeLessThanOrEqual(6);
+    expect(overviewRows(items, steps[0]!, []).filter((r) => r.type === 'bucket').length).toBeLessThanOrEqual(6);
   });
 
   it('stops at single years', () => {
@@ -357,7 +357,7 @@ describe('zoom', () => {
 
   it('labels single years in their era', () => {
     const rows = overviewRows([item('a', -40)], 1, [{ name: 'BE', offset: 0, negative: true }]);
-    expect(rows[0].type === 'bucket' && rows[0].label).toBe('40 BE');
+    expect(rows[0]!.type === 'bucket' && rows[0]!.label).toBe('40 BE');
   });
 });
 
@@ -381,7 +381,7 @@ describe('a custom calendar', () => {
     const noCalendar = assembleTimeline(sources([], [scene('Late', '15 Frostmoot 312', 1)]), []);
     expect(titles(noCalendar.unplaced)).toEqual(['Late']);
     const tooLate = assembleTimeline(sources([], [scene('Late', '31 Frostmoot 312', 1)]), [], calendar);
-    expect(tooLate.unplaced[0].reason).toContain('Frostmoot has 30 days');
+    expect(tooLate.unplaced[0]!.reason).toContain('Frostmoot has 30 days');
   });
 });
 
@@ -400,7 +400,7 @@ describe('changes during the story', () => {
       ['Aria', 'change', 'Rank: Knight', '312'],
       ['B', 'scene', 'Book One, Chapter 1', '320'],
     ]);
-    expect(items[1].link).toEqual({ kind: 'page', id: 'Aria' });
+    expect(items[1]!.link).toEqual({ kind: 'page', id: 'Aria' });
   });
 
   it('take the date of their scene if they have none', () => {

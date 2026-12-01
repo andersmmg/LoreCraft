@@ -49,10 +49,10 @@ describe('a scene’s location, cast and plot threads', () => {
   it('are read back', () => {
     const { payload, problems } = normalizeLorebookFile(exported());
     expect(problems.filter((p) => p.severity === 'error')).toEqual([]);
-    const gate = payload.books[0].children![0].children![0];
-    expect(gate.location).toBe('Silver Vale');
-    expect(gate.cast).toEqual(['Aria Vale', 'Silver Vale']);
-    expect(gate.threads).toEqual(['thread-road']);
+    const gate = payload.books[0]!.children![0]!.children![0];
+    expect(gate!.location).toBe('Silver Vale');
+    expect(gate!.cast).toEqual(['Aria Vale', 'Silver Vale']);
+    expect(gate!.threads).toEqual(['thread-road']);
     expect(payload.threads[0]).toEqual({ id: 'thread-road', name: 'The Long Road', color: 'green', description: 'Getting home.', position: 0 });
   });
 
@@ -100,7 +100,7 @@ describe('the format documented in docs/IMPORT_FORMAT.md', () => {
       valid(page.notes);
     });
     const walk = (nodes?: PayloadNode[]) => nodes?.forEach((n) => { valid(n.content); walk(n.children); });
-    walk(payload.books[0].children);
+    walk(payload.books[0]!.children);
   });
 
   it('the example shows each feature it promises', () => {
@@ -121,17 +121,17 @@ describe('the format documented in docs/IMPORT_FORMAT.md', () => {
     expect(figures[1]).toMatchObject({ caption: 'Her ranks', media: 'table' });
     expect(payload.pages.map((p) => p.status)).toEqual(['canon', 'canon', 'canon', 'draft', 'idea', 'retconned']);
     const book = payload.books[0];
-    expect(book.children?.map((c) => c.kind)).toEqual(['part', 'chapter']);
-    const gate = book.children?.[0].children?.[0];
+    expect(book!.children?.map((c) => c.kind)).toEqual(['part', 'chapter']);
+    const gate = book!.children?.[0]!.children?.[0];
     expect(gate?.children?.map((s) => s.title)).toEqual(['Dusk', 'The Empty Hall']);
-    expect(gate?.children?.[0].pov).toBe('Aria Vale');
+    expect(gate?.children?.[0]!.pov).toBe('Aria Vale');
   });
 
   it('documents every infobox key the templates use, as the code has them', () => {
     const keys = ['born', 'died', 'age', 'species', 'gender', 'affiliation', 'location', 'founded', 'dissolved', 'date', 'start', 'end', 'parents', 'spouse', 'children', 'leader', 'members', 'owner', 'creator', 'height', 'eyes', 'hair'];
     expect(Object.keys(KNOWN_FIELDS).sort()).toEqual([...keys].sort());
     for (const key of keys) {
-      const { label, kind } = KNOWN_FIELDS[key];
+      const { label, kind } = KNOWN_FIELDS[key]!;
       expect(docs).toContain(`| \`${key}\` | ${label} | ${kind} |`);
     }
   });
@@ -144,9 +144,9 @@ describe('the format documented in docs/IMPORT_FORMAT.md', () => {
   });
 
   it('every kind of Markdown it describes makes a valid document', () => {
-    const rows = [...docs.matchAll(/^\| `([^`]+)`.*\|$/gm)].map((m) => m[1]).filter((cell) => /^[!^[#>-]|^\*\*|^\d\./.test(cell));
+    const rows = [...docs.matchAll(/^\| `([^`]+)`.*\|$/gm)].map((m) => m[1]).filter((cell) => /^[!^[#>-]|^\*\*|^\d\./.test(cell!));
     expect(rows.length).toBeGreaterThan(4);
-    for (const markdown of rows) valid(markdownToPm(markdown));
+    for (const markdown of rows) valid(markdownToPm(markdown!));
     valid(markdownToPm('![The ride](video:asset:clip1)'));
     expect(describeFigures(markdownToPm('![The ride](video:asset:clip1)'))[0]).toMatchObject({ kind: 'video', assetId: 'clip1', caption: 'The ride' });
     expect(describeFigures(markdownToPm('![The ride](video:https://example.com/ride.mp4)'))[0]).toMatchObject({ kind: 'video', url: 'https://example.com/ride.mp4' });
@@ -172,7 +172,7 @@ describe('validation names the item and the field', () => {
   const base = { format: 'lorebook', version: 1 };
 
   it('refuses a file that is not this format', () => {
-    expect(normalizeLorebookFile([]).problems[0].message).toContain('one object');
+    expect(normalizeLorebookFile([]).problems[0]!.message).toContain('one object');
     expect(find(normalizeLorebookFile({}).problems, 'the file', 'format')).toBeDefined();
     expect(find(normalizeLorebookFile({ format: 'other', version: 1 }).problems, 'the file', 'format')).toBeDefined();
     expect(find(normalizeLorebookFile({ format: 'lorebook' }).problems, 'the file', 'version')).toBeDefined();
@@ -221,7 +221,7 @@ describe('validation names the item and the field', () => {
   it('names and types fields as the wiki templates do', () => {
     const field = (pageType: string, key: string, value: unknown) => {
       const { payload } = normalizeLorebookFile({ ...base, pages: [{ title: 'A', pageType, infobox: { fields: [{ key, value }] } }] });
-      return payload.pages[0].infobox?.fields[0];
+      return payload.pages[0]!.infobox?.fields[0];
     };
     expect(field('character', 'location', 'Vale')).toMatchObject({ label: 'Home', kind: 'page' });
     expect(field('place', 'location', 'Vale')).toMatchObject({ label: 'Part of', kind: 'page' });
@@ -235,7 +235,7 @@ describe('validation names the item and the field', () => {
 
   it('reads the same fields from a note', () => {
     const { payload } = vault({ 'Aria.md': '---\ntype: character\nlocation: Vale\nage: about 30\nleader: [A, B]\n---\nx' });
-    expect(payload.pages[0].infobox?.fields).toEqual([
+    expect(payload.pages[0]!.infobox?.fields).toEqual([
       { key: 'age', label: 'Age', kind: 'text', value: 'about 30' },
       { key: 'location', label: 'Home', kind: 'page', value: 'Vale' },
       { key: 'leader', label: 'Leader', kind: 'pages', value: 'A, B' },
@@ -247,7 +247,7 @@ describe('validation names the item and the field', () => {
       ...base,
       pages: [{ title: 'A', infobox: { template: 'hero', fields: [{ key: 'born', value: '1', pinned: true }] } }],
     });
-    expect(payload.pages[0].infobox).toEqual({
+    expect(payload.pages[0]!.infobox).toEqual({
       template: 'hero',
       fields: [{ key: 'born', label: 'Born', kind: 'date', value: '1', pinned: true }],
     });
@@ -297,10 +297,10 @@ describe('LoreCraft export read back', () => {
       for (const field of page.infobox.fields) expect(back.infobox?.fields).toContainEqual(field);
       expect(back.infobox?.imageAssetId).toBe(page.infobox.imageAssetId);
     }
-    const gate = payload.books[0].children?.[0].children?.[0];
+    const gate = payload.books[0]!.children?.[0]!.children?.[0];
     expect(gate).toMatchObject({ id: 'scene-gate', kind: 'scene', title: 'The Gate', status: 'revised', pov: 'Aria Vale', storyDate: '1 Frost 1220', targetWords: 1500, notes: 'Tighten <this>.' });
-    expect(gate?.content).toEqual(source.nodes[1].content);
-    expect(payload.books[0].writingLog).toEqual([{ day: '2024-03-01', wordsAdded: 500, wordsRemoved: 20 }]);
+    expect(gate?.content).toEqual(source.nodes[1]!.content);
+    expect(payload.books[0]!.writingLog).toEqual([{ day: '2024-03-01', wordsAdded: 500, wordsRemoved: 20 }]);
     expect(payload.relationships.length).toBe(2);
     expect(payload.dictionary).toEqual(source.dictionary);
     expect(payload.meta['wiki.setting']).toBe('kept');
@@ -312,7 +312,7 @@ describe('LoreCraft export read back', () => {
   it('YAML comes back, in both ways of writing documents', () => {
     const exact = normalizeLorebookFile(parseYaml(decode(exportYaml(fixtureInput({ bodyFormat: 'prosemirror' })))));
     expect(errors(exact.problems)).toEqual([]);
-    expect(exact.payload.pages[1].content).toEqual(fixtureSnapshot().pages.find((p) => p.title === exact.payload.pages[1].title)?.content);
+    expect(exact.payload.pages[1]!.content).toEqual(fixtureSnapshot().pages.find((p) => p.title === exact.payload.pages[1]!.title)?.content);
     const readable = normalizeLorebookFile(parseYaml(decode(exportYaml(fixtureInput()))));
     expect(errors(readable.problems)).toEqual([]);
     const aria = readable.payload.pages.find((p) => p.title === 'Aria Vale') as PayloadPage;
@@ -336,9 +336,9 @@ describe('Markdown files', () => {
     const { payload, problems } = vault({ 'Aria Vale.md': 'Born in [[Silver Vale|the Vale]].\n\n## Early life\n\nA ranger.' });
     expect(problems).toEqual([]);
     const page = payload.pages[0];
-    expect(page.title).toBe('Aria Vale');
-    valid(page.content);
-    expect(JSON.stringify(page.content)).toContain('"target":"Silver Vale"');
+    expect(page!.title).toBe('Aria Vale');
+    valid(page!.content);
+    expect(JSON.stringify(page!.content)).toContain('"target":"Silver Vale"');
   });
 
   it('reads front matter', () => {
@@ -360,14 +360,14 @@ Text.
 `,
     });
     const page = payload.pages[0];
-    expect(page.title).toBe('Aria: The Ranger');
-    expect(page.aliases).toEqual(['The Ranger', 'Red']);
-    expect(page.categories).toEqual(['character', 'north/rangers']);
-    expect(page.status).toBe('canon');
-    expect(page.pageType).toBe('character');
-    expect(page.summary).toBe('A ranger.');
-    expect(page.createdAt).toBe('2024-01-02T03:04:05.000Z');
-    expect(page.infobox?.fields).toEqual([
+    expect(page!.title).toBe('Aria: The Ranger');
+    expect(page!.aliases).toEqual(['The Ranger', 'Red']);
+    expect(page!.categories).toEqual(['character', 'north/rangers']);
+    expect(page!.status).toBe('canon');
+    expect(page!.pageType).toBe('character');
+    expect(page!.summary).toBe('A ranger.');
+    expect(page!.createdAt).toBe('2024-01-02T03:04:05.000Z');
+    expect(page!.infobox?.fields).toEqual([
       { key: 'born', label: 'Born', kind: 'date', value: '12 Frost 1204' },
       { key: 'spouse', label: 'Spouse', kind: 'pages', value: 'Dorn Ash' },
     ]);
@@ -376,20 +376,20 @@ Text.
 
   it('accepts a single value where a list is usual', () => {
     const { payload } = vault({ 'a.md': '---\naliases: Red\ntags: one, two three\n---\nx' });
-    expect(payload.pages[0].aliases).toEqual(['Red']);
-    expect(payload.pages[0].categories).toEqual(['one', 'two', 'three']);
+    expect(payload.pages[0]!.aliases).toEqual(['Red']);
+    expect(payload.pages[0]!.categories).toEqual(['one', 'two', 'three']);
   });
 
   it('keeps a file with broken front matter, and says so', () => {
     const { payload, problems } = vault({ 'a.md': '---\ntitle: [unclosed\n---\nBody.' });
-    expect(payload.pages[0].title).toBe('a');
+    expect(payload.pages[0]!.title).toBe('a');
     expect(problems[0]).toMatchObject({ severity: 'warning', item: 'a.md', field: 'front matter' });
     expect(textOf(payload.pages[0])).toContain('Body.');
   });
 
   it('goes by the file name, as a vault does, without repeating it as a heading', () => {
     const named = vault({ 'Aria Vale.md': '# Overview\n\nA ranger.' }).payload.pages[0];
-    expect(named.title).toBe('Aria Vale');
+    expect(named!.title).toBe('Aria Vale');
     expect(textOf(named)).toContain('Overview');
     const same = vault({ 'Aria Vale.md': '# Aria Vale\n\nA ranger.' }).payload.pages[0];
     expect(textOf(same)).toBe('A ranger.');
@@ -398,7 +398,7 @@ Text.
   it('takes the title from a first heading when the file name says nothing', () => {
     for (const name of ['notes.md', 'README.md', 'Untitled 3.md']) {
       const page = vault({ [name]: '# The Long Frost\n\nIt was cold.' }).payload.pages[0];
-      expect(page.title).toBe('The Long Frost');
+      expect(page!.title).toBe('The Long Frost');
       expect(textOf(page)).toBe('It was cold.');
     }
   });
@@ -410,26 +410,26 @@ Text.
 
   it('keeps categories and tags together', () => {
     const { payload } = vault({ 'a.md': '---\ncategories: [Rangers & Scouts]\ntags: [Rangers-Scouts, extra]\n---\nx' });
-    expect(payload.pages[0].categories).toEqual(['Rangers & Scouts', 'extra']);
+    expect(payload.pages[0]!.categories).toEqual(['Rangers & Scouts', 'extra']);
   });
 
   it('turns folders into categories only when asked', () => {
     const files = { 'People/Elves/Aria.md': 'x' };
-    expect(vault(files).payload.pages[0].categories).toEqual([]);
+    expect(vault(files).payload.pages[0]!.categories).toEqual([]);
     const on = vault(files, [], { ...DEFAULT_MARKDOWN_OPTIONS, foldersAsCategories: true });
-    expect(on.payload.pages[0].categories).toEqual(['People', 'Elves']);
+    expect(on.payload.pages[0]!.categories).toEqual(['People', 'Elves']);
   });
 
   it('keeps notes with the same name apart', () => {
     const { payload, problems } = vault({ 'People/Ash.md': 'a person', 'Places/Ash.md': 'a place' });
     expect(payload.pages.map((p) => p.title).sort()).toEqual(['Ash', 'Ash (Places)']);
-    expect(problems[0].severity).toBe('warning');
+    expect(problems[0]!.severity).toBe('warning');
   });
 
   it('never interprets raw HTML', () => {
     const { payload } = vault({ 'a.md': '<script>alert(1)</script>\n\n<img src=x onerror=alert(1)>' });
     expect(textOf(payload.pages[0])).toContain('<script>');
-    expect(JSON.stringify(payload.pages[0].content)).not.toContain('"type":"image"');
+    expect(JSON.stringify(payload.pages[0]!.content)).not.toContain('"type":"image"');
   });
 });
 
@@ -438,9 +438,9 @@ describe('Obsidian vaults', () => {
     const { payload } = vault({
       'a.md': '[[Page|Label]] [[folder/Deep Page]] [[Page#Heading]] [[Page#Heading|Shown]] [[Page^block]] \\[[not a link]]',
     });
-    const links = (payload.pages[0].content!.content![0].content ?? [])
+    const links = (payload.pages[0]!.content!.content![0]!.content ?? [])
       .filter((n) => n.marks?.some((m) => m.type === 'wikiLink'))
-      .map((n) => [n.marks![0].attrs!.target, n.text]);
+      .map((n) => [n.marks![0]!.attrs!.target, n.text]);
     expect(links).toEqual([
       ['Page', 'Label'],
       ['Deep Page', 'Deep Page'],
@@ -457,14 +457,14 @@ describe('Obsidian vaults', () => {
       'other.md': '[[file-name]] and [[file-name|with label]]',
     });
     const other = payload.pages.find((p) => p.title === 'other');
-    const targets = other!.content!.content![0].content!.filter((n) => n.marks).map((n) => [n.marks![0].attrs!.target, n.text]);
+    const targets = other!.content!.content![0]!.content!.filter((n) => n.marks).map((n) => [n.marks![0]!.attrs!.target, n.text]);
     expect(targets).toEqual([['The Real Name', 'The Real Name'], ['The Real Name', 'with label']]);
   });
 
   it('turns #tags into categories and takes them out of the text', () => {
     const { payload } = vault({ 'a.md': 'Some #lore text with #deep/tag here.\n\n# not a tag\n\n#only-tags #on-this-line\n\nA url http://x.com/#frag and `#code` and C# stay.\n' });
     const page = payload.pages[0];
-    expect(page.categories?.sort()).toEqual(['deep/tag', 'lore', 'on-this-line', 'only-tags']);
+    expect(page!.categories?.sort()).toEqual(['deep/tag', 'lore', 'on-this-line', 'only-tags']);
     const text = textOf(page);
     expect(text).toContain('Some text with here.');
     expect(text).toContain('not a tag');
@@ -476,20 +476,20 @@ describe('Obsidian vaults', () => {
 
   it('leaves code blocks alone', () => {
     const { payload } = vault({ 'a.md': '```\n#notatag [[not a link]] ![[nope.png]]\n```\n' });
-    expect(payload.pages[0].categories).toEqual([]);
+    expect(payload.pages[0]!.categories).toEqual([]);
     expect(textOf(payload.pages[0])).toContain('#notatag [[not a link]] ![[nope.png]]');
     expect(payload.assets).toEqual([]);
   });
 
   it('can leave #tags as they are', () => {
     const { payload } = vault({ 'a.md': 'Some #lore here.' }, [], { ...DEFAULT_MARKDOWN_OPTIONS, tagsAsCategories: false });
-    expect(payload.pages[0].categories).toEqual([]);
+    expect(payload.pages[0]!.categories).toEqual([]);
     expect(textOf(payload.pages[0])).toBe('Some #lore here.');
   });
 
   it('merges front matter tags and inline tags', () => {
     const { payload } = vault({ 'a.md': '---\ntags: [one]\n---\nx #two' });
-    expect(payload.pages[0].categories?.sort()).toEqual(['one', 'two']);
+    expect(payload.pages[0]!.categories?.sort()).toEqual(['one', 'two']);
   });
 
   it('imports embedded images as assets, wherever they are in the vault', () => {
@@ -501,8 +501,8 @@ describe('Obsidian vaults', () => {
     );
     expect(problems).toEqual([{ severity: 'warning', item: 'notes/a.md', field: 'body', message: 'shows missing.png, which is not in the chosen folder.' }]);
     const page = payload.pages[0];
-    valid(page.content);
-    const figures = describeFigures(page.content!);
+    valid(page!.content);
+    const figures = describeFigures(page!.content!);
     expect(figures.map((f) => [f.kind, f.caption])).toEqual([
       ['figure', ''],
       ['figure', 'My caption'],
@@ -510,8 +510,8 @@ describe('Obsidian vaults', () => {
       ['figure', 'alt text'],
       ['video', 'The ride'],
     ]);
-    expect(figures[3].description).toBe('A title');
-    expect(figures[0].assetId).toBe(figures[2].assetId);
+    expect(figures[3]!.description).toBe('A title');
+    expect(figures[0]!.assetId).toBe(figures[2]!.assetId);
     expect(payload.assets.map((a) => [a.name, a.mime, a.path])).toEqual([
       ['map.png', 'image/png', 'C:/vault/pictures/map.png'],
       ['photo one.jpg', 'image/jpeg', 'C:/vault/attachments/photo one.jpg'],
@@ -520,12 +520,12 @@ describe('Obsidian vaults', () => {
     ]);
     const text = textOf(page);
     expect(text).toContain('missing.png');
-    expect(JSON.stringify(page.content)).toContain('"target":"Other Note"');
+    expect(JSON.stringify(page!.content)).toContain('"target":"Other Note"');
   });
 
   it('turns remote images into figures, and remote videos into video figures', () => {
     const { payload } = vault({ 'a.md': '![pic](https://example.com/a.png)\n\n![clip](https://example.com/a.mp4)\n\n![tube](https://youtu.be/abc)' });
-    const figures = describeFigures(payload.pages[0].content!);
+    const figures = describeFigures(payload.pages[0]!.content!);
     expect(figures.map((f) => [f.kind, f.url])).toEqual([
       ['figure', null],
       ['video', 'https://example.com/a.mp4'],
@@ -541,7 +541,7 @@ describe('Obsidian vaults', () => {
     expect(text).toContain('Visible  text with marked words.');
     expect(text).not.toContain('hidden');
     expect(text).not.toContain('[!warning]');
-    expect(payload.pages[0].content!.content![0].type).toBe('blockquote');
+    expect(payload.pages[0]!.content!.content![0]!.type).toBe('blockquote');
   });
 });
 
@@ -593,7 +593,7 @@ describe("LoreCraft's own Markdown export read back", () => {
     // The last is a bare picture with an outside address, which reads back as a figure.
     expect(figures.map((f) => f.media)).toEqual(['image', 'image', 'table', 'video', 'video', 'image', 'image']);
     expect(figures[0]).toMatchObject({ caption: 'The road north', description: 'A map of the northern road' });
-    expect(figures[3].caption).toBe('The ride to the gate');
+    expect(figures[3]!.caption).toBe('The ride to the gate');
     expect(figures[4]).toMatchObject({ caption: 'Linked ride', url: 'https://example.com/ride.mp4' });
   });
 
@@ -601,7 +601,7 @@ describe("LoreCraft's own Markdown export read back", () => {
     const aria = payload.pages.find((p) => p.title === 'Aria Vale') as PayloadPage;
     const portrait = payload.assets.find((a) => a.name === 'portrait of aria.png');
     expect(aria.infobox?.imageAssetId).toBe(portrait?.id);
-    expect(aria.content!.content![0].type).toBe('paragraph');
+    expect(aria.content!.content![0]!.type).toBe('paragraph');
     expect(portrait?.path).toBe('C:/out/Assets/portrait of aria.png');
   });
 
@@ -612,8 +612,8 @@ describe("LoreCraft's own Markdown export read back", () => {
     const arrival = book?.children?.[0];
     expect(arrival?.children?.map((s) => s.title)).toEqual(['The Gate', 'Inside']);
     expect(arrival?.children?.[0]).toMatchObject({ pov: 'Aria Vale', status: 'revised', storyDate: '1 Frost 1220', notes: 'Tighten <this>.' });
-    valid(arrival?.children?.[0].content);
-    expect(book?.children?.[1].children?.[0].children?.[0].title).toBe('First Snow');
+    valid(arrival?.children?.[0]!.content);
+    expect(book?.children?.[1]!.children?.[0]!.children?.[0]!.title).toBe('First Snow');
     expect(payload.books.map((b) => b.title)).toContain('Second & Last');
   });
 });
@@ -622,7 +622,7 @@ describe('a loose Markdown file', () => {
   it('says when a picture beside it cannot be read', () => {
     const { problems } = vault({ 'a.md': '![map](map.png)' });
     expect(problems[0]).toMatchObject({ severity: 'warning', item: 'a.md', field: 'body' });
-    expect(problems[0].message).toContain('map.png');
+    expect(problems[0]!.message).toContain('map.png');
   });
 });
 
@@ -641,9 +641,9 @@ describe('plain text', () => {
 
   it('joins lines wrapped by a program, and keeps short lines such as verse', () => {
     const wrapped = `${'x'.repeat(70)}\n${'y'.repeat(70)}\nend\n\nnext`;
-    expect(textToDoc(wrapped).content![0].content![0].text).toBe(`${'x'.repeat(70)} ${'y'.repeat(70)} end`);
+    expect(textToDoc(wrapped).content![0]!.content![0]!.text).toBe(`${'x'.repeat(70)} ${'y'.repeat(70)} end`);
     const verse = textToDoc('short line\nanother\n\nnext');
-    expect(verse.content![0].content!.map((n) => n.type)).toEqual(['text', 'hardBreak', 'text']);
+    expect(verse.content![0]!.content!.map((n) => n.type)).toEqual(['text', 'hardBreak', 'text']);
     valid(verse);
   });
 
@@ -660,16 +660,16 @@ describe('plain text', () => {
   });
 
   it('becomes a page or a scene, wherever asked', () => {
-    expect(normalizeText('x', { mode: 'page', title: 'T' }).payload.pages[0].title).toBe('T');
+    expect(normalizeText('x', { mode: 'page', title: 'T' }).payload.pages[0]!.title).toBe('T');
     const newBook = normalizeText('x', { mode: 'scene', title: 'T' }).payload.books[0];
-    expect(newBook.title).toBe('T');
-    expect(newBook.children?.[0].children?.[0]).toMatchObject({ kind: 'scene', title: 'T' });
+    expect(newBook!.title).toBe('T');
+    expect(newBook!.children?.[0]!.children?.[0]).toMatchObject({ kind: 'scene', title: 'T' });
     const inChapter = normalizeText('x', { mode: 'scene', title: 'T', bookId: 'b', chapterId: 'c' }).payload.books[0];
     expect(inChapter).toMatchObject({ intoBookId: 'b', intoParentId: 'c' });
-    expect(inChapter.children?.[0].kind).toBe('scene');
+    expect(inChapter!.children?.[0]!.kind).toBe('scene');
     const inBook = normalizeText('x', { mode: 'scene', title: 'T', bookId: 'b' }).payload.books[0];
-    expect(inBook.intoBookId).toBe('b');
-    expect(inBook.children?.[0].kind).toBe('chapter');
+    expect(inBook!.intoBookId).toBe('b');
+    expect(inBook!.children?.[0]!.kind).toBe('chapter');
   });
 });
 
@@ -688,12 +688,12 @@ describe('Word documents', () => {
     const { payload, problems } = normalizeDocxHtml(html, { mode: 'page', splitLevel: 1, fallbackTitle: 'From the File' });
     expect(problems).toEqual([]);
     expect(payload.pages.length).toBe(1);
-    expect(payload.pages[0].title).toBe('From the File');
-    valid(payload.pages[0].content);
-    const text = pmToPlainText(payload.pages[0].content!);
+    expect(payload.pages[0]!.title).toBe('From the File');
+    valid(payload.pages[0]!.content);
+    const text = pmToPlainText(payload.pages[0]!.content!);
     expect(text).toContain('Early life');
     expect(text).toContain('Silver Vale');
-    const json = JSON.stringify(payload.pages[0].content);
+    const json = JSON.stringify(payload.pages[0]!.content);
     expect(json).toContain('"type":"bold"');
     expect(json).toContain('"type":"italic"');
     expect(json).toContain('"type":"underline"');
@@ -704,19 +704,19 @@ describe('Word documents', () => {
 
   it('turns footnotes into citations, removing the list of notes', () => {
     const { payload } = normalizeDocxHtml(html, { mode: 'page', splitLevel: 1, fallbackTitle: 'T' });
-    const json = JSON.stringify(payload.pages[0].content);
+    const json = JSON.stringify(payload.pages[0]!.content);
     expect(json).toContain('"type":"reference"');
     expect(json).toContain('"text":"Annals, vol. 2"');
-    expect(pmToPlainText(payload.pages[0].content!)).not.toContain('↑');
+    expect(pmToPlainText(payload.pages[0]!.content!)).not.toContain('↑');
   });
 
   it('turns pictures into assets and figures, with the caption as the label', () => {
     const { payload } = normalizeDocxHtml(html, { mode: 'page', splitLevel: 1, fallbackTitle: 'T' });
     expect(payload.assets.length).toBe(1);
     expect(payload.assets[0]).toMatchObject({ name: 'image-1.png', mime: 'image/png', base64: 'AAEC' });
-    const figures = describeFigures(payload.pages[0].content!);
+    const figures = describeFigures(payload.pages[0]!.content!);
     expect(figures.length).toBe(1);
-    expect(figures[0]).toMatchObject({ kind: 'figure', caption: 'The road & more', description: 'A sketch', assetId: payload.assets[0].id });
+    expect(figures[0]).toMatchObject({ kind: 'figure', caption: 'The road & more', description: 'A sketch', assetId: payload.assets[0]!.id });
   });
 
   it('keeps a picture inside a list valid, and labels a table', () => {
@@ -725,9 +725,9 @@ describe('Word documents', () => {
       { mode: 'page', splitLevel: 1, fallbackTitle: 'T' },
     );
     expect(problems).toEqual([]);
-    valid(payload.pages[0].content);
-    expect(JSON.stringify(payload.pages[0].content)).not.toContain('asset:import');
-    const [figure] = describeFigures(payload.pages[0].content!);
+    valid(payload.pages[0]!.content);
+    expect(JSON.stringify(payload.pages[0]!.content)).not.toContain('asset:import');
+    const [figure] = describeFigures(payload.pages[0]!.content!);
     expect(figure).toMatchObject({ kind: 'table', name: 'Table 1', caption: 'Ranks', media: 'table' });
   });
 
@@ -735,7 +735,7 @@ describe('Word documents', () => {
     const { payload } = normalizeDocxHtml(html, { mode: 'pages', splitLevel: 1, fallbackTitle: 'T' });
     expect(payload.pages.map((p) => p.title)).toEqual(['Aria Vale', 'Silver Vale']);
     payload.pages.forEach((p) => valid(p.content));
-    expect(pmToPlainText(payload.pages[0].content!)).toContain('Early life');
+    expect(pmToPlainText(payload.pages[0]!.content!)).toContain('Early life');
     const deeper = normalizeDocxHtml(html, { mode: 'pages', splitLevel: 2, fallbackTitle: 'T' }).payload;
     expect(deeper.pages.map((p) => p.title)).toEqual(['Aria Vale', 'Early life', 'Silver Vale']);
   });
@@ -751,23 +751,23 @@ describe('Word documents', () => {
       { mode: 'book', splitLevel: 1, fallbackTitle: 'My Book' },
     );
     const book = payload.books[0];
-    expect(book.title).toBe('My Book');
-    expect(book.children?.map((c) => [c.kind, c.title])).toEqual([['chapter', 'One'], ['chapter', 'Two']]);
-    expect(book.children?.[0].children?.map((s) => s.title)).toEqual(['Dawn', 'Dusk']);
-    expect(book.children?.[1].children?.map((s) => [s.title, pmToPlainText(s.content!)])).toEqual([['Scene 1', 'c'], ['Scene 2', 'd'], ['Scene 3', 'e']]);
+    expect(book!.title).toBe('My Book');
+    expect(book!.children?.map((c) => [c.kind, c.title])).toEqual([['chapter', 'One'], ['chapter', 'Two']]);
+    expect(book!.children?.[0]!.children?.map((s) => s.title)).toEqual(['Dawn', 'Dusk']);
+    expect(book!.children?.[1]!.children?.map((s) => [s.title, pmToPlainText(s.content!)])).toEqual([['Scene 1', 'c'], ['Scene 2', 'd'], ['Scene 3', 'e']]);
   });
 
   it('as a book, understands parts', () => {
     const { payload } = normalizeDocxHtml('<h1>Part One</h1><h2>Ch A</h2><h3>S1</h3><p>a</p><h1>Part Two</h1><h2>Ch B</h2><p>b</p>', { mode: 'book', splitLevel: 1, fallbackTitle: 'B' });
-    const top = payload.books[0].children;
+    const top = payload.books[0]!.children;
     expect(top?.map((c) => [c.kind, c.title])).toEqual([['part', 'Part One'], ['part', 'Part Two']]);
-    expect(top?.[0].children?.[0].children?.[0].title).toBe('S1');
+    expect(top?.[0]!.children?.[0]!.children?.[0]!.title).toBe('S1');
   });
 
   it('as a book, makes a usable book from a document with no headings', () => {
     const { payload } = normalizeDocxHtml('<p>Just text.</p>', { mode: 'book', splitLevel: 1, fallbackTitle: 'Plain' });
-    expect(payload.books[0].children?.[0]).toMatchObject({ kind: 'chapter', title: 'Plain' });
-    expect(payload.books[0].children?.[0].children?.length).toBe(1);
+    expect(payload.books[0]!.children?.[0]).toMatchObject({ kind: 'chapter', title: 'Plain' });
+    expect(payload.books[0]!.children?.[0]!.children?.length).toBe(1);
   });
 
   it('never runs anything from the document', () => {
@@ -784,10 +784,10 @@ describe('Word documents', () => {
     expect(problems).toEqual([]);
     const book = payload.books[0];
     expect(book).toMatchObject({ title: 'The Silver Road', subtitle: 'Book One', author: 'Élodie "E." Writer' });
-    expect(book.children?.map((c) => [c.kind, c.title])).toEqual([['chapter', 'Arrival'], ['part', 'Part Two: Night']]);
-    const arrival = book.children?.[0];
+    expect(book!.children?.map((c) => [c.kind, c.title])).toEqual([['chapter', 'Arrival'], ['part', 'Part Two: Night']]);
+    const arrival = book!.children?.[0];
     expect(arrival?.children?.length).toBe(2);
-    const first = arrival?.children?.[0].content;
+    const first = arrival?.children?.[0]!.content;
     valid(first);
     expect(pmToPlainText(first!)).toContain('Aria rode to the gate');
     const figures = describeFigures(first!);
@@ -795,15 +795,15 @@ describe('Word documents', () => {
     expect(JSON.stringify(first)).toContain('"type":"reference"');
     expect(JSON.stringify(first)).toContain('"text":"A source"');
     expect(payload.assets.length).toBeGreaterThan(0);
-    expect(book.children?.[1].children?.[0].title).toBe('Snow & Ice');
+    expect(book!.children?.[1]!.children?.[0]!.title).toBe('Snow & Ice');
   }, 60_000);
 
   it('reads a manuscript-format export back, finding the author in its head', async () => {
     const bytes = await exportDocx(fixtureInput({ scope: 'book', bookId: 'book-2', manuscriptFormat: true }));
     const docxHtml = await docxBytesToHtml(bytes.slice().buffer as ArrayBuffer);
     const { payload } = normalizeDocxHtml(docxHtml, { mode: 'book', splitLevel: 1, fallbackTitle: 'Wrong' });
-    expect(payload.books[0].title).toBe('Second & Last');
-    expect(payload.books[0].children?.[0].title).toBe('Only Chapter');
-    expect(pmToPlainText(payload.books[0].children![0].children![0].content!)).toBe('The end of it all.');
+    expect(payload.books[0]!.title).toBe('Second & Last');
+    expect(payload.books[0]!.children?.[0]!.title).toBe('Only Chapter');
+    expect(pmToPlainText(payload.books[0]!.children![0]!.children![0]!.content!)).toBe('The end of it all.');
   }, 60_000);
 });

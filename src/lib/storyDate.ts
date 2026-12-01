@@ -102,7 +102,7 @@ function intlNames(locale: string, kind: 'month' | 'weekday', count: number, dat
       const format = new Intl.DateTimeFormat(locale, { ...style, timeZone: 'UTC' });
       for (let i = 0; i < count; i += 1) {
         const part = format.formatToParts(dateOf(i)).find((p) => p.type === kind)?.value;
-        if (part && /\p{L}/u.test(part)) out[i].push(tidyName(part));
+        if (part && /\p{L}/u.test(part)) out[i]!.push(tidyName(part));
       }
     }
   } catch {
@@ -245,7 +245,7 @@ function namedParts(text: string, eras: Era[], names: MonthNames): StoryDatePart
   } else if (day === 0) {
     return null;
   }
-  if (day > month.days) return null;
+  if (day > month!.days) return null;
 
   const { era, rest: yearText } = splitEra(rest, eras);
   const year = /^(?:year\s+)?(-?\d+)$/.exec(yearText);
@@ -367,17 +367,17 @@ function explainMonthDate(text: string, eras: Era[], names: MonthNames): string 
       day = Number(trailing[1]);
       rest = rest.slice(trailing[0].length);
     }
-    if (day > month.days || ((lead || trailing) && day === 0)) {
-      return month.days === 1
-        ? t('{month} has 1 day, so it has no day {day}.', { month: month.name, day })
-        : t('{month} has {days} days, so it has no day {day}.', { month: month.name, days: month.days, day });
+    if (day > month!.days! || ((lead || trailing) && day === 0)) {
+      return month!.days === 1
+        ? t('{month} has 1 day, so it has no day {day}.', { month: month!.name, day })
+        : t('{month} has {days} days, so it has no day {day}.', { month: month!.name, days: month!.days!, day });
     }
-    if (!/\d/.test(splitEra(rest, eras).rest)) return t('Add a year, as in "{month} 312".', { month: month.name });
+    if (!/\d/.test(splitEra(rest, eras).rest)) return t('Add a year, as in "{month} 312".', { month: month!.name });
     return null;
   }
   if (lead && !names.everyday) {
     const unknown = /^(\S.*?),?\s+(?:year\s+)?-?\d+$/i.exec(tidy.slice(lead[0].length));
-    if (unknown) return t('"{name}" is not a month in this project\'s calendar.', { name: unknown[1] });
+    if (unknown) return t('"{name}" is not a month in this project\'s calendar.', { name: unknown[1]! });
   }
   return null;
 }

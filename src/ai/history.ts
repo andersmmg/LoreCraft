@@ -48,9 +48,9 @@ export function answerOpenCalls(messages: AiMessage[]): AiMessage[] {
   const out: AiMessage[] = [];
   for (let i = 0; i < messages.length; i += 1) {
     const message = messages[i];
-    out.push(message);
-    if (message.role !== 'assistant') continue;
-    const calls = message.content.flatMap((b) => (b.type === 'toolCall' ? [b] : []));
+    out.push(message!);
+    if (message!.role !== 'assistant') continue;
+    const calls = message!.content.flatMap((b) => (b.type === 'toolCall' ? [b] : []));
     if (calls.length === 0) continue;
     const next = messages[i + 1];
     const answered = new Set(
@@ -114,7 +114,7 @@ export function prepareHistory(stored: StoredMessage[], budgetTokens: number): P
     // Whole turns only, so a tool call is never separated from its result.
     let next = -1;
     for (let i = 1; i < messages.length; i += 1) {
-      if (startsTurn(messages[i])) {
+      if (startsTurn(messages[i]!)) {
         next = i;
         break;
       }

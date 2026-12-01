@@ -39,7 +39,7 @@ describe('findMatches', () => {
     const document = doc(paragraph(text('The Sil'), text('ver', 'bold'), text(' Vale', 'italic'), text(' waits')));
     const found = findMatches(document, { query: 'silver vale', matchCase: false, wholeWord: false });
     expect(found).toHaveLength(1);
-    expect(document.textBetween(found[0].from, found[0].to)).toBe('Silver Vale');
+    expect(document.textBetween(found[0]!.from, found[0]!.to)).toBe('Silver Vale');
   });
 
   it('does not match across a line break, a citation or a new block', () => {
@@ -97,7 +97,7 @@ describe('findMatches', () => {
     // 'İ' becomes two characters when lower-cased.
     const document = doc(paragraph(text('İİ target')));
     const [match] = findMatches(document, { query: 'target', matchCase: false, wholeWord: false });
-    expect(document.textBetween(match.from, match.to)).toBe('target');
+    expect(document.textBetween(match!.from, match!.to)).toBe('target');
   });
 
   it('searches figure captions, table cells and lists', () => {

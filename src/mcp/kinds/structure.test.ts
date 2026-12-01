@@ -192,9 +192,9 @@ describe('structure kinds', () => {
     expect(undone.ok).toBe(true);
     expect(fake.nodes[0]).toMatchObject({ title: 'Chapter 1', status: 'draft' });
 
-    const refused = await applyThenUndo(details, () => (fake.nodes[0].title = 'The writer renamed it'));
+    const refused = await applyThenUndo(details, () => (fake.nodes[0]!.title = 'The writer renamed it'));
     expect(refused).toMatchObject({ ok: false });
-    expect(fake.nodes[0].title).toBe('The writer renamed it');
+    expect(fake.nodes[0]!.title).toBe('The writer renamed it');
   });
 
   it('changes book settings through the same stores as the dialog, voice included', async () => {
@@ -207,11 +207,11 @@ describe('structure kinds', () => {
     };
     const undone = await applyThenUndo(settings, () => {
       expect(fake.book.title).toBe('The Ash');
-      expect(JSON.parse(fake.meta['books.voice'])).toEqual({ b1: { pov: 'first', tense: 'past' } });
+      expect(JSON.parse(fake.meta['books.voice']!)).toEqual({ b1: { pov: 'first', tense: 'past' } });
     });
     expect(undone.ok).toBe(true);
     expect(fake.book.title).toBe('Book One');
-    expect(JSON.parse(fake.meta['books.voice'])).toEqual({});
+    expect(JSON.parse(fake.meta['books.voice']!)).toEqual({});
   });
 
   it('refuses a writing style it does not know', async () => {
@@ -225,9 +225,9 @@ describe('structure kinds', () => {
 
   it('moves a node to the trash and Undo brings it back; nothing is purged', async () => {
     const trash = proposal('nodeTrash', 's2', { op: 'trash', kind: 'scene', bookId: 'b1' });
-    const undone = await applyThenUndo(trash, () => expect(fake.nodes[2].deletedAt).toBe('d1'));
+    const undone = await applyThenUndo(trash, () => expect(fake.nodes[2]!.deletedAt).toBe('d1'));
     expect(undone.ok).toBe(true);
-    expect(fake.nodes[2].deletedAt).toBeNull();
+    expect(fake.nodes[2]!.deletedAt).toBeNull();
     expect(fake.calls.map((c) => c.method)).not.toContain('nodes.purge');
   });
 
@@ -263,14 +263,14 @@ describe('structure kinds', () => {
     const undone = await applyThenUndo(del, () => expect(fake.threads).toEqual([]));
     expect(undone.ok).toBe(true);
     expect(fake.threads).toMatchObject([{ name: 'The succession', description: 'Who rules.' }]);
-    expect(fake.links).toEqual([{ nodeId: 's1', threadId: fake.threads[0].id }]);
+    expect(fake.links).toEqual([{ nodeId: 's1', threadId: fake.threads[0]!.id }]);
   });
 
   it('creates a thread, and Undo removes it only while it is unused', async () => {
     const create = proposal('thread', null, { op: 'create', name: 'The war', description: 'Who wins.' });
     expect((await applyThenUndo(create)).ok).toBe(true);
     expect(fake.threads.map((th) => th.name)).toEqual(['The succession']);
-    const refused = await applyThenUndo(create, () => fake.links.push({ nodeId: 's1', threadId: fake.threads[1].id }));
+    const refused = await applyThenUndo(create, () => fake.links.push({ nodeId: 's1', threadId: fake.threads[1]!.id }));
     expect(refused.ok).toBe(false);
   });
 });

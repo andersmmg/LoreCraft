@@ -56,7 +56,7 @@ export function rankTitles(query: string, entries: TitleEntry[], limit = 8): Tit
       // A title beats an alias that matches equally well.
       if (aliasScore !== null && (score === null || aliasScore * 2 + 1 < score)) {
         score = aliasScore * 2 + 1;
-        alias = entry.aliases[index];
+        alias = entry.aliases[index] ?? null;
       }
     });
     if (score !== null) scored.push({ match: { entry, alias }, score });
@@ -117,6 +117,6 @@ export function findLinkQuery(before: string, after = ''): LinkQuery | null {
     start,
     trailing: wrapped ? wrapped[0].length : 0,
     query: inner.trim(),
-    label: wrapped ? wrapped[1] : null,
+    label: wrapped ? wrapped[1]! : null,
   };
 }

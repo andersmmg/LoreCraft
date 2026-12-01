@@ -155,15 +155,15 @@ describe('prompt kinds', () => {
   it('changes a prompt, and undo puts the old fields back', async () => {
     const p = proposal('updatePrompt', { fields: fields('Much darker.'), before: fields('Make this darker.') }, 'mine');
     const info = await applied(p);
-    expect(fake.prompts[0].template).toBe('Much darker.');
+    expect(fake.prompts[0]!.template).toBe('Much darker.');
     expect((await undo(p, info)).ok).toBe(true);
-    expect(fake.prompts[0].template).toBe('Make this darker.');
+    expect(fake.prompts[0]!.template).toBe('Make this darker.');
   });
 
   it('will not change a prompt that changed since it was suggested, or a built-in', async () => {
     const p = proposal('updatePrompt', { fields: fields('Much darker.'), before: fields('Something else.') }, 'mine');
     expect((await kindFor('updatePrompt')!.apply(p)).ok).toBe(false);
-    fake.prompts[0].builtin = true;
+    fake.prompts[0]!.builtin = true;
     const q = proposal('updatePrompt', { fields: fields('Much darker.'), before: fields('Make this darker.') }, 'mine');
     expect((await kindFor('updatePrompt')!.apply(q)).ok).toBe(false);
     expect(fake.calls.map((c) => c.method)).not.toContain('ai.savePrompt');
@@ -199,31 +199,31 @@ describe('idea kinds', () => {
   it('changes an idea, and undo puts the old text back unless it changed', async () => {
     const p = proposal('updateIdea', { text: 'The gate forgets', before: 'The gate remembers' }, 'i0');
     const info = await applied(p);
-    expect(fake.ideas[0].text).toBe('The gate forgets');
-    fake.ideas[0].text = 'Writer rewrote it';
+    expect(fake.ideas[0]!.text).toBe('The gate forgets');
+    fake.ideas[0]!.text = 'Writer rewrote it';
     expect((await undo(p, info)).ok).toBe(false);
-    fake.ideas[0].text = 'The gate forgets';
+    fake.ideas[0]!.text = 'The gate forgets';
     expect((await undo(p, info)).ok).toBe(true);
-    expect(fake.ideas[0].text).toBe('The gate remembers');
+    expect(fake.ideas[0]!.text).toBe('The gate remembers');
   });
 
   it('marks an idea done, and undo opens it again', async () => {
     const p = proposal('resolveIdea', { status: 'done', before: 'open' }, 'i0');
     const info = await applied(p);
-    expect(fake.ideas[0].status).toBe('done');
+    expect(fake.ideas[0]!.status).toBe('done');
     expect((await undo(p, info)).ok).toBe(true);
-    expect(fake.ideas[0].status).toBe('open');
+    expect(fake.ideas[0]!.status).toBe('open');
   });
 
   it('turns an idea into a page with status idea, and undo trashes the page and reopens the idea', async () => {
     const p = proposal('ideaToPage', { title: 'The gate', pageType: 'article', text: 'The gate remembers', before: 'open' }, 'i0');
     const info = await applied(p);
     expect(fake.pages).toHaveLength(1);
-    expect(fake.pages[0].status).toBe('idea');
-    expect(fake.ideas[0].status).toBe('done');
+    expect(fake.pages[0]!.status).toBe('idea');
+    expect(fake.ideas[0]!.status).toBe('done');
     expect((await undo(p, info)).ok).toBe(true);
-    expect(fake.pages[0].deletedAt).not.toBeNull();
-    expect(fake.ideas[0].status).toBe('open');
+    expect(fake.pages[0]!.deletedAt).not.toBeNull();
+    expect(fake.ideas[0]!.status).toBe('open');
   });
 
   it('will not change an idea that has gone', async () => {

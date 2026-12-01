@@ -38,10 +38,10 @@ describe('DialogHost', () => {
     act(() => void showDialog<null>((close) => { closeFirst = close; return <h2 className="dialog-title">Recover your work?</h2>; }, null));
     act(() => void showDialog<null>(() => <h2 id="dialog-title" className="dialog-title">Second</h2>, null));
     const [first, second] = dialogs();
-    expect(first.getAttribute('aria-modal')).toBe('true');
-    expect(nameOf(first)).toBe('Recover your work?');
-    expect(nameOf(second)).toBe('Second');
-    expect(first.getAttribute('aria-labelledby')).not.toBe(second.getAttribute('aria-labelledby'));
+    expect(first!.getAttribute('aria-modal')).toBe('true');
+    expect(nameOf(first!)).toBe('Recover your work?');
+    expect(nameOf(second!)).toBe('Second');
+    expect(first!.getAttribute('aria-labelledby')).not.toBe(second!.getAttribute('aria-labelledby'));
     expect(app.inert).toBe(true);
 
     act(() => closeFirst(null));

@@ -73,7 +73,7 @@ describe('formats that import back carry the mark', () => {
 
   it('Markdown writes it in front matter, scenes take their chapter\'s, and the importer reads it', () => {
     const files = unzipSync(exportMarkdown(input()));
-    const text = (end: string) => strFromU8(files[Object.keys(files).find((path) => path.endsWith(end))!]);
+    const text = (end: string) => strFromU8(files[Object.keys(files).find((path) => path.endsWith(end))!]!);
     expect(text('Silver Vale.md')).toContain('local_only: true');
     expect(text('Aria Vale.md')).not.toContain('local_only');
     expect(text('First Snow.md')).toContain('local_only: true');
@@ -116,7 +116,7 @@ describe('raw data carries the mark', () => {
     expect(pages.find((r) => r.title === 'Silver Vale')?.local_only).toBe('true');
     expect(pages.find((r) => r.title === 'Aria Vale')?.local_only).toBe('false');
     const bundle = unzipSync(exportCsv(input({ csvBundle: true })));
-    const scenes = read(strFromU8(bundle['scenes.csv']));
+    const scenes = read(strFromU8(bundle['scenes.csv']!));
     expect(scenes.find((r) => r.title === 'First Snow')?.local_only).toBe('true');
     expect(scenes.find((r) => r.title === 'Only Scene')?.local_only).toBe('true');
     expect(scenes.find((r) => r.title === 'The Gate')?.local_only).toBe('false');
@@ -167,13 +167,13 @@ describe('formats for people keep everything', () => {
 
   it('EPUB', () => {
     const files = unzipSync(exportEpub(input(book2)));
-    const text = Object.keys(files).filter((n) => n.endsWith('.xhtml')).map((n) => strFromU8(files[n])).join('');
+    const text = Object.keys(files).filter((n) => n.endsWith('.xhtml')).map((n) => strFromU8(files[n]!)).join('');
     expect(text).toContain('The end of it all.');
   });
 
   it('Word', async () => {
     const files = unzipSync(await exportDocx(input(book2)));
-    expect(strFromU8(files['word/document.xml'])).toContain('The end of it all.');
+    expect(strFromU8(files['word/document.xml']!)).toContain('The end of it all.');
   });
 
   it('PDF, plain text, the website and MediaWiki', () => {
@@ -181,7 +181,7 @@ describe('formats for people keep everything', () => {
     expect(decode(exportNovelText(input(book2)))).toContain('The end of it all.');
     expect(buildWikiPrintDocument(input({ scope: 'wiki' })).html).toContain('Home of');
     const site = unzipSync(exportSite(input({ scope: 'wiki' })));
-    expect(Object.keys(site).some((n) => n.endsWith('.html') && strFromU8(site[n]).includes('Home of'))).toBe(true);
+    expect(Object.keys(site).some((n) => n.endsWith('.html') && strFromU8(site[n]!).includes('Home of'))).toBe(true);
     expect(decode(exportMediaWiki(input({ scope: 'wiki' })))).toContain('<title>Silver Vale</title>');
   });
 });

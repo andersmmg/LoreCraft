@@ -145,10 +145,10 @@ export class Hunspell implements SpellBackend {
           this.ignore = value ?? '';
           break;
         case 'ICONV':
-          if (parts.length >= 3) this.iconv.push([value, parts[2]]);
+          if (parts.length >= 3) this.iconv.push([value!, parts[2]!]);
           break;
         case 'REP':
-          if (parts.length >= 3) this.rep.push([unescapeRep(value), unescapeRep(parts[2])]);
+          if (parts.length >= 3) this.rep.push([unescapeRep(value!), unescapeRep(parts[2]!)]);
           break;
         case 'FORBIDDENWORD':
           this.forbidden = this.singleFlag(value);
@@ -204,14 +204,14 @@ export class Hunspell implements SpellBackend {
       return;
     }
     if (parts.length < 4) return;
-    const slash = parts[3].indexOf('/');
-    const addText = slash < 0 ? parts[3] : parts[3].slice(0, slash);
+    const slash = parts[3]!.indexOf('/');
+    const addText = slash < 0 ? parts[3]! : parts[3]!.slice(0, slash);
     const rule: AffixRule = {
       flag,
-      strip: parts[2] === '0' ? '' : parts[2],
+      strip: parts[2] === '0' ? '' : parts[2]!,
       add: addText === '0' ? '' : addText,
       condition: this.condition(parts[4] ?? '.', atEnd),
-      continuation: slash < 0 ? NO_FLAGS : this.parseFlags(parts[3].slice(slash + 1)),
+      continuation: slash < 0 ? NO_FLAGS : this.parseFlags(parts[3]!.slice(slash + 1)),
       cross: this.crossFlags.get(`${atEnd ? 'S' : 'P'}${flag}`) ?? false,
     };
     const table = atEnd ? this.suffixes : this.prefixes;

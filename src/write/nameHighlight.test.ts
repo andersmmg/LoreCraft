@@ -73,7 +73,7 @@ describe('name highlighting', () => {
     const link = [{ type: 'wikiLink', attrs: { target: 'Aria Vale' } }];
     const state = stateOf([para(text('Mira saw '), text('Aria', link), text(' and Aria.'))]);
     expect(marks(state).map((m) => m.text)).toEqual(['Mira', 'Aria']);
-    expect(marks(state)[1].from).toBeGreaterThan(state.doc.textContent.indexOf('and'));
+    expect(marks(state)[1]!.from).toBeGreaterThan(state.doc.textContent.indexOf('and'));
   });
 
   it('keeps positions right around line breaks and references', () => {
@@ -112,56 +112,56 @@ function randomEdit(state: EditorState, next: (limit: number) => number): Transa
     case 7: {
       // Structure changes move text without changing it.
       const [at] = positions();
-      const $at = state.doc.resolve(at);
+      const $at = state.doc.resolve(at!);
       if ($at.parent.isTextblock && $at.depth === 1) {
         const range = $at.blockRange();
-        if (range) tr.wrap(range, [{ type: schema.nodes.blockquote }]);
+        if (range) tr.wrap(range, [{ type: schema.nodes.blockquote! }]);
       }
       break;
     }
     case 8: {
       const [from, to] = positions();
-      tr.setBlockType(from, to, schema.nodes.heading, { level: 2 });
+      tr.setBlockType(from!, to, schema.nodes.heading!, { level: 2 });
       break;
     }
     case 0: {
       const [at] = positions();
-      tr.insertText(SNIPPETS[next(SNIPPETS.length)], at);
+      tr.insertText(SNIPPETS[next(SNIPPETS.length)]!, at);
       break;
     }
     case 1: {
       const [from, to] = positions();
-      if (to - from < 30 && state.doc.resolve(from).sameParent(state.doc.resolve(to))) tr.delete(from, to);
+      if (to! - from! < 30 && state.doc.resolve(from!).sameParent(state.doc.resolve(to!))) tr.delete(from!, to!);
       break;
     }
     case 2: {
       const [at] = positions();
-      if (state.doc.resolve(at).parent.isTextblock) tr.split(at);
+      if (state.doc.resolve(at!).parent.isTextblock) tr.split(at!);
       break;
     }
     case 3: {
       const [from, to] = positions();
-      if (from < to) tr.addMark(from, to, schema.marks.bold.create());
+      if (from! < to!) tr.addMark(from!, to!, schema.marks.bold!.create());
       break;
     }
     case 4: {
       const [from, to] = positions();
-      if (from < to && state.doc.resolve(from).sameParent(state.doc.resolve(to))) {
-        tr.addMark(from, to, schema.marks.wikiLink.create({ target: 'Aria Vale' }));
+      if (from! < to! && state.doc.resolve(from!).sameParent(state.doc.resolve(to!))) {
+        tr.addMark(from!, to!, schema.marks.wikiLink!.create({ target: 'Aria Vale' }));
       }
       break;
     }
     case 5: {
       const [from, to] = positions();
-      if (from < to) tr.removeMark(from, to, schema.marks.wikiLink);
+      if (from! < to!) tr.removeMark(from!, to!, schema.marks.wikiLink);
       break;
     }
     case 6: {
       // Two steps in one transaction, as a paste over a selection is.
       const [from, to] = positions();
-      if (state.doc.resolve(from).sameParent(state.doc.resolve(to))) {
-        tr.insertText(SNIPPETS[next(SNIPPETS.length)], from, to);
-        tr.insertText(SNIPPETS[next(SNIPPETS.length)], tr.mapping.map(to));
+      if (state.doc.resolve(from!).sameParent(state.doc.resolve(to!))) {
+        tr.insertText(SNIPPETS[next(SNIPPETS.length)]!, from, to);
+        tr.insertText(SNIPPETS[next(SNIPPETS.length)]!, tr.mapping.map(to!));
       }
       break;
     }
@@ -207,7 +207,7 @@ describe('incremental updates', () => {
 
   it('notices a wiki link being added and removed', () => {
     let state = stateOf([para(text('Aria slept'))]);
-    const link = schema.marks.wikiLink.create({ target: 'Aria Vale' });
+    const link = schema.marks.wikiLink!.create({ target: 'Aria Vale' });
     state = state.apply(state.tr.addMark(1, 5, link));
     expect(marks(state)).toEqual([]);
     state = state.apply(state.tr.removeMark(1, 5, schema.marks.wikiLink));

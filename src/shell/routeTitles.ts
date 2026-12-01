@@ -68,7 +68,7 @@ export function routeTitle(route: Route, names: RouteNames = {}): string {
     case 'search':
       return t('Search: {query}', { query: route.q });
     case 'allPages':
-      return route.category ?? PLAIN_TITLES.allPages();
+      return route.category ?? PLAIN_TITLES.allPages!();
     case 'write':
       if (route.mode && route.mode !== 'scene' && !names.node) return WRITE_MODE_TITLES[route.mode]?.() ?? t('Write');
       return names.node ?? t('Write');

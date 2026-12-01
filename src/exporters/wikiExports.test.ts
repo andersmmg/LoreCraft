@@ -104,7 +104,7 @@ describe('JSON', () => {
     expect(book.children[0].children.map((n: { title: string }) => n.title)).toEqual(['The Gate', 'Inside']);
     expect(book.children[1].children[0].children[0].title).toBe('First Snow');
     expect(book.children[0].children[0].pov).toBe('Aria Vale');
-    expect(book.children[0].children[0].content).toEqual(fixtureSnapshot().nodes[1].content);
+    expect(book.children[0].children[0].content).toEqual(fixtureSnapshot().nodes[1]!.content);
     expect(book.writingLog).toEqual([{ day: '2024-03-01', wordsAdded: 500, wordsRemoved: 20 }]);
   });
 
@@ -228,7 +228,7 @@ describe('CSV', () => {
     const row = guarded.find((r) => r.id === 'formula')!;
     expect(row.title).toBe("'=SUM(A1:A9)");
     expect(row.summary).toBe("'+1 sword");
-    expect(row.text.startsWith("'-5")).toBe(true);
+    expect(row.text!.startsWith("'-5")).toBe(true);
     const raw = rows(decode(exportCsv(fixtureInput({ csvGuardFormulas: false }))));
     expect(raw.find((r) => r.id === 'formula')!.title).toBe('=SUM(A1:A9)');
   });
@@ -237,11 +237,11 @@ describe('CSV', () => {
     const files = unzipSync(exportCsv(fixtureInput({ csvBundle: true })));
     expect(Object.keys(files).sort()).toEqual(['pages.csv', 'relationships.csv', 'scenes.csv']);
     for (const bytes of Object.values(files)) expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
-    const scenes = rows(strFromU8(files['scenes.csv']));
+    const scenes = rows(strFromU8(files['scenes.csv']!));
     const gate = scenes.find((r) => r.title === 'The Gate')!;
     expect(gate).toMatchObject({ book: 'The Silver Road', chapter: 'Arrival', pov: 'Aria Vale', story_date: '1 Frost 1220', status: 'revised' });
     expect(scenes.find((r) => r.title === 'First Snow')!.part).toBe('Part Two: Night');
-    const rels = rows(strFromU8(files['relationships.csv']));
+    const rels = rows(strFromU8(files['relationships.csv']!));
     expect(rels[0]).toMatchObject({ from: 'Aria Vale', to: 'Silver Vale', kind: 'born in', note: 'North "side", <here>' });
   });
 });
@@ -317,12 +317,12 @@ describe('XML', () => {
 describe('Markdown vault', () => {
   const files = unzipSync(exportMarkdown(fixtureInput()));
   const paths = Object.keys(files);
-  const read = (path: string) => strFromU8(files[path]);
+  const read = (path: string) => strFromU8(files[path]!);
 
   function frontMatter(text: string): Record<string, unknown> {
     const match = /^---\n([\s\S]*?)\n---\n/.exec(text);
     if (!match) throw new Error(`No front matter in: ${text.slice(0, 80)}`);
-    return parseYaml(match[1]);
+    return parseYaml(match[1]!);
   }
 
   it('has one file per page with safe names', () => {
@@ -351,7 +351,7 @@ describe('Markdown vault', () => {
     expect(fields.tags).toEqual(['Characters', 'Rangers-Scouts']);
     expect(fields.status).toBe('canon');
     expect(fields.type).toBe('character');
-    expect((fields.infobox as { fields: { key: string }[] }).fields[0].key).toBe('born');
+    expect((fields.infobox as { fields: { key: string }[] }).fields[0]!.key).toBe('born');
     expect(frontMatter(read('Wiki/What_ Why_ _Yes_.md')).title).toBe('What? Why: "Yes"');
   });
 
@@ -480,8 +480,8 @@ describe('SillyTavern', () => {
 describe('MediaWiki', () => {
   const xml = parseXml(decode(exportMediaWiki(fixtureInput({ scope: 'wiki' }))));
   const pages = [...xml.getElementsByTagName('page')];
-  const byTitle = (title: string) => pages.find((p) => p.getElementsByTagName('title')[0].textContent === title);
-  const wikitext = (title: string) => byTitle(title)!.getElementsByTagName('text')[0].textContent!;
+  const byTitle = (title: string) => pages.find((p) => p.getElementsByTagName('title')[0]!.textContent === title);
+  const wikitext = (title: string) => byTitle(title)!.getElementsByTagName('text')[0]!.textContent!;
 
   it('uses schema 0.11 with the elements it requires, in order', () => {
     const root = xml.documentElement;
@@ -489,20 +489,20 @@ describe('MediaWiki', () => {
     expect(root.getAttribute('version')).toBe('0.11');
     expect(root.getAttribute('xml:lang')).toBe('en');
     const revision = byTitle('Silver Vale')!.getElementsByTagName('revision')[0];
-    expect([...revision.children].map((c) => c.localName)).toEqual([
+    expect([...revision!.children].map((c) => c.localName)).toEqual([
       'id', 'timestamp', 'contributor', 'comment', 'origin', 'model', 'format', 'text', 'sha1',
     ]);
-    expect(revision.getElementsByTagName('timestamp')[0].textContent).toBe('2024-03-01T10:20:30Z');
-    const ids = pages.map((p) => p.getElementsByTagName('id')[0].textContent);
+    expect(revision!.getElementsByTagName('timestamp')[0]!.textContent).toBe('2024-03-01T10:20:30Z');
+    const ids = pages.map((p) => p.getElementsByTagName('id')[0]!.textContent);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
   it('stores the size and a checksum MediaWiki would compute', () => {
     const text = byTitle('Silver Vale')!.getElementsByTagName('text')[0];
-    const value = text.textContent!;
-    expect(Number(text.getAttribute('bytes'))).toBe(utf8(value).length);
+    const value = text!.textContent!;
+    expect(Number(text!.getAttribute('bytes'))).toBe(utf8(value).length);
     const hex = createHash('sha1').update(value).digest('hex');
-    expect(text.getAttribute('sha1')).toBe(BigInt(`0x${hex}`).toString(36).padStart(31, '0'));
+    expect(text!.getAttribute('sha1')).toBe(BigInt(`0x${hex}`).toString(36).padStart(31, '0'));
     expect(mediaWikiSha1(utf8('abc'))).toBe(BigInt('0xa9993e364706816aba3e25717850c26c9cd0d89d').toString(36).padStart(31, '0'));
     expect(mediaWikiSha1(utf8('x'.repeat(1000)))).toBe(BigInt(`0x${createHash('sha1').update('x'.repeat(1000)).digest('hex')}`).toString(36).padStart(31, '0'));
   });
@@ -543,7 +543,7 @@ describe('MediaWiki', () => {
     const template = wikitext('Template:Infobox character');
     expect(template).toContain('{{{born|}}}');
     expect(template).toContain('! Born');
-    expect(byTitle('Template:Infobox character')!.getElementsByTagName('ns')[0].textContent).toBe('10');
+    expect(byTitle('Template:Infobox character')!.getElementsByTagName('ns')[0]!.textContent).toBe('10');
   });
 
   it('uses the label text for figures of every kind', () => {
@@ -590,17 +590,17 @@ describe('MediaWiki', () => {
 
   it('makes aliases redirects and Talk notes Talk pages', () => {
     const redirect = byTitle('The Ranger')!;
-    expect(redirect.getElementsByTagName('redirect')[0].getAttribute('title')).toBe('Aria Vale');
-    expect(redirect.getElementsByTagName('text')[0].textContent).toBe('#REDIRECT [[Aria Vale]]');
+    expect(redirect.getElementsByTagName('redirect')[0]!.getAttribute('title')).toBe('Aria Vale');
+    expect(redirect.getElementsByTagName('text')[0]!.textContent).toBe('#REDIRECT [[Aria Vale]]');
     const talk = byTitle('Talk:Aria Vale')!;
-    expect(talk.getElementsByTagName('ns')[0].textContent).toBe('1');
-    expect(talk.getElementsByTagName('text')[0].textContent).toContain('Check her age');
+    expect(talk.getElementsByTagName('ns')[0]!.textContent).toBe('1');
+    expect(talk.getElementsByTagName('text')[0]!.textContent).toContain('Check her age');
   });
 
   it('turns links to pages left out into plain words', () => {
     const doc = parseXml(decode(exportMediaWiki(fixtureInput({ scope: 'wiki', includeDrafts: false }))));
-    const aria = [...doc.getElementsByTagName('page')].find((p) => p.getElementsByTagName('title')[0].textContent === 'Aria Vale')!;
-    const text = aria.getElementsByTagName('text')[0].textContent!;
+    const aria = [...doc.getElementsByTagName('page')].find((p) => p.getElementsByTagName('title')[0]!.textContent === 'Aria Vale')!;
+    const text = aria.getElementsByTagName('text')[0]!.textContent!;
     expect(text).not.toContain('[[CON');
     expect(text).toContain(' and CON.');
   });
@@ -612,7 +612,7 @@ describe('static site', () => {
   const pagesHtml = paths.filter((p) => p.endsWith('.html'));
 
   function parse(path: string): Document {
-    return new DOMParser().parseFromString(strFromU8(files[path]), 'text/html');
+    return new DOMParser().parseFromString(strFromU8(files[path]!), 'text/html');
   }
 
   function resolve(from: string, href: string): string {
@@ -656,8 +656,8 @@ describe('static site', () => {
         expect(url, path).not.toMatch(/^(https?:)?\/\//);
       }
     }
-    expect(strFromU8(files['assets/site.css'])).not.toMatch(/url\(['"]?(https?:)?\/\//);
-    expect(strFromU8(files['pages/aria-vale.html'])).not.toContain('evil.example');
+    expect(strFromU8(files['assets/site.css']!)).not.toMatch(/url\(['"]?(https?:)?\/\//);
+    expect(strFromU8(files['pages/aria-vale.html']!)).not.toContain('evil.example');
   });
 
   it('shows the parts of a wiki article', () => {
@@ -686,35 +686,35 @@ describe('static site', () => {
     const figures = [...page.querySelectorAll('.article figure.figure')];
     expect(figures.length).toBe(7);
     const map = figures[0];
-    expect(map.className).toContain('figure-right');
-    expect(map.getAttribute('style')).toContain('45%');
-    expect(map.querySelector('img')!.getAttribute('src')).toBe('../images/asset-map.png');
-    expect(map.querySelector('img')!.getAttribute('alt')).toBe('A map of the northern road');
-    expect(map.querySelector('figcaption')!.textContent).toBe('Figure 1. The road north');
-    expect(figures[1].querySelector('figcaption a')!.getAttribute('href')).toBe('../pages/silver-vale.html');
-    expect(figures[2].querySelector('table')).not.toBeNull();
-    expect(figures[2].querySelector('figcaption')!.textContent).toBe('Table 1. Her ranks');
-    const video = figures[3].querySelector('video')!;
+    expect(map!.className).toContain('figure-right');
+    expect(map!.getAttribute('style')).toContain('45%');
+    expect(map!.querySelector('img')!.getAttribute('src')).toBe('../images/asset-map.png');
+    expect(map!.querySelector('img')!.getAttribute('alt')).toBe('A map of the northern road');
+    expect(map!.querySelector('figcaption')!.textContent).toBe('Figure 1. The road north');
+    expect(figures[1]!.querySelector('figcaption a')!.getAttribute('href')).toBe('../pages/silver-vale.html');
+    expect(figures[2]!.querySelector('table')).not.toBeNull();
+    expect(figures[2]!.querySelector('figcaption')!.textContent).toBe('Table 1. Her ranks');
+    const video = figures[3]!.querySelector('video')!;
     expect(video.getAttribute('src')).toBe('../media/asset-video.mp4');
     expect(paths).toContain('media/asset-video.mp4');
-    expect(figures[4].querySelector('a')!.getAttribute('href')).toBe('https://example.com/ride.mp4');
-    expect(figures[5].querySelector('.video-missing')).not.toBeNull();
-    expect(figures[5].querySelector('figcaption')!.textContent).toBe('Video 3. Too large to carry');
+    expect(figures[4]!.querySelector('a')!.getAttribute('href')).toBe('https://example.com/ride.mp4');
+    expect(figures[5]!.querySelector('.video-missing')).not.toBeNull();
+    expect(figures[5]!.querySelector('figcaption')!.textContent).toBe('Video 3. Too large to carry');
     expect(paths.some((p) => p.includes('asset-huge'))).toBe(false);
   });
 
   it('escapes all content', () => {
     for (const path of pagesHtml) {
-      expect(strFromU8(files[path])).not.toContain('<angle>');
-      expect(strFromU8(files[path])).not.toContain('<Vale>');
+      expect(strFromU8(files[path]!)).not.toContain('<angle>');
+      expect(strFromU8(files[path]!)).not.toContain('<Vale>');
       expect(parse(path).querySelector('script:not([src])')).toBeNull();
     }
-    expect(strFromU8(files['pages/aria-vale.html'])).not.toContain('javascript:');
+    expect(strFromU8(files['pages/aria-vale.html']!)).not.toContain('javascript:');
     const site = fixtureSnapshot();
     site.meta.name = '<img src=x onerror=alert(1)>';
-    site.pages[0].title = '<script>alert(1)</script>';
+    site.pages[0]!.title = '<script>alert(1)</script>';
     const hostile = unzipSync(exportSite(fixtureInput({ scope: 'wiki' }, site)));
-    const page = new DOMParser().parseFromString(strFromU8(hostile['index.html']), 'text/html');
+    const page = new DOMParser().parseFromString(strFromU8(hostile['index.html']!), 'text/html');
     expect(page.querySelector('.page-title')!.textContent).toBe('<script>alert(1)</script>');
     expect(page.querySelector('.site-name')!.textContent).toBe('<img src=x onerror=alert(1)>');
     expect(page.querySelectorAll('img[onerror], script:not([src])').length).toBe(0);
@@ -741,7 +741,7 @@ describe('static site', () => {
   });
 
   it('has a search index that loads as a script', () => {
-    const code = strFromU8(files['assets/search-index.js']);
+    const code = strFromU8(files['assets/search-index.js']!);
     const entries = new Function('window', `${code}; return window.LORECRAFT_SEARCH;`)({}) as { title: string; url: string; text: string }[];
     expect(entries.length).toBe(fixtureSnapshot().pages.length);
     const aria = entries.find((e) => e.title === 'Aria Vale')!;
@@ -758,19 +758,19 @@ describe('static site', () => {
   });
 
   it('carries the fonts and the two color modes', () => {
-    const css = strFromU8(files['assets/site.css']);
+    const css = strFromU8(files['assets/site.css']!);
     expect(css).toContain('@font-face');
     expect(css).toContain('prefers-color-scheme: dark');
     for (const match of css.matchAll(/url\('fonts\/([^']+)'\)/g)) {
       expect(paths).toContain(`assets/fonts/${match[1]}`);
     }
-    expect(files['assets/fonts/inter-latin-400.woff2'].length).toBeGreaterThan(1000);
-    expect(strFromU8(files['assets/fonts/inter-latin-400.woff2'].slice(0, 4))).toBe('wOF2');
+    expect(files['assets/fonts/inter-latin-400.woff2']!.length).toBeGreaterThan(1000);
+    expect(strFromU8(files['assets/fonts/inter-latin-400.woff2']!.slice(0, 4))).toBe('wOF2');
   });
 
   it('copies image bytes exactly', () => {
     const assets = fixtureInput().assetData;
-    expect([...files['images/asset-map.png']]).toEqual([...base64ToBytes(assets.get('asset-map')!)]);
+    expect([...files['images/asset-map.png']!]).toEqual([...base64ToBytes(assets.get('asset-map')!)]);
   });
 });
 

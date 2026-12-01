@@ -163,8 +163,8 @@ describe('library data', () => {
     const problems: string[] = [];
     for (let i = 0; i < whole.length; i += 1) {
       for (let j = i + 1; j < whole.length; j += 1) {
-        const score = jaccard(whole[i].set, whole[j].set);
-        if (score > 0.12) problems.push(`${whole[i].style.name} and ${whole[j].style.name}: ${score.toFixed(2)}`);
+        const score = jaccard(whole[i]!.set, whole[j]!.set);
+        if (score > 0.12) problems.push(`${whole[i]!.style.name} and ${whole[j]!.style.name}: ${score.toFixed(2)}`);
       }
     }
     expect(problems).toEqual([]);
@@ -173,8 +173,8 @@ describe('library data', () => {
       const sets = LIBRARY.map((style) => ({ style, set: shingles(style.traits[key], 2) }));
       for (let i = 0; i < sets.length; i += 1) {
         for (let j = i + 1; j < sets.length; j += 1) {
-          const score = jaccard(sets[i].set, sets[j].set);
-          if (score > 0.4) problems.push(`${key}: ${sets[i].style.name} and ${sets[j].style.name}: ${score.toFixed(2)}`);
+          const score = jaccard(sets[i]!.set, sets[j]!.set);
+          if (score > 0.4) problems.push(`${key}: ${sets[i]!.style.name} and ${sets[j]!.style.name}: ${score.toFixed(2)}`);
         }
       }
     }

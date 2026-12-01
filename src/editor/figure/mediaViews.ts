@@ -376,7 +376,7 @@ export class VideoView implements NodeView {
     try {
       const picked = await api.files.pickOpen({ title: t('Find the video'), filters: VIDEO_FILTERS });
       if (picked.length === 0) return;
-      await relinkVideo(assetId, picked[0]);
+      await relinkVideo(assetId, picked[0]!);
       this.revision += 1;
       this.render();
     } catch (e) {

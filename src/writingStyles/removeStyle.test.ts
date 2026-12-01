@@ -58,7 +58,7 @@ describe('deleting a style', () => {
     expect(getStyle('custom-1')).toBeUndefined();
     expect(useSettings.getState().settings.writingStyles.favorites).toEqual([]);
     expect(choices()).toEqual({ project: { styleId: 'hemingway' } });
-    expect(fake.asked[0].message).toContain('leaves your styles');
+    expect(fake.asked[0]!.message).toContain('leaves your styles');
   });
 
   it('says so when this project uses it, and stops using it everywhere here', async () => {
@@ -68,7 +68,7 @@ describe('deleting a style', () => {
       scenes: { s1: copy, s2: copy },
     });
     expect(await deleteStyleAsking(mine)).toBe(true);
-    expect(fake.asked[0].message).toContain('This project uses it');
+    expect(fake.asked[0]!.message).toContain('This project uses it');
     expect(getStyle('custom-1')).toBeUndefined();
     expect(choices()).toEqual({ books: { b2: { styleId: 'hemingway' } }, scenes: {} });
   });

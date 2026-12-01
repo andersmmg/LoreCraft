@@ -329,7 +329,7 @@ export function buildNovelPrintDocument(input: ExportInput): PrintDocument {
     input.progress?.(bookIndex + 1, outlines.length);
   });
 
-  const single = outlines.length === 1 ? outlines[0].book : null;
+  const single = outlines.length === 1 ? outlines[0]!.book : null;
   return {
     title: single?.title || snapshot.meta.name || 'LoreCraft',
     author: outlines.map((o) => o.book.author.trim()).filter((a, i, all) => a && all.indexOf(a) === i).join(', '),

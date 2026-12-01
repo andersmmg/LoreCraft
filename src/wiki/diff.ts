@@ -64,21 +64,21 @@ export function compareTexts(older: string, newer: string): DiffLine[] {
   const changes = diffArrays(splitLines(older), splitLines(newer));
   for (let i = 0; i < changes.length; i += 1) {
     const change = changes[i];
-    if (!change.added && !change.removed) {
-      for (const line of change.value) lines.push(wholeLine('same', line));
+    if (!change!.added && !change!.removed) {
+      for (const line of change!.value) lines.push(wholeLine('same', line));
       continue;
     }
     const next = changes[i + 1];
-    if (change.removed && next?.added) {
+    if (change!.removed && next?.added) {
       // Lines replaced in place are compared with each other, in order.
-      const shared = Math.min(change.value.length, next.value.length);
-      for (let j = 0; j < shared; j += 1) lines.push(...compareLine(change.value[j], next.value[j]));
-      for (const line of change.value.slice(shared)) lines.push(wholeLine('del', line));
+      const shared = Math.min(change!.value.length, next.value.length);
+      for (let j = 0; j < shared; j += 1) lines.push(...compareLine(change!.value[j]!, next.value[j]!));
+      for (const line of change!.value.slice(shared)) lines.push(wholeLine('del', line));
       for (const line of next.value.slice(shared)) lines.push(wholeLine('ins', line));
       i += 1;
       continue;
     }
-    for (const line of change.value) lines.push(wholeLine(change.added ? 'ins' : 'del', line));
+    for (const line of change!.value) lines.push(wholeLine(change!.added ? 'ins' : 'del', line));
   }
   return lines;
 }
@@ -88,13 +88,13 @@ export function foldUnchanged(lines: DiffLine[], context = 1): (DiffLine | DiffS
   const out: (DiffLine | DiffSkip)[] = [];
   let i = 0;
   while (i < lines.length) {
-    if (lines[i].kind !== 'same') {
-      out.push(lines[i]);
+    if (lines[i]!.kind !== 'same') {
+      out.push(lines[i]!);
       i += 1;
       continue;
     }
     let end = i;
-    while (end < lines.length && lines[end].kind === 'same') end += 1;
+    while (end < lines.length && lines[end]!.kind === 'same') end += 1;
     const keepStart = i === 0 ? 0 : context;
     const keepEnd = end === lines.length ? 0 : context;
     const count = end - i;

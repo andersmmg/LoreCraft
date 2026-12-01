@@ -98,7 +98,7 @@ function sceneBlock(scene: BetaScene): string {
 export function betaInstruction(focus: BetaFocus, sceneCount: number): string {
   const found = FOCUSES.find((f) => f.id === focus) ?? FOCUSES[0];
   const what = sceneCount > 1 ? `these ${sceneCount} scenes, which run in this order` : 'this scene';
-  return `Read ${what} as a beta reader, and give your notes as JSON. Your focus is ${found.label.toLowerCase()}. ${found.ask}`;
+  return `Read ${what} as a beta reader, and give your notes as JSON. Your focus is ${found!.label.toLowerCase()}. ${found!.ask}`;
 }
 
 /** What goes out: lore if the focus calls for it, then as much of the text as fits. */
@@ -132,7 +132,7 @@ export async function betaMessages(
     const request: ContextRequest = {
       budgetTokens,
       reservedTokens: budgetTokens - Math.max(0, room),
-      source: read.length === 1 ? { kind: 'node', id: read[0].id, title: read[0].title } : null,
+      source: read.length === 1 ? { kind: 'node', id: read[0]!.id, title: read[0]!.title } : null,
       doc: { type: 'doc', content: read.flatMap((scene) => scene.doc.content ?? []) },
       skipDocument: true,
       instruction,
@@ -141,7 +141,7 @@ export async function betaMessages(
     content.push(...contextToBlocks(await assembleContext(request)));
   }
   blocks.forEach((text, index) => {
-    content.push({ type: 'text', text, hidden: true, label: read[index].title });
+    content.push({ type: 'text', text, hidden: true, label: read[index]!.title });
   });
   content.push({ type: 'text', text: instruction });
   return { content, read, unread };
@@ -207,7 +207,7 @@ export async function runBetaReader(request: BetaRequest): Promise<BetaResult> {
   const profile = profileForTask('chat', request.profileId);
   const allowed = scenes.filter((scene) => !(profile.isCloud && scene.localOnly));
   const withheld = scenes.filter((scene) => !allowed.includes(scene)).map((scene) => scene.title);
-  if (allowed.length === 0) throw new AiError('LOCAL_ONLY', withheldMessage(withheld[0], profile));
+  if (allowed.length === 0) throw new AiError('LOCAL_ONLY', withheldMessage(withheld[0]!, profile));
   const { content, read, unread } = await betaMessages(allowed, request.focus, contextBudget(profile), profile.isCloud);
   if (request.confirmCost && profile.isCloud) {
     const go = await confirmRun({ label: t('Get beta reader notes'), text: contentText(content), profile, outputShare: 0.1 });

@@ -562,7 +562,7 @@ export function stepChange(editor: Editor, direction: 1 | -1): void {
   if (all.length === 0) return;
   const current = all.findIndex((item) => item.hunk.id === suggestionsOf(editor)?.activeHunk);
   const next = all[(current + direction + all.length) % all.length];
-  dispatch(editor.view, { type: 'active', hunkId: next.hunk.id });
-  const element = editor.view.dom.querySelector(`[data-hunk="${next.hunk.id}"]`);
+  dispatch(editor.view, { type: 'active', hunkId: next!.hunk.id });
+  const element = editor.view.dom.querySelector(`[data-hunk="${next!.hunk.id}"]`);
   element?.scrollIntoView({ block: 'center' });
 }

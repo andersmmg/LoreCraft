@@ -175,7 +175,7 @@ export function BrainstormView() {
     if (pendingFocus.current === null) return;
     const index = Math.min(pendingFocus.current, cards.length - 1);
     pendingFocus.current = null;
-    const next = index >= 0 ? cardEls.current.get(cards[index].id) : null;
+    const next = index >= 0 ? cardEls.current.get(cards[index]!.id) : null;
     (next ?? startRef.current)?.focus();
   }, [cards]);
 

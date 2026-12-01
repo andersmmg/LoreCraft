@@ -202,7 +202,7 @@ async function assetForJob(job: Job): Promise<AssetInfo | null> {
           defaultName: file.name,
           filters: VIDEO_FILTERS,
         });
-        return picked.length > 0 ? linkAndWarn(picked[0]) : null;
+        return picked.length > 0 ? linkAndWarn(picked[0]!) : null;
       }
     }
   }

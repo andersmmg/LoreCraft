@@ -80,7 +80,7 @@ function stripNoise(text: string): string {
       i += 1;
     } else if (c === ',') {
       let next = i + 1;
-      while (next < text.length && /\s/.test(text[next])) next += 1;
+      while (next < text.length && /\s/.test(text[next]!)) next += 1;
       if (text[next] !== '}' && text[next] !== ']') out += c;
     } else {
       out += c;
@@ -174,7 +174,7 @@ export function extractJson(reply: string): ExtractedJson | null {
 
   const candidates: string[] = [];
   for (const match of text.matchAll(/```(?:json|JSON|jsonc)?\s*\n?([\s\S]*?)```/g)) {
-    candidates.push(match[1].trim());
+    candidates.push(match[1]!.trim());
   }
   const { closed, open } = scanBrackets(text);
   candidates.push(...closed);

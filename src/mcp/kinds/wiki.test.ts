@@ -165,7 +165,7 @@ describe('infobox fields', () => {
 
   it('refuses when the infobox changed in between', async () => {
     const { undo } = await applyThenUndo(p());
-    fake.page.infobox.fields[0].value = '1';
+    fake.page.infobox.fields[0]!.value = '1';
     expect((await undo()).ok).toBe(false);
     fake.page.infobox.fields = [];
     expect((await kindFor('infoboxFields')!.apply(p())).ok).toBe(false);
@@ -257,7 +257,7 @@ describe('map pins', () => {
     expect(fake.pins[0]).toMatchObject({ x: 0.5, y: 0.5 });
 
     const second = await applyThenUndo(p);
-    fake.pins[0].x = 0.1;
+    fake.pins[0]!.x = 0.1;
     expect((await second.undo()).ok).toBe(false);
   });
 

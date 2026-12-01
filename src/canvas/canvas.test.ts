@@ -48,7 +48,7 @@ describe('JSON Canvas', () => {
 
   it('keeps fields from other apps', () => {
     const parsed = parseCanvas({ nodes: [{ ...box('a', 0, 0), styleAttributes: { shape: 'pill' } }], edges: [], meta: 1 });
-    expect(parsed.nodes[0].styleAttributes).toEqual({ shape: 'pill' });
+    expect(parsed.nodes[0]!.styleAttributes).toEqual({ shape: 'pill' });
     expect(parsed.meta).toBe(1);
   });
 
@@ -59,7 +59,7 @@ describe('JSON Canvas', () => {
     });
     expect(parsed.nodes.map((n) => n.id)).toEqual(['a', 'c']);
     expect(parsed.nodes[1]).toMatchObject({ x: 2, y: 0 });
-    expect(parsed.nodes[1].color).toBeUndefined();
+    expect(parsed.nodes[1]!.color).toBeUndefined();
     expect(parsed.edges).toEqual([{ id: 'f', fromNode: 'a', toNode: 'c' }]);
   });
 
@@ -134,7 +134,7 @@ describe('geometry', () => {
 
   it('finds what lies in a group', () => {
     const nodes = [box('g', 0, 0, 500, 500, 'group'), box('in', 10, 10), box('out', 450, 450)];
-    expect(insideGroup(nodes[0], nodes).map((n) => n.id)).toEqual(['in']);
+    expect(insideGroup(nodes[0]!, nodes).map((n) => n.id)).toEqual(['in']);
   });
 });
 
@@ -166,7 +166,7 @@ describe('snapping and arranging', () => {
     expect(align(items, 'centerX').get('a')).toEqual({ x: 75, y: 0 });
     expect(align(items, 'top').get('c')).toEqual({ x: 10, y: 0 });
     expect(align(items, 'bottom').get('a')).toEqual({ x: 0, y: 300 });
-    expect(align([items[0]], 'left').size).toBe(0);
+    expect(align([items[0]!], 'left').size).toBe(0);
   });
 
   it('spreads evenly', () => {
@@ -198,7 +198,7 @@ describe('changes', () => {
     expect([...ids].sort()).toEqual(['a', 'g']);
     const moved = moveNodes(data, ids, 5, 5);
     expect(moved.nodes.map((n) => [n.x, n.y])).toEqual([[5, 5], [15, 15], [800, 0]]);
-    expect(data.nodes[0].x).toBe(0);
+    expect(data.nodes[0]!.x).toBe(0);
   });
 
   it('removes edges with their nodes', () => {
@@ -210,7 +210,7 @@ describe('changes', () => {
     expect(out.nodes).toHaveLength(5);
     expect(out.edges).toHaveLength(2);
     expect(ids.size).toBe(2);
-    expect(ids.has(out.edges[1].fromNode)).toBe(true);
+    expect(ids.has(out.edges[1]!.fromNode)).toBe(true);
   });
 
   it('groups around a selection', () => {

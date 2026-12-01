@@ -72,7 +72,7 @@ describe('sample world', () => {
     const missing = new Set<string>();
     for (const page of SAMPLE_PAGES) {
       for (const [, target] of page.content.matchAll(/\[\[([^\]|]+)/g)) {
-        if (!titles.has(titleKey(target)) && !UNWRITTEN.has(titleKey(target))) missing.add(`${page.title}: ${target}`);
+        if (!titles.has(titleKey(target!)) && !UNWRITTEN.has(titleKey(target!))) missing.add(`${page.title}: ${target}`);
       }
       for (const field of fieldsOf(page)) {
         if (field.kind !== 'page' && field.kind !== 'pages') continue;
@@ -128,7 +128,7 @@ describe('sample world', () => {
   it('shows a fact that changes during the story', () => {
     const owner = fieldsOf(pageNamed('The Tallow Key')).find((f) => f.key === 'owner') as { value: string; changes?: { value: string }[] };
     expect(owner.value).toBe('Oswin Halloway');
-    expect(owner.changes?.[0].value).toBe('Wren Halloway');
+    expect(owner.changes?.[0]!.value).toBe('Wren Halloway');
   });
 
   it('really contains the mistakes it says it has', () => {
@@ -142,7 +142,7 @@ describe('sample world', () => {
 
     // Two pages whose titles differ by one letter.
     const [one, other] = PLANTED.nearDuplicateNames;
-    expect(pageNamed(one).title.length - pageNamed(other).title.length).toBe(1);
+    expect(pageNamed(one!).title.length - pageNamed(other!).title.length).toBe(1);
 
     // The manuscript contradicts an infobox and the article.
     const eyes = PLANTED.contradictsInfobox;
@@ -159,7 +159,7 @@ describe('sample world', () => {
     for (const name of PLANTED.nearDuplicateNames) expect(notes).toContain(name);
     expect(notes).toContain(PLANTED.contradictsInfobox.character);
     expect(notes).toContain(PLANTED.contradictsInfobox.scene);
-    expect(SAMPLE_PAGES[0].content).toContain('[[About this sample]]');
+    expect(SAMPLE_PAGES[0]!.content).toContain('[[About this sample]]');
   });
 
   it('otherwise agrees with itself about who died when', () => {

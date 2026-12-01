@@ -133,7 +133,7 @@ export function shortcutRunsCommand(shortcut: string, inTextField: boolean): boo
   if (TEXT_EDITING.has(pressed)) return false;
   const parts = pressed.split('+');
   const key = pressed.endsWith('+') ? '+' : parts[parts.length - 1];
-  if (/^f\d{1,2}$/.test(key)) return true;
+  if (/^f\d{1,2}$/.test(key!)) return true;
   return parts.includes('ctrl') || parts.includes('alt');
 }
 

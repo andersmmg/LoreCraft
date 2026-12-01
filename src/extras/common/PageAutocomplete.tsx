@@ -96,7 +96,7 @@ export function PageAutocomplete(props: Props) {
             setHighlight((h) => (h <= 0 ? options.length - 1 : h - 1));
           } else if (e.key === 'Enter') {
             e.preventDefault();
-            if (showing && highlight >= 0) pick(options[highlight]);
+            if (showing && highlight >= 0) pick(options[highlight]!);
             else onEnter?.(value);
           } else if (e.key === 'Escape') {
             if (showing) {

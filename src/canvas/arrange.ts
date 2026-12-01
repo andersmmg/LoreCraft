@@ -102,9 +102,9 @@ export function distribute<T extends Rect & { id: string }>(items: T[], axis: 'x
   if (items.length < 3) return out;
   const size = axis === 'x' ? 'width' : 'height';
   const sorted = [...items].sort((a, b) => a[axis] - b[axis]);
-  const start = sorted[0][axis];
+  const start = sorted[0]![axis];
   const last = sorted[sorted.length - 1];
-  const end = last[axis] + last[size];
+  const end = last![axis] + last![size];
   const total = sorted.reduce((sum, r) => sum + r[size], 0);
   const gap = (end - start - total) / (sorted.length - 1);
   let at = start;

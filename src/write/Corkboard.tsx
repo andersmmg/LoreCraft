@@ -202,7 +202,7 @@ export function Corkboard({ nodeId }: { nodeId?: string }) {
         <div className="cork-board">
           <header className="cork-head">
             <h1 className="cork-title">{label ?? t('Whole book')}</h1>
-            {single && <span className="muted small">{wordsText(index.totals.get(chapters[0].id) ?? 0)}</span>}
+            {single && <span className="muted small">{wordsText(index.totals.get(chapters[0]!.id) ?? 0)}</span>}
             <span className="binder-spacer" />
             {!nodeId && <ApplyStructureButton />}
             {nodeId && (

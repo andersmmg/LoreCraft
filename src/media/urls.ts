@@ -22,14 +22,14 @@ const SITES: { name: string; hosts: string[]; isVideo: (url: URL, parts: string[
     hosts: ['youtube.com', 'youtube-nocookie.com'],
     isVideo: (url, parts) =>
       (parts[0] === 'watch' && url.searchParams.has('v')) ||
-      (['shorts', 'live', 'embed', 'v', 'e'].includes(parts[0]) && !!parts[1]),
+      (['shorts', 'live', 'embed', 'v', 'e'].includes(parts[0]!) && !!parts[1]),
   },
   { name: 'YouTube', hosts: ['youtu.be'], isVideo: (_url, parts) => !!parts[0] },
   {
     name: 'Vimeo',
     hosts: ['vimeo.com'],
     isVideo: (_url, parts) =>
-      isDigits(parts[0]) || parts.some((part, i) => i > 0 && isDigits(part) && ['channels', 'groups', 'album', 'showcase', 'video'].includes(parts[0])),
+      isDigits(parts[0]) || parts.some((part, i) => i > 0 && isDigits(part) && ['channels', 'groups', 'album', 'showcase', 'video'].includes(parts[0]!)),
   },
   { name: 'Dailymotion', hosts: ['dailymotion.com'], isVideo: (_url, parts) => parts[0] === 'video' && !!parts[1] },
   { name: 'Dailymotion', hosts: ['dai.ly'], isVideo: (_url, parts) => !!parts[0] },
@@ -89,7 +89,7 @@ export function singleUrlFrom(data: { getData: (type: string) => string }): stri
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter((line) => line && !line.startsWith('#'));
-  if (list.length === 1) return list[0];
+  if (list.length === 1) return list[0]!;
   if (list.length > 1) return null;
   const plain = data.getData('text/plain').trim();
   return plain && !/\s/.test(plain) ? plain : null;

@@ -158,7 +158,7 @@ function backendFor(profiles: AiProfile[]): AiBackend {
       return completeJson(request, validate);
     },
     getClaims: (kind, id) => (stale() ? Promise.resolve(null) : api.claims.get(kind, id)),
-    putClaims: (kind, id, hash, value) => (stale() ? Promise.resolve(false) : api.claims.put(kind, id, hash, value, profiles[0].model)),
+    putClaims: (kind, id, hash, value) => (stale() ? Promise.resolve(false) : api.claims.put(kind, id, hash, value, profiles[0]!.model)),
     upsert: (drafts, close) => (stale() ? Promise.resolve(unchanged) : api.findings.upsert(drafts, close)),
     saveRun: (record) => {
       if (stale()) return Promise.resolve(false);

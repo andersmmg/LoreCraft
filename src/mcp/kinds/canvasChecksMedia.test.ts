@@ -97,11 +97,11 @@ describe('canvas kinds', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.data.nodes.map((n) => n.id)).toEqual(['t1', 'n2']);
-    expect(result.data.nodes[0].color).toBe('1');
-    expect(result.data.edges[0].label).toBe('leads');
+    expect(result.data.nodes[0]!.color).toBe('1');
+    expect(result.data.edges[0]!.label).toBe('leads');
     // Clearing a color from JSON null.
     const cleared = applyCanvasOps(result.data, [{ type: 'update', id: 't1', patch: { color: null as unknown as string } }]);
-    expect(cleared.ok && 'color' in cleared.data.nodes[0]).toBe(false);
+    expect(cleared.ok && 'color' in cleared.data.nodes[0]!).toBe(false);
     expect(applyCanvasOps(board(), [{ type: 'remove', id: 'gone' }]).ok).toBe(false);
   });
 
@@ -115,7 +115,7 @@ describe('canvas kinds', () => {
     expect(fake.canvas.data).toEqual(board());
     // Again, then the writer moves a card: Undo refuses.
     const again = await canvasEditKind.apply(p);
-    (fake.canvas.data as CanvasData).nodes[0].x = 99;
+    (fake.canvas.data as CanvasData).nodes[0]!.x = 99;
     const refused = await canvasEditKind.undo!(p, again.ok ? again.undo : null);
     expect(refused.ok).toBe(false);
   });
@@ -171,11 +171,11 @@ describe('consistency kinds', () => {
   it('dismisses a finding, and Undo reopens it unless the writer decided since', async () => {
     const p = proposal('findingStatus', { findingId: 'old', status: 'ignored', before: 'open' });
     expect((await findingStatusKind.apply(p)).ok).toBe(true);
-    expect(fake.findings[0].status).toBe('ignored');
+    expect(fake.findings[0]!.status).toBe('ignored');
     expect(await findingStatusKind.undo!(p, null)).toEqual({ ok: true });
-    expect(fake.findings[0].status).toBe('open');
+    expect(fake.findings[0]!.status).toBe('open');
     await findingStatusKind.apply(p);
-    fake.findings[0].status = 'fixed';
+    fake.findings[0]!.status = 'fixed';
     expect((await findingStatusKind.undo!(p, null)).ok).toBe(false);
     expect((await findingStatusKind.apply(proposal('findingStatus', { findingId: 'gone', status: 'fixed', before: 'open' }))).ok).toBe(false);
   });

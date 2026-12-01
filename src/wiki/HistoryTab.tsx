@@ -183,7 +183,7 @@ function CompareView(props: {
     );
     // Comparing with a revision too old to hold these would show them all as changes.
     const withExtras = parts.every((part) => part.infobox !== undefined);
-    return compareTexts(versionText(parts[0], markup, withExtras), versionText(parts[1], markup, withExtras));
+    return compareTexts(versionText(parts[0]!, markup, withExtras), versionText(parts[1]!, markup, withExtras));
   }, [sides, markup]);
 
   const counts = lines ? countChanges(lines) : null;

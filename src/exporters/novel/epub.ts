@@ -262,22 +262,22 @@ export function exportEpub(input: ExportInput): Uint8Array {
     // Everything above may be turned off, but a book with no files still has a place to point.
     if (fileNumber === firstFile) addFile('title', title, `<section class="title-page"><h1>${escapeHtml(title)}</h1></section>`);
     const startFile = spine[spine.length - (fileNumber - firstFile)];
-    if (manyBooks) toc.push({ title, href: startFile, children: bookEntries });
+    if (manyBooks) toc.push({ title, href: startFile!, children: bookEntries });
     else toc.push(...bookEntries);
     input.progress?.(bookIndex + 1, outlines.length);
   });
 
   // The navigation document is required, and must not be the only thing in the spine.
   if (spine.length === 0) addFile('title', 'Empty', '<p>This book has no chapters yet.</p>');
-  const single = outlines.length === 1 ? outlines[0].book : null;
+  const single = outlines.length === 1 ? outlines[0]!.book : null;
   const docTitle = label(single?.title ?? '', '') || label(snapshot.meta.name ?? '', 'Untitled');
   const nav =
-    `<nav epub:type="toc" id="toc"><h1>Contents</h1>${navList(toc.length ? toc : [{ title: docTitle, href: spine[0], children: [] }])}</nav>` +
+    `<nav epub:type="toc" id="toc"><h1>Contents</h1>${navList(toc.length ? toc : [{ title: docTitle, href: spine[0]!, children: [] }]!)}</nav>` +
     '<nav epub:type="landmarks" hidden="hidden"><ol>' +
     (firstOf.coverFile ? `<li><a epub:type="cover" href="${xmlAttr(firstOf.coverFile)}">Cover</a></li>` : '') +
     (firstOf.titleFile ? `<li><a epub:type="titlepage" href="${xmlAttr(firstOf.titleFile)}">Title page</a></li>` : '') +
     '<li><a epub:type="toc" href="nav.xhtml">Contents</a></li>' +
-    `<li><a epub:type="bodymatter" href="${xmlAttr(spine.find((name) => name.startsWith('chapter') || name.startsWith('part')) ?? spine[0])}">Start</a></li></ol></nav>`;
+    `<li><a epub:type="bodymatter" href="${xmlAttr(spine.find((name) => name.startsWith('chapter') || name.startsWith('part')) ?? spine[0]!)}">Start</a></li></ol></nav>`;
   content['nav.xhtml'] = xhtml(language, 'Contents', nav);
 
   const identifier = `urn:uuid:${single?.id ?? snapshot.meta.project_id ?? '00000000-0000-4000-8000-000000000000'}`;
@@ -286,7 +286,7 @@ export function exportEpub(input: ExportInput): Uint8Array {
     `<head><meta name="dtb:uid" content="${xmlAttr(identifier)}"/><meta name="dtb:depth" content="${Math.max(1, ncxDepth(toc))}"/>` +
     '<meta name="dtb:totalPageCount" content="0"/><meta name="dtb:maxPageNumber" content="0"/></head>' +
     `<docTitle><text>${xmlText(docTitle)}</text></docTitle><navMap>` +
-    `${ncxPoints(toc.length ? toc : [{ title: docTitle, href: spine[0], children: [] }], { n: 0 }, new Map())}</navMap></ncx>\n`;
+    `${ncxPoints(toc.length ? toc : [{ title: docTitle, href: spine[0]!, children: [] }]!, { n: 0 }, new Map())}</navMap></ncx>\n`;
 
   const authors = [...new Set(outlines.map((o) => xmlSafe(o.book.author).trim()).filter(Boolean))];
   const modified = new Date(input.exportedAt).toISOString().replace(/\.\d{3}Z$/, 'Z');

@@ -108,7 +108,7 @@ function fromProse(text: string): SenseOptions {
   for (const line of text.split(/\r?\n/)) {
     if (!line.trim()) continue;
     const heading = HEADING.exec(line);
-    const sense = heading ? senseOf(heading[1]) : null;
+    const sense = heading ? senseOf(heading[1]!) : null;
     if (heading && sense) {
       current = sense;
       if (heading[2]?.trim()) add(out, current, heading[2]);
@@ -138,7 +138,7 @@ export function parseOneSense(reply: string, sense: Sense): string[] {
   const parsed = parseSenses(reply);
   if (parsed[sense].length > 0) return parsed[sense];
   const others = SENSES.filter((s) => parsed[s].length > 0);
-  if (others.length === 1) return parsed[others[0]];
+  if (others.length === 1) return parsed[others[0]!];
   const out = emptyOptions();
   const json = extractJson(reply);
   if (json && Array.isArray(json.value)) add(out, sense, json.value);
@@ -172,7 +172,7 @@ export function joinOptions(options: string[]): string {
     .map((option) => option.replace(/\s+/g, ' ').trim())
     .filter(Boolean)
     .map((option) => {
-      const first = option[0].toUpperCase() + option.slice(1);
+      const first = option[0]!.toUpperCase() + option.slice(1);
       return /[.!?…]["'”’)\]]*$/.test(first) ? first : `${first}.`;
     })
     .join(' ');

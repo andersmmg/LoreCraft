@@ -59,7 +59,7 @@ describe('searchForAi', () => {
     configure(true, { chat: local, rewrite: cloud });
     provider(false);
     await searchForAi('q', 5);
-    expect(hybrid.mock.calls[0][0].excludeLocalOnly).toBe(true);
+    expect(hybrid.mock.calls[0]![0].excludeLocalOnly).toBe(true);
   });
 
   it('never asks a cloud embeddings provider unless every task is cloud already', async () => {

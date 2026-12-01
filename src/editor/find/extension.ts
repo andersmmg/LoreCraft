@@ -37,7 +37,7 @@ export function highlights(state: EditorState, matches: FindMatch[], start: numb
   const draw = (index: number) => {
     const match = matches[index];
     decorations.push(
-      Decoration.inline(match.from, match.to, {
+      Decoration.inline(match!.from, match!.to, {
         class: index === current ? 'find-match find-match-current' : 'find-match',
       }),
     );

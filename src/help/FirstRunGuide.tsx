@@ -175,8 +175,8 @@ export function FirstRunGuide() {
           ×
         </button>
       </div>
-      <h2 id="guide-title" className="guide-title">{current.title}</h2>
-      <p className="guide-body">{current.body}</p>
+      <h2 id="guide-title" className="guide-title">{current!.title}</h2>
+      <p className="guide-body">{current!.body}</p>
       <div className="guide-actions">
         {last && (
           <button

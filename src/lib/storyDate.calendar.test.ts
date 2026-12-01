@@ -370,7 +370,7 @@ describe('eras read from the project', () => {
   });
 
   it('bring nothing when the project has no calendar', async () => {
-    const getMeta = vi.spyOn(project, 'getMeta').mockImplementation(async (key) => (key === 'eras' ? stored.eras : null));
+    const getMeta = vi.spyOn(project, 'getMeta').mockImplementation(async (key) => (key === 'eras' ? stored.eras : null)!);
     const context = await getDateContext();
     expect(context.calendar).toBeNull();
     expect(parseStoryDate('312 AE', context.eras)).toBe(312);

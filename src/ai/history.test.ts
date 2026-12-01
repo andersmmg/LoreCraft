@@ -21,7 +21,7 @@ describe('prepareHistory', () => {
     expect(trimmed).toBe(false);
     expect(messages.map((m) => m.content)).toEqual(list.map((m) => m.content));
     // The very same objects, so nothing can have drifted.
-    expect(messages[1].content).toBe(list[1].content);
+    expect(messages[1]!.content).toBe(list[1]!.content);
   });
 
   it('drops a refused response, and any turn with no output', () => {
@@ -61,9 +61,9 @@ describe('prepareHistory', () => {
     expect(trimmed).toBe(true);
     expect(tokens).toBeLessThanOrEqual(200);
     // It starts at a real question, so no tool result is left without its call.
-    expect(messages[0].content[0]).toEqual(text('second question'));
+    expect(messages[0]!.content[0]).toEqual(text('second question'));
     expect(messages.flatMap((m) => m.content).some((b) => b.type === 'thinking')).toBe(false);
-    expect(messages[messages.length - 1].content[0]).toEqual(text('third question'));
+    expect(messages[messages.length - 1]!.content[0]).toEqual(text('third question'));
   });
 
   it('never removes the newest turn, even if it is too long alone', () => {
@@ -83,8 +83,8 @@ describe('answerOpenCalls', () => {
     ];
     const out = answerOpenCalls(list);
     expect(out.map((m) => m.role)).toEqual(['user', 'assistant', 'user', 'user']);
-    expect(out[2].content[0]).toMatchObject({ type: 'toolResult', toolCallId: 'a', isError: true });
-    expect(out[3].content[0]).toEqual(text('never mind'));
+    expect(out[2]!.content[0]).toMatchObject({ type: 'toolResult', toolCallId: 'a', isError: true });
+    expect(out[3]!.content[0]).toEqual(text('never mind'));
   });
 
   it('answers only the calls that have no result', () => {
@@ -94,7 +94,7 @@ describe('answerOpenCalls', () => {
     ];
     const out = answerOpenCalls(list);
     expect(out).toHaveLength(2);
-    expect(out[1].content.map((b) => (b as { toolCallId: string }).toolCallId)).toEqual(['a', 'b']);
+    expect(out[1]!.content.map((b) => (b as { toolCallId: string }).toolCallId)).toEqual(['a', 'b']);
   });
 
   it('answers a call at the very end', () => {

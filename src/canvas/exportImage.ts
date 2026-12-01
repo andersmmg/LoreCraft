@@ -156,7 +156,7 @@ export async function exportCanvasPng(
   const path = await api.files.pickSave({ title: t('Export as PNG'), defaultName: `${title}.png`, filters: [{ name: 'PNG', extensions: ['png'] }] });
   if (!path) return false;
   const base64 = out.toDataURL('image/png').split(',')[1];
-  await api.files.writeBytes(path, base64);
+  await api.files.writeBytes(path, base64!);
   return true;
 }
 

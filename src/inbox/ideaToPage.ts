@@ -6,7 +6,7 @@ const MAX_TITLE_CHARS = 80;
 
 /** The first line, cut at a word if it is long, without the punctuation that ends a sentence. */
 export function titleFromIdea(text: string): string {
-  const line = text.trim().split(/\r?\n/, 1)[0].trim();
+  const line = text.trim().split(/\r?\n/, 1)[0]!.trim();
   let title = line;
   if (title.length > MAX_TITLE_CHARS) {
     const cut = title.slice(0, MAX_TITLE_CHARS + 1);

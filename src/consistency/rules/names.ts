@@ -26,9 +26,9 @@ export function editDistance(a: string, b: string, limit: number): number {
     let best = i;
     for (let j = 1; j <= b.length; j += 1) {
       const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      let value = Math.min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost);
+      let value = Math.min(previous[j]! + 1, current[j - 1]! + 1, previous[j - 1]! + cost);
       if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
-        value = Math.min(value, before[j - 2] + 1);
+        value = Math.min(value, before[j - 2]! + 1);
       }
       current[j] = value;
       if (value < best) best = value;
@@ -37,7 +37,7 @@ export function editDistance(a: string, b: string, limit: number): number {
     before = previous;
     previous = current;
   }
-  return previous[b.length];
+  return previous[b.length]!;
 }
 
 const DIRECTIONS = /^(north|south|east|west|upper|lower|inner|outer|high|low|old|new)/;
@@ -124,16 +124,16 @@ export function similarNames(world: World): FindingDraft[] {
         const pair = `${bucket[i]}:${bucket[j]}`;
         if (compared.has(pair)) continue;
         compared.add(pair);
-        const one = entries[bucket[i]];
-        const other = entries[bucket[j]];
-        if (one.page.id === other.page.id) continue;
+        const one = entries[bucket[i]!];
+        const other = entries[bucket[j]!];
+        if (one!.page.id === other!.page.id) continue;
         // The same name exactly is the job of `sharedAliases`.
-        if (one.key === other.key) continue;
-        if (!normalizedLookAlike(one.norm, other.norm)) continue;
+        if (one!.key === other!.key) continue;
+        if (!normalizedLookAlike(one!.norm, other!.norm)) continue;
         const [left, right, a, b] =
-          one.page.id < other.page.id
-            ? [one.page, other.page, one.name, other.name]
-            : [other.page, one.page, other.name, one.name];
+          one!.page.id < other!.page.id
+            ? [one!.page, other!.page, one!.name, other!.name]
+            : [other!.page, one!.page, other!.name, one!.name];
         const key = `${left.id}:${right.id}`;
         const existing = closest.get(key);
         // The earliest entries in the list are the titles, which read best.
@@ -174,7 +174,7 @@ export function sharedAliases(world: World): FindingDraft[] {
   for (const [key, uses] of byKey) {
     if (uses.length < 2) continue;
     const titled = uses.find((use) => use.isTitle);
-    const name = uses[0].name;
+    const name = uses[0]!.name;
     findings.push({
       source: 'rule',
       rule: 'shared-alias',

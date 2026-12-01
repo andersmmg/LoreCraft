@@ -22,9 +22,9 @@ describe('custom page types', () => {
         },
       ]),
     );
-    expect(deity.plural).toBe('Deities');
-    expect(deity.fields).toEqual([{ key: 'domain', label: 'Domain', kind: 'text', value: '' }]);
-    expect(deity.sections).toEqual(['Worship', 'Myths']);
+    expect(deity!.plural).toBe('Deities');
+    expect(deity!.fields).toEqual([{ key: 'domain', label: 'Domain', kind: 'text', value: '' }]);
+    expect(deity!.sections).toEqual(['Worship', 'Myths']);
   });
 
   it('never lets a stored type replace a built-in one, or repeat', () => {

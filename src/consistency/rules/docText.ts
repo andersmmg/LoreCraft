@@ -108,8 +108,8 @@ export function namesAsName(text: string, name: string): boolean {
     if (at < 0) return false;
     from = at + 1;
     const first = text[at - 1];
-    if (first === undefined || first.toLowerCase() !== wanted[0].toLowerCase()) continue;
-    if (first !== wanted[0] && !(at - 1 === 0 || /[.!?"'“‘(\s]/.test(text[at - 2]))) continue;
+    if (first === undefined || first.toLowerCase() !== wanted[0]!.toLowerCase()) continue;
+    if (first !== wanted[0] && !(at - 1 === 0 || /[.!?"'“‘(\s]/.test(text[at - 2]!))) continue;
     if (first !== wanted[0] && first !== first.toUpperCase()) continue;
     if (!isWordChar(text[at - 2]) && !isWordChar(text[at + rest.length])) return true;
   }

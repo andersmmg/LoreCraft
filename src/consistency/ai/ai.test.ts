@@ -19,7 +19,7 @@ function text(value: string): PmNode {
 }
 
 function f(key: string, value: string, changes?: FieldChange[]): InfoboxField {
-  return { key, label: key[0].toUpperCase() + key.slice(1), kind: 'text', value, ...(changes ? { changes } : {}) };
+  return { key, label: key[0]!.toUpperCase() + key.slice(1), kind: 'text', value, ...(changes ? { changes } : {}) };
 }
 
 function page(id: string, title: string, options: { status?: PageStatus; fields?: InfoboxField[]; body?: string; aliases?: string[]; localOnly?: boolean } = {}): WorldPage {
@@ -158,18 +158,18 @@ describe('quote verification', () => {
     const record = await run(ariaWorld(), backend);
     expect(backend.findings).toHaveLength(1);
     const [finding] = backend.findings;
-    expect(finding.source).toBe('ai');
-    expect(finding.rule).toBe('contradicts-lore');
-    expect(finding.severity).toBe('error');
-    expect(finding.evidence.map((e) => e.quote)).toEqual(['her blue eyes narrowed', 'Eyes: green']);
-    expect(finding.evidence.map((e) => e.sourceId)).toEqual(['s1', 'aria']);
+    expect(finding!.source).toBe('ai');
+    expect(finding!.rule).toBe('contradicts-lore');
+    expect(finding!.severity).toBe('error');
+    expect(finding!.evidence.map((e) => e.quote)).toEqual(['her blue eyes narrowed', 'Eyes: green']);
+    expect(finding!.evidence.map((e) => e.sourceId)).toEqual(['s1', 'aria']);
     expect(record.stats).toMatchObject({ proposed: 1, kept: 1, discardedQuotes: 0 });
   });
 
   it('forgives whitespace, quote marks and case, and stores the words as written', async () => {
     const backend = fakeBackend({ compare: contradiction({ sceneQuote: '“HER   Blue eyes narrowed,”', loreQuote: 'eyes:  GREEN' }) });
     await run(ariaWorld(), backend);
-    expect(backend.findings[0].evidence.map((e) => e.quote)).toEqual(['her blue eyes narrowed', 'Eyes: green']);
+    expect(backend.findings[0]!.evidence.map((e) => e.quote)).toEqual(['her blue eyes narrowed', 'Eyes: green']);
   });
 
   it('discards an invented quote from the scene, and counts it', async () => {
@@ -190,7 +190,7 @@ describe('quote verification', () => {
   it('accepts lore words even under the wrong title, by finding the page that has them', async () => {
     const backend = fakeBackend({ compare: contradiction({ pageTitle: 'Arya' }) });
     await run(ariaWorld(), backend);
-    expect(backend.findings[0].evidence[1].sourceId).toBe('aria');
+    expect(backend.findings[0]!.evidence[1]!.sourceId).toBe('aria');
   });
 
   it('refuses quotes swapped between the two sources', async () => {
@@ -214,7 +214,7 @@ describe('quote verification', () => {
     const second = fakeBackend({ compare: contradiction({ sceneQuote: 'Aria turned, and her blue eyes' }) });
     await run(ariaWorld(), first);
     await run(ariaWorld(), second);
-    expect(first.findings[0].fingerprint).toBe(second.findings[0].fingerprint);
+    expect(first.findings[0]!.fingerprint).toBe(second.findings[0]!.fingerprint);
   });
 });
 
@@ -253,8 +253,8 @@ describe('how lore is treated by status', () => {
     );
     const backend = fakeBackend({ compare: contradiction() });
     await run(world, backend);
-    expect(backend.findings[0].rule).toBe('contradicts-draft');
-    expect(backend.findings[0].severity).toBe('info');
+    expect(backend.findings[0]!.rule).toBe('contradicts-draft');
+    expect(backend.findings[0]!.severity).toBe('info');
   });
 });
 
@@ -266,7 +266,7 @@ describe('facts that change during the story', () => {
 
   it('shows a field as it is at the moment of the scene, with its history', () => {
     const world = worldOf([sela()], [node('before', 'scene', { date: '350' }), node('after', 'scene', { date: '356' })]);
-    const at = (id: string) => renderPage(world, world.pages[0], { dateSort: world.resolver.dateSort(id === 'before' ? '350' : '356') });
+    const at = (id: string) => renderPage(world, world.pages[0]!, { dateSort: world.resolver.dateSort(id === 'before' ? '350' : '356') });
     expect(at('before')).toContain('Hair: blonde');
     expect(at('after')).toContain('Hair: black');
     expect(at('after')).toContain('changes during the story');
@@ -286,9 +286,9 @@ describe('facts that change during the story', () => {
   it('knows two scenes with values from their own moments do not conflict', () => {
     const world = worldOf([sela()], [node('before', 'scene', { date: '350' }), node('after', 'scene', { date: '356' })]);
     const moment = (date: string) => ({ dateSort: world.resolver.dateSort(date) });
-    expect(isKnownChange(world, world.pages[0], { quote: 'her blonde hair', moment: moment('350') }, { quote: 'her black hair', moment: moment('356') })).toBe(true);
+    expect(isKnownChange(world, world.pages[0]!, { quote: 'her blonde hair', moment: moment('350') }, { quote: 'her black hair', moment: moment('356') })).toBe(true);
     // The wrong value for the moment is a real contradiction.
-    expect(isKnownChange(world, world.pages[0], { quote: 'her black hair', moment: moment('350') }, { quote: 'her black hair', moment: moment('356') })).toBe(false);
+    expect(isKnownChange(world, world.pages[0]!, { quote: 'her black hair', moment: moment('350') }, { quote: 'her black hair', moment: moment('356') })).toBe(false);
   });
 
   it('drops a between-scenes contradiction over a known change', async () => {
@@ -555,9 +555,9 @@ describe('checking a wiki page', () => {
     expect(record.state).toBe('finished');
     expect(backend.findings).toHaveLength(1);
     const [finding] = backend.findings;
-    expect(finding.rule).toBe('page-vs-canon');
-    expect(finding.severity).toBe('warning');
-    expect(finding.evidence.map((e) => e.sourceId)).toEqual(['d', 'h']);
+    expect(finding!.rule).toBe('page-vs-canon');
+    expect(finding!.severity).toBe('warning');
+    expect(finding!.evidence.map((e) => e.sourceId)).toEqual(['d', 'h']);
     expect(backend.closes[0]).toEqual({ source: 'ai', rules: ['page-vs-canon'], sourceIds: ['d'] });
   });
 
@@ -593,7 +593,7 @@ describe('checking a wiki page', () => {
   it('keeps a local-only page from a cloud profile', async () => {
     const world = worldOf([page('s', 'Secret', { localOnly: true, body: 'SECRET TEXT here.' })], []);
     const backend = fakeBackend({}, { cloud: true });
-    const record = await runAiCheck({ world, backend, record: newRun('page', 's', 'page', [], [world.pages[0]]) });
+    const record = await runAiCheck({ world, backend, record: newRun('page', 's', 'page', [], [world.pages[0]!]) });
     expect(backend.requests).toEqual([]);
     expect(record.stats.skippedLocalOnly).toBe(1);
   });
@@ -808,25 +808,25 @@ describe('wiki updates from a chapter', () => {
 
   it('records a conflict as a change over time, keeping the old value', () => {
     const out = withFieldValue({ fields: [f('eyes', 'green')] }, proposal, 'change');
-    expect(out.fields[0].value).toBe('green');
-    expect(out.fields[0].changes).toEqual([{ nodeId: 's', date: '320', value: 'grey', note: 'From Market' }]);
+    expect(out.fields[0]!.value).toBe('green');
+    expect(out.fields[0]!.changes).toEqual([{ nodeId: 's', date: '320', value: 'grey', note: 'From Market' }]);
   });
 
   it('replaces when asked to', () => {
     const out = withFieldValue({ fields: [f('eyes', 'green')] }, proposal, 'replace');
-    expect(out.fields[0].value).toBe('grey');
-    expect(out.fields[0].changes).toBeUndefined();
+    expect(out.fields[0]!.value).toBe('grey');
+    expect(out.fields[0]!.changes).toBeUndefined();
   });
 
   it('fills an empty field, and adds a missing one', () => {
-    expect(withFieldValue({ fields: [f('eyes', '')] }, { ...proposal, existing: '' }, 'change').fields[0].value).toBe('grey');
+    expect(withFieldValue({ fields: [f('eyes', '')] }, { ...proposal, existing: '' }, 'change').fields[0]!.value).toBe('grey');
     const added = withFieldValue({ fields: [] }, { ...proposal, existing: '' }, 'change');
     expect(added.fields).toEqual([{ key: 'eyes', label: 'Eyes', kind: 'text', value: 'grey' }]);
   });
 
   it('adds a paragraph in place of an empty last one', () => {
     const doc: PmNode = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'One.' }] }, { type: 'paragraph' }] };
-    expect(withParagraph(doc, 'Two.').content?.map((n) => n.content?.[0].text)).toEqual(['One.', 'Two.']);
+    expect(withParagraph(doc, 'Two.').content?.map((n) => n.content?.[0]!.text)).toEqual(['One.', 'Two.']);
   });
 
   it('matches fields by key, label or known meaning', () => {

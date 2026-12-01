@@ -45,7 +45,7 @@ export const CATEGORIES: BrainstormCategory[] = [
 ];
 
 export function categoryById(id: string): BrainstormCategory {
-  return CATEGORIES.find((category) => category.id === id) ?? CATEGORIES[0];
+  return CATEGORIES.find((category) => category.id === id) ?? CATEGORIES[0]!;
 }
 
 /** One idea on the board. */

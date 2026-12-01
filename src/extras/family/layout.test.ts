@@ -11,10 +11,10 @@ function family(ties: string[]): FamilyData {
   const data: FamilyData = { people: [], parents: [], spouses: [] };
   for (const tie of ties) {
     const [left, right] = tie.split(/[>=]/);
-    names.add(left);
-    names.add(right);
-    if (tie.includes('>')) data.parents.push({ parent: left, child: right });
-    else data.spouses.push({ a: left, b: right });
+    names.add(left!);
+    names.add(right!);
+    if (tie.includes('>')) data.parents.push({ parent: left!, child: right! });
+    else data.spouses.push({ a: left!, b: right! });
   }
   data.people = [...names].sort().map((name) => person(name));
   return data;
@@ -34,7 +34,7 @@ function expectNoOverlaps(placed: ReturnType<typeof layoutFamily>) {
   for (const row of placed.rows) {
     const xs = row.map((id) => cardOf(placed, id).x);
     for (let i = 1; i < xs.length; i++) {
-      expect(xs[i] - xs[i - 1]).toBeGreaterThanOrEqual(CARD_WIDTH);
+      expect(xs[i]! - xs[i - 1]!).toBeGreaterThanOrEqual(CARD_WIDTH);
     }
   }
 }
@@ -53,8 +53,8 @@ describe('splitFamilies', () => {
     data.parents.push({ parent: 'A', child: 'Nobody' }, { parent: 'B', child: 'B' });
     data.spouses.push({ a: 'Nobody', b: 'A' });
     const [only] = splitFamilies(data);
-    expect(only.parents).toEqual([{ parent: 'A', child: 'B' }]);
-    expect(only.spouses).toEqual([]);
+    expect(only!.parents).toEqual([{ parent: 'A', child: 'B' }]);
+    expect(only!.spouses).toEqual([]);
   });
 });
 
@@ -93,16 +93,16 @@ describe('layoutFamily', () => {
   it('handles several spouses, with one person between two of them', () => {
     const placed = layoutFamily(family(['X=A', 'X=B', 'X>C', 'A>C', 'X>D', 'B>D']));
     expect(placed.rows[0]).toHaveLength(3);
-    expect(placed.rows[0][1]).toBe('X');
+    expect(placed.rows[0]![1]).toBe('X');
     expectNoOverlaps(placed);
     // Each marriage's child is under that marriage.
-    const [a, x, b] = placed.rows[0].map((id) => cardOf(placed, id));
-    const left = cardOf(placed, a.person.id === 'A' ? 'C' : 'D');
-    const right = cardOf(placed, a.person.id === 'A' ? 'D' : 'C');
+    const [a, x, b] = placed.rows[0]!.map((id) => cardOf(placed, id));
+    const left = cardOf(placed, a!.person.id === 'A' ? 'C' : 'D');
+    const right = cardOf(placed, a!.person.id === 'A' ? 'D' : 'C');
     expect(left.x).toBeLessThan(right.x);
-    expect(left.x).toBeLessThan(x.x);
-    expect(right.x).toBeGreaterThan(x.x);
-    expect(b.x).toBeGreaterThan(x.x);
+    expect(left.x).toBeLessThan(x!.x);
+    expect(right.x).toBeGreaterThan(x!.x);
+    expect(b!.x).toBeGreaterThan(x!.x);
   });
 
   it('reaches over whoever stands between a person and a third spouse', () => {
@@ -120,7 +120,7 @@ describe('layoutFamily', () => {
 
   it('shows two parents who never married, and joins them to the child', () => {
     const placed = layoutFamily(family(['A>C', 'B>C']));
-    expect(placed.rows[0].sort()).toEqual(['A', 'B']);
+    expect(placed.rows[0]!.sort()).toEqual(['A', 'B']);
     expect(placed.spouseLines).toBe('');
     expect(placed.parentLines.match(/M/g)).toHaveLength(4);
     expect(placed.loops).toEqual([]);
@@ -132,7 +132,7 @@ describe('layoutFamily', () => {
     expect(placed.rows.flat().sort()).toEqual(['A', 'B', 'C']);
     expect(placed.loops).toHaveLength(1);
     const [loop] = placed.loops;
-    expect(placed.parentsOf.get(loop.child.id) ?? []).not.toContain(loop.parent.id);
+    expect(placed.parentsOf.get(loop!.child.id) ?? []).not.toContain(loop!.parent.id);
     // What remains still runs downhill.
     for (const [child, parents] of placed.parentsOf) {
       for (const parent of parents) {
@@ -156,7 +156,7 @@ describe('layoutFamily', () => {
   it('does not hang on a cycle among spouses', () => {
     const placed = layoutFamily(family(['A=B', 'B=C', 'C=A']));
     expect(placed.rows).toHaveLength(1);
-    expect(placed.rows[0].sort()).toEqual(['A', 'B', 'C']);
+    expect(placed.rows[0]!.sort()).toEqual(['A', 'B', 'C']);
   });
 
   it('keeps cards from overlapping in a wide, tangled family', () => {
@@ -217,7 +217,7 @@ describe('layoutFamilies', () => {
   it('calls a family after someone with a page', () => {
     const data = family(['Ghost>Child']);
     data.people = [person('Ghost', true), person('Child')];
-    expect(layoutFamilies(data)[0].label).toBe('Child');
+    expect(layoutFamilies(data)[0]!.label).toBe('Child');
   });
 
   it('has nothing to draw when nobody is related', () => {
@@ -229,7 +229,9 @@ describe('moveInFamily', () => {
   const placed = layoutFamily(family(['A=B', 'A>C', 'B>C', 'A>D', 'B>D', 'C=E', 'C>F', 'E>F']));
 
   it('moves along a row, and stops at its ends', () => {
-    const [first, second] = placed.rows[0];
+    const row = placed.rows[0]!;
+    const first = row[0]!;
+    const second = row[1]!;
     expect(moveInFamily(placed, first, 'ArrowRight')).toBe(second);
     expect(moveInFamily(placed, second, 'ArrowLeft')).toBe(first);
     expect(moveInFamily(placed, first, 'ArrowLeft')).toBeNull();

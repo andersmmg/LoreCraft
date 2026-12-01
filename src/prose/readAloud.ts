@@ -142,7 +142,7 @@ function speakNext(session: Reading) {
   if (reading !== session || session.editor.isDestroyed) return;
   while (session.index < session.ranges.length) {
     const range = session.ranges[session.index];
-    const text = range.from < range.to ? session.editor.state.doc.textBetween(range.from, range.to, ' ', ' ').trim() : '';
+    const text = range!.from < range!.to ? session.editor.state.doc.textBetween(range!.from, range!.to, ' ', ' ').trim() : '';
     if (text) {
       const utterance = new SpeechSynthesisUtterance(text);
       const voice = chosenVoice();
@@ -150,8 +150,8 @@ function speakNext(session: Reading) {
       utterance.rate = useReadAloud.getState().rate;
       utterance.onstart = () => {
         if (reading !== session) return;
-        setReadingRange(session.editor, session.ranges[session.index]);
-        scrollToPos(session.editor, range.from);
+        setReadingRange(session.editor, session.ranges[session.index]!);
+        scrollToPos(session.editor, range!.from);
       };
       utterance.onend = () => {
         if (reading !== session) return;

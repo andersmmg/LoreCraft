@@ -162,7 +162,7 @@ function sliceToDoc(doc: ProseNode, from: number, to: number): PmNode {
   const slice = doc.slice(from, to, !doc.resolve(from).sameParent(doc.resolve(to)));
   const content = slice.content.toJSON() as PmNode[] | null;
   const nodes = content ?? [];
-  if (nodes.length > 0 && (nodes[0].type === 'text' || slice.content.firstChild?.isInline)) {
+  if (nodes.length > 0 && (nodes[0]!.type === 'text' || slice.content.firstChild?.isInline)) {
     return { type: 'doc', content: [{ type: 'paragraph', content: nodes }] };
   }
   return { type: 'doc', content: nodes };
@@ -272,7 +272,7 @@ function parseReply(markdown: string, schema: Schema, inlineOnly: boolean): Pros
       }
     };
     collect(blocks);
-    while (inline.length > 0 && inline[0].type === 'text' && inline[0].text === ' ') inline.shift();
+    while (inline.length > 0 && inline[0]!.type === 'text' && inline[0]!.text === ' ') inline.shift();
     blocks = [{ type: 'paragraph', content: inline.length > 0 ? inline : undefined }];
   }
   if (blocks.length === 0) return null;
@@ -436,7 +436,7 @@ function diffGroups(oldTokens: Token[], newTokens: Token[]): Group[] | null {
     const last = merged[merged.length - 1];
     if (last) {
       const between = oldTokens.slice(last.oldEnd, group.oldStart);
-      if (between.length === 1 && between[0].isSpace) {
+      if (between.length === 1 && between[0]!.isSpace) {
         last.oldEnd = group.oldEnd;
         last.newEnd = group.newEnd;
         continue;
@@ -483,10 +483,10 @@ function tokenHunks(oldTokens: Token[], newTokens: Token[], groups: Group[], rep
     let from: number;
     let to: number;
     if (group.oldStart < group.oldEnd) {
-      from = oldTokens[group.oldStart].from;
-      to = oldTokens[group.oldEnd - 1].to;
+      from = oldTokens[group.oldStart]!.from;
+      to = oldTokens[group.oldEnd - 1]!.to;
     } else if (group.oldStart > 0) {
-      from = oldTokens[group.oldStart - 1].to;
+      from = oldTokens[group.oldStart - 1]!.to;
       to = from;
     } else {
       from = oldTokens[0]?.from ?? segment.from;
@@ -494,7 +494,7 @@ function tokenHunks(oldTokens: Token[], newTokens: Token[], groups: Group[], rep
     }
     const slice =
       group.newStart < group.newEnd
-        ? reply.slice(newTokens[group.newStart].from, newTokens[group.newEnd - 1].to)
+        ? reply.slice(newTokens[group.newStart]!.from, newTokens[group.newEnd - 1]!.to)
         : Slice.empty;
     return { id: hunkId(), from, to, slice };
   });
@@ -512,7 +512,7 @@ export function applyHunks(doc: ProseNode, hunks: Hunk[]): Transform {
 function tokensMatch(doc: Transform['doc'], from: number, to: number, expected: Token[]): boolean {
   const got = tokenize(doc, from, to);
   if (got.length !== expected.length) return false;
-  return got.every((token, index) => token.key === expected[index].key);
+  return got.every((token, index) => token.key === expected[index]!.key);
 }
 
 function segmentHunks(doc: ProseNode, segment: { from: number; to: number }, markdown: string, inlineOnly: boolean): Hunk[] {
@@ -528,7 +528,7 @@ function segmentHunks(doc: ProseNode, segment: { from: number; to: number }, mar
   if (oldTokens.length === 0) return [wholeSegmentHunk(doc, segment, reply, inlineOnly)];
 
   const newTokens = tokenize(reply, 0, reply.content.size);
-  if (!inlineOnly && firstBlockTypeChanged(doc, segment, oldTokens[0], reply, newTokens[0])) {
+  if (!inlineOnly && firstBlockTypeChanged(doc, segment, oldTokens[0]!, reply, newTokens[0])) {
     return [wholeSegmentHunk(doc, segment, reply, inlineOnly)];
   }
   const groups = diffGroups(oldTokens, newTokens);
@@ -589,12 +589,12 @@ export function keptNodesIntact(before: ProseNode, after: ProseNode, inlineOnly 
   if (inlineOnly) {
     return (
       was.length === now.length &&
-      was.every((node, i) => node.type === now[i].type && JSON.stringify(node.attrs) === JSON.stringify(now[i].attrs))
+      was.every((node, i) => node.type === now[i]!.type && JSON.stringify(node.attrs) === JSON.stringify(now[i]!.attrs))
     );
   }
   let matched = 0;
   for (const node of now) {
-    if (matched < was.length && node.eq(was[matched])) matched += 1;
+    if (matched < was.length && node.eq(was[matched]!)) matched += 1;
   }
   return matched === was.length;
 }
@@ -659,10 +659,10 @@ export function computeInsertion(doc: ProseNode, position: number, markdown: str
 export function cleanReply(reply: string, original = ''): string {
   let text = reply.trim();
   const fence = /^```[\w-]*\n([\s\S]*?)\n?```$/.exec(text);
-  if (fence) text = fence[1].trim();
+  if (fence) text = fence[1]!.trim();
   // Models sometimes echo the block they were given, tags and all.
   const echoed = /^<selection\b[^>]*>\s*([\s\S]*?)\s*<\/selection>$/.exec(text);
-  if (echoed) text = echoed[1].trim();
+  if (echoed) text = echoed[1]!.trim();
   text = text.replace(/^(?:here(?:'|’)?s|here is|sure|certainly|okay|ok)\b[^\n]*:\s*\n+/i, '').trim();
   const open = text[0];
   const close = text[text.length - 1];

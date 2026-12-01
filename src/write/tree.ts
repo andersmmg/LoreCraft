@@ -235,7 +235,7 @@ function lastVisibleRow(index: TreeIndex, collapsed: ReadonlySet<string>, id: st
   for (;;) {
     const list = childrenOf(index, cursor);
     if (list.length === 0 || collapsed.has(cursor)) return cursor;
-    cursor = list[list.length - 1].id;
+    cursor = list[list.length - 1]!.id;
   }
 }
 

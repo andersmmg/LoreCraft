@@ -29,20 +29,20 @@ export function normalizeText(source: string): NormalizedText {
   };
   for (let i = 0; i < source.length; i += 1) {
     const c = source[i];
-    if (INVISIBLE.test(c)) continue;
-    if (/\s/.test(c)) {
+    if (INVISIBLE.test(c!)) continue;
+    if (/\s/.test(c!)) {
       if (text && !text.endsWith(' ')) add(' ', i);
-    } else if (SINGLE_QUOTE.test(c)) {
+    } else if (SINGLE_QUOTE.test(c!)) {
       add("'", i);
-    } else if (DOUBLE_QUOTE.test(c)) {
+    } else if (DOUBLE_QUOTE.test(c!)) {
       add('"', i);
-    } else if (DASH.test(c)) {
+    } else if (DASH.test(c!)) {
       // "--" is how an em dash gets typed, so a run of dashes counts as one.
       if (!text.endsWith('-')) add('-', i);
     } else if (c === '…') {
       add('...', i);
     } else {
-      add(c, i);
+      add(c!, i);
     }
   }
   if (text.endsWith(' ')) {
@@ -78,7 +78,7 @@ export function findQuote(source: string | NormalizedText, quote: string): { fro
     // A quote with no words in it would match any punctuation.
     if (!/[\p{L}\p{N}]/u.test(needle)) continue;
     const at = haystack.text.indexOf(needle);
-    if (at >= 0) return { from: haystack.map[at], to: haystack.map[at + needle.length - 1] + 1 };
+    if (at >= 0) return { from: haystack.map[at]!, to: haystack.map[at + needle.length - 1]! + 1 };
   }
   return null;
 }
@@ -115,7 +115,7 @@ export function documentText(doc: PmNode, isLeaf: (type: string) => boolean = (t
   const walk = (node: PmNode) => {
     if (node.type === 'text') {
       const words = node.text ?? '';
-      for (let i = 0; i < words.length; i += 1) add(words[i], pos + i);
+      for (let i = 0; i < words.length; i += 1) add(words[i]!, pos + i);
       pos += words.length;
       return;
     }
@@ -139,7 +139,7 @@ export function locateQuote(doc: PmNode, quote: string, isLeaf?: (type: string) 
   const { text, positions } = documentText(doc, isLeaf);
   const found = findQuote(text, quote);
   if (!found) return null;
-  return { from: positions[found.from], to: positions[found.to - 1] + 1 };
+  return { from: positions[found.from]!, to: positions[found.to - 1]! + 1 };
 }
 
 // ---------------------------------------------------------------------------

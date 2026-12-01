@@ -111,7 +111,7 @@ function PageForm(props: NewPageOptions & { close: (page: Page | null) => void }
             e.preventDefault();
             const index = types.findIndex((option) => option.type === type);
             const step = e.key === 'ArrowDown' ? 1 : -1;
-            changeType(types[(index + step + types.length) % types.length].type);
+            changeType(types[(index + step + types.length) % types.length]!.type);
           }}
         />
       </label>

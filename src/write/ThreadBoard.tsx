@@ -179,7 +179,7 @@ export function ThreadBoard() {
     const from = ids.indexOf(id);
     const to = from + by;
     if (from < 0 || to < 0 || to >= ids.length) return;
-    [ids[from], ids[to]] = [ids[to], ids[from]];
+    [ids[from]!, ids[to]!] = [ids[to]!, ids[from]!];
     threadsApi.reorder(ids).catch(report(t('Could not move the thread')));
   };
   const [openAt, setOpenAt] = useState<{ threadId: string; chapterId: string; x: number; y: number } | null>(null);

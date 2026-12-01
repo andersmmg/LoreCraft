@@ -102,7 +102,7 @@ function splitFrontMatter(
   const match = /^﻿?---[ \t]*\r?\n([\s\S]*?)\r?\n?---[ \t]*(?:\r?\n|$)/.exec(text);
   if (!match) return { fields: {}, body: text.replace(/^﻿/, '') };
   try {
-    const parsed: unknown = parseYaml(match[1]);
+    const parsed: unknown = parseYaml(match[1]!);
     if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) {
       return { fields: parsed as Record<string, unknown>, body: text.slice(match[0].length) };
     }
@@ -222,7 +222,7 @@ function convertInline(text: string, from: string, scan: Scan, tags: Set<string>
       // A size such as `|300` is layout, not a label.
       const alt = /^\d+(x\d+)?$/.test(caption) ? '' : caption.replace(/[[\]]/g, '');
       if (key && file) {
-        const prefix = MIME_BY_EXTENSION[extensionOf(file)].startsWith('video/') ? 'video:' : '';
+        const prefix = MIME_BY_EXTENSION[extensionOf(file)]!.startsWith('video/') ? 'video:' : '';
         return `![${alt}](${prefix}asset:${key})`;
       }
       const { target: page, label } = linkParts(inner, scan);
@@ -232,14 +232,14 @@ function convertInline(text: string, from: string, scan: Scan, tags: Set<string>
     .replace(/!\[([^\]\n]*)\]\(\s*<?([^)\s>]+)>?(\s+"[^"\n]*")?\s*\)/g, (all, alt: string, target: string, title = '') => {
       if (target.startsWith('asset:') || target.startsWith('video:')) return all;
       if (/^[a-z][a-z0-9+.-]*:/i.test(target)) {
-        const video = VIDEO_HOSTS.test(target) || MIME_BY_EXTENSION[extensionOf(target.split(/[?#]/)[0])]?.startsWith('video/');
+        const video = VIDEO_HOSTS.test(target) || MIME_BY_EXTENSION[extensionOf(target.split(/[?#]/)[0]!)]?.startsWith('video/');
         return video ? `![${alt}](video:${target}${title})` : all;
       }
       const file = findFile(target, from, scan);
       const key = file ? assetKey(file, scan) : null;
       if (!file) scan.missing.push({ file: from, target });
       if (!key || !file) return all;
-      const prefix = MIME_BY_EXTENSION[extensionOf(file)].startsWith('video/') ? 'video:' : '';
+      const prefix = MIME_BY_EXTENSION[extensionOf(file)]!.startsWith('video/') ? 'video:' : '';
       return `![${alt}](${prefix}asset:${key}${title})`;
     })
     // Wiki links. A backslash-escaped one is literal text and stays so.
@@ -314,7 +314,7 @@ function withoutLeadingImage(body: string, imagePath: unknown, file: string): st
   if (typeof imagePath !== 'string') return body;
   const match = /^\s*!\[[^\]\n]*\]\(\s*<?([^)\s>]+)>?\s*\)\s*/.exec(body);
   if (!match) return body;
-  const same = resolveRelative(file, decodePath(match[1])).toLowerCase() === imagePath.toLowerCase();
+  const same = resolveRelative(file, decodePath(match[1]!)).toLowerCase() === imagePath.toLowerCase();
   return same ? body.slice(match[0].length) : body;
 }
 
@@ -463,7 +463,7 @@ export function normalizeMarkdownFiles(
     const firstLine = body.split(/\r?\n/).find((line) => line.trim()) ?? '';
     const heading = /^\s*#\s+(.+?)\s*#*\s*$/.exec(firstLine);
     // The first heading is the page's name, so it should not appear twice.
-    if (heading && titleKey(heading[1]) === titleKey(title)) text = body.replace(firstLine, '');
+    if (heading && titleKey(heading[1]!) === titleKey(title)) text = body.replace(firstLine, '');
 
     // Two notes in different folders may share a name. Only one can have the title.
     const key = titleKey(title);

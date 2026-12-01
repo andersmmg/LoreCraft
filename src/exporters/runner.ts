@@ -98,10 +98,10 @@ export function startExport(
       });
       for (let i = 0; i < wanted.length; i += 1) {
         check();
-        onProgress({ label: t('Reading files: {name}', { name: wanted[i].name }), fraction: i / wanted.length });
-        const base64 = await readAssetBase64(wanted[i].id);
-        if (base64 !== null) assetData.set(wanted[i].id, base64);
-        else warnings.push(t('{name} could not be read, so it was left out.', { name: wanted[i].name }));
+        onProgress({ label: t('Reading files: {name}', { name: wanted[i]!.name }), fraction: i / wanted.length });
+        const base64 = await readAssetBase64(wanted[i]!.id);
+        if (base64 !== null) assetData.set(wanted[i]!.id, base64);
+        else warnings.push(t('{name} could not be read, so it was left out.', { name: wanted[i]!.name }));
       }
     }
     check();

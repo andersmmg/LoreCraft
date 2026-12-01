@@ -177,7 +177,7 @@ export function ConsistencyView() {
   useEffect(() => {
     if (focusAfter.current === null) return;
     const cards = listRef.current?.querySelectorAll<HTMLElement>('[data-finding]');
-    if (cards && cards.length > 0) cards[Math.min(focusAfter.current, cards.length - 1)].focus({ preventScroll: true });
+    if (cards && cards.length > 0) cards[Math.min(focusAfter.current, cards.length - 1)]!.focus({ preventScroll: true });
     focusAfter.current = null;
   }, [shown]);
 

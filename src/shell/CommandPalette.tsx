@@ -179,7 +179,7 @@ export function CommandPalette() {
           {items.length === 0 && <div className="palette-empty" role="status">{t('Nothing matches.')}</div>}
           {items.map((item, i) => (
             <div key={item.key} role="presentation">
-              {(i === 0 || items[i - 1].group !== item.group) && (
+              {(i === 0 || items[i - 1]!.group !== item.group) && (
                 <div className="palette-group" role="presentation" aria-hidden="true">{item.group}</div>
               )}
               <button

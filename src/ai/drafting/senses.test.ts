@@ -153,7 +153,7 @@ describe('choosing and inserting', () => {
     const doc = makeDoc('She reached the gate.', 'Next.');
     const hunks = sensesInsertion(doc, after(doc, 'gate.'), 'Frost on the bars. A crow called.');
     expect(hunks).toHaveLength(1);
-    expect(hunks[0].from).toBe(hunks[0].to);
+    expect(hunks[0]!.from).toBe(hunks[0]!.to);
     expect(textOf(applyHunks(doc, hunks).doc)).toEqual(['She reached the gate. Frost on the bars. A crow called.', 'Next.']);
   });
 

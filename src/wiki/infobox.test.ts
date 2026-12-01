@@ -24,7 +24,7 @@ describe('normalizeInfobox', () => {
   it('keeps anything else a field carries, such as changes over the story', () => {
     const changes = [{ nodeId: 'ch10', value: 'black' }];
     const box = normalizeInfobox({ fields: [{ key: 'hair', label: 'Hair', kind: 'text', value: 'blonde', changes }] });
-    expect(box.fields[0].changes).toEqual(changes);
+    expect(box.fields[0]!.changes).toEqual(changes);
   });
 
   it('keeps the image and caption', () => {
@@ -58,7 +58,7 @@ describe('visible fields', () => {
 
   it('shows an infobox with an image even with no filled fields', () => {
     expect(hasVisibleInfobox({ fields: [] })).toBe(false);
-    expect(hasVisibleInfobox({ fields: [box.fields[1]] })).toBe(false);
+    expect(hasVisibleInfobox({ fields: [box.fields[1]!] })).toBe(false);
     expect(hasVisibleInfobox({ imageAssetId: 'x', fields: [] })).toBe(true);
     expect(hasVisibleInfobox(box)).toBe(true);
   });
@@ -100,11 +100,11 @@ describe('fields that change during the story', () => {
 
   it('keeps changes, tidied, through normalizing', () => {
     const box = normalizeInfobox({ fields: [{ key: 'rank', value: 'Squire', changes: [{ value: 'Knight', date: '312', note: '', nodeId: null, stray: 1 }, 'junk'] }] });
-    expect(box.fields[0].changes).toEqual([{ value: 'Knight', date: '312' }]);
+    expect(box.fields[0]!.changes).toEqual([{ value: 'Knight', date: '312' }]);
   });
 
   it('leaves no changes key on a field without any', () => {
-    expect('changes' in normalizeInfobox({ fields: [{ key: 'rank', value: 'Squire', changes: [] }] }).fields[0]).toBe(false);
+    expect('changes' in normalizeInfobox({ fields: [{ key: 'rank', value: 'Squire', changes: [] }] }).fields[0]!).toBe(false);
   });
 
   it('shows a field that starts empty but gains a value', () => {

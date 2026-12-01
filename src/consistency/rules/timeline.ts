@@ -75,8 +75,8 @@ export function dateOrder(world: World): FindingDraft[] {
         title: pair.describe(page.title),
         detail: t('{second} is earlier than {first} on this page. One of the dates needs to change.', { second: secondField.label, first: firstField.label.toLowerCase() }),
         evidence: [
-          pageEvidence(page, fieldQuote(firstField, firsts[0].value)),
-          pageEvidence(page, fieldQuote(secondField, seconds[0].value)),
+          pageEvidence(page, fieldQuote(firstField, firsts[0]!.value)),
+          pageEvidence(page, fieldQuote(secondField, seconds[0]!.value)),
         ],
         fingerprint: `date-order:${page.id}:${pair.first}:${pair.second}`,
       });
@@ -314,14 +314,14 @@ export function ageVsBorn(world: World): FindingDraft[] {
       const recorded = (age.changes ?? [])
         .filter((change) => change.value === value && change.date)
         .map((change) => parseStoryDate(change.date as string, world.eras));
-      if (recorded.some((at) => at !== null && fits(years, scenes[0].birth, at))) continue;
+      if (recorded.some((at) => at !== null && fits(years, scenes[0]!.birth, at))) continue;
 
       const first = scenes[0];
-      const expected = yearsBetween(first.birth, first.when);
-      const date = sceneDate(world, first.node);
+      const expected = yearsBetween(first!.birth, first!.when);
+      const date = sceneDate(world, first!.node);
       const evidence: Evidence[] = [
-        pageEvidence(page, `${fieldQuote(born, first.bornValue)}; ${fieldQuote(age, value)}`),
-        sceneEvidence(first.node, t('Story date: {date}', { date })),
+        pageEvidence(page, `${fieldQuote(born, first!.bornValue)}; ${fieldQuote(age, value)}`),
+        sceneEvidence(first!.node, t('Story date: {date}', { date })),
       ];
       findings.push({
         source: 'rule',
@@ -330,7 +330,7 @@ export function ageVsBorn(world: World): FindingDraft[] {
         title: t("{page}'s age does not fit their birth date", { page: page.title }),
         detail: t(
           'Born in {born}, {page} would be about {expected} in {scene} ({date}), not {age}. If the age changes during the story, add that as a change on the field.',
-          { born: first.bornValue, page: page.title, expected, scene: sceneTitle(first.node), date, age: value },
+          { born: first!.bornValue, page: page.title, expected, scene: sceneTitle(first!.node), date, age: value },
         ),
         evidence,
         fingerprint: `age-vs-born:${page.id}:${value.trim()}`,

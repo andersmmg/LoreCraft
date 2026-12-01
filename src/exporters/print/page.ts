@@ -79,8 +79,8 @@ function wholePixelLineHeights() {
   const heights = elements.map((element) => getComputedStyle(element).lineHeight);
   elements.forEach((element, index) => {
     const height = heights[index];
-    if (!height.endsWith('px')) return;
-    const pixels = Number.parseFloat(height);
+    if (!height!.endsWith('px')) return;
+    const pixels = Number.parseFloat(height!);
     if (Number.isFinite(pixels)) element.style.lineHeight = `${Math.round(pixels)}px`;
   });
 }

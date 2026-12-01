@@ -132,7 +132,7 @@ export class VersionRun {
 
   /** Asks for this one again, keeping the others as they are. */
   regenerate(index: number): void {
-    const earlier = this.states[index].text.trim() || undefined;
+    const earlier = this.states[index]!.text.trim() || undefined;
     this.running.get(index)?.();
     this.running.delete(index);
     this.results.delete(index);

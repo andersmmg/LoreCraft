@@ -36,10 +36,10 @@ export const ATLAS_TOKENS = [
 
 export function typeStyle(pageType: string): TypeStyle {
   if (Object.hasOwn(STYLES, pageType)) {
-    const { label, token, shape } = STYLES[pageType];
+    const { label, token, shape } = STYLES[pageType]!;
     return { label: label(), token, shape };
   }
-  const label = pageType ? pageType[0].toUpperCase() + pageType.slice(1) : t('Other');
+  const label = pageType ? pageType[0]!.toUpperCase() + pageType.slice(1) : t('Other');
   return { label, token: '--atlas-other', shape: 'circle' };
 }
 

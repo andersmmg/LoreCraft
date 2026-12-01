@@ -22,8 +22,8 @@ describe('the exported site’s fonts', () => {
     const families = [...SITE_FONTS.matchAll(/font-family: '([^']+)'/g)].map((match) => match[1]);
     expect(new Set(families)).toEqual(new Set(['Inter', 'Libertinus Serif']));
     for (const family of families) {
-      expect(FONT_COPYRIGHTS[family], family).toMatch(/^Copyright /);
-      expect(text, family).toContain(`${family}\n${FONT_COPYRIGHTS[family]}`);
+      expect(FONT_COPYRIGHTS[family!], family).toMatch(/^Copyright /);
+      expect(text, family).toContain(`${family}\n${FONT_COPYRIGHTS[family!]}`);
     }
   });
 

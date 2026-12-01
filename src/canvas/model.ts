@@ -182,7 +182,7 @@ export function parseRef(file: string | undefined): LoreRef | null {
   if (!file) return null;
   const match = REF.exec(file);
   if (!match) return null;
-  const ref: LoreRef = { kind: match[1] as RefKind, id: decodeURIComponent(match[2]) };
+  const ref: LoreRef = { kind: match[1] as RefKind, id: decodeURIComponent(match[2]!) };
   if (match[3]) ref.heading = decodeURIComponent(match[3]);
   return ref;
 }

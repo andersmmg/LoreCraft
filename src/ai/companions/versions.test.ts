@@ -34,9 +34,9 @@ vi.mock('../client', async (importOriginal) => {
         resolve = res;
         reject = rej;
       });
-      const content = request.messages[0].content;
+      const content = request.messages[0]!.content;
       const fake: FakeStream = {
-        prompt: content[content.length - 1].text,
+        prompt: content[content.length - 1]!.text,
         handlers,
         cancelled: false,
         finish: (text, stopReason = 'end_turn') => resolve(resultOf(text, stopReason)),
@@ -105,18 +105,18 @@ describe('several versions at work', () => {
     run.start();
     await settle();
     expect(streams).toHaveLength(1);
-    expect(streams[0].prompt).toContain('version 1 of 3');
+    expect(streams[0]!.prompt).toContain('version 1 of 3');
     expect(statuses()).toEqual(['starting', 'queued', 'queued']);
 
-    streams[0].finish('One.');
+    streams[0]!.finish('One.');
     await settle();
     expect(streams).toHaveLength(2);
-    expect(streams[1].prompt).toContain('version 2 of 3');
+    expect(streams[1]!.prompt).toContain('version 2 of 3');
     expect(statuses()).toEqual(['done', 'starting', 'queued']);
 
-    streams[1].finish('Two.');
+    streams[1]!.finish('Two.');
     await settle();
-    streams[2].finish('Three.');
+    streams[2]!.finish('Three.');
     await settle();
     expect(statuses()).toEqual(['done', 'done', 'done']);
   });
@@ -132,11 +132,11 @@ describe('several versions at work', () => {
     const { run, states } = makeRun(false);
     run.start();
     await settle();
-    streams[0].handlers.onThinking?.('hmm');
-    expect(states()[0].status).toBe('thinking');
-    streams[0].handlers.onText?.('First part.\n\n{{KEEP 1: [Figure 1: x]}}\n\nSecond part.');
-    expect(states()[0].status).toBe('writing');
-    expect(states()[0].text).toBe('First part.\n\nSecond part.');
+    streams[0]!.handlers.onThinking?.('hmm');
+    expect(states()[0]!.status).toBe('thinking');
+    streams[0]!.handlers.onText?.('First part.\n\n{{KEEP 1: [Figure 1: x]}}\n\nSecond part.');
+    expect(states()[0]!.status).toBe('writing');
+    expect(states()[0]!.text).toBe('First part.\n\nSecond part.');
   });
 
   it('stops what is running and what has not started', async () => {
@@ -145,7 +145,7 @@ describe('several versions at work', () => {
     await settle();
     run.stopAll();
     await settle();
-    expect(streams[0].cancelled).toBe(true);
+    expect(streams[0]!.cancelled).toBe(true);
     expect(streams).toHaveLength(1);
     expect(statuses()).toEqual(['stopped', 'stopped', 'stopped']);
   });
@@ -159,30 +159,30 @@ describe('several versions at work', () => {
     run.regenerate(1);
     await settle();
     expect(streams).toHaveLength(4);
-    expect(streams[3].prompt).toContain('Take 2.');
+    expect(streams[3]!.prompt).toContain('Take 2.');
     expect(statuses()).toEqual(['done', 'starting', 'done']);
-    streams[3].finish('A new take.');
+    streams[3]!.finish('A new take.');
     await settle();
-    expect(states()[1].text).toBe('A new take.');
-    expect(states()[0].text).toBe('Take 1.');
+    expect(states()[1]!.text).toBe('A new take.');
+    expect(states()[0]!.text).toBe('Take 1.');
   });
 
   it('ignores a reply that comes after that version was asked for again', async () => {
     const { run, states, statuses } = makeRun(true);
     run.start();
     await settle();
-    streams[0].handlers.onText?.('Old words');
+    streams[0]!.handlers.onText?.('Old words');
     run.regenerate(0);
     await settle();
-    expect(streams[0].cancelled).toBe(true);
+    expect(streams[0]!.cancelled).toBe(true);
     expect(streams).toHaveLength(4);
-    streams[0].handlers.onText?.(' arriving late');
-    expect(states()[0].text).toBe('');
+    streams[0]!.handlers.onText?.(' arriving late');
+    expect(states()[0]!.text).toBe('');
     expect(statuses()[0]).toBe('starting');
-    streams[3].finish('New words.');
+    streams[3]!.finish('New words.');
     await settle();
     expect(statuses()[0]).toBe('done');
-    expect(states()[0].text).toBe('New words.');
+    expect(states()[0]!.text).toBe('New words.');
   });
 
   it('keeps to the limit when one running is asked for again', async () => {
@@ -193,22 +193,22 @@ describe('several versions at work', () => {
     await settle();
     // The old request is over, so its place goes to the next in line.
     expect(streams).toHaveLength(2);
-    expect(streams[1].prompt).toContain('version 2 of 3');
+    expect(streams[1]!.prompt).toContain('version 2 of 3');
   });
 
   it('will not offer what is cut off, refused, failed or empty', async () => {
     const { run, states, statuses } = makeRun(true);
     run.start();
     await settle();
-    streams[0].finish('Half a sent', 'max_tokens');
-    streams[1].finish('I started and then', 'refusal');
-    streams[2].fail(new Error('Nothing is answering.'));
+    streams[0]!.finish('Half a sent', 'max_tokens');
+    streams[1]!.finish('I started and then', 'refusal');
+    streams[2]!.fail(new Error('Nothing is answering.'));
     await settle();
     expect(statuses()).toEqual(['failed', 'failed', 'failed']);
-    expect(states()[0].problem).toContain('incomplete');
-    expect(states()[1].text).toBe('');
-    expect(states()[1].problem).toContain('declined');
-    expect(states()[2].problem).toContain('Nothing is answering.');
+    expect(states()[0]!.problem).toContain('incomplete');
+    expect(states()[1]!.text).toBe('');
+    expect(states()[1]!.problem).toContain('declined');
+    expect(states()[2]!.problem).toContain('Nothing is answering.');
     expect(run.choose(0)).toEqual({ kind: 'failed', code: 'NOT_READY', message: 'That version is not finished.' });
     expect(finishEdit).not.toHaveBeenCalled();
   });
@@ -230,7 +230,7 @@ describe('several versions at work', () => {
     await settle();
     expect(streams).toHaveLength(0);
     expect(statuses()).toEqual(['failed', 'failed', 'failed']);
-    expect(states()[0].problem).toContain('local only');
+    expect(states()[0]!.problem).toContain('local only');
 
     const local = makeRun(false);
     local.run.start();
@@ -243,12 +243,12 @@ describe('several versions at work', () => {
     const { run } = makeRun(true);
     run.start();
     await settle();
-    streams[1].finish('**Version 2:** The chosen words.');
+    streams[1]!.finish('**Version 2:** The chosen words.');
     await settle();
     expect(run.choose(1)).toEqual({ kind: 'suggested', suggestionId: 's', changes: 2 });
-    expect(streams[0].cancelled).toBe(true);
-    expect(streams[2].cancelled).toBe(true);
-    const [result, request, targetId, targetText] = finishEdit.mock.calls[0];
+    expect(streams[0]!.cancelled).toBe(true);
+    expect(streams[2]!.cancelled).toBe(true);
+    const [result, request, targetId, targetText] = finishEdit.mock.calls[0]!;
     expect(result.text).toBe('The chosen words.');
     expect(request).toBe(edit);
     expect(targetId).toBe('t1');

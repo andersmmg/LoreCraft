@@ -115,7 +115,7 @@ export function finishEdit(
     if (action === 'insert') {
       const hunks = computeInsertion(doc, target.to, reply);
       if (hunks.length === 0) return { kind: 'unchanged' };
-      const suggestionId = addSuggestion(editor, { label, from: hunks[0].from, to: hunks[0].to, hunks, reply, instruction });
+      const suggestionId = addSuggestion(editor, { label, from: hunks[0]!.from, to: hunks[0]!.to, hunks, reply, instruction });
       return { kind: 'suggested', suggestionId, changes: 1 };
     }
     const plan = planRewrite(doc, target.from, target.to);

@@ -218,7 +218,7 @@ export function isWithWords(message: { role: string; content: ContentBlock[] }):
 function titleFrom(text: string, chips: SelectionChip[]): string {
   const source = text.trim() || chips[0]?.title || t('New chat');
   const line = source.split('\n')[0];
-  return line.length > 60 ? `${line.slice(0, 57)}…` : line;
+  return line!.length > 60 ? `${line!.slice(0, 57)}…` : line!;
 }
 
 function chipsAsSelections(chips: SelectionChip[], localOnly: boolean[]) {
@@ -688,7 +688,7 @@ export const usePane = create<PaneStore>((set, get) => {
           set({ conversation, messages: [], tree: [], pendingSettings: {} });
         }
         const turn = await prepareTurn(text, chips, conversation.context, messages);
-        const parentId = messages.length > 0 ? messages[messages.length - 1].id : null;
+        const parentId = messages.length > 0 ? messages[messages.length - 1]!.id : null;
         const stored = await remember(conversation.id, parentId, { role: 'user', content: turn.blocks });
         const openId = conversation.id;
         await runTurn(conversation, turn.profile, [...turn.history, { role: 'user', content: turn.blocks }], {
@@ -730,7 +730,7 @@ export const usePane = create<PaneStore>((set, get) => {
       const { conversation, messages, draft, chips } = get();
       // A failure that restored the draft is retried by sending it again.
       if (draft.trim() || chips.length > 0) {
-        const lastIsWords = messages.length > 0 && isWithWords(messages[messages.length - 1]);
+        const lastIsWords = messages.length > 0 && isWithWords(messages[messages.length - 1]!);
         if (!lastIsWords) {
           await get().send();
           return;
@@ -739,7 +739,7 @@ export const usePane = create<PaneStore>((set, get) => {
       if (!conversation) return;
       let last = -1;
       for (let i = messages.length - 1; i >= 0; i -= 1) {
-        if (isWithWords(messages[i])) {
+        if (isWithWords(messages[i]!)) {
           last = i;
           break;
         }
@@ -757,7 +757,7 @@ export const usePane = create<PaneStore>((set, get) => {
         set({ tree });
       }
       set({ messages: kept });
-      await runTurn(conversation, profile, history, { parentId: kept[last].id, maxTokens: options.maxTokens });
+      await runTurn(conversation, profile, history, { parentId: kept[last]!.id, maxTokens: options.maxTokens });
     },
 
     startEdit: (messageId) => {
@@ -779,8 +779,8 @@ export const usePane = create<PaneStore>((set, get) => {
       if (!text || index < 0) return;
       rerun = null;
       const before = messages.slice(0, index);
-      const parentId = before.length > 0 ? before[before.length - 1].id : null;
-      const oldLeaf = messages[messages.length - 1].id;
+      const parentId = before.length > 0 ? before[before.length - 1]!.id : null;
+      const oldLeaf = messages[messages.length - 1]!.id;
       set({ busy: true, error: null, editing: null });
       // Nothing went, so the chat shows what it did, with the edit open to finish or cancel.
       const putBack = async () => {
@@ -811,11 +811,11 @@ export const usePane = create<PaneStore>((set, get) => {
       const { busy, conversation, messages } = get();
       if (busy || !conversation) return;
       const index = messages.findIndex((m) => m.id === userMessageId);
-      if (index < 0 || !isWithWords(messages[index])) return;
+      if (index < 0 || !isWithWords(messages[index]!)) return;
       rerun = null;
       set({ error: null, editing: null });
       const kept = messages.slice(0, index + 1);
-      const oldLeaf = messages[messages.length - 1].id;
+      const oldLeaf = messages[messages.length - 1]!.id;
       const profile = paneProfile(conversation.context);
       const history = rerunHistory(kept, profile);
       if (!history) return;
@@ -914,7 +914,7 @@ export function insertReply(reply: string): void {
   try {
     const hunks = computeInsertion(doc, position, cleanReply(reply));
     if (hunks.length === 0) return;
-    addSuggestion(editor, { label: t('From the AI pane'), from: hunks[0].from, to: hunks[0].to, hunks, reply, instruction: '' });
+    addSuggestion(editor, { label: t('From the AI pane'), from: hunks[0]!.from, to: hunks[0]!.to, hunks, reply, instruction: '' });
   } catch (e) {
     toast(errorMessage(e), 'error');
   }

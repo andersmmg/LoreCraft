@@ -274,7 +274,7 @@ function SensesPanel({ box }: { box: Extract<DraftingBox, { kind: 'senses' }> })
     try {
       const hunks = sensesInsertion(editor.state.doc, range.to, text);
       if (hunks.length === 0) return;
-      addSuggestion(editor, { label: t('Describe with the senses'), from: hunks[0].from, to: hunks[0].to, hunks, reply: text, instruction: '' });
+      addSuggestion(editor, { label: t('Describe with the senses'), from: hunks[0]!.from, to: hunks[0]!.to, hunks, reply: text, instruction: '' });
       closeDrafting();
       // A selection left over the text would hide the change behind its highlight.
       editor.commands.setTextSelection(range.to);

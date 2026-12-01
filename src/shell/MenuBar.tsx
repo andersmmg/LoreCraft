@@ -163,8 +163,8 @@ export function MenuBar() {
       case 'ArrowLeft': {
         // With a menu open, the next one opens in its place.
         const next = neighbour(e.key === 'ArrowRight' ? 1 : -1);
-        if (open) openMenu(next, 'first');
-        else titles.current.get(next)?.focus();
+        if (open) openMenu(next!, 'first');
+        else titles.current.get(next!)?.focus();
         break;
       }
       case 'ArrowDown':
@@ -181,7 +181,7 @@ export function MenuBar() {
           const list = items();
           (e.key === 'Home' ? list[0] : list[list.length - 1])?.focus();
         } else {
-          titles.current.get(e.key === 'Home' ? menus[0] : menus[menus.length - 1])?.focus();
+          titles.current.get(e.key === 'Home' ? menus[0]! : menus[menus.length - 1]!)?.focus();
         }
         break;
       case 'Enter':

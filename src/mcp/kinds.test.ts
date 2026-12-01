@@ -102,7 +102,7 @@ describe('the kind registry', () => {
     const kinds = new Set<string>();
     for (const file of readdirSync(dir)) {
       const code = readFileSync(join(dir, file), 'utf8');
-      for (const m of code.matchAll(/Draft::new\(\s*"(\w+)"|store\(target, "(\w+)"/g)) kinds.add(m[1] ?? m[2]);
+      for (const m of code.matchAll(/Draft::new\(\s*"(\w+)"|store\(target, "(\w+)"/g)) kinds.add(m[1] ?? m[2]!);
     }
     expect(kinds.size).toBeGreaterThanOrEqual(8);
     for (const kind of kinds) expect(kindFor(kind), kind).toBeDefined();
@@ -115,10 +115,10 @@ describe('the edit level', () => {
     expect(fake.calls.map((c) => c.method)).toContain('revisions.checkpoint');
     expect(JSON.stringify(fake.page)).toContain('She refused.');
     const [claim, done] = resolves();
-    expect(claim.status).toBe('applying');
-    expect(done.status).toBe('applied');
-    expect(done.targetId).toBe('p1');
-    expect((done.undo as { revision: string }).revision).toBe('rev1');
+    expect(claim!.status).toBe('applying');
+    expect(done!.status).toBe('applied');
+    expect(done!.targetId).toBe('p1');
+    expect((done!.undo as { revision: string }).revision).toBe('rev1');
   });
 
   it('does nothing with a change it could not pick up', async () => {

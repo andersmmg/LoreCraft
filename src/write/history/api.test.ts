@@ -30,7 +30,7 @@ describe('undoing big changes', () => {
     const plan = { changes: [{ kind: 'page' as const, id: 'a', revisionId: 'r', after: 'h' }] };
     expect(await undoBulkChange(plan)).toBe(true);
     expect(rpcMock).toHaveBeenCalledWith('revisions.undo', plan);
-    expect(toastMock.mock.calls[0][0]).toContain('“Gate”');
+    expect(toastMock.mock.calls[0]![0]).toContain('“Gate”');
   });
 
   it('says so when the undo fails, and reports it', async () => {

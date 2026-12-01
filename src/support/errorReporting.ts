@@ -30,7 +30,7 @@ export function stackFrames(stack: string | undefined): string[] {
     const match = V8_FRAME.exec(line) ?? WEBKIT_FRAME.exec(line);
     if (!match) continue;
     const [, name, url, row, column] = match;
-    const file = url.split(/[/\\]/).pop();
+    const file = url!.split(/[/\\]/).pop();
     const label = name && /^[\w$.<>-]{1,80}$/.test(name) ? `${name} ` : '';
     frames.push(`${label}${file}:${row}:${column}`);
     if (frames.length === MAX_FRAMES) break;

@@ -263,9 +263,9 @@ function blockToWiki(node: PmNode, context: Context, counts: Map<string, number>
     case 'orderedList': {
       // Wikitext lists always count from 1. A simple list can say otherwise in HTML.
       const start = Number(node.attrs?.start ?? 1);
-      const simple = (node.content ?? []).every((item) => item.content?.length === 1 && item.content[0].type === 'paragraph');
+      const simple = (node.content ?? []).every((item) => item.content?.length === 1 && item.content[0]!.type === 'paragraph');
       if (start === 1 || !simple) return listToWiki(node, '', context, counts);
-      const items = (node.content ?? []).map((item) => `<li>${inlineToWiki(item.content?.[0].content, context)}</li>`);
+      const items = (node.content ?? []).map((item) => `<li>${inlineToWiki(item.content?.[0]!.content, context)}</li>`);
       return `<ol start="${start}">${items.join('')}</ol>`;
     }
     case 'codeBlock': {
@@ -363,23 +363,23 @@ export function mediaWikiSha1(bytes: Uint8Array): string {
   const rotl = (x: number, n: number) => (x << n) | (x >>> (32 - n));
   for (let offset = 0; offset < padded.length; offset += 64) {
     for (let t = 0; t < 16; t += 1) w[t] = view.getUint32(offset + t * 4);
-    for (let t = 16; t < 80; t += 1) w[t] = rotl(w[t - 3] ^ w[t - 8] ^ w[t - 14] ^ w[t - 16], 1);
-    let [a, b, c, d, e] = h;
+    for (let t = 16; t < 80; t += 1) w[t] = rotl(w[t - 3]! ^ w[t - 8]! ^ w[t - 14]! ^ w[t - 16]!, 1);
+    let a = h[0]!, b = h[1]!, c = h[2]!, d = h[3]!, e = h[4]!;
     for (let t = 0; t < 80; t += 1) {
       const f = t < 20 ? (b & c) | (~b & d) : t < 40 ? b ^ c ^ d : t < 60 ? (b & c) | (b & d) | (c & d) : b ^ c ^ d;
       const k = t < 20 ? 0x5a827999 : t < 40 ? 0x6ed9eba1 : t < 60 ? 0x8f1bbcdc : 0xca62c1d6;
-      const next = (rotl(a, 5) + f + e + k + w[t]) >>> 0;
+      const next = (rotl(a, 5) + f + e + k + w[t]!) >>> 0;
       e = d;
       d = c;
       c = rotl(b, 30) >>> 0;
       b = a;
       a = next;
     }
-    h[0] = (h[0] + a) >>> 0;
-    h[1] = (h[1] + b) >>> 0;
-    h[2] = (h[2] + c) >>> 0;
-    h[3] = (h[3] + d) >>> 0;
-    h[4] = (h[4] + e) >>> 0;
+    h[0] = (h[0]! + a) >>> 0;
+    h[1] = (h[1]! + b) >>> 0;
+    h[2] = (h[2]! + c) >>> 0;
+    h[3] = (h[3]! + d) >>> 0;
+    h[4] = (h[4]! + e) >>> 0;
   }
   let value = 0n;
   for (const word of h) value = (value << 32n) | BigInt(word);

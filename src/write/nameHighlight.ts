@@ -65,7 +65,7 @@ function sameMarks(current: Decoration[], fresh: Decoration[]): boolean {
   const sorted = [...current].sort(byStart);
   return sorted.every((d, i) => {
     const other = fresh[i];
-    return d.from === other.from && d.to === other.to && d.spec.title === other.spec.title;
+    return d.from === other!.from && d.to === other!.to && d.spec.title === other!.spec.title;
   });
 }
 

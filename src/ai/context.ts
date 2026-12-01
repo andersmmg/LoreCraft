@@ -255,7 +255,7 @@ function containsName(lowerText: string, name: string): boolean {
   for (;;) {
     const at = lowerText.indexOf(needle, from);
     if (at < 0) return false;
-    if (isNameEdge(needle[0], lowerText[at - 1]) && isNameEdge(needle[needle.length - 1], lowerText[at + needle.length])) return true;
+    if (isNameEdge(needle[0]!, lowerText[at - 1]) && isNameEdge(needle[needle.length - 1]!, lowerText[at + needle.length])) return true;
     from = at + 1;
   }
 }
@@ -270,7 +270,7 @@ export function pagesNamedIn(text: string, titles: TitleEntry[]): TitleEntry[] {
 /** Wiki-link targets written in Markdown, as in `[[Target|Label]]`. */
 export function linkTargetsInMarkdown(text: string): string[] {
   const out: string[] = [];
-  for (const match of text.matchAll(/\[\[([^\]|\n]+)(?:\|[^\]\n]*)?\]\]/g)) out.push(match[1].trim());
+  for (const match of text.matchAll(/\[\[([^\]|\n]+)(?:\|[^\]\n]*)?\]\]/g)) out.push(match[1]!.trim());
   return out;
 }
 
