@@ -6,6 +6,8 @@
 
 import '../styles/canvas.css';
 
+import { lazy, Suspense } from 'react';
+
 import * as api from '../lib/api';
 import { subscribeLocale, t } from '../lib/i18n';
 import { errorMessage } from '../lib/rpc';
@@ -20,8 +22,19 @@ import { refDragProps } from './refDrag';
 import { insertCanvasEmbed } from './embedView';
 import { useWikiSession } from '../wiki/session';
 
-export { CanvasView } from './CanvasView';
 export { REF_MIME, dropRefAt, refDragProps } from './refDrag';
+
+const CanvasScreen = lazy(() => import('./CanvasView').then((m) => ({ default: m.CanvasView })));
+
+/** The board and its cards load when the screen first opens. */
+export function CanvasView({ id }: { id: string }) {
+  return (
+    <Suspense fallback={null}>
+      <CanvasScreen id={id} />
+    </Suspense>
+  );
+}
+
 export { canvases } from './api';
 
 const hasProject = () => useProject.getState().status.open;

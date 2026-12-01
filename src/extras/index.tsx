@@ -8,6 +8,7 @@
 
 import '../styles/extras.css';
 
+import { lazy, Suspense } from 'react';
 import { listen } from '@tauri-apps/api/event';
 
 import { t, subscribeLocale } from '../lib/i18n';
@@ -20,14 +21,25 @@ import { openDictionaryDialog } from './DictionaryDialog';
 import { FamilyTreeView, resetFamilyUi } from './family/FamilyTreeView';
 import { familyNotices, type FamilyChange } from './family/syncNotice';
 import { openRelationshipDialog } from './graph/relationships';
-import { GraphView, resetGraphUi } from './graph/GraphView';
+import { resetGraphUi } from './graph/ui';
 import { AppearsOnMaps, MapLinks, MapsView, newMapFromFile } from './maps/MapsView';
 import { openEraSettings } from './timeline/EraSettings';
 import { TimelineView, resetTimelineUi } from './timeline/TimelineView';
 import { CanvasLinks } from '../canvas';
 
-export { AppearsOnMaps, FamilyTreeView, GraphView, MapsView, TimelineView };
+export { AppearsOnMaps, FamilyTreeView, MapsView, TimelineView };
 export { PageRelationships } from './graph/relationships';
+
+const GraphScreen = lazy(() => import('./graph/GraphView').then((m) => ({ default: m.GraphView })));
+
+/** The graph and the force layout behind it load when the screen first opens. */
+export function GraphView({ pageId }: { pageId?: string }) {
+  return (
+    <Suspense fallback={null}>
+      <GraphScreen pageId={pageId} />
+    </Suspense>
+  );
+}
 
 export function AtlasSidebar() {
   useLocale();

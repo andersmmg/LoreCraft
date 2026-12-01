@@ -1,5 +1,4 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { create } from 'zustand';
 
 import * as extras from '../api';
 import { TypeMark, typeStyle } from '../common/pageTypes';
@@ -23,6 +22,7 @@ import {
 } from './graphData';
 import { kindLabel } from './relationKinds';
 import { deleteRelationship, editRelationship, openRelationshipDialog } from './relationships';
+import { useGraphUi } from './ui';
 
 const LIST_ROW_REM = 2.5;
 const REL_ROW_REM = 2.5;
@@ -30,32 +30,6 @@ const MAX_CONNECTIONS_SHOWN = 8;
 const BUTTON_ZOOM_FACTOR = 1.4;
 /** Keeps a popup from touching the edge of the window. */
 const MENU_MARGIN_PX = 8;
-
-type GraphMode = 'graph' | 'list' | 'relationships';
-
-/** Choices that should still be there after visiting a page and coming back. */
-interface GraphUi {
-  /** The main page links to everything, which only tangles the picture, so it starts hidden. */
-  hiddenTypes: ReadonlySet<string>;
-  category: string;
-  mode: GraphMode;
-  search: string;
-  patch: (change: Partial<Omit<GraphUi, 'patch' | 'reset'>>) => void;
-  reset: () => void;
-}
-
-const initialUi = () => ({ hiddenTypes: new Set(['home']), category: '', mode: 'graph' as GraphMode, search: '' });
-
-const useGraphUi = create<GraphUi>((set) => ({
-  ...initialUi(),
-  patch: (change) => set(change),
-  reset: () => set(initialUi()),
-}));
-
-/** Filters name things in one project, so they must not outlive it. */
-export function resetGraphUi() {
-  useGraphUi.getState().reset();
-}
 
 function pagesText(count: number): string {
   return count === 1 ? t('1 page') : t('{count} pages', { count: formatNumber(count) });

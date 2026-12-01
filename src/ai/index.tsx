@@ -2,6 +2,7 @@
 
 import '../styles/ai.css';
 
+import { lazy, Suspense } from 'react';
 import { listen } from '@tauri-apps/api/event';
 
 import * as coreApi from '../lib/api';
@@ -66,8 +67,27 @@ function openPaneView(view: 'story'): Promise<void> {
   return useSettings.getState().update({ ai: { paneOpen: true } });
 }
 
-export { AiPane } from './AiPane';
-export { AiSettings } from './AiSettings';
+const AiPaneScreen = lazy(() => import('./AiPane').then((m) => ({ default: m.AiPane })));
+const AiSettingsScreen = lazy(() => import('./AiSettings').then((m) => ({ default: m.AiSettings })));
+
+/** The pane and its views load when it first opens. */
+export function AiPane() {
+  return (
+    <Suspense fallback={null}>
+      <AiPaneScreen />
+    </Suspense>
+  );
+}
+
+/** The AI settings tab loads when it is first shown. */
+export function AiSettings() {
+  return (
+    <Suspense fallback={null}>
+      <AiSettingsScreen />
+    </Suspense>
+  );
+}
+
 export { AiStatus } from './companions/AiStatus';
 export { TalkToCharacterButton } from './companions/CharacterUi';
 export { describeImage, profileSupportsImages, assetToImageBlock, type DescribeImageOptions } from './vision';
