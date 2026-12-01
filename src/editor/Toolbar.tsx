@@ -91,7 +91,7 @@ export function Toolbar({ editor, variant }: { editor: Editor; variant?: 'articl
       <ToolButton label="•" title={t('Bulleted list')} active={s.bullet} onClick={() => chain().toggleBulletList().run()} />
       <ToolButton label="1." title={t('Numbered list')} active={s.ordered} onClick={() => chain().toggleOrderedList().run()} />
       <ToolButton label="❝" title={t('Quote')} active={s.quote} onClick={() => chain().toggleBlockquote().run()} />
-      <ToolButton label="🔗" title={t('Web link')} active={s.link} onClick={() => void setLink(editor)} />
+      <ToolButton label={<Icon svg={ICONS.link} />} title={t('Web link')} active={s.link} onClick={() => void setLink(editor)} />
       <span className="toolbar-sep" />
       <ToolButton label="[[ ]]" title={t('Link to a page (type [[)')} onClick={() => startWikiLink(editor)} />
       {variant === 'article' && (

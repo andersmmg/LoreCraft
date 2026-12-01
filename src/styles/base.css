@@ -320,6 +320,9 @@ ul, ol { margin: 0; padding: 0; }
   margin-bottom: 0.75rem;
 }
 .tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font: inherit;
   min-width: 1.75rem;
   height: 1.75rem;

@@ -1,7 +1,7 @@
 /** Small line icons for the figure toolbar. Drawn with `currentColor`, so themes apply. */
 
-function svg(body: string): string {
-  return `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">${body}</svg>`;
+function svg(body: string, viewBox = '0 0 16 16', strokeWidth = 1.4): string {
+  return `<svg viewBox="${viewBox}" width="16" height="16" fill="none" stroke="currentColor" stroke-width="${strokeWidth}" stroke-linecap="round" aria-hidden="true">${body}</svg>`;
 }
 
 const LINES_LEFT = '<path d="M9.5 3.5H14M9.5 6.5H14M9.5 9.5H14M2 12.5H14"/>';
@@ -23,6 +23,7 @@ export const ICONS = {
   picture: svg('<rect x="2" y="3" width="12" height="10" rx="1"/><circle cx="5.5" cy="6.5" r="1.1"/><path d="M2.5 12L6.5 8.5L9 10.5L11 9L13.5 11.5"/>'),
   video: svg('<rect x="2" y="3" width="12" height="10" rx="1"/><path d="M6.5 5.8V10.2L10.2 8Z"/>'),
   table: svg('<rect x="2" y="3" width="12" height="10" rx="0.5"/><path d="M2 6.5H14M2 9.8H14M6 3V13M10 3V13"/>'),
+  link: svg('<path d="m6 10 4-4M7.33 4l.31-.36a3.33 3.33 90 014.71 4.71L12 8.67M8.67 12l-.26.36a3.38 3.38 90 01-4.75 0 3.31 3.31 90 010-4.71L4 7.33"/>',),
 } as const;
 
 export type IconName = keyof typeof ICONS;

@@ -236,8 +236,8 @@
 .media-viewer-close { position: absolute; top: 0.75rem; right: 0.75rem; }
 
 /* ---- The editor toolbar's icons -------------------------------------------- */
-.tool-icon { display: inline-grid; place-items: center; }
-.tool-icon svg { width: 1rem; height: 1rem; }
+.tool-icon { display: inline-flex; align-items: center; line-height: 0; }
+.tool-icon svg { display: block; width: 1rem; height: 1rem; }
 
 /* ---- Remove unused media --------------------------------------------------- */
 .unused-media-list {
