@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 
+import { useAiEnabled } from "../ai/enabled";
 import { t } from "../lib/i18n";
 import { errorMessage } from "../lib/rpc";
 import { toast } from "../shell/toasts";
@@ -12,6 +13,7 @@ import { StylePicker } from "./StylePicker";
 
 export function BookStyleField({ bookId }: { bookId: string }) {
   useLocale();
+  const aiOn = useAiEnabled();
   const version = useDataVersion("meta");
   const labelId = useId();
   const { data: own, reload } = useLoad(
@@ -24,6 +26,7 @@ export function BookStyleField({ bookId }: { bookId: string }) {
   );
   const inherited =
     !own && effective?.name ? t("{name}, from the project", { name: effective.name }) : null;
+  if (!aiOn) return null;
   return (
     <div className="field" role="group" aria-labelledby={labelId}>
       <span className="field-label" id={labelId}>

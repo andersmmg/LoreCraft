@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 
+import { useAiEnabled } from "../ai/enabled";
 import { t } from "../lib/i18n";
 import { errorMessage } from "../lib/rpc";
 import { toast } from "../shell/toasts";
@@ -18,11 +19,13 @@ function inheritedText(name: string, level: string): string {
 
 export function SceneStyleField({ nodeId }: { nodeId: string }) {
   useLocale();
+  const aiOn = useAiEnabled();
   const version = useDataVersion("meta");
   const labelId = useId();
   const { data: own } = useLoad(() => getActiveStyle({ kind: "scene", nodeId }), [nodeId, version]);
   const { data: effective } = useLoad(() => resolveEffectiveStyle({ nodeId }), [nodeId, version]);
   const inherited = !own && effective?.name ? inheritedText(effective.name, effective.level) : null;
+  if (!aiOn) return null;
   return (
     <div className="field">
       <span className="field-label" id={labelId}>

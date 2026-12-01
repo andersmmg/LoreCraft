@@ -13,6 +13,8 @@ import { GuideTab } from "./GuideTab";
 import { MineTab } from "./MineTab";
 import { goToTab, useStylesUi, type StylesTab } from "./uiStore";
 
+const AI_ONLY_TABS = new Set<StylesTab>(["blend", "mine", "build"]);
+
 const TABS: { id: StylesTab; needsProject?: boolean }[] = [
   { id: "browse" },
   { id: "blend" },
@@ -45,12 +47,12 @@ export function StylesScreen({ tab }: { tab?: string }) {
   const aiOn = useAiEnabled();
   const stored = useStylesUi((s) => s.tab);
   const open = useProject((s) => s.status.open);
-  const tabs = TABS.filter((item) => aiOn || item.id !== "build");
+  const tabs = TABS.filter((item) => aiOn || !AI_ONLY_TABS.has(item.id));
   const wanted: StylesTab = isTab(tab) ? tab : stored;
-  const active: StylesTab = !aiOn && wanted === "build" ? "browse" : wanted;
+  const active: StylesTab = !aiOn && AI_ONLY_TABS.has(wanted) ? "browse" : wanted;
 
   useEffect(() => {
-    if (isTab(tab) && tab !== stored && (aiOn || tab !== "build"))
+    if (isTab(tab) && tab !== stored && (aiOn || !AI_ONLY_TABS.has(tab)))
       useStylesUi.getState().set({ tab });
   }, [tab, stored, aiOn]);
 

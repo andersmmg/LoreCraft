@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 
+import { useAiEnabled } from "../ai/enabled";
 import * as api from "../lib/api";
 import { t } from "../lib/i18n";
 import { errorMessage } from "../lib/rpc";
@@ -119,6 +120,7 @@ function Actions({
   books: Book[];
 }) {
   useLocale();
+  const aiOn = useAiEnabled();
   const open = useProject((s) => s.status.open);
   const set = useStylesUi((s) => s.set);
   const slots = useStylesUi((s) => s.slots);
@@ -202,19 +204,23 @@ function Actions({
       >
         {t("Copy prompt")}
       </button>
-      <button
-        type="button"
-        className="btn"
-        onClick={() => {
-          set({ editing: copyOf(style) });
-          goToTab("mine");
-        }}
-      >
-        {t("Edit a copy")}
-      </button>
-      <button type="button" className="btn" onClick={addToBlend}>
-        {t("Blend")}
-      </button>
+      {aiOn && (
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            set({ editing: copyOf(style) });
+            goToTab("mine");
+          }}
+        >
+          {t("Edit a copy")}
+        </button>
+      )}
+      {aiOn && (
+        <button type="button" className="btn" onClick={addToBlend}>
+          {t("Blend")}
+        </button>
+      )}
       {style.kind === "custom" &&
         (isOwnStyle(style.id) ? (
           <button
