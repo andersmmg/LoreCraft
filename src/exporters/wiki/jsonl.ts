@@ -4,19 +4,19 @@
  * each record says whether it is.
  */
 
-import { describeFigures, pmToPlainText } from '../../editor/convert';
-import { titleKey } from '../../lib/text';
-import type { Page, PmNode } from '../../lib/types';
-import { forAiTools, localOnlyNodes } from '../localOnly';
-import type { ExportInput } from '../types';
-import { utf8, walkDoc } from '../util';
+import { describeFigures, pmToPlainText } from "../../editor/convert";
+import { titleKey } from "../../lib/text";
+import type { Page, PmNode } from "../../lib/types";
+import { forAiTools, localOnlyNodes } from "../localOnly";
+import type { ExportInput } from "../types";
+import { utf8, walkDoc } from "../util";
 
 function linkTargets(doc: PmNode): string[] {
   const seen = new Map<string, string>();
   walkDoc(doc, (node) => {
     for (const mark of node.marks ?? []) {
-      if (mark.type !== 'wikiLink') continue;
-      const target = String(mark.attrs?.target ?? '');
+      if (mark.type !== "wikiLink") continue;
+      const target = String(mark.attrs?.target ?? "");
       if (target && !seen.has(titleKey(target))) seen.set(titleKey(target), target);
     }
   });
@@ -24,12 +24,18 @@ function linkTargets(doc: PmNode): string[] {
 }
 
 function figures(doc: PmNode) {
-  return describeFigures(doc).map((f) => ({ name: f.name, kind: f.kind, caption: f.caption, description: f.description, media: f.media }));
+  return describeFigures(doc).map((f) => ({
+    name: f.name,
+    kind: f.kind,
+    caption: f.caption,
+    description: f.description,
+    media: f.media,
+  }));
 }
 
 function pageRecord(page: Page) {
   return {
-    kind: 'page',
+    kind: "page",
     id: page.id,
     title: page.title,
     type: page.pageType,
@@ -56,15 +62,15 @@ export function exportJsonl(input: ExportInput): Uint8Array {
   const marked = localOnlyNodes(snapshot.nodes);
   const lines = shown.pages.map((page) => JSON.stringify(pageRecord(page)));
 
-  const scenes = shown.nodes.filter((n) => n.kind === 'scene');
+  const scenes = shown.nodes.filter((n) => n.kind === "scene");
   scenes.forEach((node, index) => {
     const chapter = node.parentId ? nodeOf.get(node.parentId) : undefined;
     const part = chapter?.parentId ? nodeOf.get(chapter.parentId) : undefined;
     lines.push(
       JSON.stringify({
-        kind: 'scene',
+        kind: "scene",
         id: node.id,
-        book: bookOf.get(node.bookId)?.title ?? '',
+        book: bookOf.get(node.bookId)?.title ?? "",
         bookId: node.bookId,
         part: part?.title ?? null,
         chapter: chapter?.title ?? null,
@@ -83,5 +89,5 @@ export function exportJsonl(input: ExportInput): Uint8Array {
       }),
     );
   });
-  return utf8(lines.length > 0 ? `${lines.join('\n')}\n` : '');
+  return utf8(lines.length > 0 ? `${lines.join("\n")}\n` : "");
 }

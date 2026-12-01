@@ -3,14 +3,21 @@
  * because a checker that cries wolf soon stops being read.
  */
 
-import type { FindingDraft } from '../types';
-import { similarNames, sharedAliases } from './names';
-import { brokenFieldLinks, brokenLinks, missingReferences, retconnedLinks } from './references';
-import { afterDeath, ageVsBorn, beforeBirth, bornAfterParentDied, dateOrder, parentOrder } from './timeline';
-import type { World } from './world';
+import type { FindingDraft } from "../types";
+import { similarNames, sharedAliases } from "./names";
+import { brokenFieldLinks, brokenLinks, missingReferences, retconnedLinks } from "./references";
+import {
+  afterDeath,
+  ageVsBorn,
+  beforeBirth,
+  bornAfterParentDied,
+  dateOrder,
+  parentOrder,
+} from "./timeline";
+import type { World } from "./world";
 
-export { buildWorld } from './world';
-export type { World, WorldInput, WorldNode, WorldPage } from './world';
+export { buildWorld } from "./world";
+export type { World, WorldInput, WorldNode, WorldPage } from "./world";
 
 const RULES: ((world: World) => FindingDraft[])[] = [
   similarNames,

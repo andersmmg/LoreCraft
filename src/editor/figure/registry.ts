@@ -3,9 +3,9 @@
  * right one.
  */
 
-import type { Editor } from '@tiptap/core';
+import type { Editor } from "@tiptap/core";
 
-import type { EditorSource } from '../RichEditor';
+import type { EditorSource } from "../RichEditor";
 
 interface Entry {
   editor: Editor;
@@ -41,8 +41,11 @@ export function unregisterEditor(editor: Editor) {
 /** Keeps track of the main document, so a screen without an editor can still act on it. */
 export function rememberDocument(editor: Editor) {
   const entry = entries.get(editor);
-  if (!entry || entry.source.kind === 'notes' || !editor.view.dom.closest('.content')) return;
-  remembered = { source: entry.source, pos: editor.isEditable ? editor.state.selection.from : null };
+  if (!entry || entry.source.kind === "notes" || !editor.view.dom.closest(".content")) return;
+  remembered = {
+    source: entry.source,
+    pos: editor.isEditable ? editor.state.selection.from : null,
+  };
 }
 
 /** The page or scene most recently on screen. */
@@ -71,7 +74,7 @@ export function activeEditableEditor(): Editor | null {
 
 /** The editor an element belongs to. */
 export function editorAt(target: EventTarget | null): Entry | null {
-  const element = target instanceof Element ? target.closest('.ProseMirror') : null;
+  const element = target instanceof Element ? target.closest(".ProseMirror") : null;
   if (!element) return null;
   return live().find((e) => e.editor.view.dom === element) ?? null;
 }
@@ -79,7 +82,7 @@ export function editorAt(target: EventTarget | null): Entry | null {
 /** The main document on screen, whether or not it can be edited. */
 export function mainEditor(): Entry | null {
   const all = live();
-  return all.find((e) => e.editor.view.dom.closest('.content')) ?? all[0] ?? null;
+  return all.find((e) => e.editor.view.dom.closest(".content")) ?? all[0] ?? null;
 }
 
 /** Waits for an editable editor showing this document, for after a switch to Edit. */

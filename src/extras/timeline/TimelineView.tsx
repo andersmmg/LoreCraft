@@ -1,18 +1,26 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { create } from 'zustand';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { create } from "zustand";
 
-import * as extras from '../api';
-import { PageAutocomplete, matchTitles } from '../common/PageAutocomplete';
-import { WindowedList, type WindowedListHandle } from '../common/WindowedList';
-import { getDateContext, storyYear } from '../../lib/storyDate';
-import { t } from '../../lib/i18n';
-import { errorMessage } from '../../lib/rpc';
-import { formatNumber } from '../../lib/text';
-import { runCommand } from '../../shell/commands';
-import { useDataVersion, useLoad } from '../../state/events';
-import { useLocale } from '../../state/language';
-import { useNav } from '../../state/nav';
-import { useProject, useTitles } from '../../state/project';
+import * as extras from "../api";
+import { PageAutocomplete, matchTitles } from "../common/PageAutocomplete";
+import { WindowedList, type WindowedListHandle } from "../common/WindowedList";
+import { getDateContext, storyYear } from "../../lib/storyDate";
+import { t } from "../../lib/i18n";
+import { errorMessage } from "../../lib/rpc";
+import { formatNumber } from "../../lib/text";
+import { runCommand } from "../../shell/commands";
+import { useDataVersion, useLoad } from "../../state/events";
+import { useLocale } from "../../state/language";
+import { useNav } from "../../state/nav";
+import { useProject, useTitles } from "../../state/project";
 import {
   TIMELINE_KINDS,
   assembleTimeline,
@@ -27,8 +35,8 @@ import {
   type TimelineKind,
   type TimelineLink,
   type UnplacedItem,
-} from './assemble';
-import { openEraSettings } from './EraSettings';
+} from "./assemble";
+import { openEraSettings } from "./EraSettings";
 
 const DETAIL_ROW_REM = 2.25;
 const OVERVIEW_ROW_REM = 3.25;
@@ -47,18 +55,18 @@ interface TimelineUi {
   zoom: number | null;
   /** The year to scroll to when the view next draws. */
   anchorYear: number | null;
-  patch: (change: Partial<Omit<TimelineUi, 'patch' | 'reset'>>) => void;
+  patch: (change: Partial<Omit<TimelineUi, "patch" | "reset">>) => void;
   reset: () => void;
 }
 
 const useTimelineUi = create<TimelineUi>((set) => ({
   hidden: new Set(),
-  bookId: '',
+  bookId: "",
   page: null,
   zoom: null,
   anchorYear: null,
   patch: (change) => set(change),
-  reset: () => set({ hidden: new Set(), bookId: '', page: null, zoom: null, anchorYear: null }),
+  reset: () => set({ hidden: new Set(), bookId: "", page: null, zoom: null, anchorYear: null }),
 }));
 
 /** Counts resets, so a view that closes after one does not write over it. */
@@ -72,22 +80,23 @@ export function resetTimelineUi() {
 
 function followLink(link: TimelineLink, edit = false) {
   const { go } = useNav.getState();
-  if (link.kind === 'scene') go({ view: 'write', bookId: link.bookId, nodeId: link.id });
-  else go(edit ? { view: 'page', id: link.id, tab: 'edit' } : { view: 'page', id: link.id });
+  if (link.kind === "scene") go({ view: "write", bookId: link.bookId, nodeId: link.id });
+  else go(edit ? { view: "page", id: link.id, tab: "edit" } : { view: "page", id: link.id });
 }
 
 /** The summary over the list, with each count read so it suits the language. */
 function summaryText(placed: number, unplaced: number): string {
   const vars = { count: formatNumber(placed), unplaced: formatNumber(unplaced) };
-  if (unplaced === 0) return placed === 1 ? t('1 item in order') : t('{count} items in order', vars);
+  if (unplaced === 0)
+    return placed === 1 ? t("1 item in order") : t("{count} items in order", vars);
   if (placed === 1) {
     return unplaced === 1
-      ? t('1 item in order, 1 that cannot be placed')
-      : t('1 item in order, {unplaced} that cannot be placed', vars);
+      ? t("1 item in order, 1 that cannot be placed")
+      : t("1 item in order, {unplaced} that cannot be placed", vars);
   }
   return unplaced === 1
-    ? t('{count} items in order, 1 that cannot be placed', vars)
-    : t('{count} items in order, {unplaced} that cannot be placed', vars);
+    ? t("{count} items in order, 1 that cannot be placed", vars)
+    : t("{count} items in order, {unplaced} that cannot be placed", vars);
 }
 
 function DetailRow(props: { item: TimelineItem; newYear: boolean; tabIndex: 0 | -1 }) {
@@ -96,24 +105,28 @@ function DetailRow(props: { item: TimelineItem; newYear: boolean; tabIndex: 0 | 
   const isSpan = item.endSort !== undefined;
   return (
     <div
-      className={`tl-row tl-kind-${item.kind}${newYear ? ' is-new-year' : ''}`}
+      className={`tl-row tl-kind-${item.kind}${newYear ? " is-new-year" : ""}`}
       data-timeline-item={item.key}
     >
-      <span className="tl-date" title={dateRange(item)}>{dateRange(item)}</span>
+      <span className="tl-date" title={dateRange(item)}>
+        {dateRange(item)}
+      </span>
       <span className="tl-rail" aria-hidden="true">
-        <span className={isSpan ? 'tl-mark tl-mark-span' : 'tl-mark'} />
+        <span className={isSpan ? "tl-mark tl-mark-span" : "tl-mark"} />
       </span>
       <button
         type="button"
         className="link-button tl-title truncate"
         data-row-focus
         tabIndex={tabIndex}
-        data-wiki-target={item.link.kind === 'page' ? item.title : undefined}
+        data-wiki-target={item.link.kind === "page" ? item.title : undefined}
         onClick={() => followLink(item.link)}
       >
         {item.title}
       </button>
-      <span className="tl-detail truncate" title={item.detail}>{item.detail}</span>
+      <span className="tl-detail truncate" title={item.detail}>
+        {item.detail}
+      </span>
       {item.problem && <span className="badge tl-problem">{item.problem}</span>}
     </div>
   );
@@ -127,12 +140,12 @@ function OverviewRowView(props: {
 }) {
   useLocale();
   const { row, largest, tabIndex, onZoom } = props;
-  if (row.type === 'gap') {
+  if (row.type === "gap") {
     return (
       <div className="tl-gap">
         {row.years === 1
-          ? t('1 year with nothing recorded')
-          : t('{count} years with nothing recorded', { count: formatNumber(row.years) })}
+          ? t("1 year with nothing recorded")
+          : t("{count} years with nothing recorded", { count: formatNumber(row.years) })}
       </div>
     );
   }
@@ -145,21 +158,31 @@ function OverviewRowView(props: {
       data-bucket={row.from}
       aria-label={
         row.count === 1
-          ? t('{label}: 1 item. Zoom in.', { label: row.label })
-          : t('{label}: {count} items. Zoom in.', { label: row.label, count: formatNumber(row.count) })
+          ? t("{label}: 1 item. Zoom in.", { label: row.label })
+          : t("{label}: {count} items. Zoom in.", {
+              label: row.label,
+              count: formatNumber(row.count),
+            })
       }
       onClick={() => onZoom(row.from)}
     >
       <span className="tl-bucket-label">{row.label}</span>
       <span className="tl-bucket-main">
-        <span className="tl-bucket-bar" style={{ width: `${Math.max(2, (row.count / largest) * 100)}%` }}>
+        <span
+          className="tl-bucket-bar"
+          style={{ width: `${Math.max(2, (row.count / largest) * 100)}%` }}
+        >
           {TIMELINE_KINDS.map(({ kind }) =>
             row.byKind[kind] ? (
-              <span key={kind} className={`tl-kind-${kind} tl-bucket-part`} style={{ flexGrow: row.byKind[kind] }} />
+              <span
+                key={kind}
+                className={`tl-kind-${kind} tl-bucket-part`}
+                style={{ flexGrow: row.byKind[kind] }}
+              />
             ) : null,
           )}
         </span>
-        <span className="tl-bucket-titles truncate">{row.titles.join(', ')}</span>
+        <span className="tl-bucket-titles truncate">{row.titles.join(", ")}</span>
       </span>
       <span className="tl-bucket-count">{formatNumber(row.count)}</span>
     </button>
@@ -168,26 +191,30 @@ function OverviewRowView(props: {
 
 function UnplacedRow({ item, tabIndex }: { item: UnplacedItem; tabIndex: 0 | -1 }) {
   useLocale();
-  const labelled = t('{label}: {value}', { label: item.detail, value: item.dateText });
+  const labelled = t("{label}: {value}", { label: item.detail, value: item.dateText });
   return (
     <div className={`tl-unplaced-item tl-kind-${item.kind}`} data-unplaced-item={item.key}>
       <div className="tl-unplaced-head">
-        <span className="tl-title truncate" title={item.title}>{item.title}</span>
+        <span className="tl-title truncate" title={item.title}>
+          {item.title}
+        </span>
         <button
           type="button"
           className="btn btn-sm"
           data-row-focus
           tabIndex={tabIndex}
-          aria-label={t('Fix the date of {title}', { title: item.title })}
+          aria-label={t("Fix the date of {title}", { title: item.title })}
           onClick={() => followLink(item.link, true)}
         >
-          {t('Fix')}
+          {t("Fix")}
         </button>
       </div>
       <div className="tl-unplaced-date truncate" title={labelled}>
         {item.dateText ? labelled : item.detail}
       </div>
-      <div className="tl-unplaced-reason" title={item.reason}>{item.reason}</div>
+      <div className="tl-unplaced-reason" title={item.reason}>
+        {item.reason}
+      </div>
     </div>
   );
 }
@@ -196,18 +223,22 @@ function EmptyTimeline() {
   useLocale();
   return (
     <div className="empty-state atlas-empty">
-      <h2 className="atlas-empty-title">{t('Nothing on the timeline yet')}</h2>
+      <h2 className="atlas-empty-title">{t("Nothing on the timeline yet")}</h2>
       <p>
         {t(
-          'The timeline builds itself from dates you already keep. Give an event page a date, a character a birth date, a place a founding date, or a scene a story date, and it appears here in order.',
+          "The timeline builds itself from dates you already keep. Give an event page a date, a character a birth date, a place a founding date, or a scene a story date, and it appears here in order.",
         )}
       </p>
       <div className="atlas-empty-actions">
-        <button type="button" className="btn btn-primary" onClick={() => void runCommand('wiki.newPage')}>
-          {t('New page')}
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => void runCommand("wiki.newPage")}
+        >
+          {t("New page")}
         </button>
         <button type="button" className="btn" onClick={() => void openEraSettings()}>
-          {t('Era settings')}
+          {t("Era settings")}
         </button>
       </div>
     </div>
@@ -225,21 +256,21 @@ function FilterBar(props: {
   useLocale();
   const { counts, books, zoomLabel, canZoomIn, canZoomOut, onZoom } = props;
   const { hidden, bookId, page, patch } = useTimelineUi();
-  const [pageText, setPageText] = useState('');
+  const [pageText, setPageText] = useState("");
   const choosePage = (entry: { id: string; title: string }) => {
     patch({ page: { id: entry.id, title: entry.title } });
-    setPageText('');
+    setPageText("");
   };
   return (
-    <div className="atlas-toolbar" role="group" aria-label={t('Timeline filters')}>
-      <div className="atlas-chips" role="group" aria-label={t('Types to show')}>
+    <div className="atlas-toolbar" role="group" aria-label={t("Timeline filters")}>
+      <div className="atlas-chips" role="group" aria-label={t("Types to show")}>
         {TIMELINE_KINDS.filter(({ kind }) => counts[kind]).map(({ kind, label }) => {
           const showing = !hidden.has(kind);
           return (
             <button
               key={kind}
               type="button"
-              className={`chip tl-kind-${kind}${showing ? ' is-on' : ''}`}
+              className={`chip tl-kind-${kind}${showing ? " is-on" : ""}`}
               aria-pressed={showing}
               onClick={() => {
                 const next = new Set(hidden);
@@ -257,14 +288,16 @@ function FilterBar(props: {
       {books.length > 0 && (
         <select
           className="select"
-          aria-label={t('Book')}
-          title={t('A book shows its own scenes and the pages they mention')}
+          aria-label={t("Book")}
+          title={t("A book shows its own scenes and the pages they mention")}
           value={bookId}
           onChange={(e) => patch({ bookId: e.target.value })}
         >
-          <option value="">{t('All books')}</option>
+          <option value="">{t("All books")}</option>
           {books.map((book) => (
-            <option key={book.id} value={book.id}>{book.title}</option>
+            <option key={book.id} value={book.id}>
+              {book.title}
+            </option>
           ))}
         </select>
       )}
@@ -272,8 +305,8 @@ function FilterBar(props: {
         <button
           type="button"
           className="chip is-on"
-          aria-label={t('Stop filtering by {name}', { name: page.title })}
-          title={t('Stop filtering by this page')}
+          aria-label={t("Stop filtering by {name}", { name: page.title })}
+          title={t("Stop filtering by this page")}
           onClick={() => patch({ page: null })}
         >
           {page.title} <span aria-hidden="true">×</span>
@@ -281,8 +314,8 @@ function FilterBar(props: {
       ) : (
         <div className="tl-page-filter">
           <PageAutocomplete
-            label={t('Filter by page')}
-            placeholder={t('Filter by page')}
+            label={t("Filter by page")}
+            placeholder={t("Filter by page")}
             value={pageText}
             onChange={setPageText}
             onPick={choosePage}
@@ -294,23 +327,25 @@ function FilterBar(props: {
         </div>
       )}
       <span className="atlas-toolbar-spacer" />
-      <div className="tl-zoom" role="group" aria-label={t('Zoom')}>
+      <div className="tl-zoom" role="group" aria-label={t("Zoom")}>
         <button
           type="button"
           className="btn btn-sm"
-          aria-label={t('Zoom out')}
-          title={t('Zoom out (Ctrl+wheel)')}
+          aria-label={t("Zoom out")}
+          title={t("Zoom out (Ctrl+wheel)")}
           disabled={!canZoomOut}
           onClick={() => onZoom(-1)}
         >
           −
         </button>
-        <span className="tl-zoom-label" role="status">{zoomLabel}</span>
+        <span className="tl-zoom-label" role="status">
+          {zoomLabel}
+        </span>
         <button
           type="button"
           className="btn btn-sm"
-          aria-label={t('Zoom in')}
-          title={t('Zoom in (Ctrl+wheel)')}
+          aria-label={t("Zoom in")}
+          title={t("Zoom in (Ctrl+wheel)")}
           disabled={!canZoomIn}
           onClick={() => onZoom(1)}
         >
@@ -322,19 +357,27 @@ function FilterBar(props: {
 }
 
 function stepLabel(step: number | undefined): string {
-  if (step === undefined) return t('Every item');
-  return step === 1 ? t('Every year') : t('Every {count} years', { count: formatNumber(step) });
+  if (step === undefined) return t("Every item");
+  return step === 1 ? t("Every year") : t("Every {count} years", { count: formatNumber(step) });
 }
 
 /** What the overview list is called for screen readers. */
 function overviewLabel(step: number | undefined): string {
-  if (step === undefined || step === 1) return t('Timeline overview, every year');
-  return t('Timeline overview, every {count} years', { count: formatNumber(step) });
+  if (step === undefined || step === 1) return t("Timeline overview, every year");
+  return t("Timeline overview, every {count} years", { count: formatNumber(step) });
 }
 
 export function TimelineView(): ReactNode {
   const locale = useLocale();
-  const version = useDataVersion('pages', 'pageContent', 'nodes', 'nodeContent', 'books', 'meta', 'extras');
+  const version = useDataVersion(
+    "pages",
+    "pageContent",
+    "nodes",
+    "nodeContent",
+    "books",
+    "meta",
+    "extras",
+  );
   const isOpen = useProject((s) => s.status.open);
   const { hidden, bookId, page, zoom: chosenZoom, anchorYear, patch } = useTimelineUi();
 
@@ -379,7 +422,7 @@ export function TimelineView(): ReactNode {
   }, [timeline, hidden, bookId, bookScope, page, pageScope]);
 
   const eras = data?.eras ?? [];
-  const items = filtered?.items ?? [];
+  const items = useMemo(() => filtered?.items ?? [], [filtered]);
   const steps = useMemo(() => zoomSteps(items), [items]);
   const openingZoom = items.length > OPEN_ZOOMED_OUT_ABOVE ? 0 : steps.length;
   const zoom = Math.min(chosenZoom ?? openingZoom, steps.length);
@@ -392,7 +435,7 @@ export function TimelineView(): ReactNode {
     [isDetail, items, step, eras, locale],
   );
   const largest = useMemo(
-    () => buckets.reduce((max, row) => (row.type === 'bucket' ? Math.max(max, row.count) : max), 1),
+    () => buckets.reduce((max, row) => (row.type === "bucket" ? Math.max(max, row.count) : max), 1),
     [buckets],
   );
 
@@ -406,7 +449,7 @@ export function TimelineView(): ReactNode {
       }
       for (let i = index; i < buckets.length; i += 1) {
         const row = buckets[i];
-        if (row?.type === 'bucket') return row.from;
+        if (row?.type === "bucket") return row.from;
       }
       return null;
     },
@@ -428,7 +471,7 @@ export function TimelineView(): ReactNode {
     if (anchorYear === null || !filtered || !list.current) return;
     const index = isDetail
       ? indexOfYear(items, anchorYear)
-      : buckets.findIndex((row) => row.type === 'bucket' && row.to > anchorYear);
+      : buckets.findIndex((row) => row.type === "bucket" && row.to > anchorYear);
     if (index >= 0) list.current.scrollToIndex(index);
     patch({ anchorYear: null });
   }, [anchorYear, filtered, isDetail, items, buckets, patch]);
@@ -448,7 +491,7 @@ export function TimelineView(): ReactNode {
   // A filter can outlive its book, which then could never be chosen again to clear it.
   const books = data?.sources.books;
   useEffect(() => {
-    if (bookId && books && !books.some((book) => book.id === bookId)) patch({ bookId: '' });
+    if (bookId && books && !books.some((book) => book.id === bookId)) patch({ bookId: "" });
   }, [bookId, books, patch]);
 
   // Ctrl+wheel needs a listener React cannot make, one that can cancel the page zoom.
@@ -466,15 +509,17 @@ export function TimelineView(): ReactNode {
   const shellRef = useCallback((el: HTMLDivElement | null) => {
     if (!el) return undefined;
     const onWheel = (e: WheelEvent) => wheelAction.current(e);
-    el.addEventListener('wheel', onWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onWheel);
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
   }, []);
 
   if (error) {
     return (
       <div className="view-pad">
-        <h1 className="view-title">{t('Timeline')}</h1>
-        <p className="error-detail">{t('Could not load the timeline: {reason}', { reason: errorMessage(error) })}</p>
+        <h1 className="view-title">{t("Timeline")}</h1>
+        <p className="error-detail">
+          {t("Could not load the timeline: {reason}", { reason: errorMessage(error) })}
+        </p>
       </div>
     );
   }
@@ -489,7 +534,7 @@ export function TimelineView(): ReactNode {
   return (
     <div className="atlas-view" data-testid="timeline-view">
       <header className="atlas-header">
-        <h1 className="atlas-title">{t('Timeline')}</h1>
+        <h1 className="atlas-title">{t("Timeline")}</h1>
         {hasAnything && (
           <p className="atlas-summary" role="status">
             {summaryText(filtered.items.length, filtered.unplaced.length)}
@@ -498,7 +543,7 @@ export function TimelineView(): ReactNode {
         <span className="atlas-toolbar-spacer" />
         {hasAnything && (
           <button type="button" className="btn btn-sm" onClick={() => void openEraSettings()}>
-            {t('Era settings')}
+            {t("Era settings")}
           </button>
         )}
       </header>
@@ -517,15 +562,15 @@ export function TimelineView(): ReactNode {
           />
           {!hasResults ? (
             <div className="empty-state atlas-empty">
-              <p>{t('Nothing matches these filters.')}</p>
+              <p>{t("Nothing matches these filters.")}</p>
               {filtering && (
                 <div className="atlas-empty-actions">
                   <button
                     type="button"
                     className="btn"
-                    onClick={() => patch({ hidden: new Set(), bookId: '', page: null })}
+                    onClick={() => patch({ hidden: new Set(), bookId: "", page: null })}
                   >
-                    {t('Clear filters')}
+                    {t("Clear filters")}
                   </button>
                 </div>
               )}
@@ -535,19 +580,25 @@ export function TimelineView(): ReactNode {
               <div className="tl-main">
                 {items.length === 0 ? (
                   <div className="empty-state atlas-empty">
-                    <p>{t('Nothing here can be put in order yet. Fix the dates listed alongside.')}</p>
+                    <p>
+                      {t("Nothing here can be put in order yet. Fix the dates listed alongside.")}
+                    </p>
                   </div>
                 ) : isDetail ? (
                   <WindowedList
                     key="detail"
                     handle={list}
-                    label={t('Timeline, earliest first')}
+                    label={t("Timeline, earliest first")}
                     className="tl-list"
                     count={items.length}
                     rowRem={DETAIL_ROW_REM}
                     rowKey={(i) => items[i]!.key}
                     renderRow={(i, tabIndex) => (
-                      <DetailRow item={items[i]!} newYear={startsNewYear(items, i)} tabIndex={tabIndex} />
+                      <DetailRow
+                        item={items[i]!}
+                        newYear={startsNewYear(items, i)}
+                        tabIndex={tabIndex}
+                      />
                     )}
                   />
                 ) : (
@@ -558,7 +609,7 @@ export function TimelineView(): ReactNode {
                     className="tl-list"
                     count={buckets.length}
                     rowRem={OVERVIEW_ROW_REM}
-                    isFocusable={(i) => buckets[i]?.type === 'bucket'}
+                    isFocusable={(i) => buckets[i]?.type === "bucket"}
                     renderRow={(i, tabIndex) => (
                       <OverviewRowView
                         row={buckets[i]!}
@@ -571,20 +622,28 @@ export function TimelineView(): ReactNode {
                 )}
               </div>
               {filtered.unplaced.length > 0 && (
-                <aside className="tl-unplaced" aria-labelledby="tl-unplaced-title" data-testid="timeline-unplaced">
+                <aside
+                  className="tl-unplaced"
+                  aria-labelledby="tl-unplaced-title"
+                  data-testid="timeline-unplaced"
+                >
                   <h2 id="tl-unplaced-title" className="tl-unplaced-title">
-                    {t('Cannot be placed ({count})', { count: formatNumber(filtered.unplaced.length) })}
+                    {t("Cannot be placed ({count})", {
+                      count: formatNumber(filtered.unplaced.length),
+                    })}
                   </h2>
                   <p className="tl-unplaced-intro">
-                    {t('These dates cannot be put in order, so they are not on the timeline.')}
+                    {t("These dates cannot be put in order, so they are not on the timeline.")}
                   </p>
                   <WindowedList
-                    label={t('Items that cannot be placed')}
+                    label={t("Items that cannot be placed")}
                     className="tl-unplaced-list"
                     count={filtered.unplaced.length}
                     rowRem={UNPLACED_ROW_REM}
                     rowKey={(i) => filtered.unplaced[i]!.key}
-                    renderRow={(i, tabIndex) => <UnplacedRow item={filtered.unplaced[i]!} tabIndex={tabIndex} />}
+                    renderRow={(i, tabIndex) => (
+                      <UnplacedRow item={filtered.unplaced[i]!} tabIndex={tabIndex} />
+                    )}
                   />
                 </aside>
               )}

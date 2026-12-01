@@ -7,20 +7,20 @@
  * since nothing is loaded.
  */
 
-import * as api from '../lib/api';
-import { assetInfo, readAssetBytes } from '../lib/assets';
-import { t } from '../lib/i18n';
-import { useTitles } from '../state/project';
-import { drawFirstPage } from '../media/pdf';
-import { colorVar } from './colors';
-import { cssFont, layoutText, wrapWords } from './exportText';
-import { anchor, boundsOf, chooseSides, drawingOrder, type Rect, type Viewport } from './geometry';
-import { edgeEnds, parseRef, type CanvasData, type CanvasNode } from './model';
+import * as api from "../lib/api";
+import { assetInfo, readAssetBytes } from "../lib/assets";
+import { t } from "../lib/i18n";
+import { useTitles } from "../state/project";
+import { drawFirstPage } from "../media/pdf";
+import { colorVar } from "./colors";
+import { cssFont, layoutText, wrapWords } from "./exportText";
+import { anchor, boundsOf, chooseSides, drawingOrder, type Rect, type Viewport } from "./geometry";
+import { edgeEnds, parseRef, type CanvasData, type CanvasNode } from "./model";
 
 const MAX_SIDE = 8000;
 
 function resolve(board: HTMLElement, value: string): string {
-  const probe = document.createElement('span');
+  const probe = document.createElement("span");
   probe.style.color = value;
   board.appendChild(probe);
   const out = getComputedStyle(probe).color;
@@ -67,24 +67,30 @@ export async function exportCanvasPng(
   title: string,
 ): Promise<boolean> {
   let rect: Rect | null;
-  if (area) rect = { x: -area.view.x / area.view.zoom, y: -area.view.y / area.view.zoom, width: area.width / area.view.zoom, height: area.height / area.view.zoom };
+  if (area)
+    rect = {
+      x: -area.view.x / area.view.zoom,
+      y: -area.view.y / area.view.zoom,
+      width: area.width / area.view.zoom,
+      height: area.height / area.view.zoom,
+    };
   else {
     const b = boundsOf(data.nodes);
     rect = b && { x: b.x - 40, y: b.y - 40, width: b.width + 80, height: b.height + 80 };
   }
-  if (!rect) throw new Error(t('The canvas is empty.'));
+  if (!rect) throw new Error(t("The canvas is empty."));
   const scale = Math.min(2, MAX_SIDE / Math.max(rect.width, rect.height));
-  const out = document.createElement('canvas');
+  const out = document.createElement("canvas");
   out.width = Math.max(1, Math.round(rect.width * scale));
   out.height = Math.max(1, Math.round(rect.height * scale));
-  const ctx = out.getContext('2d')!;
+  const ctx = out.getContext("2d")!;
   const css = getComputedStyle(board);
-  const token = (name: string) => resolve(board, css.getPropertyValue(name).trim() || 'gray');
-  const bg = token('--bg');
-  const surface = token('--surface');
-  const border = token('--border-strong');
-  const text = token('--text');
-  const muted = token('--text-muted');
+  const token = (name: string) => resolve(board, css.getPropertyValue(name).trim() || "gray");
+  const bg = token("--bg");
+  const surface = token("--surface");
+  const border = token("--border-strong");
+  const text = token("--text");
+  const muted = token("--text-muted");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, out.width, out.height);
   ctx.scale(scale, scale);
@@ -115,29 +121,29 @@ export async function exportCanvasPng(
       ctx.lineTo(to.x - 12 * Math.cos(angle + 0.4), to.y - 12 * Math.sin(angle + 0.4));
       ctx.fill();
     };
-    if (ends.to === 'arrow') head(p, q);
-    if (ends.from === 'arrow') head(q, p);
+    if (ends.to === "arrow") head(p, q);
+    if (ends.from === "arrow") head(q, p);
     if (edge.label) {
       ctx.fillStyle = text;
-      ctx.font = '14px sans-serif';
-      ctx.textAlign = 'center';
+      ctx.font = "14px sans-serif";
+      ctx.textAlign = "center";
       ctx.fillText(edge.label, (p.x + q.x) / 2, (p.y + q.y) / 2 - 6);
-      ctx.textAlign = 'left';
+      ctx.textAlign = "left";
     }
   }
 
   const titles = useTitles.getState().byId;
-  const family = getComputedStyle(board).fontFamily || 'sans-serif';
+  const family = getComputedStyle(board).fontFamily || "sans-serif";
   for (const node of drawingOrder(data.nodes)) {
     const color = colorOf(node);
     ctx.strokeStyle = color ?? border;
-    if (node.type === 'group') {
+    if (node.type === "group") {
       ctx.setLineDash([8, 6]);
       ctx.strokeRect(node.x, node.y, node.width, node.height);
       ctx.setLineDash([]);
       ctx.fillStyle = text;
-      ctx.font = 'bold 16px sans-serif';
-      ctx.fillText(node.label ?? '', node.x + 8, node.y - 8);
+      ctx.font = "bold 16px sans-serif";
+      ctx.fillText(node.label ?? "", node.x + 8, node.y - 8);
       continue;
     }
     ctx.fillStyle = surface;
@@ -148,14 +154,18 @@ export async function exportCanvasPng(
     ctx.rect(node.x, node.y, node.width, node.height);
     ctx.clip();
     ctx.fillStyle = text;
-    ctx.font = '14px sans-serif';
+    ctx.font = "14px sans-serif";
     await drawBody(ctx, node, titles, family, muted);
     ctx.restore();
   }
 
-  const path = await api.files.pickSave({ title: t('Export as PNG'), defaultName: `${title}.png`, filters: [{ name: 'PNG', extensions: ['png'] }] });
+  const path = await api.files.pickSave({
+    title: t("Export as PNG"),
+    defaultName: `${title}.png`,
+    filters: [{ name: "PNG", extensions: ["png"] }],
+  });
   if (!path) return false;
-  const base64 = out.toDataURL('image/png').split(',')[1];
+  const base64 = out.toDataURL("image/png").split(",")[1];
   await api.files.writeBytes(path, base64!);
   return true;
 }
@@ -175,7 +185,14 @@ function drawText(ctx: CanvasRenderingContext2D, markdown: string, box: Rect, fa
 }
 
 /** A small kind label and a name, for cards whose contents cannot be drawn. */
-function drawNamed(ctx: CanvasRenderingContext2D, node: CanvasNode, kind: string, name: string, family: string, muted: string) {
+function drawNamed(
+  ctx: CanvasRenderingContext2D,
+  node: CanvasNode,
+  kind: string,
+  name: string,
+  family: string,
+  muted: string,
+) {
   const fill = ctx.fillStyle;
   ctx.fillStyle = muted;
   ctx.font = cssFont({ size: 12, bold: false }, family);
@@ -198,13 +215,19 @@ async function drawBody(
   family: string,
   muted: string,
 ) {
-  const inner: Rect = { x: node.x + PAD, y: node.y + PAD, width: node.width - PAD * 2, height: node.height - PAD * 2 };
-  if (node.type === 'text') return drawText(ctx, node.text ?? '', inner, family);
-  if (node.type === 'link') return drawNamed(ctx, node, t('Web page'), node.url ?? '', family, muted);
+  const inner: Rect = {
+    x: node.x + PAD,
+    y: node.y + PAD,
+    width: node.width - PAD * 2,
+    height: node.height - PAD * 2,
+  };
+  if (node.type === "text") return drawText(ctx, node.text ?? "", inner, family);
+  if (node.type === "link")
+    return drawNamed(ctx, node, t("Web page"), node.url ?? "", family, muted);
   const ref = parseRef(node.file);
-  if (ref?.kind === 'asset') {
+  if (ref?.kind === "asset") {
     const info = await assetInfo(ref.id).catch(() => null);
-    if (info?.kind === 'image') {
+    if (info?.kind === "image") {
       const img = await loadAssetImage(ref.id, info.mime);
       if (img?.naturalWidth) {
         const at = contain(img.naturalWidth, img.naturalHeight, node);
@@ -212,11 +235,19 @@ async function drawBody(
         return;
       }
     }
-    if (info?.kind === 'pdf') {
-      const page = document.createElement('canvas');
-      const drawn = await drawFirstPage(ref.id, page, node.width).then(() => true, () => false);
+    if (info?.kind === "pdf") {
+      const page = document.createElement("canvas");
+      const drawn = await drawFirstPage(ref.id, page, node.width).then(
+        () => true,
+        () => false,
+      );
       if (drawn && page.width) {
-        const at = contain(page.width, page.height, { x: node.x, y: node.y + 28, width: node.width, height: node.height - 28 });
+        const at = contain(page.width, page.height, {
+          x: node.x,
+          y: node.y + 28,
+          width: node.width,
+          height: node.height - 28,
+        });
         ctx.drawImage(page, at.x, at.y, at.width, at.height);
         ctx.fillStyle = muted;
         ctx.font = cssFont({ size: 12, bold: false }, family);
@@ -224,11 +255,20 @@ async function drawBody(
         return;
       }
     }
-    const kind = { image: t('Picture'), video: t('Video'), audio: t('Sound'), pdf: t('PDF') }[info?.kind ?? 'image'];
-    return drawNamed(ctx, node, kind, info ? info.label || info.name : (node.file ?? ''), family, muted);
+    const kind = { image: t("Picture"), video: t("Video"), audio: t("Sound"), pdf: t("PDF") }[
+      info?.kind ?? "image"
+    ];
+    return drawNamed(
+      ctx,
+      node,
+      kind,
+      info ? info.label || info.name : (node.file ?? ""),
+      family,
+      muted,
+    );
   }
-  const name = ref?.kind === 'page' ? titles.get(ref.id)?.title : undefined;
-  const kind = ref?.kind === 'scene' ? t('Scene') : ref?.kind === 'canvas' ? t('Canvas') : t('Page');
-  drawNamed(ctx, node, kind, name ?? node.file ?? '', family, muted);
+  const name = ref?.kind === "page" ? titles.get(ref.id)?.title : undefined;
+  const kind =
+    ref?.kind === "scene" ? t("Scene") : ref?.kind === "canvas" ? t("Canvas") : t("Page");
+  drawNamed(ctx, node, kind, name ?? node.file ?? "", family, muted);
 }
-

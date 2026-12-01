@@ -4,50 +4,73 @@
  * in the document is remembered in `state/docs.ts`.
  */
 
-import { Fragment, memo, useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import {
+  Fragment,
+  memo,
+  useEffect,
+  useRef,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 
-import { openContextMenu } from './ContextMenu';
-import { ErrorBoundary } from './ErrorBoundary';
-import { RouteView } from './routes';
-import { lastNodeTitle, routeTitle } from './routeTitles';
-import { rememberTabScroll, tabScrollOf } from '../state/docs';
-import { PaneContext, useNav, type Route } from '../state/nav';
-import { useTitles } from '../state/project';
-import { MAX_SPLIT, MIN_SPLIT, activeTab, type NavPane, type NavTab, type PaneId } from '../state/tabs';
-import { useUi } from '../state/ui';
-import { displayTitle } from '../write/tree';
-import { useWrite } from '../write/store';
-import { t } from '../lib/i18n';
-import { useLocale } from '../state/language';
+import { openContextMenu } from "./ContextMenu";
+import { ErrorBoundary } from "./ErrorBoundary";
+import { RouteView } from "./routes";
+import { lastNodeTitle, routeTitle } from "./routeTitles";
+import { rememberTabScroll, tabScrollOf } from "../state/docs";
+import { PaneContext, useNav, type Route } from "../state/nav";
+import { useTitles } from "../state/project";
+import {
+  MAX_SPLIT,
+  MIN_SPLIT,
+  activeTab,
+  type NavPane,
+  type NavTab,
+  type PaneId,
+} from "../state/tabs";
+import { useUi } from "../state/ui";
+import { displayTitle } from "../write/tree";
+import { useWrite } from "../write/store";
+import { t } from "../lib/i18n";
+import { useLocale } from "../state/language";
 
-import { useCanvasList } from '../canvas/api';
+import { useCanvasList } from "../canvas/api";
 
-import '../styles/tabs.css';
+import "../styles/tabs.css";
 
 function useTabTitle(route: Route): string {
   useLocale();
   const canvasList = useCanvasList();
-  const canvasTitle = route.view === 'canvas' ? canvasList.find((c) => c.id === route.id)?.title : undefined;
-  const pageTitle = useTitles((s) => (route.view === 'page' ? s.byId.get(route.id)?.title : undefined));
-  const nodeId = route.view === 'write' ? route.nodeId : undefined;
+  const canvasTitle =
+    route.view === "canvas" ? canvasList.find((c) => c.id === route.id)?.title : undefined;
+  const pageTitle = useTitles((s) =>
+    route.view === "page" ? s.byId.get(route.id)?.title : undefined,
+  );
+  const nodeId = route.view === "write" ? route.nodeId : undefined;
   const currentNodeTitle = useWrite((s) => {
     const node = nodeId ? s.index.byId.get(nodeId) : undefined;
     return node ? displayTitle(node) : undefined;
   });
-  return routeTitle(route, { page: pageTitle, canvas: canvasTitle, node: lastNodeTitle(nodeId, currentNodeTitle) });
+  return routeTitle(route, {
+    page: pageTitle,
+    canvas: canvasTitle,
+    node: lastNodeTitle(nodeId, currentNodeTitle),
+  });
 }
 
 const DRAG_THRESHOLD_PX = 6;
 
 /** Follows a dragged tab. Within its pane it moves live. Across panes it moves on release. */
 function startTabDrag(e: ReactPointerEvent, tabId: string, fromPane: PaneId) {
-  if (e.button !== 0 || (e.target as HTMLElement).closest('.doc-tab-close')) return;
+  if (e.button !== 0 || (e.target as HTMLElement).closest(".doc-tab-close")) return;
   const start = { x: e.clientX, y: e.clientY };
   let dragging = false;
   let drop: { paneId: PaneId; index: number } | null = null;
   const mark = (strip: Element | null) => {
-    document.querySelectorAll('.doc-tabs.is-drop-target').forEach((el) => el.classList.remove('is-drop-target'));
-    strip?.classList.add('is-drop-target');
+    document
+      .querySelectorAll(".doc-tabs.is-drop-target")
+      .forEach((el) => el.classList.remove("is-drop-target"));
+    strip?.classList.add("is-drop-target");
   };
   const move = (ev: PointerEvent) => {
     // The button came up outside the window, where no release could be seen.
@@ -57,16 +80,21 @@ function startTabDrag(e: ReactPointerEvent, tabId: string, fromPane: PaneId) {
       return;
     }
     if (!dragging) {
-      if (Math.abs(ev.clientX - start.x) + Math.abs(ev.clientY - start.y) < DRAG_THRESHOLD_PX) return;
+      if (Math.abs(ev.clientX - start.x) + Math.abs(ev.clientY - start.y) < DRAG_THRESHOLD_PX)
+        return;
       dragging = true;
-      document.documentElement.classList.add('tab-dragging');
+      document.documentElement.classList.add("tab-dragging");
     }
-    const strip = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>('[data-pane-tabs]');
+    const strip = document
+      .elementFromPoint(ev.clientX, ev.clientY)
+      ?.closest<HTMLElement>("[data-pane-tabs]");
     drop = null;
     mark(null);
     if (!strip) return;
     const paneId = strip.dataset.paneTabs as PaneId;
-    const others = [...strip.querySelectorAll<HTMLElement>('[data-tab-id]')].filter((el) => el.dataset.tabId !== tabId);
+    const others = [...strip.querySelectorAll<HTMLElement>("[data-tab-id]")].filter(
+      (el) => el.dataset.tabId !== tabId,
+    );
     const after = others.findIndex((el) => {
       const box = el.getBoundingClientRect();
       return ev.clientX < box.left + box.width / 2;
@@ -80,26 +108,27 @@ function startTabDrag(e: ReactPointerEvent, tabId: string, fromPane: PaneId) {
     }
   };
   const up = () => {
-    window.removeEventListener('pointermove', move);
-    window.removeEventListener('pointerup', up);
-    window.removeEventListener('pointercancel', up);
-    document.documentElement.classList.remove('tab-dragging');
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", up);
+    window.removeEventListener("pointercancel", up);
+    document.documentElement.classList.remove("tab-dragging");
     mark(null);
     if (drop) useNav.getState().moveTab(tabId, drop.paneId, drop.index);
   };
-  window.addEventListener('pointermove', move);
-  window.addEventListener('pointerup', up);
-  window.addEventListener('pointercancel', up);
+  window.addEventListener("pointermove", move);
+  window.addEventListener("pointerup", up);
+  window.addEventListener("pointercancel", up);
 }
 
 function showTabMenu(x: number, y: number, tab: NavTab, title: string, paneTabs: number) {
   const nav = useNav.getState;
   const items = [
-    { label: t('Open beside'), run: () => nav().moveTabBeside(tab.id) },
-    { label: t('Close'), shortcut: 'Ctrl+W', run: () => nav().closeTab(tab.id) },
+    { label: t("Open beside"), run: () => nav().moveTabBeside(tab.id) },
+    { label: t("Close"), shortcut: "Ctrl+W", run: () => nav().closeTab(tab.id) },
   ];
-  if (paneTabs > 1) items.push({ label: t('Close other tabs'), run: () => nav().closeOtherTabs(tab.id) });
-  openContextMenu(x, y, t('Tab {title}', { title }), items);
+  if (paneTabs > 1)
+    items.push({ label: t("Close other tabs"), run: () => nav().closeOtherTabs(tab.id) });
+  openContextMenu(x, y, t("Tab {title}", { title }), items);
 }
 
 const DocTab = memo(function DocTab(props: {
@@ -116,20 +145,20 @@ const DocTab = memo(function DocTab(props: {
 
   const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     switch (e.key) {
-      case 'Enter':
-      case ' ':
+      case "Enter":
+      case " ":
         e.preventDefault();
         nav().activateTab(tab.id);
         return;
-      case 'Delete':
+      case "Delete":
         e.preventDefault();
         nav().closeTab(tab.id);
         return;
-      case 'ArrowLeft':
-      case 'ArrowRight': {
+      case "ArrowLeft":
+      case "ArrowRight": {
         if (e.ctrlKey || e.altKey) return;
         e.preventDefault();
-        const to = index + (e.key === 'ArrowLeft' ? -1 : 1);
+        const to = index + (e.key === "ArrowLeft" ? -1 : 1);
         if (e.shiftKey) {
           if (to >= 0 && to < count) nav().moveTab(tab.id, paneId, to);
         } else {
@@ -137,11 +166,11 @@ const DocTab = memo(function DocTab(props: {
         }
         return;
       }
-      case 'Home':
+      case "Home":
         e.preventDefault();
         focusSibling(0);
         return;
-      case 'End':
+      case "End":
         e.preventDefault();
         focusSibling(count - 1);
         return;
@@ -156,7 +185,7 @@ const DocTab = memo(function DocTab(props: {
       aria-selected={active}
       aria-label={title}
       title={title}
-      className={`doc-tab${active ? ' is-active' : ''}`}
+      className={`doc-tab${active ? " is-active" : ""}`}
       data-tab-id={tab.id}
       onClick={() => nav().activateTab(tab.id)}
       onPointerDown={(e) => startTabDrag(e, tab.id, paneId)}
@@ -172,7 +201,13 @@ const DocTab = memo(function DocTab(props: {
         const box = e.currentTarget.getBoundingClientRect();
         // The menu key reports no position, so it opens under the tab.
         const fromKeyboard = e.clientX === 0 && e.clientY === 0;
-        showTabMenu(fromKeyboard ? box.left : e.clientX, fromKeyboard ? box.bottom : e.clientY, tab, title, count);
+        showTabMenu(
+          fromKeyboard ? box.left : e.clientX,
+          fromKeyboard ? box.bottom : e.clientY,
+          tab,
+          title,
+          count,
+        );
       }}
       onKeyDown={onKeyDown}
     >
@@ -217,7 +252,9 @@ function TabBar({ pane, split }: { pane: NavPane; split: boolean }) {
         ref={stripRef}
         className="doc-tabs"
         role="tablist"
-        aria-label={pane.id === 'main' ? t('Open documents') : t('Open documents in the second pane')}
+        aria-label={
+          pane.id === "main" ? t("Open documents") : t("Open documents in the second pane")
+        }
         data-pane-tabs={pane.id}
         onWheel={(e) => {
           if (stripRef.current) stripRef.current.scrollLeft += e.deltaY;
@@ -238,30 +275,32 @@ function TabBar({ pane, split }: { pane: NavPane; split: boolean }) {
       <button
         type="button"
         className="icon-btn doc-tabbar-btn"
-        aria-label={t('New tab')}
-        title={t('New tab ({shortcut})', { shortcut: 'Ctrl+T' })}
-        onClick={() => nav().openTab({ view: 'home' })}
+        aria-label={t("New tab")}
+        title={t("New tab ({shortcut})", { shortcut: "Ctrl+T" })}
+        onClick={() => nav().openTab({ view: "home" })}
       >
         +
       </button>
       <span className="doc-tabbar-spacer" />
-      {pane.id === 'main' && !split && (
+      {pane.id === "main" && !split && (
         <button
           type="button"
           className="icon-btn doc-tabbar-btn"
-          aria-label={t('Open a second pane')}
-          title={t('Open a second pane ({shortcut})', { shortcut: 'Ctrl+\\' })}
+          aria-label={t("Open a second pane")}
+          title={t("Open a second pane ({shortcut})", { shortcut: "Ctrl+\\" })}
           onClick={() => nav().toggleSplit()}
         >
           ◫
         </button>
       )}
-      {pane.id === 'side' && (
+      {pane.id === "side" && (
         <button
           type="button"
           className="icon-btn doc-tabbar-btn"
-          aria-label={t('Close the second pane')}
-          title={t('Close the second pane. Its tabs move to the first. ({shortcut})', { shortcut: 'Ctrl+\\' })}
+          aria-label={t("Close the second pane")}
+          title={t("Close the second pane. Its tabs move to the first. ({shortcut})", {
+            shortcut: "Ctrl+\\",
+          })}
           onClick={() => nav().toggleSplit()}
         >
           ×
@@ -283,9 +322,9 @@ function scrollWhenReady(el: HTMLElement, top: number): () => void {
   let timer = 0;
   const stop = () => {
     window.clearTimeout(timer);
-    el.removeEventListener('wheel', stop);
-    el.removeEventListener('pointerdown', stop);
-    el.removeEventListener('keydown', stop);
+    el.removeEventListener("wheel", stop);
+    el.removeEventListener("pointerdown", stop);
+    el.removeEventListener("keydown", stop);
   };
   const tick = () => {
     el.scrollTop = top;
@@ -294,14 +333,24 @@ function scrollWhenReady(el: HTMLElement, top: number): () => void {
     else timer = window.setTimeout(tick, RESTORE_STEP_MS);
   };
   // Anything the person does themselves ends the wait.
-  el.addEventListener('wheel', stop, { passive: true });
-  el.addEventListener('pointerdown', stop);
-  el.addEventListener('keydown', stop);
+  el.addEventListener("wheel", stop, { passive: true });
+  el.addEventListener("pointerdown", stop);
+  el.addEventListener("keydown", stop);
   timer = window.setTimeout(tick, RESTORE_STEP_MS);
   return stop;
 }
 
-function PaneView({ pane, focused, split, ratio }: { pane: NavPane; focused: boolean; split: boolean; ratio: number }) {
+function PaneView({
+  pane,
+  focused,
+  split,
+  ratio,
+}: {
+  pane: NavPane;
+  focused: boolean;
+  split: boolean;
+  ratio: number;
+}) {
   useLocale();
   const tab = activeTab(pane);
   const routeKey = JSON.stringify(tab.route);
@@ -329,31 +378,37 @@ function PaneView({ pane, focused, split, ratio }: { pane: NavPane; focused: boo
   // A screen that puts focus somewhere as it opens is not the person moving to its pane. Using
   // the Tab key is, and so is focus arriving in a document, which only a command does.
   const followFocus = (e: React.FocusEvent) => {
-    if (tabKeyDown || (e.target as HTMLElement).closest('.ProseMirror')) focusPane();
+    if (tabKeyDown || (e.target as HTMLElement).closest(".ProseMirror")) focusPane();
   };
   const body = (
     <ErrorBoundary resetKey={routeKey}>
       <RouteView key={tab.id} route={tab.route} />
     </ErrorBoundary>
   );
-  const onScroll = (e: React.UIEvent<HTMLElement>) => rememberTabScroll(tabIdRef.current, e.currentTarget.scrollTop);
+  const onScroll = (e: React.UIEvent<HTMLElement>) =>
+    rememberTabScroll(tabIdRef.current, e.currentTarget.scrollTop);
 
   return (
     <PaneContext.Provider value={pane.id}>
       <div
-        className={`pane${focused ? ' is-focused' : ''}`}
+        className={`pane${focused ? " is-focused" : ""}`}
         data-pane-id={pane.id}
-        style={split ? { flexGrow: pane.id === 'main' ? ratio : 1 - ratio } : undefined}
+        style={split ? { flexGrow: pane.id === "main" ? ratio : 1 - ratio } : undefined}
         onPointerDownCapture={focusPane}
         onFocusCapture={followFocus}
       >
         <TabBar pane={pane} split={split} />
-        {pane.id === 'main' ? (
+        {pane.id === "main" ? (
           <main className="content" ref={scrollerRef} onScroll={onScroll}>
             {body}
           </main>
         ) : (
-          <section className="content" aria-label={t('Second pane')} ref={scrollerRef} onScroll={onScroll}>
+          <section
+            className="content"
+            aria-label={t("Second pane")}
+            ref={scrollerRef}
+            onScroll={onScroll}
+          >
             {body}
           </section>
         )}
@@ -362,7 +417,13 @@ function PaneView({ pane, focused, split, ratio }: { pane: NavPane; focused: boo
   );
 }
 
-function SplitResizer({ ratio, roomRef }: { ratio: number; roomRef: React.RefObject<HTMLDivElement | null> }) {
+function SplitResizer({
+  ratio,
+  roomRef,
+}: {
+  ratio: number;
+  roomRef: React.RefObject<HTMLDivElement | null>;
+}) {
   useLocale();
   const setRatio = useNav((s) => s.setSplitRatio);
   return (
@@ -371,14 +432,14 @@ function SplitResizer({ ratio, roomRef }: { ratio: number; roomRef: React.RefObj
       role="separator"
       tabIndex={0}
       aria-orientation="vertical"
-      aria-label={t('Resize the two panes')}
+      aria-label={t("Resize the two panes")}
       aria-valuemin={MIN_SPLIT * 100}
       aria-valuemax={MAX_SPLIT * 100}
       aria-valuenow={Math.round(ratio * 100)}
       onKeyDown={(e) => {
-        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
           e.preventDefault();
-          setRatio(ratio + (e.key === 'ArrowLeft' ? -0.02 : 0.02));
+          setRatio(ratio + (e.key === "ArrowLeft" ? -0.02 : 0.02));
         }
       }}
       onDoubleClick={() => setRatio(0.5)}
@@ -391,11 +452,11 @@ function SplitResizer({ ratio, roomRef }: { ratio: number; roomRef: React.RefObj
           if (box && box.width > 0) setRatio((ev.clientX - box.left) / box.width);
         };
         const up = () => {
-          handle.removeEventListener('pointermove', move);
-          handle.removeEventListener('pointerup', up);
+          handle.removeEventListener("pointermove", move);
+          handle.removeEventListener("pointerup", up);
         };
-        handle.addEventListener('pointermove', move);
-        handle.addEventListener('pointerup', up);
+        handle.addEventListener("pointermove", move);
+        handle.addEventListener("pointerup", up);
       }}
     />
   );
@@ -414,22 +475,22 @@ export function Panes() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      tabKeyDown = e.key === 'Tab';
+      tabKeyDown = e.key === "Tab";
     };
     const onPointer = () => {
       tabKeyDown = false;
     };
-    window.addEventListener('keydown', onKey, true);
-    window.addEventListener('pointerdown', onPointer, true);
+    window.addEventListener("keydown", onKey, true);
+    window.addEventListener("pointerdown", onPointer, true);
     return () => {
-      window.removeEventListener('keydown', onKey, true);
-      window.removeEventListener('pointerdown', onPointer, true);
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("pointerdown", onPointer, true);
     };
   }, []);
 
   return (
     <div className="panes-room">
-      <div className={`panes${focusMode ? ' is-focus-mode' : ''}`} ref={roomRef}>
+      <div className={`panes${focusMode ? " is-focus-mode" : ""}`} ref={roomRef}>
         {panes.map((pane, index) => (
           <Fragment key={pane.id}>
             {index === 1 && <SplitResizer ratio={ratio} roomRef={roomRef} />}

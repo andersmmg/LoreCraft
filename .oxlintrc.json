@@ -1,0 +1,24 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "typescript", "unicorn", "oxc", "react", "react-hooks", "import", "promise"],
+  "env": { "browser": true, "es2024": true },
+  "categories": { "correctness": "error" },
+  "rules": {
+    "react/react-in-jsx-scope": "off",
+    // The React Compiler advisories below describe code this app writes on purpose: refs and
+    // module state read while rendering, a date taken per render, `this` held by a singleton.
+    "react/globals": "off",
+    "react/immutability": "off",
+    "react/purity": "off",
+    "react/refs": "off",
+    "react/set-state-in-effect": "off",
+    "react/no-did-update-set-state": "off",
+    // Its fix drops the copy `[...bytes]` makes, and callers compare those bytes as an array.
+    "unicorn/no-useless-spread": "off",
+    // Stylesheets and fonts are imported for their side effects.
+    "import/no-unassigned-import": "off",
+    // Reads a promise's value into state as a "callback called inside a promise".
+    "promise/no-callback-in-promise": "off"
+  },
+  "ignorePatterns": ["src/locales/**"]
+}

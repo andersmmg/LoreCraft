@@ -1,6 +1,6 @@
 /** Shapes returned by the native side. Field names match the Rust serde output. */
 
-import type { FieldChange } from './facts';
+import type { FieldChange } from "./facts";
 
 /** A ProseMirror document as JSON. */
 export interface PmNode {
@@ -11,7 +11,7 @@ export interface PmNode {
   text?: string;
 }
 
-export type PageStatus = 'canon' | 'draft' | 'idea' | 'retconned';
+export type PageStatus = "canon" | "draft" | "idea" | "retconned";
 
 export interface PageMeta {
   id: string;
@@ -31,7 +31,7 @@ export interface PageMeta {
   categories: string[];
 }
 
-export type InfoboxFieldKind = 'text' | 'longtext' | 'date' | 'number' | 'page' | 'pages';
+export type InfoboxFieldKind = "text" | "longtext" | "date" | "number" | "page" | "pages";
 
 export interface InfoboxField {
   key: string;
@@ -76,7 +76,7 @@ export interface MatterPage {
 /** A section at the back of a book, filled from the wiki when it is exported. */
 export interface AppendixSpec {
   title: string;
-  kind: 'cast' | 'glossary' | 'maps';
+  kind: "cast" | "glossary" | "maps";
   /** Pages of these categories or page types go in. Maps ignore both. */
   categories: string[];
   pageTypes: string[];
@@ -118,8 +118,8 @@ export interface Book {
   publishing: BookPublishing;
 }
 
-export type NodeKind = 'part' | 'chapter' | 'scene';
-export type NodeStatus = 'idea' | 'outline' | 'draft' | 'revised' | 'final';
+export type NodeKind = "part" | "chapter" | "scene";
+export type NodeStatus = "idea" | "outline" | "draft" | "revised" | "final";
 
 export interface NodeMeta {
   id: string;
@@ -165,7 +165,7 @@ export interface WantedPage {
 }
 
 export interface SearchHit {
-  kind: 'page' | 'node';
+  kind: "page" | "node";
   id: string;
   title: string;
   /** Matches are wrapped in \u0002 and \u0003. Use `snippetParts`. */
@@ -182,7 +182,7 @@ export interface RevisionMeta {
 }
 
 export interface Revision extends RevisionMeta {
-  entityKind: 'page' | 'node';
+  entityKind: "page" | "node";
   entityId: string;
   content: PmNode;
   contentText: string;
@@ -239,11 +239,11 @@ export interface BackupInfo {
 export interface Snapshot {
   meta: Record<string, string>;
   pages: Page[];
-  books: Pick<Book, 'id' | 'title' | 'subtitle' | 'author' | 'position' | 'targetWords'>[];
+  books: Pick<Book, "id" | "title" | "subtitle" | "author" | "position" | "targetWords">[];
   /** `snapshot.get` always gives the cast. A backup made before casts existed has none. */
   nodes: (Node & { castPageIds?: string[] })[];
   relationships: { fromPageId: string; toPageId: string; kind: string; note: string }[];
-  mentions: { sourceKind: 'page' | 'node'; sourceId: string; pageId: string; count: number }[];
+  mentions: { sourceKind: "page" | "node"; sourceId: string; pageId: string; count: number }[];
 }
 
 export interface PickFilter {

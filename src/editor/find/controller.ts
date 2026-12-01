@@ -4,12 +4,19 @@
  * neither the document nor the app around it.
  */
 
-import type { Editor } from '@tiptap/core';
-import { DecorationSet } from '@tiptap/pm/view';
+import type { Editor } from "@tiptap/core";
+import { DecorationSet } from "@tiptap/pm/view";
 
-import { findAnchor, highlights, setFindMeta } from './extension';
-import { positionAfterReplacing, replaceAllMatches, replaceMatch } from './replace';
-import { drawnSpan, findMatches, nextMatchFrom, seedFromSelection, type FindMatch, type FindOptions } from './search';
+import { findAnchor, highlights, setFindMeta } from "./extension";
+import { positionAfterReplacing, replaceAllMatches, replaceMatch } from "./replace";
+import {
+  drawnSpan,
+  findMatches,
+  nextMatchFrom,
+  seedFromSelection,
+  type FindMatch,
+  type FindOptions,
+} from "./search";
 
 /** Long enough to skip the searches for a word still being typed. */
 const SEARCH_DELAY_MS = 90;
@@ -44,22 +51,26 @@ const CLOSED: FindSnapshot = {
   wholeWord: false,
   focusRequest: 0,
   replaceRequested: false,
-  query: '',
+  query: "",
 };
 
 /** The options people use once tend to be what they want next time, for this run of the app. */
-let remembered = { query: '', matchCase: false, wholeWord: false };
+let remembered = { query: "", matchCase: false, wholeWord: false };
 
 function scrollParent(element: HTMLElement): HTMLElement | null {
   for (let parent = element.parentElement; parent; parent = parent.parentElement) {
     const { overflowY } = getComputedStyle(parent);
-    if (overflowY === 'auto' || overflowY === 'scroll') return parent;
+    if (overflowY === "auto" || overflowY === "scroll") return parent;
   }
   return null;
 }
 
 function isShown(editor: Editor): boolean {
-  return !editor.isDestroyed && editor.view.dom.isConnected && editor.view.dom.getClientRects().length > 0;
+  return (
+    !editor.isDestroyed &&
+    editor.view.dom.isConnected &&
+    editor.view.dom.getClientRects().length > 0
+  );
 }
 
 /** How much of this editor is on screen, in pixels of height. */
@@ -74,11 +85,11 @@ function visibleHeight(editor: Editor): number {
 export class FindController {
   private snapshot: FindSnapshot = { ...CLOSED };
   private readonly listeners = new Set<() => void>();
-  private options: FindOptions = { query: '', matchCase: false, wholeWord: false };
+  private options: FindOptions = { query: "", matchCase: false, wholeWord: false };
   private matches: FindMatch[] = [];
   private current = -1;
   /** What a search waiting on its timer is for, if one is. */
-  private pending: 'query' | 'document' | null = null;
+  private pending: "query" | "document" | null = null;
   /** The current match has not been shown yet, so the next step only has to show it. */
   private unseen = false;
   private timer: number | undefined;
@@ -87,8 +98,8 @@ export class FindController {
   private scroller: HTMLElement | null = null;
   private returnTo: {
     focus: HTMLElement | null;
-    selection: Editor['state']['selection'];
-    doc: Editor['state']['doc'];
+    selection: Editor["state"]["selection"];
+    doc: Editor["state"]["doc"];
     scrollTop: number;
   } | null = null;
 
@@ -132,6 +143,7 @@ export class FindController {
   open(options: { replace?: boolean } = {}) {
     const { view, state } = this.editor;
     if (openController && openController !== this) openController.close(false);
+    // eslint-disable-next-line typescript/no-this-alias
     openController = this;
     const wasOpen = this.snapshot.open;
     if (!wasOpen) {
@@ -143,12 +155,12 @@ export class FindController {
         scrollTop: this.scroller?.scrollTop ?? 0,
       };
       this.options = { ...remembered };
-      this.scroller?.addEventListener('scroll', this.onScroll, { passive: true });
+      this.scroller?.addEventListener("scroll", this.onScroll, { passive: true });
       this.setAnchor(this.startingPoint());
     }
     // Selected text is what the writer means to look for, as in every other editor.
     const { from, to, empty } = state.selection;
-    const seed = empty ? null : seedFromSelection(state.doc.textBetween(from, to, '\n', '￼'));
+    const seed = empty ? null : seedFromSelection(state.doc.textBetween(from, to, "\n", "￼"));
     if (seed !== null) {
       this.options = { ...this.options, query: seed };
       remembered = { ...this.options };
@@ -184,12 +196,12 @@ export class FindController {
     if (!this.snapshot.open) return;
     // Anywhere else, the keyboard has already moved on by itself and is left there.
     const active = document.activeElement;
-    const barHasKeyboard = active === document.body || !!active?.closest('.find-bar');
+    const barHasKeyboard = active === document.body || !!active?.closest(".find-bar");
     window.clearTimeout(this.timer);
     cancelAnimationFrame(this.frame);
     this.frame = 0;
     this.pending = null;
-    this.scroller?.removeEventListener('scroll', this.onScroll);
+    this.scroller?.removeEventListener("scroll", this.onScroll);
     if (openController === this) openController = null;
     this.matches = [];
     this.current = -1;
@@ -204,11 +216,11 @@ export class FindController {
     if (giveBack && barHasKeyboard && place) this.giveBack(place);
   }
 
-  private giveBack(place: NonNullable<FindController['returnTo']>) {
+  private giveBack(place: NonNullable<FindController["returnTo"]>) {
     const { view, state, isEditable } = this.editor;
     // Opened from a menu or the palette, what had the keyboard has gone.
     const earlier = place.focus?.isConnected && place.focus !== document.body ? place.focus : null;
-    if (earlier && !view.dom.contains(earlier) && earlier.matches('input, textarea, select')) {
+    if (earlier && !view.dom.contains(earlier) && earlier.matches("input, textarea, select")) {
       earlier.focus({ preventScroll: true });
       return;
     }
@@ -220,7 +232,7 @@ export class FindController {
       return;
     }
     // When reading, keys such as Page Down should keep scrolling this page.
-    (earlier ?? view.dom.closest<HTMLElement>('[tabindex]'))?.focus({ preventScroll: true });
+    (earlier ?? view.dom.closest<HTMLElement>("[tabindex]"))?.focus({ preventScroll: true });
   }
 
   // ---- Searching --------------------------------------------------------------
@@ -250,7 +262,7 @@ export class FindController {
       return;
     }
     const wasSettled = this.pending === null;
-    this.pending = 'query';
+    this.pending = "query";
     // Once per word rather than once per key, since nothing else about the bar has changed.
     if (wasSettled) this.publish();
     this.timer = window.setTimeout(() => this.search(), delay);
@@ -278,18 +290,18 @@ export class FindController {
   documentChanged() {
     if (!this.snapshot.open) return;
     window.clearTimeout(this.timer);
-    this.pending = 'document';
+    this.pending = "document";
     this.timer = window.setTimeout(() => this.refresh(), RESEARCH_DELAY_MS);
   }
 
   /** Goes to the next or previous match, around the ends. */
   step(direction: 1 | -1) {
     // A search still waiting lands on the first match, and that was the point of the key.
-    if (this.pending === 'query') {
+    if (this.pending === "query") {
       this.search();
       return;
     }
-    if (this.pending === 'document') this.refresh();
+    if (this.pending === "document") this.refresh();
     const total = this.matches.length;
     if (total === 0) return;
     const landOnly = this.unseen && direction === 1 && !this.currentIsInView();
@@ -316,7 +328,9 @@ export class FindController {
   private visibleRange(): { from: number; to: number } | null {
     const { view } = this.editor;
     const box = view.dom.getBoundingClientRect();
-    const port = this.scroller?.getBoundingClientRect() ?? new DOMRect(0, 0, window.innerWidth, window.innerHeight);
+    const port =
+      this.scroller?.getBoundingClientRect() ??
+      new DOMRect(0, 0, window.innerWidth, window.innerHeight);
     const top = Math.max(box.top, port.top);
     const bottom = Math.min(box.bottom, port.bottom);
     if (bottom <= top) return null;
@@ -333,7 +347,11 @@ export class FindController {
     if (matches.length <= MAX_DRAWN) {
       // All of them, so scrolling has nothing to do.
       this.drawn = null;
-      view.dispatch(setFindMeta(state.tr, { decorations: highlights(state, matches, 0, matches.length, current) }));
+      view.dispatch(
+        setFindMeta(state.tr, {
+          decorations: highlights(state, matches, 0, matches.length, current),
+        }),
+      );
       return;
     }
     const around = current >= 0 ? matches[current]!.from : 0;
@@ -343,7 +361,9 @@ export class FindController {
     const range = { from: visible.from - reach, to: visible.to + reach };
     const { start, end } = drawnSpan(matches, range, visible.from, MAX_DRAWN);
     this.drawn = range;
-    view.dispatch(setFindMeta(state.tr, { decorations: highlights(state, matches, start, end, current) }));
+    view.dispatch(
+      setFindMeta(state.tr, { decorations: highlights(state, matches, start, end, current) }),
+    );
   }
 
   private readonly onScroll = () => {
@@ -355,20 +375,26 @@ export class FindController {
       if (!visible) return;
       // Redrawn before the edge of what has been drawn comes into view.
       const reach = (this.drawn.to - this.drawn.from) / 3;
-      const nearEdge = visible.from - this.drawn.from < reach / 2 || this.drawn.to - visible.to < reach / 2;
+      const nearEdge =
+        visible.from - this.drawn.from < reach / 2 || this.drawn.to - visible.to < reach / 2;
       if (nearEdge) this.draw();
     });
   };
 
   /** The current match's place on screen, and the part of the screen free to show it. */
   private currentPlacement(): { box: DOMRect; port: DOMRect; inView: boolean } | null {
-    const element = this.current < 0 ? null : this.editor.view.dom.querySelector('.find-match-current');
+    const element =
+      this.current < 0 ? null : this.editor.view.dom.querySelector(".find-match-current");
     if (!element || !this.scroller) return null;
     const box = element.getBoundingClientRect();
     const port = this.scroller.getBoundingClientRect();
-    const covered = document.querySelector('.find-bar')?.getBoundingClientRect().bottom ?? port.top;
+    const covered = document.querySelector(".find-bar")?.getBoundingClientRect().bottom ?? port.top;
     const margin = 16;
-    return { box, port, inView: box.top >= Math.max(port.top, covered) + margin && box.bottom <= port.bottom - margin };
+    return {
+      box,
+      port,
+      inView: box.top >= Math.max(port.top, covered) + margin && box.bottom <= port.bottom - margin,
+    };
   }
 
   private currentIsInView(): boolean {
@@ -468,7 +494,10 @@ export function currentFindEditor(): Editor | null {
   const seen = shown
     .map((editor) => ({ editor, height: visibleHeight(editor) }))
     .filter((entry) => entry.height > 0)
-    .sort((a, b) => (lastUsed.get(b.editor) ?? 0) - (lastUsed.get(a.editor) ?? 0) || b.height - a.height);
+    .sort(
+      (a, b) =>
+        (lastUsed.get(b.editor) ?? 0) - (lastUsed.get(a.editor) ?? 0) || b.height - a.height,
+    );
   return seen[0]?.editor ?? shown[0] ?? null;
 }
 
@@ -476,7 +505,7 @@ export function currentFindEditor(): Editor | null {
 export function openFindInCurrentEditor(options: { replace?: boolean } = {}): boolean {
   // Everything behind a dialog is out of reach. The palette counts as gone, because it is
   // on its way out when it runs a command.
-  if (document.querySelector('.dialog-backdrop:not(.palette-backdrop)')) return true;
+  if (document.querySelector(".dialog-backdrop:not(.palette-backdrop)")) return true;
   const editor = currentFindEditor();
   if (!editor) return false;
   controllerFor(editor).open(options);

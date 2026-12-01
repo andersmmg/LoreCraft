@@ -5,8 +5,8 @@
  * element, so tokens built with `var()` and `color-mix()` come back as final colors.
  */
 export function resolveCssColors<T extends string>(tokens: readonly T[]): Record<T, string> {
-  const probe = document.createElement('span');
-  probe.style.display = 'none';
+  const probe = document.createElement("span");
+  probe.style.display = "none";
   document.body.appendChild(probe);
   const colors = {} as Record<T, string>;
   for (const token of tokens) {
@@ -23,7 +23,9 @@ export function remPx(): number {
 }
 
 export function uiFontFamily(): string {
-  return getComputedStyle(document.documentElement).getPropertyValue('--font-ui').trim() || 'sans-serif';
+  return (
+    getComputedStyle(document.documentElement).getPropertyValue("--font-ui").trim() || "sans-serif"
+  );
 }
 
 /**
@@ -34,7 +36,7 @@ export function observeTheme(callback: () => void): () => void {
   const observer = new MutationObserver(callback);
   observer.observe(document.documentElement, {
     attributes: true,
-    attributeFilter: ['data-theme', 'data-mode', 'style'],
+    attributeFilter: ["data-theme", "data-mode", "style"],
   });
   return () => observer.disconnect();
 }

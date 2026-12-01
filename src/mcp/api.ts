@@ -1,4 +1,4 @@
-import { rpc } from '../lib/rpc';
+import { rpc } from "../lib/rpc";
 
 export interface McpClient {
   name: string;
@@ -17,13 +17,21 @@ export interface McpActivity {
 }
 
 /** read: only reading. suggest: changes wait for the writer. edit: changes are made at once, and can be undone. */
-export type McpPermission = 'read' | 'suggest' | 'edit';
+export type McpPermission = "read" | "suggest" | "edit";
 
 /**
  * pending waits for the writer; auto waits for this window to apply it (edit level), which
  * marks it applying, then applied or failed; applied can become undone.
  */
-export type ProposalStatus = 'pending' | 'accepted' | 'rejected' | 'auto' | 'applying' | 'applied' | 'failed' | 'undone';
+export type ProposalStatus =
+  | "pending"
+  | "accepted"
+  | "rejected"
+  | "auto"
+  | "applying"
+  | "applied"
+  | "failed"
+  | "undone";
 
 export interface McpStatus {
   enabled: boolean;
@@ -78,7 +86,7 @@ export interface AnyProposal<P = object> extends ProposalBase {
 
 /** A stretch from `fromQuote` to `toQuote`, or the whole document, rewritten. */
 export interface RewritePayload {
-  mode: 'range' | 'whole';
+  mode: "range" | "whole";
   fromQuote?: string;
   toQuote?: string;
   replacement: string;
@@ -88,7 +96,7 @@ export interface RewritePayload {
 }
 
 export interface InsertPayload {
-  at: 'start' | 'end' | 'after' | 'before';
+  at: "start" | "end" | "after" | "before";
   quote?: string;
   text: string;
   reason?: string;
@@ -124,7 +132,14 @@ export interface NewChapterPayload {
   afterTitle?: string;
   title: string;
   synopsis?: string;
-  scene: { title: string; synopsis?: string; pov?: PageRef; location?: PageRef; cast?: PageRef[]; text?: string };
+  scene: {
+    title: string;
+    synopsis?: string;
+    pov?: PageRef;
+    location?: PageRef;
+    cast?: PageRef[];
+    text?: string;
+  };
   reason?: string;
 }
 
@@ -147,35 +162,66 @@ export interface SceneDetailsPayload {
 }
 
 export type Proposal =
-  | (ProposalBase & { kind: 'edit'; targetKind: 'page' | 'node'; targetId: string; payload: EditPayload })
-  | (ProposalBase & { kind: 'rewrite'; targetKind: 'page' | 'node'; targetId: string; payload: RewritePayload })
-  | (ProposalBase & { kind: 'insert'; targetKind: 'page' | 'node'; targetId: string; payload: InsertPayload })
-  | (ProposalBase & { kind: 'newScene'; targetKind: 'node'; targetId: string; payload: NewScenePayload })
-  | (ProposalBase & { kind: 'newChapter'; targetKind: 'book'; targetId: string; payload: NewChapterPayload })
-  | (ProposalBase & { kind: 'sceneDetails'; targetKind: 'node'; targetId: string; payload: SceneDetailsPayload })
-  | (ProposalBase & { kind: 'newPage'; targetKind: null; targetId: null; payload: NewPagePayload });
+  | (ProposalBase & {
+      kind: "edit";
+      targetKind: "page" | "node";
+      targetId: string;
+      payload: EditPayload;
+    })
+  | (ProposalBase & {
+      kind: "rewrite";
+      targetKind: "page" | "node";
+      targetId: string;
+      payload: RewritePayload;
+    })
+  | (ProposalBase & {
+      kind: "insert";
+      targetKind: "page" | "node";
+      targetId: string;
+      payload: InsertPayload;
+    })
+  | (ProposalBase & {
+      kind: "newScene";
+      targetKind: "node";
+      targetId: string;
+      payload: NewScenePayload;
+    })
+  | (ProposalBase & {
+      kind: "newChapter";
+      targetKind: "book";
+      targetId: string;
+      payload: NewChapterPayload;
+    })
+  | (ProposalBase & {
+      kind: "sceneDetails";
+      targetKind: "node";
+      targetId: string;
+      payload: SceneDetailsPayload;
+    })
+  | (ProposalBase & { kind: "newPage"; targetKind: null; targetId: null; payload: NewPagePayload });
 
 /** A suggestion that changes the text of one document, and can be reviewed inside it. */
-export type TextProposal = Extract<Proposal, { kind: 'edit' | 'rewrite' | 'insert' }>;
+export type TextProposal = Extract<Proposal, { kind: "edit" | "rewrite" | "insert" }>;
 
 export function isTextProposal(proposal: Proposal): proposal is TextProposal {
-  return proposal.kind === 'edit' || proposal.kind === 'rewrite' || proposal.kind === 'insert';
+  return proposal.kind === "edit" || proposal.kind === "rewrite" || proposal.kind === "insert";
 }
 
 export const mcp = {
-  status: () => rpc<McpStatus>('mcp.status'),
+  status: () => rpc<McpStatus>("mcp.status"),
   update: (patch: { enabled?: boolean; permission?: McpPermission; shareLocalOnly?: boolean }) =>
-    rpc<McpStatus>('mcp.update', patch),
-  rotateToken: () => rpc<McpStatus>('mcp.rotateToken'),
-  proposals: (status: ProposalStatus = 'pending') => rpc<AnyProposal[]>('mcp.proposals', { status }),
-  proposalCount: () => rpc<number>('mcp.proposalCount'),
+    rpc<McpStatus>("mcp.update", patch),
+  rotateToken: () => rpc<McpStatus>("mcp.rotateToken"),
+  proposals: (status: ProposalStatus = "pending") =>
+    rpc<AnyProposal[]>("mcp.proposals", { status }),
+  proposalCount: () => rpc<number>("mcp.proposalCount"),
   /**
    * Moves a suggestion on. `targetKind` and `targetId` name a document that was just replaced,
    * so an open editor reloads it; `undo` is kept with an applied change; `error` says why it failed.
    */
   resolve: (
     id: string,
-    status: 'accepted' | 'rejected' | 'applying' | 'applied' | 'failed' | 'undone',
+    status: "accepted" | "rejected" | "applying" | "applied" | "failed" | "undone",
     extra?: { targetKind?: string; targetId?: string; undo?: unknown; error?: string },
-  ) => rpc<{ changed: boolean }>('mcp.proposalResolve', { id, status, ...extra }),
+  ) => rpc<{ changed: boolean }>("mcp.proposalResolve", { id, status, ...extra }),
 };

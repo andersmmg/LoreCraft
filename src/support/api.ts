@@ -1,8 +1,14 @@
 /** Native calls for logs, diagnostics and update checks. See `rpc/app.rs` and `updates.rs`. */
 
-import { rpc } from '../lib/rpc';
+import { rpc } from "../lib/rpc";
 
-export type UpdateStatus = 'current' | 'available' | 'noReleases' | 'offline' | 'rateLimited' | 'failed';
+export type UpdateStatus =
+  | "current"
+  | "available"
+  | "noReleases"
+  | "offline"
+  | "rateLimited"
+  | "failed";
 
 export interface UpdateCheck {
   status: UpdateStatus;
@@ -16,7 +22,7 @@ export interface UpdateCheck {
 }
 
 export const support = {
-  checkForUpdates: () => rpc<UpdateCheck>('app.checkForUpdates'),
-  openLogFolder: () => rpc<boolean>('app.openLogFolder'),
-  diagnostics: () => rpc<{ text: string }>('app.diagnostics'),
+  checkForUpdates: () => rpc<UpdateCheck>("app.checkForUpdates"),
+  openLogFolder: () => rpc<boolean>("app.openLogFolder"),
+  diagnostics: () => rpc<{ text: string }>("app.diagnostics"),
 };

@@ -1,7 +1,7 @@
-import { create } from 'zustand';
+import { create } from "zustand";
 
-import * as api from '../lib/api';
-import { DEFAULT_SETTINGS, withDefaults, writingStyle, type Settings } from '../lib/settings';
+import * as api from "../lib/api";
+import { DEFAULT_SETTINGS, withDefaults, writingStyle, type Settings } from "../lib/settings";
 
 export const MIN_SCALE = 0.7;
 export const MAX_SCALE = 2;
@@ -16,8 +16,8 @@ function apply(settings: Settings) {
   const { theme, mode, uiScale, contentScale } = settings.appearance;
   root.dataset.theme = theme;
   root.dataset.mode = mode;
-  root.style.setProperty('--ui-scale', String(uiScale));
-  root.style.setProperty('--content-scale', String(contentScale));
+  root.style.setProperty("--ui-scale", String(uiScale));
+  root.style.setProperty("--content-scale", String(contentScale));
 
   // Only what the writer chose goes here, so a theme's own fonts and colors keep working.
   const writing = writingStyle(settings.editor);
@@ -25,10 +25,10 @@ function apply(settings: Settings) {
     if (value === null) root.style.removeProperty(name);
     else root.style.setProperty(name, value);
   };
-  setOrClear('--writing-font', writing.font);
-  setOrClear('--article-font', settings.editor.writingFontInWiki ? writing.font : null);
-  root.style.setProperty('--writing-line-height', writing.lineHeight);
-  root.style.setProperty('--writing-page-width', writing.pageWidth);
+  setOrClear("--writing-font", writing.font);
+  setOrClear("--article-font", settings.editor.writingFontInWiki ? writing.font : null);
+  root.style.setProperty("--writing-line-height", writing.lineHeight);
+  root.style.setProperty("--writing-page-width", writing.pageWidth);
   root.dataset.paragraphs = writing.paragraphs;
 }
 
@@ -43,11 +43,7 @@ interface SettingsStore {
 }
 
 export type DeepPartial<T> = {
-  [K in keyof T]?: T[K] extends (infer U)[]
-    ? U[]
-    : T[K] extends object
-      ? DeepPartial<T[K]>
-      : T[K];
+  [K in keyof T]?: T[K] extends (infer U)[] ? U[] : T[K] extends object ? DeepPartial<T[K]> : T[K];
 };
 
 function mergeLocal<T>(base: T, patch: DeepPartial<T>): T {
@@ -55,8 +51,12 @@ function mergeLocal<T>(base: T, patch: DeepPartial<T>): T {
   for (const [key, value] of Object.entries(patch as Record<string, unknown>)) {
     const current = out[key];
     if (
-      value && typeof value === 'object' && !Array.isArray(value) &&
-      current && typeof current === 'object' && !Array.isArray(current)
+      value &&
+      typeof value === "object" &&
+      !Array.isArray(value) &&
+      current &&
+      typeof current === "object" &&
+      !Array.isArray(current)
     ) {
       out[key] = mergeLocal(current, value as DeepPartial<typeof current>);
     } else {
@@ -72,14 +72,14 @@ export const useSettings = create<SettingsStore>((set, get) => ({
     const settings = withDefaults(stored, DEFAULT_SETTINGS);
     apply(settings);
     set({ settings });
-    void api.app.setTheme(settings.appearance.mode === 'dark').catch(() => {});
+    void api.app.setTheme(settings.appearance.mode === "dark").catch(() => {});
   },
   update: async (patch) => {
     const settings = mergeLocal(get().settings, patch);
     apply(settings);
     set({ settings });
     if (patch.appearance?.mode) {
-      void api.app.setTheme(patch.appearance.mode === 'dark').catch(() => {});
+      void api.app.setTheme(patch.appearance.mode === "dark").catch(() => {});
     }
     await api.settings.update(patch);
   },

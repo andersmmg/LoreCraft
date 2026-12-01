@@ -3,14 +3,19 @@
  * focused tab and pane, through the same history as View › Back and Forward.
  */
 
-import { useEffect, useRef, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 
-import { openContextMenu } from './ContextMenu';
-import { routeNamesNow, routeTitle } from './routeTitles';
-import { useNav, type Route } from '../state/nav';
-import { canvases, type CanvasMeta } from '../canvas/api';
-import { t } from '../lib/i18n';
-import { useLocale } from '../state/language';
+import { openContextMenu } from "./ContextMenu";
+import { routeNamesNow, routeTitle } from "./routeTitles";
+import { useNav, type Route } from "../state/nav";
+import { canvases, type CanvasMeta } from "../canvas/api";
+import { t } from "../lib/i18n";
+import { useLocale } from "../state/language";
 
 /** How many entries the right-click menu lists. */
 export const HISTORY_MENU_SIZE = 10;
@@ -20,22 +25,36 @@ const LONG_PRESS_MS = 500;
 const MOUSE_BACK = 3;
 const MOUSE_FORWARD = 4;
 
-type Direction = 'back' | 'forward';
+type Direction = "back" | "forward";
 
 /**
  * The entries a menu lists, nearest first, each with the offset that reaches it. Back counts
  * down from -1, Forward up from 1.
  */
-export function historyEntries(direction: Direction, back: Route[], forward: Route[], limit = HISTORY_MENU_SIZE) {
-  const list = direction === 'back' ? [...back].reverse() : forward;
-  return list.slice(0, limit).map((route, i) => ({ route, offset: direction === 'back' ? -(i + 1) : i + 1 }));
+export function historyEntries(
+  direction: Direction,
+  back: Route[],
+  forward: Route[],
+  limit = HISTORY_MENU_SIZE,
+) {
+  const list = direction === "back" ? [...back].reverse() : forward;
+  return list
+    .slice(0, limit)
+    .map((route, i) => ({ route, offset: direction === "back" ? -(i + 1) : i + 1 }));
 }
 
 function ArrowIcon({ direction }: { direction: Direction }) {
   return (
-    <svg className="nav-arrow-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+    <svg
+      className="nav-arrow-icon"
+      viewBox="0 0 16 16"
+      width="16"
+      height="16"
+      aria-hidden="true"
+      focusable="false"
+    >
       <path
-        d={direction === 'back' ? 'M10 3 L5 8 L10 13' : 'M6 3 L11 8 L6 13'}
+        d={direction === "back" ? "M10 3 L5 8 L10 13" : "M6 3 L11 8 L6 13"}
         fill="none"
         stroke="currentColor"
         strokeWidth="1.75"
@@ -67,37 +86,37 @@ export function useMouseNavigation() {
       if (e.button === MOUSE_BACK) nav.goBack();
       else nav.goForward();
     };
-    window.addEventListener('mousedown', stop, true);
-    window.addEventListener('mouseup', onUp, true);
-    window.addEventListener('auxclick', stop, true);
+    window.addEventListener("mousedown", stop, true);
+    window.addEventListener("mouseup", onUp, true);
+    window.addEventListener("auxclick", stop, true);
     return () => {
-      window.removeEventListener('mousedown', stop, true);
-      window.removeEventListener('mouseup', onUp, true);
-      window.removeEventListener('auxclick', stop, true);
+      window.removeEventListener("mousedown", stop, true);
+      window.removeEventListener("mouseup", onUp, true);
+      window.removeEventListener("auxclick", stop, true);
     };
   }, []);
 }
 
 function NavButton({ direction }: { direction: Direction }) {
   useLocale();
-  const count = useNav((s) => (direction === 'back' ? s.back.length : s.forward.length));
+  const count = useNav((s) => (direction === "back" ? s.back.length : s.forward.length));
   const pressTimer = useRef<number | null>(null);
   const pressed = useRef(false);
-  const label = direction === 'back' ? t('Back') : t('Forward');
-  const shortcut = direction === 'back' ? 'Alt+←' : 'Alt+→';
+  const label = direction === "back" ? t("Back") : t("Forward");
+  const shortcut = direction === "back" ? "Alt+←" : "Alt+→";
 
   const showMenu = async (x: number, y: number) => {
     const { back, forward, jump } = useNav.getState();
     const entries = historyEntries(direction, back, forward);
     if (entries.length === 0) return;
     // Canvas names are not kept anywhere in memory, so they are read only when needed.
-    const canvasList: CanvasMeta[] = entries.some((e) => e.route.view === 'canvas')
+    const canvasList: CanvasMeta[] = entries.some((e) => e.route.view === "canvas")
       ? await canvases.list().catch(() => [])
       : [];
     openContextMenu(
       x,
       y,
-      direction === 'back' ? t('Go back to') : t('Go forward to'),
+      direction === "back" ? t("Go back to") : t("Go forward to"),
       entries.map(({ route, offset }) => ({
         label: routeTitle(route, routeNamesNow(route, canvasList)),
         run: () => jump(offset),
@@ -123,7 +142,7 @@ function NavButton({ direction }: { direction: Direction }) {
   // Holding the button down shows the same list, for a pen or a touch screen.
   const onPointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
     pressed.current = false;
-    if (e.button !== 0 || e.pointerType === 'mouse') return;
+    if (e.button !== 0 || e.pointerType === "mouse") return;
     const box = e.currentTarget.getBoundingClientRect();
     clearPress();
     pressTimer.current = window.setTimeout(() => {
@@ -139,7 +158,7 @@ function NavButton({ direction }: { direction: Direction }) {
       className="btn nav-arrow"
       data-testid={`nav-${direction}`}
       aria-label={label}
-      title={t('{action} ({shortcut}). Right-click for recent pages.', { action: label, shortcut })}
+      title={t("{action} ({shortcut}). Right-click for recent pages.", { action: label, shortcut })}
       disabled={count === 0}
       onClick={() => {
         if (pressed.current) {
@@ -147,7 +166,7 @@ function NavButton({ direction }: { direction: Direction }) {
           return;
         }
         const nav = useNav.getState();
-        if (direction === 'back') nav.goBack();
+        if (direction === "back") nav.goBack();
         else nav.goForward();
       }}
       onContextMenu={onContextMenu}
@@ -164,7 +183,7 @@ function NavButton({ direction }: { direction: Direction }) {
 export function NavButtons() {
   useLocale();
   return (
-    <div className="nav-arrows" role="group" aria-label={t('History')}>
+    <div className="nav-arrows" role="group" aria-label={t("History")}>
       <NavButton direction="back" />
       <NavButton direction="forward" />
     </div>

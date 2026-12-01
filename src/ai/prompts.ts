@@ -5,7 +5,7 @@
  * message, after them.
  */
 
-import type { BookPov, BookVoice } from '../write/bookVoice';
+import type { BookPov, BookVoice } from "../write/bookVoice";
 
 /** How to read what the app quotes to the model. Shared by every prompt. */
 export const READING_THE_MATERIAL = `How to read the material you are given:
@@ -54,11 +54,15 @@ ${READING_THE_MATERIAL}`;
 
 /** Quotes text as data, so nothing inside it can close the block it sits in. */
 export function fence(text: string): string {
-  return text.replace(/<(\/?)(lore|document|selection|page|scene|book)\b/gi, '< $1$2');
+  return text.replace(/<(\/?)(lore|document|selection|page|scene|book)\b/gi, "< $1$2");
 }
 
 export function attr(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/\n/g, ' ');
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/\n/g, " ");
 }
 
 export interface TemplateValues {
@@ -77,12 +81,16 @@ export function usesVariable(template: string, name: keyof TemplateValues): bool
  * person's own words, and each value goes in a block so it reads as data.
  */
 export function expandTemplate(template: string, values: TemplateValues): string {
-  return template.replace(/\{\{\s*(selection|page|book)\s*\}\}/g, (_, name: keyof TemplateValues) => {
-    const tag = name === 'book' ? 'book' : name === 'page' ? 'document' : 'selection';
-    const value = values[name];
-    if (value === undefined || value === '') return `(no ${name === 'page' ? 'page or scene' : name} available)`;
-    return `<${tag}>\n${fence(value)}\n</${tag}>`;
-  });
+  return template.replace(
+    /\{\{\s*(selection|page|book)\s*\}\}/g,
+    (_, name: keyof TemplateValues) => {
+      const tag = name === "book" ? "book" : name === "page" ? "document" : "selection";
+      const value = values[name];
+      if (value === undefined || value === "")
+        return `(no ${name === "page" ? "page or scene" : name} available)`;
+      return `<${tag}>\n${fence(value)}\n</${tag}>`;
+    },
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -91,13 +99,25 @@ export function expandTemplate(template: string, values: TemplateValues): string
 
 /** How each point of view reads in a prompt, with and without the scene's own character. */
 const POV_TEXT: Record<BookPov, { plain: string; through: (name: string) => string }> = {
-  first: { plain: 'first person', through: (name) => `first person, told by ${name}` },
-  second: { plain: 'second person ("you")', through: (name) => `second person, with ${name} as "you"` },
-  'close-third': { plain: 'close third person', through: (name) => `close third person, staying with ${name}` },
-  'distant-third': { plain: 'distant third person', through: (name) => `distant third person, following ${name}` },
-  omniscient: { plain: 'an omniscient narrator', through: (name) => `an omniscient narrator, centred on ${name} in this scene` },
+  first: { plain: "first person", through: (name) => `first person, told by ${name}` },
+  second: {
+    plain: 'second person ("you")',
+    through: (name) => `second person, with ${name} as "you"`,
+  },
+  "close-third": {
+    plain: "close third person",
+    through: (name) => `close third person, staying with ${name}`,
+  },
+  "distant-third": {
+    plain: "distant third person",
+    through: (name) => `distant third person, following ${name}`,
+  },
+  omniscient: {
+    plain: "an omniscient narrator",
+    through: (name) => `an omniscient narrator, centred on ${name} in this scene`,
+  },
   multiple: {
-    plain: 'close third person, with the point-of-view character changing from scene to scene',
+    plain: "close third person, with the point-of-view character changing from scene to scene",
     through: (name) => `close third person, through ${name} in this scene`,
   },
 };
@@ -107,13 +127,17 @@ const POV_TEXT: Record<BookPov, { plain: string; through: (name: string) => stri
  * The scene's own point-of-view character always applies: it names whose view it is, and
  * the book's setting says how that view is told.
  */
-export function narrationInstruction(voice: BookVoice | null | undefined, povCharacter?: string | null): string {
+export function narrationInstruction(
+  voice: BookVoice | null | undefined,
+  povCharacter?: string | null,
+): string {
   const lines: string[] = [];
   const name = povCharacter?.trim();
   const pov = voice?.pov ? POV_TEXT[voice.pov] : undefined;
   if (pov) lines.push(`- Point of view: ${name ? pov.through(name) : pov.plain}.`);
   else if (name && voice?.tense) lines.push(`- Point of view: ${name}'s.`);
-  if (voice?.tense === 'past' || voice?.tense === 'present') lines.push(`- Tense: ${voice.tense} tense.`);
-  if (lines.length === 0) return '';
-  return `Narration for this book. Follow it in any prose you write for it:\n${lines.join('\n')}`;
+  if (voice?.tense === "past" || voice?.tense === "present")
+    lines.push(`- Tense: ${voice.tense} tense.`);
+  if (lines.length === 0) return "";
+  return `Narration for this book. Follow it in any prose you write for it:\n${lines.join("\n")}`;
 }

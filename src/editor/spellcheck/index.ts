@@ -1,1 +1,1 @@
-export { spellcheck } from './plugin';
+export { spellcheck } from "./plugin";

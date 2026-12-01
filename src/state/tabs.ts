@@ -4,10 +4,10 @@
  * the next, so `nav.ts` stays a thin store and this can be tested without a screen.
  */
 
-import type { Route } from './nav';
+import type { Route } from "./nav";
 
 /** Panes are named by position. The second one only exists while the view is split. */
-export type PaneId = 'main' | 'side';
+export type PaneId = "main" | "side";
 
 export interface NavTab {
   id: string;
@@ -32,7 +32,7 @@ export interface Layout {
 const MAX_HISTORY = 100;
 export const MIN_SPLIT = 0.2;
 export const MAX_SPLIT = 0.8;
-const HOME: Route = { view: 'home' };
+const HOME: Route = { view: "home" };
 
 let tabCounter = 0;
 
@@ -43,7 +43,11 @@ export function newTab(route: Route): NavTab {
 
 export function freshLayout(route: Route = HOME): Layout {
   const tab = newTab(route);
-  return { panes: [{ id: 'main', tabs: [tab], activeTabId: tab.id }], focusedPaneId: 'main', splitRatio: 0.5 };
+  return {
+    panes: [{ id: "main", tabs: [tab], activeTabId: tab.id }],
+    focusedPaneId: "main",
+    splitRatio: 0.5,
+  };
 }
 
 function sameRoute(a: Route, b: Route): boolean {
@@ -67,7 +71,7 @@ export function focusedTab(layout: Layout): NavTab {
 }
 
 function otherPaneId(id: PaneId): PaneId {
-  return id === 'main' ? 'side' : 'main';
+  return id === "main" ? "side" : "main";
 }
 
 export function paneOfTab(layout: Layout, tabId: string): NavPane | undefined {
@@ -84,25 +88,30 @@ function withActiveTab(layout: Layout, id: PaneId, change: (tab: NavTab) => NavT
   const tab = activeTab(pane);
   const next = change(tab);
   if (next === tab) return layout;
-  return withPane(layout, id, (p) => ({ ...p, tabs: p.tabs.map((t) => (t.id === tab.id ? next : t)) }));
+  return withPane(layout, id, (p) => ({
+    ...p,
+    tabs: p.tabs.map((t) => (t.id === tab.id ? next : t)),
+  }));
 }
 
 /** Puts things right after tabs have moved or closed. A pane never stands empty. */
 function settle(layout: Layout): Layout {
-  const main = paneById(layout, 'main');
-  const side = paneById(layout, 'side');
+  const main = paneById(layout, "main");
+  const side = paneById(layout, "side");
   let panes: NavPane[];
   if (main && main.tabs.length > 0) {
     panes = side && side.tabs.length > 0 ? [main, side] : [main];
   } else if (side && side.tabs.length > 0) {
     // The first pane closed, so what was beside it takes its place.
-    panes = [{ ...side, id: 'main' }];
+    panes = [{ ...side, id: "main" }];
   } else {
     const tab = newTab(HOME);
-    panes = [{ id: 'main', tabs: [tab], activeTabId: tab.id }];
+    panes = [{ id: "main", tabs: [tab], activeTabId: tab.id }];
   }
-  const fixed = panes.map((p) => (p.tabs.some((t) => t.id === p.activeTabId) ? p : { ...p, activeTabId: p.tabs[0]!.id }));
-  const focused = fixed.some((p) => p.id === layout.focusedPaneId) ? layout.focusedPaneId : 'main';
+  const fixed = panes.map((p) =>
+    p.tabs.some((t) => t.id === p.activeTabId) ? p : { ...p, activeTabId: p.tabs[0]!.id },
+  );
+  const focused = fixed.some((p) => p.id === layout.focusedPaneId) ? layout.focusedPaneId : "main";
   return { ...layout, panes: fixed, focusedPaneId: focused };
 }
 
@@ -117,14 +126,21 @@ export function goTo(layout: Layout, paneId: PaneId, route: Route): Layout {
 }
 
 export function replaceRoute(layout: Layout, paneId: PaneId, route: Route): Layout {
-  return withActiveTab(layout, paneId, (tab) => (sameRoute(tab.route, route) ? tab : { ...tab, route }));
+  return withActiveTab(layout, paneId, (tab) =>
+    sameRoute(tab.route, route) ? tab : { ...tab, route },
+  );
 }
 
 export function stepBack(layout: Layout, paneId: PaneId): Layout {
   return withActiveTab(layout, paneId, (tab) => {
     const previous = tab.back[tab.back.length - 1];
     if (!previous) return tab;
-    return { ...tab, route: previous, back: tab.back.slice(0, -1), forward: [tab.route, ...tab.forward] };
+    return {
+      ...tab,
+      route: previous,
+      back: tab.back.slice(0, -1),
+      forward: [tab.route, ...tab.forward],
+    };
   });
 }
 
@@ -147,14 +163,20 @@ export function stepBy(layout: Layout, paneId: PaneId, offset: number): Layout {
   const room = offset < 0 ? tab.back.length : tab.forward.length;
   if (Math.abs(offset) > room) return layout;
   let next = layout;
-  for (let i = 0; i < Math.abs(offset); i += 1) next = offset < 0 ? stepBack(next, paneId) : stepForward(next, paneId);
+  for (let i = 0; i < Math.abs(offset); i += 1)
+    next = offset < 0 ? stepBack(next, paneId) : stepForward(next, paneId);
   return next;
 }
 
 // ---- Tabs ----------------------------------------------------------------------------------
 
 /** Opens a tab just after the current one. A tab already showing this route is reused. */
-export function openTab(layout: Layout, paneId: PaneId, route: Route, options: { reuse?: boolean } = {}): Layout {
+export function openTab(
+  layout: Layout,
+  paneId: PaneId,
+  route: Route,
+  options: { reuse?: boolean } = {},
+): Layout {
   const pane = paneById(layout, paneId);
   if (!pane) return layout;
   const existing = options.reuse ? pane.tabs.find((t) => sameRoute(t.route, route)) : undefined;
@@ -180,17 +202,21 @@ export function closeTab(layout: Layout, tabId: string): Layout {
   if (!pane) return layout;
   // Closing a bare main page, alone in the window, would only show the same thing again.
   const only = layout.panes.length === 1 && pane.tabs.length === 1;
-  if (only && pane.tabs[0]!.route.view === 'home' && pane.tabs[0]!.back.length === 0) return layout;
+  if (only && pane.tabs[0]!.route.view === "home" && pane.tabs[0]!.back.length === 0) return layout;
   const at = pane.tabs.findIndex((t) => t.id === tabId);
   const tabs = pane.tabs.filter((t) => t.id !== tabId);
   const heir = pane.activeTabId === tabId ? (tabs[at] ?? tabs[at - 1])?.id : pane.activeTabId;
-  return settle(withPane(layout, pane.id, (p) => ({ ...p, tabs, activeTabId: heir ?? '' })));
+  return settle(withPane(layout, pane.id, (p) => ({ ...p, tabs, activeTabId: heir ?? "" })));
 }
 
 export function closeOtherTabs(layout: Layout, tabId: string): Layout {
   const pane = paneOfTab(layout, tabId);
   if (!pane) return layout;
-  return withPane(layout, pane.id, (p) => ({ ...p, tabs: p.tabs.filter((t) => t.id === tabId), activeTabId: tabId }));
+  return withPane(layout, pane.id, (p) => ({
+    ...p,
+    tabs: p.tabs.filter((t) => t.id === tabId),
+    activeTabId: tabId,
+  }));
 }
 
 export function cycleTab(layout: Layout, paneId: PaneId, direction: 1 | -1): Layout {
@@ -216,7 +242,9 @@ export function moveTab(layout: Layout, tabId: string, toPaneId: PaneId, toIndex
   const at = from.tabs.findIndex((t) => t.id === tabId);
   const left = from.tabs.filter((t) => t.id !== tabId);
   const heir = from.activeTabId === tabId ? (left[at] ?? left[at - 1])?.id : from.activeTabId;
-  const panes = layout.panes.map((p) => (p.id === from.id ? { ...p, tabs: left, activeTabId: heir ?? '' } : p));
+  const panes = layout.panes.map((p) =>
+    p.id === from.id ? { ...p, tabs: left, activeTabId: heir ?? "" } : p,
+  );
   const target = panes.find((p) => p.id === toPaneId);
   const moved: NavPane = target
     ? {
@@ -235,7 +263,11 @@ export function moveTab(layout: Layout, tabId: string, toPaneId: PaneId, toIndex
  * Opens a route in the pane beside the focused one. With `keepFocus`, the person carries on
  * where they were, as when opening a character's page while writing a scene.
  */
-export function openBeside(layout: Layout, route: Route, options: { keepFocus?: boolean } = {}): Layout {
+export function openBeside(
+  layout: Layout,
+  route: Route,
+  options: { keepFocus?: boolean } = {},
+): Layout {
   const here = layout.focusedPaneId;
   const there = otherPaneId(here);
   if (paneById(layout, there)) {
@@ -244,7 +276,11 @@ export function openBeside(layout: Layout, route: Route, options: { keepFocus?: 
   }
   const tab = newTab(route);
   const pane: NavPane = { id: there, tabs: [tab], activeTabId: tab.id };
-  return { ...layout, panes: [...layout.panes, pane], focusedPaneId: options.keepFocus ? here : there };
+  return {
+    ...layout,
+    panes: [...layout.panes, pane],
+    focusedPaneId: options.keepFocus ? here : there,
+  };
 }
 
 /**
@@ -265,14 +301,14 @@ export function moveTabBeside(layout: Layout, tabId: string): Layout {
 
 /** What a new pane shows: the other half of writing beside the wiki. */
 export function companionRoute(tab: NavTab): Route {
-  if (tab.route.view !== 'write') return { view: 'write' };
-  return [...tab.back].reverse().find((r) => r.view === 'page') ?? HOME;
+  if (tab.route.view !== "write") return { view: "write" };
+  return [...tab.back].reverse().find((r) => r.view === "page") ?? HOME;
 }
 
 /** Closes the split. The tabs from the second pane join the first, so nothing is lost. */
 export function closeSplit(layout: Layout): Layout {
-  const main = paneById(layout, 'main');
-  const side = paneById(layout, 'side');
+  const main = paneById(layout, "main");
+  const side = paneById(layout, "side");
   if (!main || !side) return layout;
   const focused = activeTab(focusedPane(layout)).id;
   const open = new Set(main.tabs.map((t) => JSON.stringify(t.route)));
@@ -280,8 +316,14 @@ export function closeSplit(layout: Layout): Layout {
   const tabs = [...main.tabs, ...joining];
   return {
     ...layout,
-    panes: [{ ...main, tabs, activeTabId: tabs.some((t) => t.id === focused) ? focused : main.activeTabId }],
-    focusedPaneId: 'main',
+    panes: [
+      {
+        ...main,
+        tabs,
+        activeTabId: tabs.some((t) => t.id === focused) ? focused : main.activeTabId,
+      },
+    ],
+    focusedPaneId: "main",
   };
 }
 
@@ -333,17 +375,27 @@ export function saveLayout(layout: Layout, scrollOf: (tabId: string) => number):
       if (scrollTop > 0) saved.scrollTop = scrollTop;
       return saved;
     }),
-    active: Math.max(0, pane.tabs.findIndex((t) => t.id === pane.activeTabId)),
+    active: Math.max(
+      0,
+      pane.tabs.findIndex((t) => t.id === pane.activeTabId),
+    ),
   }));
   return {
     panes,
-    focused: Math.max(0, layout.panes.findIndex((p) => p.id === layout.focusedPaneId)),
+    focused: Math.max(
+      0,
+      layout.panes.findIndex((p) => p.id === layout.focusedPaneId),
+    ),
     splitRatio: layout.splitRatio,
   };
 }
 
 function isRoute(value: unknown): value is Route {
-  return typeof value === 'object' && value !== null && typeof (value as { view?: unknown }).view === 'string';
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    typeof (value as { view?: unknown }).view === "string"
+  );
 }
 
 /**
@@ -362,22 +414,28 @@ export function restoreLayout(
   source.panes.slice(0, 2).forEach((pane, paneIndex) => {
     const savedTabs = Array.isArray(pane?.tabs) ? pane.tabs : [];
     const tabs: NavTab[] = [];
-    let activeTabId = '';
+    let activeTabId = "";
     savedTabs.forEach((saved, index) => {
       if (!isRoute(saved?.route) || !keep(saved.route)) return;
-      const history = (list: unknown) => (Array.isArray(list) ? list.filter((r) => isRoute(r) && keep(r)) : []);
-      const tab = { ...newTab(saved.route), back: history(saved.back), forward: history(saved.forward) };
+      const history = (list: unknown) =>
+        Array.isArray(list) ? list.filter((r) => isRoute(r) && keep(r)) : [];
+      const tab = {
+        ...newTab(saved.route),
+        back: history(saved.back),
+        forward: history(saved.forward),
+      };
       tabs.push(tab);
-      if (typeof saved.scrollTop === 'number' && saved.scrollTop > 0) onScroll(tab.id, saved.scrollTop);
+      if (typeof saved.scrollTop === "number" && saved.scrollTop > 0)
+        onScroll(tab.id, saved.scrollTop);
       // If the tab that was in front has gone, its nearest neighbor before it stands in.
       if (index <= (pane.active ?? 0)) activeTabId = tab.id;
     });
     if (tabs.length === 0) return;
-    const id: PaneId = panes.length === 0 ? 'main' : 'side';
+    const id: PaneId = panes.length === 0 ? "main" : "side";
     panes.push({ id, tabs, activeTabId: activeTabId || tabs[0]!.id });
     if (paneIndex === source.focused) focused = id;
   });
   if (panes.length === 0) return null;
-  const ratio = typeof source.splitRatio === 'number' ? source.splitRatio : 0.5;
-  return setRatio({ panes, focusedPaneId: focused ?? 'main', splitRatio: 0.5 }, ratio);
+  const ratio = typeof source.splitRatio === "number" ? source.splitRatio : 0.5;
+  return setRatio({ panes, focusedPaneId: focused ?? "main", splitRatio: 0.5 }, ratio);
 }

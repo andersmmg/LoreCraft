@@ -4,12 +4,12 @@
  * answer is a suggestion shown apart from the writer's own words until they use it.
  */
 
-import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
+import { autoUpdate, computePosition, flip, offset, shift } from "@floating-ui/dom";
 
-import { t } from '../../lib/i18n';
-import type { EditorSource } from '../RichEditor';
-import { aiEnabled } from '../../ai/enabled';
-import { createDescribeAi, type DescribeAiWidget } from './describeAi';
+import { t } from "../../lib/i18n";
+import type { EditorSource } from "../RichEditor";
+import { aiEnabled } from "../../ai/enabled";
+import { createDescribeAi, type DescribeAiWidget } from "./describeAi";
 
 let closeCurrent: (() => void) | null = null;
 
@@ -36,35 +36,43 @@ function inAppDialog(target: EventTarget | null): boolean {
   return target instanceof Element && !!target.closest('.dialog, [role="alertdialog"]');
 }
 
-export function openDescribePopover({ anchor, value, onChange, onClose, picture }: DescribeOptions): () => void {
+export function openDescribePopover({
+  anchor,
+  value,
+  onChange,
+  onClose,
+  picture,
+}: DescribeOptions): () => void {
   closeCurrent?.();
 
-  const pop = document.createElement('div');
-  pop.className = 'figure-describe';
-  pop.setAttribute('role', 'dialog');
-  pop.setAttribute('aria-label', t('Figure description'));
+  const pop = document.createElement("div");
+  pop.className = "figure-describe";
+  pop.setAttribute("role", "dialog");
+  pop.setAttribute("aria-label", t("Figure description"));
 
-  const label = document.createElement('label');
-  label.className = 'field';
-  const title = document.createElement('span');
-  title.className = 'field-label';
-  title.textContent = aiEnabled() ? t('More detail for the AI (optional)') : t('Description (optional)');
-  const area = document.createElement('textarea');
-  area.className = 'textarea';
+  const label = document.createElement("label");
+  label.className = "field";
+  const title = document.createElement("span");
+  title.className = "field-label";
+  title.textContent = aiEnabled()
+    ? t("More detail for the AI (optional)")
+    : t("Description (optional)");
+  const area = document.createElement("textarea");
+  area.className = "textarea";
   area.rows = 4;
   area.value = value;
-  area.placeholder = t('What it shows, who is in it, when it happens');
-  const hint = document.createElement('span');
-  hint.className = 'field-hint';
-  hint.textContent = t('Also used as the alt text.');
+  area.placeholder = t("What it shows, who is in it, when it happens");
+  const hint = document.createElement("span");
+  hint.className = "field-hint";
+  hint.textContent = t("Also used as the alt text.");
   label.append(title, area, hint);
 
-  const actions = document.createElement('div');
-  actions.className = 'figure-describe-actions';
-  const done = document.createElement('button');
-  done.type = 'button';
-  done.className = 'btn btn-sm btn-primary';
-  done.textContent = t('Done');
+  const actions = document.createElement("div");
+  actions.className = "figure-describe-actions";
+  const done = document.createElement("button");
+  done.type = "button";
+  done.className = "btn btn-sm btn-primary";
+  done.textContent = t("Done");
   actions.append(done);
 
   let committed = value;
@@ -76,7 +84,7 @@ export function openDescribePopover({ anchor, value, onChange, onClose, picture 
       onChange(committed);
     }
   };
-  area.addEventListener('input', () => {
+  area.addEventListener("input", () => {
     window.clearTimeout(timer);
     timer = window.setTimeout(commit, COMMIT_DELAY_MS);
   });
@@ -88,7 +96,7 @@ export function openDescribePopover({ anchor, value, onChange, onClose, picture 
       context: () => ({
         caption: picture.caption().trim() || undefined,
         description: area.value.trim() || undefined,
-        pageTitle: picture.source?.kind === 'page' ? picture.source.title : undefined,
+        pageTitle: picture.source?.kind === "page" ? picture.source.title : undefined,
         source: picture.source,
       }),
       // The writer chose it, so it takes the place of what is in the field, as one change.
@@ -110,24 +118,24 @@ export function openDescribePopover({ anchor, value, onChange, onClose, picture 
     if (!pop.contains(event.target as Node) && !anchor.contains(event.target as Node)) finish();
   };
   const onKey = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') {
+    if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
       finish();
-    } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+    } else if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
       finish();
     }
   };
-  done.addEventListener('click', () => finish());
-  document.addEventListener('pointerdown', onPointerDown, true);
-  pop.addEventListener('keydown', onKey);
+  done.addEventListener("click", () => finish());
+  document.addEventListener("pointerdown", onPointerDown, true);
+  pop.addEventListener("keydown", onKey);
 
   document.body.append(pop);
   const stop = autoUpdate(anchor, pop, () => {
     void computePosition(anchor, pop, {
-      placement: 'bottom-start',
-      strategy: 'fixed',
+      placement: "bottom-start",
+      strategy: "fixed",
       middleware: [offset(6), flip(), shift({ padding: 8 })],
     }).then(({ x, y }) => {
       pop.style.left = `${x}px`;
@@ -142,7 +150,7 @@ export function openDescribePopover({ anchor, value, onChange, onClose, picture 
     // A suggestion nobody used goes with the popover, and so does a request still running.
     ai?.destroy();
     stop();
-    document.removeEventListener('pointerdown', onPointerDown, true);
+    document.removeEventListener("pointerdown", onPointerDown, true);
     pop.remove();
     closeCurrent = null;
     onClose?.();

@@ -1,9 +1,9 @@
 /** Project-wide find and replace, and the second half of renaming a page everywhere. */
 
-import { useState } from 'react';
+import { useState } from "react";
 
-import type { ReplaceDocument, ReplaceMatch } from './api';
-import { PageLink, RouteLink } from './links';
+import type { ReplaceDocument, ReplaceMatch } from "./api";
+import { PageLink, RouteLink } from "./links";
 import {
   applyReplace,
   cancelRename,
@@ -13,11 +13,11 @@ import {
   tickedCount,
   undoLastReplace,
   useReplace,
-} from './replaceStore';
-import { t } from '../lib/i18n';
-import { confirm } from '../shell/dialogs';
-import { useLocale } from '../state/language';
-import { useNav } from '../state/nav';
+} from "./replaceStore";
+import { t } from "../lib/i18n";
+import { confirm } from "../shell/dialogs";
+import { useLocale } from "../state/language";
+import { useNav } from "../state/nav";
 
 /** A document's matches shown before "show more", which keeps huge previews responsive. */
 const MATCHES_SHOWN = 50;
@@ -25,47 +25,59 @@ const MATCHES_SHOWN = 50;
 /** The badge for a match outside the running text, in the interface language. */
 function blockName(block: string): string | undefined {
   switch (block) {
-    case 'heading':
-      return t('Heading');
-    case 'reference':
-      return t('Reference');
-    case 'codeBlock':
-      return t('Code');
-    case 'summary':
-      return t('Summary');
-    case 'infobox':
-      return t('Infobox');
+    case "heading":
+      return t("Heading");
+    case "reference":
+      return t("Reference");
+    case "codeBlock":
+      return t("Code");
+    case "summary":
+      return t("Summary");
+    case "infobox":
+      return t("Infobox");
     default:
       return undefined;
   }
 }
 
 function matchCount(count: number): string {
-  return count === 1 ? t('1 match') : t('{count} matches', { count: count.toLocaleString() });
+  return count === 1 ? t("1 match") : t("{count} matches", { count: count.toLocaleString() });
 }
 
 /** How many matches the preview found and where, with how many are ticked when that differs. */
 function previewSummary(total: number, documents: number, ticked: number): string {
-  const vars = { count: total.toLocaleString(), documents: documents.toLocaleString(), ticked: ticked.toLocaleString() };
+  const vars = {
+    count: total.toLocaleString(),
+    documents: documents.toLocaleString(),
+    ticked: ticked.toLocaleString(),
+  };
   if (ticked === total) {
-    if (total === 1) return t('1 match in 1 document.');
-    if (documents === 1) return t('{count} matches in 1 document.', vars);
-    return t('{count} matches in {documents} documents.', vars);
+    if (total === 1) return t("1 match in 1 document.");
+    if (documents === 1) return t("{count} matches in 1 document.", vars);
+    return t("{count} matches in {documents} documents.", vars);
   }
-  if (total === 1) return t('1 match in 1 document, {ticked} ticked.', vars);
-  if (documents === 1) return t('{count} matches in 1 document, {ticked} ticked.', vars);
-  return t('{count} matches in {documents} documents, {ticked} ticked.', vars);
+  if (total === 1) return t("1 match in 1 document, {ticked} ticked.", vars);
+  if (documents === 1) return t("{count} matches in 1 document, {ticked} ticked.", vars);
+  return t("{count} matches in {documents} documents, {ticked} ticked.", vars);
 }
 
 function replacedSummary(replacements: number, documents: number): string {
   const vars = { count: replacements.toLocaleString(), documents: documents.toLocaleString() };
   if (replacements === 1 && documents === 1) {
-    return t('Replaced 1 match in 1 document. Each one has a checkpoint in its history from just before.');
+    return t(
+      "Replaced 1 match in 1 document. Each one has a checkpoint in its history from just before.",
+    );
   }
   if (documents === 1) {
-    return t('Replaced {count} matches in 1 document. Each one has a checkpoint in its history from just before.', vars);
+    return t(
+      "Replaced {count} matches in 1 document. Each one has a checkpoint in its history from just before.",
+      vars,
+    );
   }
-  return t('Replaced {count} matches in {documents} documents. Each one has a checkpoint in its history from just before.', vars);
+  return t(
+    "Replaced {count} matches in {documents} documents. Each one has a checkpoint in its history from just before.",
+    vars,
+  );
 }
 
 function MatchRow({ doc, match }: { doc: ReplaceDocument; match: ReplaceMatch }) {
@@ -79,9 +91,9 @@ function MatchRow({ doc, match }: { doc: ReplaceDocument; match: ReplaceMatch })
         <input
           type="checkbox"
           checked={ticked}
-          aria-label={t('Replace “{text}” in {name}, before “{after}”', {
+          aria-label={t("Replace “{text}” in {name}, before “{after}”", {
             text: match.text,
-            name: doc.title || t('Untitled scene'),
+            name: doc.title || t("Untitled scene"),
             after: match.after.slice(0, 30),
           })}
           onChange={(e) => {
@@ -108,13 +120,13 @@ function DocumentMatches({ doc }: { doc: ReplaceDocument }) {
   const keys = doc.matches.map((m) => matchKey(doc.kind, doc.id, m.index));
   const tickedHere = useReplace((s) => keys.filter((k) => !s.unticked.has(k)).length);
   const shown = showAll ? doc.matches : doc.matches.slice(0, MATCHES_SHOWN);
-  const name = doc.title || t('Untitled scene');
+  const name = doc.title || t("Untitled scene");
   return (
     <section className="wiki-replace-doc" aria-label={name}>
       <header className="wiki-replace-doc-head">
         <input
           type="checkbox"
-          aria-label={t('Replace all matches in {name}', { name })}
+          aria-label={t("Replace all matches in {name}", { name })}
           checked={tickedHere === keys.length}
           ref={(el) => {
             if (el) el.indeterminate = tickedHere > 0 && tickedHere < keys.length;
@@ -129,13 +141,15 @@ function DocumentMatches({ doc }: { doc: ReplaceDocument }) {
           }}
         />
         <span className="wiki-replace-doc-title">
-          {doc.kind === 'page' ? (
+          {doc.kind === "page" ? (
             <PageLink id={doc.id} title={name} />
           ) : (
-            <RouteLink route={{ view: 'write', bookId: doc.bookId ?? undefined, nodeId: doc.id }}>{name}</RouteLink>
+            <RouteLink route={{ view: "write", bookId: doc.bookId ?? undefined, nodeId: doc.id }}>
+              {name}
+            </RouteLink>
           )}
         </span>
-        {doc.kind === 'node' && <span className="badge">{t('Scene')}</span>}
+        {doc.kind === "node" && <span className="badge">{t("Scene")}</span>}
         <span className="faint small">{matchCount(doc.matches.length)}</span>
       </header>
       <ul className="wiki-replace-matches">
@@ -145,7 +159,7 @@ function DocumentMatches({ doc }: { doc: ReplaceDocument }) {
       </ul>
       {!showAll && doc.matches.length > MATCHES_SHOWN && (
         <button type="button" className="link-button small" onClick={() => setShowAll(true)}>
-          {t('Show all {count} matches', { count: doc.matches.length.toLocaleString() })}
+          {t("Show all {count} matches", { count: doc.matches.length.toLocaleString() })}
         </button>
       )}
     </section>
@@ -155,7 +169,19 @@ function DocumentMatches({ doc }: { doc: ReplaceDocument }) {
 export function ReplaceView() {
   useLocale();
   const state = useReplace();
-  const { find, replace, caseSensitive, wholeWord, regex, scope, preview, busy, problem, rename, lastResult } = state;
+  const {
+    find,
+    replace,
+    caseSensitive,
+    wholeWord,
+    regex,
+    scope,
+    preview,
+    busy,
+    problem,
+    rename,
+    lastResult,
+  } = state;
   const ticked = tickedCount(state);
   const documentsTicked = (preview?.documents ?? []).filter((doc) =>
     doc.matches.some((m) => !state.unticked.has(matchKey(doc.kind, doc.id, m.index))),
@@ -167,14 +193,22 @@ export function ReplaceView() {
       return;
     }
     const yes = await confirm({
-      title: ticked === 1 ? t('Replace 1 match?') : t('Replace {count} matches?', { count: ticked.toLocaleString() }),
+      title:
+        ticked === 1
+          ? t("Replace 1 match?")
+          : t("Replace {count} matches?", { count: ticked.toLocaleString() }),
       message:
         documentsTicked === 1
-          ? t('This changes 1 document. Each one gets a checkpoint in its history first, so it can be undone from there.')
-          : t('This changes {count} documents. Each one gets a checkpoint in its history first, so it can be undone from there.', {
-              count: documentsTicked.toLocaleString(),
-            }),
-      confirmLabel: t('Replace'),
+          ? t(
+              "This changes 1 document. Each one gets a checkpoint in its history first, so it can be undone from there.",
+            )
+          : t(
+              "This changes {count} documents. Each one gets a checkpoint in its history first, so it can be undone from there.",
+              {
+                count: documentsTicked.toLocaleString(),
+              },
+            ),
+      confirmLabel: t("Replace"),
     });
     if (yes) await applyReplace();
   };
@@ -189,32 +223,42 @@ export function ReplaceView() {
     useReplace.setState({ unticked });
   };
 
-  const replaceLabel = ticked === 1 ? t('Replace 1 match') : t('Replace {count} matches', { count: ticked.toLocaleString() });
+  const replaceLabel =
+    ticked === 1
+      ? t("Replace 1 match")
+      : t("Replace {count} matches", { count: ticked.toLocaleString() });
   const renameLabel =
     ticked === 0
-      ? t('Rename without changing the text')
+      ? t("Rename without changing the text")
       : ticked === 1
-        ? t('Rename and replace 1 match')
-        : t('Rename and replace {count} matches', { count: ticked.toLocaleString() });
+        ? t("Rename and replace 1 match")
+        : t("Rename and replace {count} matches", { count: ticked.toLocaleString() });
 
   return (
     <div className="view-pad wiki-special wiki-replace">
       <h1 className="view-title">
-        {rename ? t('Rename “{title}” everywhere', { title: rename.oldTitle }) : t('Find and replace')}
+        {rename
+          ? t("Rename “{title}” everywhere", { title: rename.oldTitle })
+          : t("Find and replace")}
       </h1>
 
       {rename && (
         <div className="wiki-banner wiki-banner-info" role="note">
           <span>
-            {t('“{oldTitle}” becomes “{newTitle}”.', { oldTitle: rename.oldTitle, newTitle: rename.newTitle })}{' '}
+            {t("“{oldTitle}” becomes “{newTitle}”.", {
+              oldTitle: rename.oldTitle,
+              newTitle: rename.newTitle,
+            })}{" "}
             {rename.linkedDocuments > 0 && (
               <>
                 {rename.linkedDocuments === 1
-                  ? t('Links in 1 document follow automatically.')
-                  : t('Links in {count} documents follow automatically.', { count: rename.linkedDocuments.toLocaleString() })}{' '}
+                  ? t("Links in 1 document follow automatically.")
+                  : t("Links in {count} documents follow automatically.", {
+                      count: rename.linkedDocuments.toLocaleString(),
+                    })}{" "}
               </>
             )}
-            {t('Choose below where the name changes in the text.')}
+            {t("Choose below where the name changes in the text.")}
           </span>
           <span className="wiki-banner-actions">
             <button
@@ -223,10 +267,10 @@ export function ReplaceView() {
               onClick={() => {
                 const { pageId } = rename;
                 cancelRename();
-                useNav.getState().go({ view: 'page', id: pageId });
+                useNav.getState().go({ view: "page", id: pageId });
               }}
             >
-              {t('Cancel rename')}
+              {t("Cancel rename")}
             </button>
           </span>
         </div>
@@ -241,7 +285,7 @@ export function ReplaceView() {
       >
         <div className="wiki-form-row">
           <label className="field">
-            <span className="field-label">{t('Find')}</span>
+            <span className="field-label">{t("Find")}</span>
             <input
               className="input"
               autoFocus={!rename}
@@ -251,7 +295,7 @@ export function ReplaceView() {
             />
           </label>
           <label className="field">
-            <span className="field-label">{t('Replace with')}</span>
+            <span className="field-label">{t("Replace with")}</span>
             <input
               className="input"
               value={replace}
@@ -267,7 +311,7 @@ export function ReplaceView() {
               checked={caseSensitive}
               onChange={(e) => setReplaceField({ caseSensitive: e.target.checked })}
             />
-            <span>{t('Match case')}</span>
+            <span>{t("Match case")}</span>
           </label>
           <label className="checkbox">
             <input
@@ -275,7 +319,7 @@ export function ReplaceView() {
               checked={wholeWord}
               onChange={(e) => setReplaceField({ wholeWord: e.target.checked })}
             />
-            <span>{t('Whole word')}</span>
+            <span>{t("Whole word")}</span>
           </label>
           {!rename && (
             <label className="checkbox">
@@ -284,21 +328,21 @@ export function ReplaceView() {
                 checked={regex}
                 onChange={(e) => setReplaceField({ regex: e.target.checked })}
               />
-              <span>{t('Regular expression')}</span>
+              <span>{t("Regular expression")}</span>
             </label>
           )}
           {!rename && (
             <label className="wiki-replace-scope">
-              <span>{t('Look in')}</span>{' '}
+              <span>{t("Look in")}</span>{" "}
               <select
                 className="select"
-                aria-label={t('Look in')}
+                aria-label={t("Look in")}
                 value={scope}
                 onChange={(e) => setReplaceField({ scope: e.target.value as typeof scope })}
               >
-                <option value="all">{t('Pages and scenes')}</option>
-                <option value="pages">{t('Pages')}</option>
-                <option value="scenes">{t('Scenes')}</option>
+                <option value="all">{t("Pages and scenes")}</option>
+                <option value="pages">{t("Pages")}</option>
+                <option value="scenes">{t("Scenes")}</option>
               </select>
             </label>
           )}
@@ -307,33 +351,49 @@ export function ReplaceView() {
               <input
                 type="checkbox"
                 checked={rename.keepAlias}
-                onChange={(e) => useReplace.setState({ rename: { ...rename, keepAlias: e.target.checked } })}
+                onChange={(e) =>
+                  useReplace.setState({ rename: { ...rename, keepAlias: e.target.checked } })
+                }
               />
-              <span>{t('Keep “{title}” as another name for the page', { title: rename.oldTitle })}</span>
+              <span>
+                {t("Keep “{title}” as another name for the page", { title: rename.oldTitle })}
+              </span>
             </label>
           )}
         </div>
         {regex && (
           <p className="field-hint">
-            {t('In the replacement, {short} or {long} stands for the first group in parentheses.', { short: '$1', long: '${1}' })}
+            {t("In the replacement, {short} or {long} stands for the first group in parentheses.", {
+              short: "$1",
+              long: "${1}",
+            })}
           </p>
         )}
         <div className="wiki-replace-actions">
           <button type="submit" className="btn" disabled={!find || busy}>
-            {busy ? t('Working…') : preview ? t('Preview again') : t('Preview')}
+            {busy ? t("Working…") : preview ? t("Preview again") : t("Preview")}
           </button>
         </div>
       </form>
 
-      {problem && <p className="field-error wiki-replace-problem" role="alert">{problem}</p>}
+      {problem && (
+        <p className="field-error wiki-replace-problem" role="alert">
+          {problem}
+        </p>
+      )}
 
       {lastResult && (
         <div className="wiki-banner wiki-banner-done" role="status">
           <span>{replacedSummary(lastResult.replacements, lastResult.documents.length)}</span>
           {(lastResult.undo?.length ?? 0) > 0 && (
             <span className="wiki-banner-actions">
-              <button type="button" className="btn btn-sm" disabled={busy} onClick={() => void undoLastReplace()}>
-                {t('Undo')}
+              <button
+                type="button"
+                className="btn btn-sm"
+                disabled={busy}
+                onClick={() => void undoLastReplace()}
+              >
+                {t("Undo")}
               </button>
             </span>
           )}
@@ -341,16 +401,22 @@ export function ReplaceView() {
       )}
 
       {preview && (
-        <section aria-label={t('Preview')}>
+        <section aria-label={t("Preview")}>
           <div className="wiki-replace-summary">
             <p role="status">
-              {preview.total === 0 ? t('Nothing matches.') : previewSummary(preview.total, preview.documents.length, ticked)}
+              {preview.total === 0
+                ? t("Nothing matches.")
+                : previewSummary(preview.total, preview.documents.length, ticked)}
             </p>
             <span className="wiki-replace-bulk">
               {preview.total > 0 && (
                 <>
-                  <button type="button" className="btn btn-sm" onClick={() => setAll(true)}>{t('Tick all')}</button>
-                  <button type="button" className="btn btn-sm" onClick={() => setAll(false)}>{t('Untick all')}</button>
+                  <button type="button" className="btn btn-sm" onClick={() => setAll(true)}>
+                    {t("Tick all")}
+                  </button>
+                  <button type="button" className="btn btn-sm" onClick={() => setAll(false)}>
+                    {t("Untick all")}
+                  </button>
                 </>
               )}
               {(preview.total > 0 || rename) && (
@@ -367,9 +433,12 @@ export function ReplaceView() {
           </div>
           {preview.truncated && (
             <p className="wiki-form-note" role="note">
-              {t('This preview stops at {count} matches. Replace these, then preview again to find the rest.', {
-                count: preview.total.toLocaleString(),
-              })}
+              {t(
+                "This preview stops at {count} matches. Replace these, then preview again to find the rest.",
+                {
+                  count: preview.total.toLocaleString(),
+                },
+              )}
             </p>
           )}
           {preview.documents.map((doc) => (

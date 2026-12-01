@@ -5,18 +5,18 @@
  * ProseMirror means its content actually changed.
  */
 
-import { Extension } from '@tiptap/core';
-import type { Node as ProseNode } from '@tiptap/pm/model';
-import { Plugin, PluginKey, type EditorState } from '@tiptap/pm/state';
-import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
+import { Extension } from "@tiptap/core";
+import type { Node as ProseNode } from "@tiptap/pm/model";
+import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
+import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 
-import { writingLanguage } from '../../state/language';
-import { useSettings } from '../../state/settings';
-import '../../styles/extras.css';
-import { blockText } from './blockText';
-import { spellClient } from './client';
-import type { SpellRange } from './engine';
-import { closeSpellMenu, openSpellMenu, type MisspelledWord } from './menu';
+import { writingLanguage } from "../../state/language";
+import { useSettings } from "../../state/settings";
+import "../../styles/extras.css";
+import { blockText } from "./blockText";
+import { spellClient } from "./client";
+import type { SpellRange } from "./engine";
+import { closeSpellMenu, openSpellMenu, type MisspelledWord } from "./menu";
 
 /** How long typing must pause before a changed paragraph is checked. */
 const CHECK_DELAY_MS = 250;
@@ -29,13 +29,13 @@ interface BlockUpdate {
 
 type SpellMeta = { updates: BlockUpdate[] } | { clear: true } | { refresh: true };
 
-const key = new PluginKey<DecorationSet>('spellcheck');
+const key = new PluginKey<DecorationSet>("spellcheck");
 
 function makeDecoration(from: number, to: number): Decoration {
   return Decoration.inline(
     from,
     to,
-    { class: 'spell-error', 'aria-invalid': 'spelling' },
+    { class: "spell-error", "aria-invalid": "spelling" },
     { spell: true, inclusiveStart: false, inclusiveEnd: false },
   );
 }
@@ -85,11 +85,13 @@ class SpellView {
     this.unsubscribe.push(spellClient.subscribe(() => this.refresh()));
     this.unsubscribe.push(
       useSettings.subscribe((state, previous) => {
-        if (state.settings.editor.spellcheck !== previous.settings.editor.spellcheck) this.refresh();
+        if (state.settings.editor.spellcheck !== previous.settings.editor.spellcheck)
+          this.refresh();
       }),
     );
     // Lets end-to-end tests measure the cost of checking.
-    (view.dom as unknown as { spellStats?: () => unknown }).spellStats = () => spellClient.statsSnapshot();
+    (view.dom as unknown as { spellStats?: () => unknown }).spellStats = () =>
+      spellClient.statsSnapshot();
     // The view is still being built, so nothing can be dispatched from here.
     this.wasWanted = this.isWanted();
     if (this.wasWanted) this.schedule(0);
@@ -137,14 +139,15 @@ class SpellView {
     const lang = writingLanguage();
     const hasMarks = key.getState(view.state) !== DecorationSet.empty;
     if (!wanted && hasMarks) this.dispatch({ clear: true });
-    else if (native !== this.nativeShown || lang !== this.langShown) this.dispatch({ refresh: true });
+    else if (native !== this.nativeShown || lang !== this.langShown)
+      this.dispatch({ refresh: true });
     this.nativeShown = native;
     this.langShown = lang;
   }
 
   private dispatch(meta: SpellMeta) {
     const { view } = this;
-    view.dispatch(view.state.tr.setMeta(key, meta).setMeta('addToHistory', false));
+    view.dispatch(view.state.tr.setMeta(key, meta).setMeta("addToHistory", false));
   }
 
   private schedule(delay: number) {
@@ -177,7 +180,10 @@ class SpellView {
       const from = pos + 1;
       const to = pos + 1 + node.content.size;
       const record = this.done.get(node);
-      if (record?.version === version && (record.count === 0 || set.find(from, to).length === record.count)) {
+      if (
+        record?.version === version &&
+        (record.count === 0 || set.find(from, to).length === record.count)
+      ) {
         return false;
       }
       if (node.type.spec.code) {
@@ -233,7 +239,7 @@ function misspellingAt(view: EditorView, pos: number): MisspelledWord | null {
 
 /** Underlines misspellings, with a menu of fixes on right-click. */
 export const spellcheck = Extension.create({
-  name: 'spellcheck',
+  name: "spellcheck",
   addProseMirrorPlugins() {
     return [
       new Plugin<DecorationSet>({
@@ -242,9 +248,9 @@ export const spellcheck = Extension.create({
           init: () => DecorationSet.empty,
           apply: (tr, set) => {
             const meta = tr.getMeta(key) as SpellMeta | undefined;
-            if (meta && 'clear' in meta) return DecorationSet.empty;
+            if (meta && "clear" in meta) return DecorationSet.empty;
             const mapped = tr.docChanged ? set.map(tr.mapping, tr.doc) : set;
-            if (meta && 'updates' in meta) return applyUpdates(mapped, tr.doc, meta.updates);
+            if (meta && "updates" in meta) return applyUpdates(mapped, tr.doc, meta.updates);
             return mapped;
           },
         },
@@ -255,11 +261,14 @@ export const spellcheck = Extension.create({
           // is only on as the fallback for when the custom one cannot run.
           // The language also picks the right forms of Han characters, which differ between
           // Chinese and Japanese.
-          attributes: () => ({ spellcheck: String(spellClient.useNativeFallback()), lang: writingLanguage() }),
+          attributes: () => ({
+            spellcheck: String(spellClient.useNativeFallback()),
+            lang: writingLanguage(),
+          }),
           handleDOMEvents: {
             contextmenu: (view, event) => {
               if (!view.editable) return false;
-              const element = (event.target as HTMLElement | null)?.closest?.('.spell-error');
+              const element = (event.target as HTMLElement | null)?.closest?.(".spell-error");
               // A click elsewhere is not about the word the caret happens to be in.
               if (!element && event.button === 2) return false;
               // A menu opened from the keyboard has no target word, so it uses the caret.

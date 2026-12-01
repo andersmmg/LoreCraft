@@ -4,33 +4,40 @@
  * link back. The new page stays, since it may be wanted anyway.
  */
 
-import type { Editor } from '@tiptap/core';
-import { TextSelection } from '@tiptap/pm/state';
+import type { Editor } from "@tiptap/core";
+import { TextSelection } from "@tiptap/pm/state";
 
-import { t } from '../../lib/i18n';
-import type { Page, TitleEntry } from '../../lib/types';
-import { getCommand, runCommand } from '../../shell/commands';
-import { toast } from '../../shell/toasts';
-import { useTitles } from '../../state/project';
-import { createFromTemplate, openForWriting } from '../../wiki/actions';
-import { useWikiSession } from '../../wiki/session';
-import { openSceneAt } from '../../write/store';
-import { trackRange, trackedRange, untrack } from '../ai/suggestions';
-import { editorFor, subscribeEditors, waitForEditor } from '../ai/registry';
-import type { EditorSource } from '../RichEditor';
-import { flushAllEditors } from '../saving';
-import { addLinks, linkableRange, linkedTarget, nameCandidates, otherMentions, type LinkRange } from './linking';
-import { askForNewPage } from './PageDialog';
+import { t } from "../../lib/i18n";
+import type { Page, TitleEntry } from "../../lib/types";
+import { getCommand, runCommand } from "../../shell/commands";
+import { toast } from "../../shell/toasts";
+import { useTitles } from "../../state/project";
+import { createFromTemplate, openForWriting } from "../../wiki/actions";
+import { useWikiSession } from "../../wiki/session";
+import { openSceneAt } from "../../write/store";
+import { trackRange, trackedRange, untrack } from "../ai/suggestions";
+import { editorFor, subscribeEditors, waitForEditor } from "../ai/registry";
+import type { EditorSource } from "../RichEditor";
+import { flushAllEditors } from "../saving";
+import {
+  addLinks,
+  linkableRange,
+  linkedTarget,
+  nameCandidates,
+  otherMentions,
+  type LinkRange,
+} from "./linking";
+import { askForNewPage } from "./PageDialog";
 
 export type LinkPlan =
   /** The name has a page, so one click links it. */
-  | { kind: 'link'; range: LinkRange; page: TitleEntry }
+  | { kind: "link"; range: LinkRange; page: TitleEntry }
   /** The name has no page. */
-  | { kind: 'make'; range: LinkRange }
+  | { kind: "make"; range: LinkRange }
   /** Already a link, but the same name appears unlinked elsewhere. */
-  | { kind: 'mentions'; range: LinkRange; target: string; count: number };
+  | { kind: "mentions"; range: LinkRange; target: string; count: number };
 
-const DRAFT_COMMAND = 'ai.fleshOut';
+const DRAFT_COMMAND = "ai.fleshOut";
 const SCENE_OPEN_TIMEOUT_MS = 4000;
 
 function namesFor(page: TitleEntry | undefined, range: LinkRange): string[] {
@@ -43,11 +50,11 @@ function namesFor(page: TitleEntry | undefined, range: LinkRange): string[] {
  * chapter read-through saves nothing, so a scene has to open in its editor first. An old
  * revision, or a page in the trash, is not to be changed at all.
  */
-function whereToLink(editor: Editor, source: EditorSource): 'here' | 'scene editor' | null {
-  if (editor.isEditable) return 'here';
-  if (source.kind === 'node') return 'scene editor';
-  const isArticle = source.kind === 'page' && useWikiSession.getState().editor === editor;
-  return isArticle && useTitles.getState().byId.has(source.id) ? 'here' : null;
+function whereToLink(editor: Editor, source: EditorSource): "here" | "scene editor" | null {
+  if (editor.isEditable) return "here";
+  if (source.kind === "node") return "scene editor";
+  const isArticle = source.kind === "page" && useWikiSession.getState().editor === editor;
+  return isArticle && useTitles.getState().byId.has(source.id) ? "here" : null;
 }
 
 export function resolveName(text: string): TitleEntry | undefined {
@@ -60,20 +67,29 @@ export function resolveName(text: string): TitleEntry | undefined {
 }
 
 /** What linking this selection would do, or null if it does not apply. */
-export function planLink(editor: Editor, source: EditorSource, from: number, to: number): LinkPlan | null {
+export function planLink(
+  editor: Editor,
+  source: EditorSource,
+  from: number,
+  to: number,
+): LinkPlan | null {
   if (editor.isDestroyed || !whereToLink(editor, source)) return null;
   const { doc } = editor.state;
   const range = linkableRange(doc, from, to);
   if (!range) return null;
   const target = linkedTarget(doc, range);
   if (target !== null) {
-    const count = otherMentions(doc, namesFor(useTitles.getState().resolve(target), range), range).length;
-    return count > 0 ? { kind: 'mentions', range, target, count } : null;
+    const count = otherMentions(
+      doc,
+      namesFor(useTitles.getState().resolve(target), range),
+      range,
+    ).length;
+    return count > 0 ? { kind: "mentions", range, target, count } : null;
   }
   const page = resolveName(range.text);
   // A page has no need to link to itself.
-  if (page && source.kind !== 'node' && page.id === source.id) return null;
-  return page ? { kind: 'link', range, page } : { kind: 'make', range };
+  if (page && source.kind !== "node" && page.id === source.id) return null;
+  return page ? { kind: "link", range, page } : { kind: "make", range };
 }
 
 function applyLinks(editor: Editor, ranges: { from: number; to: number }[], target: string) {
@@ -84,7 +100,7 @@ function applyLinks(editor: Editor, ranges: { from: number; to: number }[], targ
 /** Waits for this scene's real editor, since read-through may still have its own on screen. */
 function sceneEditorFor(id: string): Promise<Editor | null> {
   const ready = () => {
-    const entry = editorFor('node', id);
+    const entry = editorFor("node", id);
     return entry?.editor.isEditable ? entry.editor : null;
   };
   return new Promise((resolve) => {
@@ -108,14 +124,21 @@ function sceneEditorFor(id: string): Promise<Editor | null> {
 }
 
 /** Runs a plan. Resolves once it is finished, including anything a dialog asked for. */
-export async function runLinkPlan(editor: Editor, source: EditorSource, plan: LinkPlan): Promise<void> {
-  if (whereToLink(editor, source) === 'scene editor') {
+export async function runLinkPlan(
+  editor: Editor,
+  source: EditorSource,
+  plan: LinkPlan,
+): Promise<void> {
+  if (whereToLink(editor, source) === "scene editor") {
     const { from, to, text } = plan.range;
     openSceneAt(source.id, from);
     const real = await sceneEditorFor(source.id);
     const fresh = real && planLink(real, source, from, to);
     if (!real || !fresh || fresh.range.text !== text) {
-      toast(t('This scene could not be opened for editing. Try again from the scene itself.'), 'error');
+      toast(
+        t("This scene could not be opened for editing. Try again from the scene itself."),
+        "error",
+      );
       return;
     }
     real.commands.setTextSelection({ from, to });
@@ -127,15 +150,15 @@ export async function runLinkPlan(editor: Editor, source: EditorSource, plan: Li
 
 async function applyPlan(editor: Editor, plan: LinkPlan): Promise<void> {
   switch (plan.kind) {
-    case 'link':
+    case "link":
       applyLinks(editor, [plan.range], plan.page.title);
       return;
-    case 'mentions': {
+    case "mentions": {
       const names = namesFor(useTitles.getState().resolve(plan.target), plan.range);
       applyLinks(editor, otherMentions(editor.state.doc, names, plan.range), plan.target);
       return;
     }
-    case 'make':
+    case "make":
       await makePageFrom(editor, plan.range);
   }
 }
@@ -150,7 +173,9 @@ async function makePageFrom(editor: Editor, range: LinkRange): Promise<void> {
     const current = trackedRange(editor, tracked);
     if (!current) return;
     const { doc } = editor.state;
-    const others = also ? otherMentions(doc, namesFor(useTitles.getState().resolve(target), range), current) : [];
+    const others = also
+      ? otherMentions(doc, namesFor(useTitles.getState().resolve(target), range), current)
+      : [];
     const tr = addLinks(editor.state.tr, [current, ...others], target);
     // Writing goes on after the link, and a stray key should not replace it.
     if (editor.isEditable) tr.setSelection(TextSelection.create(tr.doc, current.to));
@@ -160,20 +185,24 @@ async function makePageFrom(editor: Editor, range: LinkRange): Promise<void> {
   let toDraft: Page | null = null;
   try {
     await askForNewPage({
-      heading: t('Make a page'),
+      heading: t("Make a page"),
       initialTitle: range.text,
-      confirmLabel: t('Create and link'),
+      confirmLabel: t("Create and link"),
       mentions: otherMentions(editor.state.doc, [range.text], range).length,
       offerDraft: getCommand(DRAFT_COMMAND) !== undefined,
       useExisting: async (existing, choice) => link(existing.title, choice.alsoLink),
       create: async (choice) => {
-        const created = await createFromTemplate(choice.title, choice.type, 'draft');
+        const created = await createFromTemplate(choice.title, choice.type, "draft");
         // The list of names comes back with this write's event, a moment later. The link
         // should be blue from the start, and finding mentions needs the page to be known.
         await useTitles.getState().refresh();
         link(created.title, choice.alsoLink);
         if (choice.draftWithAi) toDraft = created;
-        else toast(t('Made a draft page for “{title}” and linked to it.', { title: created.title }), 'success');
+        else
+          toast(
+            t("Made a draft page for “{title}” and linked to it.", { title: created.title }),
+            "success",
+          );
         return created;
       },
     });
@@ -187,6 +216,6 @@ async function makePageFrom(editor: Editor, range: LinkRange): Promise<void> {
 async function draftWithAi(page: Page): Promise<void> {
   await flushAllEditors();
   openForWriting(page);
-  const entry = await waitForEditor('page', page.id);
+  const entry = await waitForEditor("page", page.id);
   if (entry) await runCommand(DRAFT_COMMAND);
 }

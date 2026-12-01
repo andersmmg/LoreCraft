@@ -4,7 +4,13 @@
  * Escape closes the menu, then gives focus back to where it was.
  */
 
-import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 
 import {
   allCommands,
@@ -14,28 +20,28 @@ import {
   subscribeCommands,
   type Command,
   type MenuName,
-} from './commands';
-import { openProject } from './fileActions';
-import { t } from '../lib/i18n';
-import { useLocale } from '../state/language';
-import { useSettings } from '../state/settings';
+} from "./commands";
+import { openProject } from "./fileActions";
+import { t } from "../lib/i18n";
+import { useLocale } from "../state/language";
+import { useSettings } from "../state/settings";
 
 function menuLabel(menu: MenuName): string {
   switch (menu) {
-    case 'File':
-      return t('File');
-    case 'Edit':
-      return t('Edit');
-    case 'View':
-      return t('View');
-    case 'Insert':
-      return t('Insert');
-    case 'AI':
-      return t('AI');
-    case 'Tools':
-      return t('Tools');
-    case 'Help':
-      return t('Help');
+    case "File":
+      return t("File");
+    case "Edit":
+      return t("Edit");
+    case "View":
+      return t("View");
+    case "Insert":
+      return t("Insert");
+    case "AI":
+      return t("AI");
+    case "Tools":
+      return t("Tools");
+    case "Help":
+      return t("Help");
   }
 }
 
@@ -53,7 +59,7 @@ export function MenuBar() {
   useLocale();
   const [open, setOpen] = useState<MenuName | null>(null);
   // Which item of a menu opened from the keyboard takes focus once it is on screen.
-  const [focusItem, setFocusItem] = useState<'first' | 'last' | null>(null);
+  const [focusItem, setFocusItem] = useState<"first" | "last" | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const titles = useRef(new Map<MenuName, HTMLButtonElement>());
   // Where focus was before it came to the menu bar, to give it back.
@@ -67,10 +73,11 @@ export function MenuBar() {
     const back = returnTo.current;
     returnTo.current = null;
     if (back?.isConnected) back.focus();
-    else if (ref.current?.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+    else if (ref.current?.contains(document.activeElement))
+      (document.activeElement as HTMLElement).blur();
   };
 
-  const openMenu = (menu: MenuName, which: 'first' | 'last' | null) => {
+  const openMenu = (menu: MenuName, which: "first" | "last" | null) => {
     setOpen(menu);
     setFocusItem(which);
   };
@@ -82,20 +89,24 @@ export function MenuBar() {
     };
     const onKey = (e: KeyboardEvent) => {
       // A menu opened with the mouse, while focus is somewhere else.
-      if (e.key === 'Escape' && !ref.current?.contains(document.activeElement)) setOpen(null);
+      if (e.key === "Escape" && !ref.current?.contains(document.activeElement)) setOpen(null);
     };
-    window.addEventListener('mousedown', onDown);
-    window.addEventListener('keydown', onKey);
+    window.addEventListener("mousedown", onDown);
+    window.addEventListener("keydown", onKey);
     return () => {
-      window.removeEventListener('mousedown', onDown);
-      window.removeEventListener('keydown', onKey);
+      window.removeEventListener("mousedown", onDown);
+      window.removeEventListener("keydown", onKey);
     };
   }, [open]);
 
   useEffect(() => {
     if (!open || !focusItem) return;
-    const items = [...(ref.current?.querySelectorAll<HTMLButtonElement>('.menu-popup [role="menuitem"]:not(:disabled)') ?? [])];
-    (focusItem === 'first' ? items[0] : items[items.length - 1])?.focus();
+    const items = [
+      ...(ref.current?.querySelectorAll<HTMLButtonElement>(
+        '.menu-popup [role="menuitem"]:not(:disabled)',
+      ) ?? []),
+    ];
+    (focusItem === "first" ? items[0] : items[items.length - 1])?.focus();
     setFocusItem(null);
   }, [open, focusItem]);
 
@@ -109,22 +120,22 @@ export function MenuBar() {
         giveFocusBack();
         return;
       }
-      const first = ref.current?.querySelector<HTMLButtonElement>('.menu-title');
+      const first = ref.current?.querySelector<HTMLButtonElement>(".menu-title");
       first?.focus();
     };
     const onDown = (e: KeyboardEvent) => {
-      if (e.key === 'Alt') {
+      if (e.key === "Alt") {
         altAlone = !e.repeat && !e.ctrlKey && !e.shiftKey && !e.metaKey;
         return;
       }
       altAlone = false;
-      if (e.key === 'F10' && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey) {
+      if (e.key === "F10" && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey) {
         e.preventDefault();
         toggle();
       }
     };
     const onUp = (e: KeyboardEvent) => {
-      if (e.key === 'Alt' && altAlone) {
+      if (e.key === "Alt" && altAlone) {
         e.preventDefault();
         toggle();
       }
@@ -133,25 +144,30 @@ export function MenuBar() {
     const reset = () => {
       altAlone = false;
     };
-    window.addEventListener('keydown', onDown, true);
-    window.addEventListener('keyup', onUp, true);
-    window.addEventListener('mousedown', reset, true);
-    window.addEventListener('blur', reset);
+    window.addEventListener("keydown", onDown, true);
+    window.addEventListener("keyup", onUp, true);
+    window.addEventListener("mousedown", reset, true);
+    window.addEventListener("blur", reset);
     return () => {
-      window.removeEventListener('keydown', onDown, true);
-      window.removeEventListener('keyup', onUp, true);
-      window.removeEventListener('mousedown', reset, true);
-      window.removeEventListener('blur', reset);
+      window.removeEventListener("keydown", onDown, true);
+      window.removeEventListener("keyup", onUp, true);
+      window.removeEventListener("mousedown", reset, true);
+      window.removeEventListener("blur", reset);
     };
   }, []);
 
   const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement;
-    const menu = target.closest<HTMLElement>('[data-menu]')?.dataset.menu as MenuName | undefined;
+    const menu = target.closest<HTMLElement>("[data-menu]")?.dataset.menu as MenuName | undefined;
     if (!menu) return;
-    const inPopup = !!target.closest('.menu-popup');
-    const neighbour = (step: number) => menus[(menus.indexOf(menu) + step + menus.length) % menus.length];
-    const items = () => [...(ref.current?.querySelectorAll<HTMLButtonElement>('.menu-popup [role="menuitem"]:not(:disabled)') ?? [])];
+    const inPopup = !!target.closest(".menu-popup");
+    const neighbour = (step: number) =>
+      menus[(menus.indexOf(menu) + step + menus.length) % menus.length];
+    const items = () => [
+      ...(ref.current?.querySelectorAll<HTMLButtonElement>(
+        '.menu-popup [role="menuitem"]:not(:disabled)',
+      ) ?? []),
+    ];
     const moveWithin = (step: number) => {
       const list = items();
       const index = list.indexOf(target as HTMLButtonElement);
@@ -159,42 +175,42 @@ export function MenuBar() {
     };
     let handled = true;
     switch (e.key) {
-      case 'ArrowRight':
-      case 'ArrowLeft': {
+      case "ArrowRight":
+      case "ArrowLeft": {
         // With a menu open, the next one opens in its place.
-        const next = neighbour(e.key === 'ArrowRight' ? 1 : -1);
-        if (open) openMenu(next!, 'first');
+        const next = neighbour(e.key === "ArrowRight" ? 1 : -1);
+        if (open) openMenu(next!, "first");
         else titles.current.get(next!)?.focus();
         break;
       }
-      case 'ArrowDown':
+      case "ArrowDown":
         if (inPopup) moveWithin(1);
-        else openMenu(menu, 'first');
+        else openMenu(menu, "first");
         break;
-      case 'ArrowUp':
+      case "ArrowUp":
         if (inPopup) moveWithin(-1);
-        else openMenu(menu, 'last');
+        else openMenu(menu, "last");
         break;
-      case 'Home':
-      case 'End':
+      case "Home":
+      case "End":
         if (inPopup) {
           const list = items();
-          (e.key === 'Home' ? list[0] : list[list.length - 1])?.focus();
+          (e.key === "Home" ? list[0] : list[list.length - 1])?.focus();
         } else {
-          titles.current.get(e.key === 'Home' ? menus[0]! : menus[menus.length - 1]!)?.focus();
+          titles.current.get(e.key === "Home" ? menus[0]! : menus[menus.length - 1]!)?.focus();
         }
         break;
-      case 'Enter':
-      case ' ':
+      case "Enter":
+      case " ":
         // On an item, the button's own click runs it.
         if (inPopup) handled = false;
         else {
           openedByKey.current = true;
           window.setTimeout(() => (openedByKey.current = false), 0);
-          openMenu(menu, 'first');
+          openMenu(menu, "first");
         }
         break;
-      case 'Escape':
+      case "Escape":
         if (open) {
           setOpen(null);
           titles.current.get(menu)?.focus();
@@ -202,7 +218,7 @@ export function MenuBar() {
           giveFocusBack();
         }
         break;
-      case 'Tab':
+      case "Tab":
         setOpen(null);
         returnTo.current = null;
         handled = false;
@@ -245,7 +261,7 @@ export function MenuBar() {
                 else titles.current.delete(menu);
               }}
               type="button"
-              className={`menu-title${open === menu ? ' is-open' : ''}`}
+              className={`menu-title${open === menu ? " is-open" : ""}`}
               role="menuitem"
               aria-haspopup="menu"
               aria-expanded={open === menu}
@@ -254,7 +270,7 @@ export function MenuBar() {
                 if (openedByKey.current) return;
                 if (open === menu) setOpen(null);
                 // A click with no pointer, as from a screen reader, also moves into the menu.
-                else openMenu(menu, e.detail === 0 ? 'first' : null);
+                else openMenu(menu, e.detail === 0 ? "first" : null);
               }}
               onMouseEnter={() => open && setOpen(menu)}
             >
@@ -265,7 +281,8 @@ export function MenuBar() {
                 {items.map((item, i) => {
                   const section = Math.floor((item.order ?? 50) / 10);
                   const previous = items[i - 1];
-                  const newSection = previous && Math.floor((previous.order ?? 50) / 10) !== section;
+                  const newSection =
+                    previous && Math.floor((previous.order ?? 50) / 10) !== section;
                   return (
                     <div key={item.id} role="none">
                       {newSection && <div className="menu-sep" role="separator" />}
@@ -283,10 +300,12 @@ export function MenuBar() {
                     </div>
                   );
                 })}
-                {menu === 'File' && recent.length > 0 && (
+                {menu === "File" && recent.length > 0 && (
                   <>
                     <div className="menu-sep" role="separator" />
-                    <div className="menu-label" role="presentation">{t('Recent')}</div>
+                    <div className="menu-label" role="presentation">
+                      {t("Recent")}
+                    </div>
                     {recent.slice(0, 8).map((file) => (
                       <button
                         key={file.path}

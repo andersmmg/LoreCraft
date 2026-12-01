@@ -4,16 +4,16 @@
  * serves them all, so screens only need to set the attribute.
  */
 
-import { useEffect, useRef, useState } from 'react';
-import { computePosition, flip, offset, shift } from '@floating-ui/dom';
+import { useEffect, useRef, useState } from "react";
+import { computePosition, flip, offset, shift } from "@floating-ui/dom";
 
-import { STATUSES } from './actions';
-import { useSyncPageTypes } from './pageTypes';
-import { typeLabel } from './templates';
-import { HoverFacts } from '../facts';
-import { useLocale } from '../state/language';
-import { useTitles } from '../state/project';
-import { t } from '../lib/i18n';
+import { STATUSES } from "./actions";
+import { useSyncPageTypes } from "./pageTypes";
+import { typeLabel } from "./templates";
+import { HoverFacts } from "../facts";
+import { useLocale } from "../state/language";
+import { useTitles } from "../state/project";
+import { t } from "../lib/i18n";
 
 const SHOW_DELAY_MS = 350;
 
@@ -23,7 +23,7 @@ interface Shown {
 }
 
 function targetOf(node: EventTarget | null): Element | null {
-  return node instanceof Element ? node.closest('[data-wiki-target]') : null;
+  return node instanceof Element ? node.closest("[data-wiki-target]") : null;
 }
 
 /** Where the mouse last was, for finding a link that was redrawn underneath it. */
@@ -58,7 +58,7 @@ export function HoverCardHost() {
       timer = window.setTimeout(() => {
         // A title list arriving can redraw the link, which is still the same link.
         const current = anchor.isConnected ? anchor : targetUnderMouse();
-        const target = current?.getAttribute('data-wiki-target');
+        const target = current?.getAttribute("data-wiki-target");
         if (current && target) setShown({ target, anchor: current });
       }, SHOW_DELAY_MS);
     };
@@ -78,31 +78,31 @@ export function HoverCardHost() {
     const onFocusIn = (e: FocusEvent) => {
       const anchor = targetOf(e.target);
       // Keyboard focus only. A mouse click has already shown the card by hovering.
-      if (anchor && (e.target as Element).matches(':focus-visible')) showSoon(anchor);
+      if (anchor && (e.target as Element).matches(":focus-visible")) showSoon(anchor);
     };
     const onFocusOut = (e: FocusEvent) => {
       if (targetOf(e.target)) hide();
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') hide();
+      if (e.key === "Escape") hide();
     };
 
-    document.addEventListener('mouseover', onOver);
-    document.addEventListener('mouseout', onOut);
-    document.addEventListener('focusin', onFocusIn);
-    document.addEventListener('focusout', onFocusOut);
-    document.addEventListener('mousedown', hide);
-    document.addEventListener('keydown', onKey);
-    window.addEventListener('scroll', hide, true);
+    document.addEventListener("mouseover", onOver);
+    document.addEventListener("mouseout", onOut);
+    document.addEventListener("focusin", onFocusIn);
+    document.addEventListener("focusout", onFocusOut);
+    document.addEventListener("mousedown", hide);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", hide, true);
     return () => {
       window.clearTimeout(timer);
-      document.removeEventListener('mouseover', onOver);
-      document.removeEventListener('mouseout', onOut);
-      document.removeEventListener('focusin', onFocusIn);
-      document.removeEventListener('focusout', onFocusOut);
-      document.removeEventListener('mousedown', hide);
-      document.removeEventListener('keydown', onKey);
-      window.removeEventListener('scroll', hide, true);
+      document.removeEventListener("mouseover", onOver);
+      document.removeEventListener("mouseout", onOut);
+      document.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("focusout", onFocusOut);
+      document.removeEventListener("mousedown", hide);
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", hide, true);
     };
   }, []);
 
@@ -111,14 +111,14 @@ export function HoverCardHost() {
     if (!shown || !card) return;
     let cancelled = false;
     void computePosition(shown.anchor, card, {
-      placement: 'bottom-start',
-      strategy: 'fixed',
+      placement: "bottom-start",
+      strategy: "fixed",
       middleware: [offset(6), flip(), shift({ padding: 8 })],
     }).then(({ x, y }) => {
       if (cancelled) return;
       card.style.left = `${x}px`;
       card.style.top = `${y}px`;
-      card.style.visibility = 'visible';
+      card.style.visibility = "visible";
     });
     return () => {
       cancelled = true;
@@ -131,7 +131,7 @@ export function HoverCardHost() {
     const check = window.setInterval(() => {
       if (shown.anchor.isConnected) return;
       const current = targetUnderMouse();
-      const target = current?.getAttribute('data-wiki-target');
+      const target = current?.getAttribute("data-wiki-target");
       setShown(current && target === shown.target ? { target, anchor: current } : null);
     }, 300);
     return () => window.clearInterval(check);
@@ -141,7 +141,7 @@ export function HoverCardHost() {
   const status = entry && STATUSES.find((s) => s.value === entry.status);
   const inEditor = shown.anchor.closest('.ProseMirror[contenteditable="true"]') !== null;
   return (
-    <div className="wiki-hovercard" role="tooltip" ref={cardRef} style={{ visibility: 'hidden' }}>
+    <div className="wiki-hovercard" role="tooltip" ref={cardRef} style={{ visibility: "hidden" }}>
       {entry ? (
         <>
           <div className="wiki-hovercard-title">{entry.title}</div>
@@ -149,18 +149,20 @@ export function HoverCardHost() {
             <span className="badge">{typeLabel(entry.pageType)}</span>
             {status && <span className={`badge badge-${status.value}`}>{status.label}</span>}
           </div>
-          <p className={entry.summary ? 'wiki-hovercard-summary' : 'wiki-hovercard-summary faint'}>
-            {entry.summary || t('No summary yet.')}
+          <p className={entry.summary ? "wiki-hovercard-summary" : "wiki-hovercard-summary faint"}>
+            {entry.summary || t("No summary yet.")}
           </p>
           <HoverFacts pageId={entry.id} onShown={() => setGrew((n) => n + 1)} />
         </>
       ) : (
         <>
           <div className="wiki-hovercard-title">{shown.target}</div>
-          <p className="wiki-hovercard-summary faint">{t('This page does not exist yet. Follow the link to create it.')}</p>
+          <p className="wiki-hovercard-summary faint">
+            {t("This page does not exist yet. Follow the link to create it.")}
+          </p>
         </>
       )}
-      {inEditor && <p className="wiki-hovercard-hint faint">{t('Alt+click to open')}</p>}
+      {inEditor && <p className="wiki-hovercard-hint faint">{t("Alt+click to open")}</p>}
     </div>
   );
 }

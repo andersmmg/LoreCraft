@@ -4,15 +4,21 @@
  * `allPageTypes`. Changing or deleting a type never changes existing pages.
  */
 
-import { useEffect } from 'react';
-import { create } from 'zustand';
+import { useEffect } from "react";
+import { create } from "zustand";
 
-import { normalizeInfobox } from './infobox';
-import { TEMPLATES, allTemplates, pluralOf, setCustomTemplates, type PageTemplate } from './templates';
-import { useDataVersion } from '../state/events';
-import * as api from '../lib/api';
+import { normalizeInfobox } from "./infobox";
+import {
+  TEMPLATES,
+  allTemplates,
+  pluralOf,
+  setCustomTemplates,
+  type PageTemplate,
+} from "./templates";
+import { useDataVersion } from "../state/events";
+import * as api from "../lib/api";
 
-const META_KEY = 'pageTypes';
+const META_KEY = "pageTypes";
 
 interface PageTypesStore {
   /** Built-in types first, then the writer's own. */
@@ -40,17 +46,27 @@ export function parseCustomTypes(stored: string | null): PageTemplate[] {
   const taken = new Set(TEMPLATES.map((t) => t.type));
   const types: PageTemplate[] = [];
   for (const item of raw as Partial<PageTemplate>[]) {
-    const type = typeof item?.type === 'string' ? item.type.trim() : '';
-    const label = typeof item?.label === 'string' ? item.label.trim() : '';
+    const type = typeof item?.type === "string" ? item.type.trim() : "";
+    const label = typeof item?.label === "string" ? item.label.trim() : "";
     if (!type || !label || taken.has(type)) continue;
     taken.add(type);
     types.push({
       type,
       label,
-      plural: typeof item.plural === 'string' && item.plural.trim() ? item.plural.trim() : pluralOf(label),
-      description: typeof item.description === 'string' ? item.description : '',
-      fields: normalizeInfobox({ fields: item.fields }).fields.map(({ key, label, kind }) => ({ key, label, kind, value: '' })),
-      sections: Array.isArray(item.sections) ? item.sections.map(String).filter((s) => s.trim()) : [],
+      plural:
+        typeof item.plural === "string" && item.plural.trim()
+          ? item.plural.trim()
+          : pluralOf(label),
+      description: typeof item.description === "string" ? item.description : "",
+      fields: normalizeInfobox({ fields: item.fields }).fields.map(({ key, label, kind }) => ({
+        key,
+        label,
+        kind,
+        value: "",
+      })),
+      sections: Array.isArray(item.sections)
+        ? item.sections.map(String).filter((s) => s.trim())
+        : [],
     });
   }
   return types;
@@ -67,7 +83,7 @@ export async function loadPageTypes() {
 
 /** Keeps the list in step with the open project. */
 export function useSyncPageTypes() {
-  const version = useDataVersion('meta');
+  const version = useDataVersion("meta");
   useEffect(() => {
     void loadPageTypes().catch(() => {});
   }, [version]);

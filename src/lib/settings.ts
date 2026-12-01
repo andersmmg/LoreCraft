@@ -1,17 +1,31 @@
 /** App-wide settings, stored by the native side as one JSON document. */
 
-import type { CustomStyle } from '../writingStyles/types';
+import type { CustomStyle } from "../writingStyles/types";
 
-export type ThemeId = 'encyclopedia' | 'parchment' | 'typewriter' | 'midnight' | 'lorekeeper' | 'contrast';
-export type ThemeMode = 'dark' | 'light';
+export type ThemeId =
+  | "encyclopedia"
+  | "parchment"
+  | "typewriter"
+  | "midnight"
+  | "lorekeeper"
+  | "contrast";
+export type ThemeMode = "dark" | "light";
 
 export const THEMES: { id: ThemeId; name: string; description: string }[] = [
-  { id: 'encyclopedia', name: 'Encyclopedia', description: 'Clean reference-book styling, the default' },
-  { id: 'parchment', name: 'Parchment', description: 'Warm paper and old-style serif type' },
-  { id: 'typewriter', name: 'Typewriter', description: 'Stark contrast and monospaced type' },
-  { id: 'midnight', name: 'Midnight Ink', description: 'Deep blue tones and a modern serif' },
-  { id: 'lorekeeper', name: 'Lorekeeper', description: 'Sepia ink, parchment and terracotta' },
-  { id: 'contrast', name: 'High contrast', description: 'The strongest text contrast, and clear borders' },
+  {
+    id: "encyclopedia",
+    name: "Encyclopedia",
+    description: "Clean reference-book styling, the default",
+  },
+  { id: "parchment", name: "Parchment", description: "Warm paper and old-style serif type" },
+  { id: "typewriter", name: "Typewriter", description: "Stark contrast and monospaced type" },
+  { id: "midnight", name: "Midnight Ink", description: "Deep blue tones and a modern serif" },
+  { id: "lorekeeper", name: "Lorekeeper", description: "Sepia ink, parchment and terracotta" },
+  {
+    id: "contrast",
+    name: "High contrast",
+    description: "The strongest text contrast, and clear borders",
+  },
 ];
 
 export interface WritingFont {
@@ -21,31 +35,81 @@ export interface WritingFont {
   /** A CSS font-family list. It ends in a generic family, for when a system font is missing. */
   stack: string;
   /** Bundled fonts ship with the app. System fonts depend on this computer. */
-  source: 'bundled' | 'system';
+  source: "bundled" | "system";
 }
 
 export const WRITING_FONTS: WritingFont[] = [
-  { id: 'opendyslexic', name: 'OpenDyslexic (dyslexia-friendly)', stack: "'OpenDyslexic', 'Comic Sans MS', sans-serif", source: 'bundled' },
-  { id: 'atkinson', name: 'Atkinson Hyperlegible (letters easy to tell apart)', stack: "'Atkinson Hyperlegible', 'Segoe UI', sans-serif", source: 'bundled' },
-  { id: 'source-serif', name: 'Source Serif', stack: "'Source Serif 4', Georgia, serif", source: 'bundled' },
-  { id: 'eb-garamond', name: 'EB Garamond', stack: "'EB Garamond', Georgia, serif", source: 'bundled' },
-  { id: 'libertinus', name: 'Libertinus Serif', stack: "'Libertinus Serif', Georgia, serif", source: 'bundled' },
-  { id: 'courier-prime', name: 'Courier Prime', stack: "'Courier Prime', 'Courier New', monospace", source: 'bundled' },
-  { id: 'inter', name: 'Inter', stack: "'Inter', 'Segoe UI', sans-serif", source: 'bundled' },
-  { id: 'georgia', name: 'Georgia', stack: 'Georgia, serif', source: 'system' },
-  { id: 'times', name: 'Times New Roman', stack: "'Times New Roman', Times, serif", source: 'system' },
-  { id: 'cambria', name: 'Cambria', stack: 'Cambria, Georgia, serif', source: 'system' },
-  { id: 'palatino', name: 'Palatino Linotype', stack: "'Palatino Linotype', Palatino, 'Book Antiqua', serif", source: 'system' },
-  { id: 'garamond', name: 'Garamond', stack: "Garamond, 'EB Garamond', serif", source: 'system' },
-  { id: 'calibri', name: 'Calibri', stack: 'Calibri, Carlito, sans-serif', source: 'system' },
-  { id: 'segoe', name: 'Segoe UI', stack: "'Segoe UI', system-ui, sans-serif", source: 'system' },
-  { id: 'arial', name: 'Arial', stack: 'Arial, Helvetica, sans-serif', source: 'system' },
-  { id: 'verdana', name: 'Verdana', stack: 'Verdana, Geneva, sans-serif', source: 'system' },
-  { id: 'courier-new', name: 'Courier New', stack: "'Courier New', Courier, monospace", source: 'system' },
-  { id: 'consolas', name: 'Consolas', stack: "Consolas, 'Courier New', monospace", source: 'system' },
+  {
+    id: "opendyslexic",
+    name: "OpenDyslexic (dyslexia-friendly)",
+    stack: "'OpenDyslexic', 'Comic Sans MS', sans-serif",
+    source: "bundled",
+  },
+  {
+    id: "atkinson",
+    name: "Atkinson Hyperlegible (letters easy to tell apart)",
+    stack: "'Atkinson Hyperlegible', 'Segoe UI', sans-serif",
+    source: "bundled",
+  },
+  {
+    id: "source-serif",
+    name: "Source Serif",
+    stack: "'Source Serif 4', Georgia, serif",
+    source: "bundled",
+  },
+  {
+    id: "eb-garamond",
+    name: "EB Garamond",
+    stack: "'EB Garamond', Georgia, serif",
+    source: "bundled",
+  },
+  {
+    id: "libertinus",
+    name: "Libertinus Serif",
+    stack: "'Libertinus Serif', Georgia, serif",
+    source: "bundled",
+  },
+  {
+    id: "courier-prime",
+    name: "Courier Prime",
+    stack: "'Courier Prime', 'Courier New', monospace",
+    source: "bundled",
+  },
+  { id: "inter", name: "Inter", stack: "'Inter', 'Segoe UI', sans-serif", source: "bundled" },
+  { id: "georgia", name: "Georgia", stack: "Georgia, serif", source: "system" },
+  {
+    id: "times",
+    name: "Times New Roman",
+    stack: "'Times New Roman', Times, serif",
+    source: "system",
+  },
+  { id: "cambria", name: "Cambria", stack: "Cambria, Georgia, serif", source: "system" },
+  {
+    id: "palatino",
+    name: "Palatino Linotype",
+    stack: "'Palatino Linotype', Palatino, 'Book Antiqua', serif",
+    source: "system",
+  },
+  { id: "garamond", name: "Garamond", stack: "Garamond, 'EB Garamond', serif", source: "system" },
+  { id: "calibri", name: "Calibri", stack: "Calibri, Carlito, sans-serif", source: "system" },
+  { id: "segoe", name: "Segoe UI", stack: "'Segoe UI', system-ui, sans-serif", source: "system" },
+  { id: "arial", name: "Arial", stack: "Arial, Helvetica, sans-serif", source: "system" },
+  { id: "verdana", name: "Verdana", stack: "Verdana, Geneva, sans-serif", source: "system" },
+  {
+    id: "courier-new",
+    name: "Courier New",
+    stack: "'Courier New', Courier, monospace",
+    source: "system",
+  },
+  {
+    id: "consolas",
+    name: "Consolas",
+    stack: "Consolas, 'Courier New', monospace",
+    source: "system",
+  },
 ];
 
-export type ParagraphStyle = 'spaced' | 'indented';
+export type ParagraphStyle = "spaced" | "indented";
 
 /** Line spacing and page width, in the units the settings screen shows. */
 export const LINE_SPACING = { min: 1.2, max: 2.6, step: 0.05, standard: 1.75 };
@@ -53,7 +117,7 @@ export const LINE_SPACING = { min: 1.2, max: 2.6, step: 0.05, standard: 1.75 };
 export const PAGE_WIDTH = { min: 28, max: 80, step: 1, standard: 48 };
 
 function clamp(value: unknown, range: { min: number; max: number; standard: number }): number {
-  const number = typeof value === 'number' && Number.isFinite(value) ? value : range.standard;
+  const number = typeof value === "number" && Number.isFinite(value) ? value : range.standard;
   return Math.min(range.max, Math.max(range.min, number));
 }
 
@@ -76,11 +140,11 @@ export function writingStyle(editor: {
     font: WRITING_FONTS.find((f) => f.id === editor.writingFont)?.stack ?? null,
     lineHeight: String(clamp(editor.lineSpacing, LINE_SPACING)),
     pageWidth: `${clamp(editor.pageWidth, PAGE_WIDTH)}em`,
-    paragraphs: editor.paragraphStyle === 'indented' ? 'indented' : 'spaced',
+    paragraphs: editor.paragraphStyle === "indented" ? "indented" : "spaced",
   };
 }
 
-export type ProviderKind = 'openai-compatible' | 'openai' | 'anthropic';
+export type ProviderKind = "openai-compatible" | "openai" | "anthropic";
 
 export interface AiProfile {
   id: string;
@@ -106,7 +170,7 @@ export interface AiProfile {
   supportsImages?: boolean;
 }
 
-export type AiTask = 'chat' | 'rewrite' | 'extract' | 'consistency';
+export type AiTask = "chat" | "rewrite" | "extract" | "consistency";
 
 export interface RecentFile {
   path: string;
@@ -230,21 +294,21 @@ export interface Settings {
   };
 }
 
-export const LOCAL_PROFILE_ID = 'local';
+export const LOCAL_PROFILE_ID = "local";
 
 export const DEFAULT_SETTINGS: Settings = {
-  appearance: { theme: 'encyclopedia', mode: 'dark', uiScale: 1, contentScale: 1 },
+  appearance: { theme: "encyclopedia", mode: "dark", uiScale: 1, contentScale: 1 },
   editor: {
     spellcheck: true,
     typewriterScroll: false,
     showFormattingBar: true,
     dailyWordGoal: 1000,
     highlightNames: true,
-    writingFont: '',
+    writingFont: "",
     writingFontInWiki: false,
     lineSpacing: LINE_SPACING.standard,
     pageWidth: PAGE_WIDTH.standard,
-    paragraphStyle: 'spaced',
+    paragraphStyle: "spaced",
   },
   help: { guideSeen: false },
   save: { backupsToKeep: 10, autoSaveMinutes: 0, reopenLast: true },
@@ -256,10 +320,10 @@ export const DEFAULT_SETTINGS: Settings = {
     profiles: [
       {
         id: LOCAL_PROFILE_ID,
-        name: 'Local model',
-        kind: 'openai-compatible',
-        baseUrl: 'http://127.0.0.1:8080/v1',
-        model: '',
+        name: "Local model",
+        kind: "openai-compatible",
+        baseUrl: "http://127.0.0.1:8080/v1",
+        model: "",
         isCloud: false,
       },
     ],
@@ -272,11 +336,11 @@ export const DEFAULT_SETTINGS: Settings = {
     cloudWarningDismissed: false,
     showThinking: false,
     rewriteVersions: 3,
-    spending: { limitUsd: 0, month: '', spentUsd: 0, warnedMonth: '', overrideMonth: '' },
+    spending: { limitUsd: 0, month: "", spentUsd: 0, warnedMonth: "", overrideMonth: "" },
     summaries: { enabled: true, allowCloud: false },
-    embeddings: { enabled: false, source: 'builtin', profileId: '', model: '' },
+    embeddings: { enabled: false, source: "builtin", profileId: "", model: "" },
   },
-  language: { writing: 'en-US', interface: 'en' },
+  language: { writing: "en-US", interface: "en" },
   updates: { checkAtStartup: false },
   recent: [],
   writingStyles: { custom: [], favorites: [] },
@@ -284,7 +348,7 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !Array.isArray(v);
+  return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
 /** Fills in anything missing, so settings from older versions still work. */

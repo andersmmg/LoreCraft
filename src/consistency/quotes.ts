@@ -5,10 +5,26 @@
  */
 
 const REPLACEMENTS: Record<string, string> = {
-  '“': '"', '”': '"', '„': '"', '‟': '"', '″': '"', '«': '"', '»': '"',
-  '‘': "'", '’': "'", '‚': "'", '‛': "'", '′': "'", '`': "'",
-  '–': '-', '—': '-', '―': '-', '−': '-', '‐': '-', '‑': '-',
-  '…': '...',
+  "“": '"',
+  "”": '"',
+  "„": '"',
+  "‟": '"',
+  "″": '"',
+  "«": '"',
+  "»": '"',
+  "‘": "'",
+  "’": "'",
+  "‚": "'",
+  "‛": "'",
+  "′": "'",
+  "`": "'",
+  "–": "-",
+  "—": "-",
+  "―": "-",
+  "−": "-",
+  "‐": "-",
+  "‑": "-",
+  "…": "...",
 };
 
 const INVISIBLE = /[­​-‍⁠﻿]/;
@@ -21,15 +37,15 @@ export interface NormalizedText {
 
 /** Lower case with plain punctuation and single spaces, and a way back to the original. */
 export function normalizeWithMap(input: string): NormalizedText {
-  let text = '';
+  let text = "";
   const map: number[] = [];
   let lastWasSpace = true;
   for (let i = 0; i < input.length; i += 1) {
     const c = input[i];
-    if (INVISIBLE.test(c!) || c === '*') continue;
+    if (INVISIBLE.test(c!) || c === "*") continue;
     if (/\s/.test(c!)) {
       if (!lastWasSpace) {
-        text += ' ';
+        text += " ";
         map.push(i);
         lastWasSpace = true;
       }
@@ -37,14 +53,14 @@ export function normalizeWithMap(input: string): NormalizedText {
     }
     const plain = REPLACEMENTS[c!] ?? c;
     // One character can become several, as with an ellipsis or a ligature.
-    const piece = plain!.normalize('NFKC').toLowerCase();
+    const piece = plain!.normalize("NFKC").toLowerCase();
     for (let j = 0; j < piece.length; j += 1) {
       text += piece[j];
       map.push(i);
     }
     lastWasSpace = false;
   }
-  if (text.endsWith(' ')) {
+  if (text.endsWith(" ")) {
     text = text.slice(0, -1);
     map.pop();
   }
@@ -52,15 +68,15 @@ export function normalizeWithMap(input: string): NormalizedText {
 }
 
 export function normalizeForQuote(input: string): string {
-  return normalizeWithMap(input.normalize('NFC')).text;
+  return normalizeWithMap(input.normalize("NFC")).text;
 }
 
 /** Punctuation a model adds or drops at the edges of a quote, which does not change it. */
-const EDGES = /^[\s"'.,;:!?()[\]\-]+|[\s"'.,;:!?()[\]\-]+$/g;
+const EDGES = /^[\s"'.,;:!?()[\]-]+|[\s"'.,;:!?()[\]-]+$/g;
 
 /** A quote ready to look for: normalized, without the marks around it. */
 export function cleanQuote(quote: string): string {
-  return normalizeForQuote(quote).replace(EDGES, '');
+  return normalizeForQuote(quote).replace(EDGES, "");
 }
 
 function isWordChar(c: string | undefined): boolean {
@@ -87,16 +103,19 @@ export function indexOfWhole(haystack: string, needle: string): number {
 const MIN_WORDS = 3;
 const MIN_FIELD_WORDS = 2;
 
-export type QuoteProblem = 'empty' | 'too-short' | 'not-found';
+export type QuoteProblem = "empty" | "too-short" | "not-found";
 
 /** Null if the quote is really in the source, otherwise why it is not good enough. */
-export function quoteProblem(quote: string | null | undefined, source: string): QuoteProblem | null {
-  if (typeof quote !== 'string') return 'empty';
+export function quoteProblem(
+  quote: string | null | undefined,
+  source: string,
+): QuoteProblem | null {
+  if (typeof quote !== "string") return "empty";
   const needle = cleanQuote(quote);
-  if (!needle) return 'empty';
-  const words = needle.split(' ').filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
-  if (words < (needle.includes(':') ? MIN_FIELD_WORDS : MIN_WORDS)) return 'too-short';
-  return indexOfWhole(normalizeForQuote(source), needle) >= 0 ? null : 'not-found';
+  if (!needle) return "empty";
+  const words = needle.split(" ").filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
+  if (words < (needle.includes(":") ? MIN_FIELD_WORDS : MIN_WORDS)) return "too-short";
+  return indexOfWhole(normalizeForQuote(source), needle) >= 0 ? null : "not-found";
 }
 
 export function quoteOccurs(quote: string | null | undefined, source: string): boolean {
@@ -105,16 +124,16 @@ export function quoteOccurs(quote: string | null | undefined, source: string): b
 
 /** The exact words in the source that a verified quote matches, as the writer has them. */
 export function originalWords(quote: string, source: string): string {
-  const { text, map } = normalizeWithMap(source.normalize('NFC'));
+  const { text, map } = normalizeWithMap(source.normalize("NFC"));
   const needle = cleanQuote(quote);
   const at = indexOfWhole(text, needle);
   if (at < 0) return quote.trim();
-  return source.normalize('NFC').slice(map[at], map[at + needle.length - 1]! + 1);
+  return source.normalize("NFC").slice(map[at], map[at + needle.length - 1]! + 1);
 }
 
 /** The sentence or line around a quote, which stays the same when a model quotes less or more. */
 export function sentenceHolding(quote: string, source: string): string {
-  const original = source.normalize('NFC');
+  const original = source.normalize("NFC");
   const { text, map } = normalizeWithMap(original);
   const needle = cleanQuote(quote);
   const at = indexOfWhole(text, needle);

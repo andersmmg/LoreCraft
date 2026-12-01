@@ -4,7 +4,7 @@
  * says where it is in document positions, so an editor can highlight it directly.
  */
 
-import type { PmNode } from '../lib/types';
+import type { PmNode } from "../lib/types";
 
 /** One paragraph of prose. `from` is the document position of its first character. */
 export interface ProseSegment {
@@ -14,7 +14,15 @@ export interface ProseSegment {
   scene?: string;
 }
 
-export const CHECKS = ['overused', 'repeated', 'doubled', 'longSentence', 'adverb', 'filter', 'passive'] as const;
+export const CHECKS = [
+  "overused",
+  "repeated",
+  "doubled",
+  "longSentence",
+  "adverb",
+  "filter",
+  "passive",
+] as const;
 export type CheckId = (typeof CHECKS)[number];
 
 export interface ProseMatch {
@@ -128,10 +136,10 @@ const FILTER_WORDS = words(`
   remember remembers remembered remembering
 `);
 
-const TO_BE = words('am is are was were be been being');
+const TO_BE = words("am is are was were be been being");
 
 /** Adverbs and such that can sit between "was" and its participle. */
-const PASSIVE_GAP = words('not never always also just being');
+const PASSIVE_GAP = words("not never always also just being");
 
 const IRREGULAR_PARTICIPLES = words(`
   beaten become begun bent bitten blown born borne bought bound broken brought built burnt burst
@@ -149,7 +157,7 @@ const DESCRIPTIVE_PARTICIPLES = words(`
   relieved satisfied scared shocked sacred supposed surprised tired wicked worried used
 `);
 
-const DOUBLES_ALLOWED = words('had that');
+const DOUBLES_ALLOWED = words("had that");
 
 const ABBREVIATIONS = words(`
   mr mrs ms mx dr prof st mt sr jr vs etc gen col capt lt sgt rev hon pres gov sen rep inc ltd co
@@ -166,7 +174,7 @@ export interface WordToken {
   end: number;
 }
 
-const WORD = /[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*/gu;
+const WORD = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu;
 
 /** Lower case, with a typed apostrophe and a curly one treated alike. */
 export function wordKey(word: string): string {
@@ -189,7 +197,7 @@ function endsWithAbbreviation(text: string, dot: number): boolean {
   while (start > 0 && /[\p{L}.]/u.test(text[start - 1]!)) start -= 1;
   const word = text.slice(start, dot);
   // An initial, as in J. R. Tolkien. "I" is far more often the end of "So do I."
-  if (word.length === 1 && word !== 'I' && /\p{Lu}/u.test(word)) return true;
+  if (word.length === 1 && word !== "I" && /\p{Lu}/u.test(word)) return true;
   return ABBREVIATIONS.has(word.toLowerCase());
 }
 
@@ -211,7 +219,7 @@ export function splitSentences(text: string): { start: number; end: number }[] {
   let i = 0;
   while (i < text.length) {
     const c = text[i];
-    if (c === '\n') {
+    if (c === "\n") {
       push(sentenceStart, i);
       sentenceStart = i + 1;
       i += 1;
@@ -222,7 +230,7 @@ export function splitSentences(text: string): { start: number; end: number }[] {
       continue;
     }
     let end = i + 1;
-    let onlyOneDot = c === '.';
+    let onlyOneDot = c === ".";
     while (end < text.length && TERMINATOR.test(text[end]!)) {
       onlyOneDot = false;
       end += 1;
@@ -230,9 +238,9 @@ export function splitSentences(text: string): { start: number; end: number }[] {
     while (end < text.length && CLOSER.test(text[end]!)) end += 1;
     const next = text[end];
     let after = end;
-    while (after < text.length && text[after] === ' ') after += 1;
+    while (after < text.length && text[after] === " ") after += 1;
     const following = text[after];
-    const atEnd = next === undefined || next === '\n';
+    const atEnd = next === undefined || next === "\n";
     const boundary =
       atEnd ||
       (/\s/.test(next) &&
@@ -250,10 +258,10 @@ export function splitSentences(text: string): { start: number; end: number }[] {
 
 /** A plain estimate of a word's syllables in English. */
 export function syllables(word: string): number {
-  const w = word.toLowerCase().replace(/[^a-z]/g, '');
+  const w = word.toLowerCase().replace(/[^a-z]/g, "");
   if (w.length === 0) return 0;
   if (w.length <= 3) return 1;
-  const trimmed = w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, '').replace(/^y/, '');
+  const trimmed = w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, "").replace(/^y/, "");
   return trimmed.match(/[aeiouy]{1,2}/g)?.length ?? 1;
 }
 
@@ -261,14 +269,14 @@ export function syllables(word: string): number {
  * A reading level, named in English. This runs in a worker, which has no interface language,
  * so the name doubles as a code that the panel translates.
  */
-export type ReadingLevel = 'Very easy' | 'Easy' | 'Average' | 'Difficult' | 'Very difficult';
+export type ReadingLevel = "Very easy" | "Easy" | "Average" | "Difficult" | "Very difficult";
 
 function levelName(grade: number): ReadingLevel {
-  if (grade < 6) return 'Very easy';
-  if (grade < 9) return 'Easy';
-  if (grade < 13) return 'Average';
-  if (grade < 17) return 'Difficult';
-  return 'Very difficult';
+  if (grade < 6) return "Very easy";
+  if (grade < 9) return "Easy";
+  if (grade < 13) return "Average";
+  if (grade < 17) return "Difficult";
+  return "Very difficult";
 }
 
 // ---------------------------------------------------------------------------
@@ -276,11 +284,19 @@ function levelName(grade: number): ReadingLevel {
 // ---------------------------------------------------------------------------
 
 /** Nodes with no content of their own. Each takes one position, like any inline atom. */
-export const LEAF_NODES = new Set(['hardBreak', 'horizontalRule', 'image', 'video', 'reference', 'pageList', 'canvasEmbed']);
+export const LEAF_NODES = new Set([
+  "hardBreak",
+  "horizontalRule",
+  "image",
+  "video",
+  "reference",
+  "pageList",
+  "canvasEmbed",
+]);
 /** Holds no prose, so nothing in it is checked. */
-const SKIPPED_BLOCKS = new Set(['codeBlock', 'heading', 'figure', 'table']);
+const SKIPPED_BLOCKS = new Set(["codeBlock", "heading", "figure", "table"]);
 /** Stands in for an inline object, one position wide. Never part of a word. */
-const OBJECT = '￼';
+const OBJECT = "￼";
 
 /**
  * The prose in a stored document, with the positions an editor would give it. Each
@@ -289,21 +305,26 @@ const OBJECT = '￼';
 export function segmentsFromDoc(doc: PmNode, scene?: string): ProseSegment[] {
   const out: ProseSegment[] = [];
   const size = (node: PmNode): number => {
-    if (node.type === 'text') return node.text?.length ?? 0;
+    if (node.type === "text") return node.text?.length ?? 0;
     if (LEAF_NODES.has(node.type)) return 1;
     return (node.content ?? []).reduce((sum, child) => sum + size(child), 2);
   };
   const walk = (node: PmNode, start: number) => {
     let pos = start;
     for (const child of node.content ?? []) {
-      if (child.type === 'paragraph') {
-        let text = '';
+      if (child.type === "paragraph") {
+        let text = "";
         for (const inline of child.content ?? []) {
-          if (inline.type === 'text') text += inline.text ?? '';
-          else text += inline.type === 'hardBreak' ? '\n' : OBJECT;
+          if (inline.type === "text") text += inline.text ?? "";
+          else text += inline.type === "hardBreak" ? "\n" : OBJECT;
         }
-        if (text.trim()) out.push(scene === undefined ? { text, from: pos + 1 } : { text, from: pos + 1, scene });
-      } else if (!SKIPPED_BLOCKS.has(child.type) && !LEAF_NODES.has(child.type) && child.type !== 'text') {
+        if (text.trim())
+          out.push(scene === undefined ? { text, from: pos + 1 } : { text, from: pos + 1, scene });
+      } else if (
+        !SKIPPED_BLOCKS.has(child.type) &&
+        !LEAF_NODES.has(child.type) &&
+        child.type !== "text"
+      ) {
         walk(child, pos + 1);
       }
       pos += size(child);
@@ -337,7 +358,10 @@ function sentencesOf(segment: ProseSegment): { start: number; end: number; token
   });
 }
 
-function eachPhrase(tokens: WordToken[], visit: (key: string, first: number, last: number) => void) {
+function eachPhrase(
+  tokens: WordToken[],
+  visit: (key: string, first: number, last: number) => void,
+) {
   for (let i = 0; i < tokens.length; i += 1) {
     for (const length of PHRASE_LENGTHS) {
       const last = i + length - 1;
@@ -384,12 +408,16 @@ function nameWords(names: readonly string[]): Set<string> {
 }
 
 /** What this text says more often than it should, most striking first. */
-export function findOverused(scope: TextCounts, rest: TextCounts | undefined, names: Set<string>): OverusedTerm[] {
+export function findOverused(
+  scope: TextCounts,
+  rest: TextCounts | undefined,
+  names: Set<string>,
+): OverusedTerm[] {
   const compare = rest && rest.total >= MIN_REST_WORDS ? rest : null;
   const found: (OverusedTerm & { weight: number })[] = [];
   if (scope.total === 0) return [];
   for (const [key, count] of scope.counts) {
-    const parts = key.split(' ');
+    const parts = key.split(" ");
     const isPhrase = parts.length > 1;
     if (count < (isPhrase ? MIN_PHRASE_COUNT : MIN_WORD_COUNT)) continue;
     if (parts.some((part) => names.has(part))) continue;
@@ -414,7 +442,7 @@ export function findOverused(scope: TextCounts, rest: TextCounts | undefined, na
     found.push({ text: key, count, perThousand, restPerThousand, weight });
   }
   // "the old stone gate" repeated says more than "old stone" with the same count.
-  const phrases = found.filter((term) => term.text.includes(' '));
+  const phrases = found.filter((term) => term.text.includes(" "));
   const kept = found.filter(
     (term) =>
       !phrases.some(
@@ -426,7 +454,11 @@ export function findOverused(scope: TextCounts, rest: TextCounts | undefined, na
       ),
   );
   return kept
-    .sort((a, b) => b.count * Math.min(b.weight, 10) - a.count * Math.min(a.weight, 10) || a.text.localeCompare(b.text))
+    .sort(
+      (a, b) =>
+        b.count * Math.min(b.weight, 10) - a.count * Math.min(a.weight, 10) ||
+        a.text.localeCompare(b.text),
+    )
     .slice(0, MAX_OVERUSED_TERMS)
     .map(({ weight: _weight, ...term }) => term);
 }
@@ -436,27 +468,41 @@ export function findOverused(scope: TextCounts, rest: TextCounts | undefined, na
 // ---------------------------------------------------------------------------
 
 const LENGTH_BUCKETS: [string, number, number][] = [
-  ['1 to 5', 1, 5],
-  ['6 to 10', 6, 10],
-  ['11 to 15', 11, 15],
-  ['16 to 20', 16, 20],
-  ['21 to 30', 21, 30],
-  ['31 to 40', 31, 40],
-  ['Over 40', 41, Number.POSITIVE_INFINITY],
+  ["1 to 5", 1, 5],
+  ["6 to 10", 6, 10],
+  ["11 to 15", 11, 15],
+  ["16 to 20", 16, 20],
+  ["21 to 30", 21, 30],
+  ["31 to 40", 31, 40],
+  ["Over 40", 41, Number.POSITIVE_INFINITY],
 ];
 
 function emptyMatches(): Record<CheckId, ProseMatch[]> {
-  return { overused: [], repeated: [], doubled: [], longSentence: [], adverb: [], filter: [], passive: [] };
+  return {
+    overused: [],
+    repeated: [],
+    doubled: [],
+    longSentence: [],
+    adverb: [],
+    filter: [],
+    passive: [],
+  };
 }
 
 function isParticiple(key: string): boolean {
   if (DESCRIPTIVE_PARTICIPLES.has(key)) return false;
   if (IRREGULAR_PARTICIPLES.has(key)) return true;
-  return key.length >= 5 && key.endsWith('ed');
+  return key.length >= 5 && key.endsWith("ed");
 }
 
 function isAdverb(key: string, names: Set<string>): boolean {
-  return key.length > 4 && key.endsWith('ly') && !NOT_ADVERBS.has(key) && !names.has(key) && !key.includes('-');
+  return (
+    key.length > 4 &&
+    key.endsWith("ly") &&
+    !NOT_ADVERBS.has(key) &&
+    !names.has(key) &&
+    !key.includes("-")
+  );
 }
 
 function onlySpaceBetween(text: string, a: WordToken, b: WordToken): boolean {
@@ -464,12 +510,20 @@ function onlySpaceBetween(text: string, a: WordToken, b: WordToken): boolean {
 }
 
 /** Runs every check. Takes time in proportion to the text, so large texts belong in a worker. */
-export function analyze(segments: readonly ProseSegment[], options: ProseOptions = {}): ProseReport {
+export function analyze(
+  segments: readonly ProseSegment[],
+  options: ProseOptions = {},
+): ProseReport {
   const longLimit = options.longSentenceWords ?? DEFAULT_LONG_SENTENCE_WORDS;
   const repeatWindow = options.repeatWindow ?? DEFAULT_REPEAT_WINDOW;
   const names = nameWords(options.names ?? []);
   const matches = emptyMatches();
-  const buckets: LengthBucket[] = LENGTH_BUCKETS.map(([label, min, max]) => ({ label, min, max, count: 0 }));
+  const buckets: LengthBucket[] = LENGTH_BUCKETS.map(([label, min, max]) => ({
+    label,
+    min,
+    max,
+    count: 0,
+  }));
 
   let totalWords = 0;
   let totalSentences = 0;
@@ -478,7 +532,13 @@ export function analyze(segments: readonly ProseSegment[], options: ProseOptions
   let longest = 0;
   const lastSeen = new Map<string, { index: number; segment: ProseSegment; token: WordToken }>();
   const repeatedDone = new Set<string>();
-  const pushMatch = (check: CheckId, segment: ProseSegment, start: number, end: number, term?: string) => {
+  const pushMatch = (
+    check: CheckId,
+    segment: ProseSegment,
+    start: number,
+    end: number,
+    term?: string,
+  ) => {
     const match: ProseMatch = {
       check,
       from: segment.from + start,
@@ -490,10 +550,10 @@ export function analyze(segments: readonly ProseSegment[], options: ProseOptions
     matches[check].push(match);
   };
   const pushRepeated = (segment: ProseSegment, token: WordToken) => {
-    const id = `${segment.scene ?? ''}:${segment.from + token.start}`;
+    const id = `${segment.scene ?? ""}:${segment.from + token.start}`;
     if (repeatedDone.has(id)) return;
     repeatedDone.add(id);
-    pushMatch('repeated', segment, token.start, token.end);
+    pushMatch("repeated", segment, token.start, token.end);
   };
 
   const scopeCounts: TextCounts = { total: 0, counts: new Map() };
@@ -508,10 +568,13 @@ export function analyze(segments: readonly ProseSegment[], options: ProseOptions
       longest = Math.max(longest, tokens.length);
       const bucket = buckets.find((b) => tokens.length >= b.min && tokens.length <= b.max);
       if (bucket) bucket.count += 1;
-      if (tokens.length > longLimit) pushMatch('longSentence', segment, sentence.start, sentence.end);
+      if (tokens.length > longLimit)
+        pushMatch("longSentence", segment, sentence.start, sentence.end);
 
       scopeCounts.total += tokens.length;
-      eachPhrase(tokens, (key) => scopeCounts.counts.set(key, (scopeCounts.counts.get(key) ?? 0) + 1));
+      eachPhrase(tokens, (key) =>
+        scopeCounts.counts.set(key, (scopeCounts.counts.get(key) ?? 0) + 1),
+      );
 
       tokens.forEach((token, i) => {
         const { key } = token;
@@ -522,12 +585,18 @@ export function analyze(segments: readonly ProseSegment[], options: ProseOptions
         totalSyllables += syllables(key);
 
         const previous = tokens[i - 1];
-        if (previous && previous.key === key && !DOUBLES_ALLOWED.has(key) && onlySpaceBetween(text, previous, token)) {
-          pushMatch('doubled', segment, previous.start, token.end);
+        if (
+          previous &&
+          previous.key === key &&
+          !DOUBLES_ALLOWED.has(key) &&
+          onlySpaceBetween(text, previous, token)
+        ) {
+          pushMatch("doubled", segment, previous.start, token.end);
         }
 
-        if (isAdverb(key, names)) pushMatch('adverb', segment, token.start, token.end);
-        if (FILTER_WORDS.has(key) && !names.has(key)) pushMatch('filter', segment, token.start, token.end);
+        if (isAdverb(key, names)) pushMatch("adverb", segment, token.start, token.end);
+        if (FILTER_WORDS.has(key) && !names.has(key))
+          pushMatch("filter", segment, token.start, token.end);
 
         if (TO_BE.has(key) && !(previous && TO_BE.has(previous.key))) {
           let next = tokens[i + 1];
@@ -537,7 +606,8 @@ export function analyze(segments: readonly ProseSegment[], options: ProseOptions
             gapOk = !!after && onlySpaceBetween(text, next, after);
             next = after;
           }
-          if (next && gapOk && isParticiple(next.key)) pushMatch('passive', segment, token.start, next.end);
+          if (next && gapOk && isParticiple(next.key))
+            pushMatch("passive", segment, token.start, next.end);
         }
 
         // A word close to its last use. Words like "the" do not echo, and names repeat on purpose.
@@ -560,15 +630,17 @@ export function analyze(segments: readonly ProseSegment[], options: ProseOptions
       for (const { tokens } of sentences) {
         const found: { start: number; end: number; term: string }[] = [];
         for (const token of tokens) {
-          if (terms.has(token.key)) found.push({ start: token.start, end: token.end, term: token.key });
+          if (terms.has(token.key))
+            found.push({ start: token.start, end: token.end, term: token.key });
         }
         eachPhrase(tokens, (key, first, last) => {
-          if (terms.has(key)) found.push({ start: tokens[first]!.start, end: tokens[last]!.end, term: key });
+          if (terms.has(key))
+            found.push({ start: tokens[first]!.start, end: tokens[last]!.end, term: key });
         });
         // Segments are in reading order already, and positions restart in each scene, so
         // only the words of one sentence need putting in order.
         found.sort((a, b) => a.start - b.start);
-        for (const hit of found) pushMatch('overused', segment, hit.start, hit.end, hit.term);
+        for (const hit of found) pushMatch("overused", segment, hit.start, hit.end, hit.term);
       }
     }
   }

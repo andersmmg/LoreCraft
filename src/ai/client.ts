@@ -21,17 +21,17 @@
  * A `validate` function throws to reject a value, and its message is what the model is told.
  */
 
-import { Channel, invoke } from '@tauri-apps/api/core';
+import { Channel, invoke } from "@tauri-apps/api/core";
 
-import { useSettings } from '../state/settings';
-import { useProject } from '../state/project';
-import { choose } from '../shell/dialogs';
-import { LOCAL_PROFILE_ID, type AiProfile, type AiTask } from '../lib/settings';
-import * as api from './api';
-import { aiEnabled } from './enabled';
-import { extractJson } from './json';
-import { t } from '../lib/i18n';
-import { askToOverride, limitMessage, limitReached, recordSpend } from './limits/spending';
+import { useSettings } from "../state/settings";
+import { useProject } from "../state/project";
+import { choose } from "../shell/dialogs";
+import { LOCAL_PROFILE_ID, type AiProfile, type AiTask } from "../lib/settings";
+import * as api from "./api";
+import { aiEnabled } from "./enabled";
+import { extractJson } from "./json";
+import { t } from "../lib/i18n";
+import { askToOverride, limitMessage, limitReached, recordSpend } from "./limits/spending";
 import type {
   AiMessage,
   ContentBlock,
@@ -41,7 +41,7 @@ import type {
   ToolCallBlock,
   ToolDef,
   Usage,
-} from './types';
+} from "./types";
 
 export interface AiRequest {
   /** Chooses the profile through `settings.ai.routing`. */
@@ -58,7 +58,7 @@ export interface AiRequest {
   prompt?: string;
   tools?: ToolDef[];
   /** `auto` by default. No provider here can force a call, so steer from the prompt. */
-  toolChoice?: 'auto' | 'none';
+  toolChoice?: "auto" | "none";
   /** Output limit. Thinking counts against it, so leave room. */
   maxTokens?: number;
   effort?: string;
@@ -131,7 +131,7 @@ export class AiError extends Error {
   readonly result?: AiResult;
   constructor(code: string, message: string, partial: ContentBlock[] = [], result?: AiResult) {
     super(message);
-    this.name = 'AiError';
+    this.name = "AiError";
     this.code = code;
     this.partial = partial;
     this.result = result;
@@ -150,17 +150,20 @@ export function allProfiles(): AiProfile[] {
 export function profileForTask(task: AiTask, profileId?: string): AiProfile {
   const { profiles, routing } = useSettings.getState().settings.ai;
   const wanted = profileId ?? routing[task];
-  const found = profiles.find((p) => p.id === wanted) ?? profiles.find((p) => p.id === LOCAL_PROFILE_ID) ?? profiles[0];
+  const found =
+    profiles.find((p) => p.id === wanted) ??
+    profiles.find((p) => p.id === LOCAL_PROFILE_ID) ??
+    profiles[0];
   if (!found) {
-    throw new AiError('NO_PROFILE', t('No AI profile is set up. Add one in Settings > AI.'));
+    throw new AiError("NO_PROFILE", t("No AI profile is set up. Add one in Settings > AI."));
   }
   return found;
 }
 
 export function providerLabel(profile: AiProfile): string {
-  if (profile.kind === 'anthropic') return 'Anthropic';
-  if (profile.kind === 'openai') return 'OpenAI';
-  return profile.name || t('the model server');
+  if (profile.kind === "anthropic") return "Anthropic";
+  if (profile.kind === "openai") return "OpenAI";
+  return profile.name || t("the model server");
 }
 
 /** What a response cost, by the profile's rates. Cached input is billed at a fraction. */
@@ -171,7 +174,8 @@ export function estimateCost(usage: Usage, profile: AiProfile): number | null {
   const inRate = input ?? 0;
   const outRate = output ?? 0;
   const plain = Math.max(0, usage.inputTokens - usage.cacheReadTokens - usage.cacheWriteTokens);
-  const inputCost = plain * inRate + usage.cacheWriteTokens * inRate * 1.25 + usage.cacheReadTokens * inRate * 0.1;
+  const inputCost =
+    plain * inRate + usage.cacheWriteTokens * inRate * 1.25 + usage.cacheReadTokens * inRate * 0.1;
   return (inputCost + usage.outputTokens * outRate) / 1_000_000;
 }
 
@@ -184,22 +188,24 @@ const openConsents = new Map<string, Promise<void>>();
 
 async function askConsent(profile: AiProfile): Promise<void> {
   const provider = providerLabel(profile);
-  const choice = await choose<'no' | 'yes' | 'always'>({
-    title: t('Send this to {provider}?', { provider }),
+  const choice = await choose<"no" | "yes" | "always">({
+    title: t("Send this to {provider}?", { provider }),
     message: t(
       '"{profile}" sends your request, and the lore and text that go with it, to {provider}\'s servers. Your project stays on this computer otherwise. The context view shows exactly what is included.',
       { profile: profile.name, provider },
     ),
-    dismissValue: 'no',
+    dismissValue: "no",
     choices: [
-      { label: t('Cancel'), value: 'no' },
-      { label: t("Send, and don't ask again"), value: 'always' },
-      { label: t('Send'), value: 'yes', tone: 'primary' },
+      { label: t("Cancel"), value: "no" },
+      { label: t("Send, and don't ask again"), value: "always" },
+      { label: t("Send"), value: "yes", tone: "primary" },
     ],
   });
-  if (choice === 'no') throw new AiError('DECLINED', t('Nothing was sent to {provider}.', { provider }));
+  if (choice === "no")
+    throw new AiError("DECLINED", t("Nothing was sent to {provider}.", { provider }));
   confirmedThisRun.add(profile.id);
-  if (choice === 'always') await useSettings.getState().update({ ai: { cloudWarningDismissed: true } });
+  if (choice === "always")
+    await useSettings.getState().update({ ai: { cloudWarningDismissed: true } });
 }
 
 /** Asks once per run, per cloud profile, unless the person has turned the question off. */
@@ -224,7 +230,7 @@ export interface AiActivity {
   /** The model that answered. Empty if that is not known yet. */
   model: string;
   /** `stopped` means the person stopped it before any answer, so it says nothing either way. */
-  state: 'asking' | 'answered' | 'failed' | 'stopped';
+  state: "asking" | "answered" | "failed" | "stopped";
   at: number;
 }
 
@@ -238,7 +244,7 @@ export function onAiActivity(listener: (activity: AiActivity) => void): () => vo
   };
 }
 
-function reportActivity(profileId: string, model: string, state: AiActivity['state']): void {
+function reportActivity(profileId: string, model: string, state: AiActivity["state"]): void {
   activityListeners.forEach((listener) => listener({ profileId, model, state, at: Date.now() }));
 }
 
@@ -249,7 +255,8 @@ function reportActivity(profileId: string, model: string, state: AiActivity['sta
 async function ensureWithinLimit(profile: AiProfile, background: boolean): Promise<void> {
   const state = limitReached(profile);
   if (!state) return;
-  if (background || !(await askToOverride(state))) throw new AiError('SPENDING_LIMIT', limitMessage(state));
+  if (background || !(await askToOverride(state)))
+    throw new AiError("SPENDING_LIMIT", limitMessage(state));
 }
 
 const foregroundListeners = new Set<(profileId: string) => void>();
@@ -262,7 +269,7 @@ export function onForegroundRequest(listener: (profileId: string) => void): () =
   };
 }
 
-export { estimateRunCost, type RunCostEstimate } from './limits/estimate';
+export { estimateRunCost, type RunCostEstimate } from "./limits/estimate";
 
 // ---------------------------------------------------------------------------
 // Streaming
@@ -278,7 +285,9 @@ function newStreamId(): string {
 function toWire(request: AiRequest, id: string, profile: AiProfile) {
   const messages =
     request.messages ??
-    (request.prompt !== undefined ? [{ role: 'user', content: [{ type: 'text', text: request.prompt }] }] : []);
+    (request.prompt !== undefined
+      ? [{ role: "user", content: [{ type: "text", text: request.prompt }] }]
+      : []);
   return {
     streamId: id,
     profileId: profile.id,
@@ -295,7 +304,13 @@ function toWire(request: AiRequest, id: string, profile: AiProfile) {
   };
 }
 
-function recordUsage(request: AiRequest, profile: AiProfile, model: string, usage: Usage | null, cost: number | null) {
+function recordUsage(
+  request: AiRequest,
+  profile: AiProfile,
+  model: string,
+  usage: Usage | null,
+  cost: number | null,
+) {
   recordSpend(profile, usage ? cost : null);
   if (!usage || !useProject.getState().status.open) return;
   void api.usage
@@ -321,14 +336,14 @@ export function stream(request: AiRequest, handlers: StreamHandlers = {}): Strea
   let started = false;
   const cancel = () => {
     cancelled = true;
-    if (started) void invoke('ai_cancel', { streamId: id }).catch(() => {});
+    if (started) void invoke("ai_cancel", { streamId: id }).catch(() => {});
   };
   if (request.signal?.aborted) cancel();
-  request.signal?.addEventListener('abort', cancel);
+  request.signal?.addEventListener("abort", cancel);
 
   const run = async (): Promise<AiResult> => {
     if (!aiEnabled()) {
-      throw new AiError('AI_OFF', t('AI features are turned off. Turn them on in Settings, AI.'));
+      throw new AiError("AI_OFF", t("AI features are turned off. Turn them on in Settings, AI."));
     }
     const profile = profileForTask(request.task, request.profileId);
     if (!request.background) {
@@ -340,37 +355,53 @@ export function stream(request: AiRequest, handlers: StreamHandlers = {}): Strea
     return new Promise<AiResult>((resolve, reject) => {
       if (cancelled) {
         resolve({
-          text: '', thinking: '', content: [], toolCalls: [], stopReason: 'cancelled', stopDetails: null,
-          usage: null, costUsd: null, model: request.model ?? profile.model, profileId: profile.id, provider: '', fallback: null,
+          text: "",
+          thinking: "",
+          content: [],
+          toolCalls: [],
+          stopReason: "cancelled",
+          stopDetails: null,
+          usage: null,
+          costUsd: null,
+          model: request.model ?? profile.model,
+          profileId: profile.id,
+          provider: "",
+          fallback: null,
         });
         return;
       }
-      let text = '';
-      let thinking = '';
+      let text = "";
+      let thinking = "";
       let usage: Usage | null = null;
       const toolCalls: ToolCallBlock[] = [];
-      reportActivity(profile.id, request.model ?? profile.model, 'asking');
+      reportActivity(profile.id, request.model ?? profile.model, "asking");
       const channel = new Channel<StreamEvent>();
       channel.onmessage = (event) => {
         switch (event.type) {
-          case 'text':
+          case "text":
             text += event.text;
             handlers.onText?.(event.text);
             break;
-          case 'thinking':
+          case "thinking":
             thinking += event.text;
             handlers.onThinking?.(event.text);
             break;
-          case 'toolStart':
+          case "toolStart":
             handlers.onToolStart?.(event.id, event.name);
             break;
-          case 'toolCall': {
-            const call: ToolCallBlock = { type: 'toolCall', id: event.id, name: event.name, input: event.input, invalid: event.invalid };
+          case "toolCall": {
+            const call: ToolCallBlock = {
+              type: "toolCall",
+              id: event.id,
+              name: event.name,
+              input: event.input,
+              invalid: event.invalid,
+            };
             toolCalls.push(call);
             handlers.onToolCall?.(call);
             break;
           }
-          case 'usage':
+          case "usage":
             usage = {
               inputTokens: event.inputTokens,
               outputTokens: event.outputTokens,
@@ -380,17 +411,21 @@ export function stream(request: AiRequest, handlers: StreamHandlers = {}): Strea
             };
             handlers.onUsage?.(usage);
             break;
-          case 'retrying':
+          case "retrying":
             handlers.onRetrying?.(event.attempt, event.delayMs, event.reason);
             break;
-          case 'fallback':
+          case "fallback":
             handlers.onFallback?.(event.from, event.to);
             break;
-          case 'done': {
+          case "done": {
             const model = event.model || (request.model ?? profile.model);
             const cost = usage ? estimateCost(usage, profile) : null;
             recordUsage(request, profile, model, usage, cost);
-            reportActivity(profile.id, model, event.stopReason === 'cancelled' && !text ? 'stopped' : 'answered');
+            reportActivity(
+              profile.id,
+              model,
+              event.stopReason === "cancelled" && !text ? "stopped" : "answered",
+            );
             resolve({
               text,
               thinking,
@@ -407,29 +442,44 @@ export function stream(request: AiRequest, handlers: StreamHandlers = {}): Strea
             });
             break;
           }
-          case 'error':
-            recordUsage(request, profile, request.model ?? profile.model, usage, usage ? estimateCost(usage, profile) : null);
-            reportActivity(profile.id, request.model ?? profile.model, 'failed');
+          case "error":
+            recordUsage(
+              request,
+              profile,
+              request.model ?? profile.model,
+              usage,
+              usage ? estimateCost(usage, profile) : null,
+            );
+            reportActivity(profile.id, request.model ?? profile.model, "failed");
             reject(new AiError(event.code, event.message, event.partial));
             break;
         }
       };
       started = true;
-      invoke('ai_stream', { request: toWire(request, id, profile), onEvent: channel }).catch((e: unknown) => {
-        reject(new AiError('INTERNAL', t('The AI request could not start: {reason}', { reason: String(e) })));
-      });
+      invoke("ai_stream", { request: toWire(request, id, profile), onEvent: channel }).catch(
+        (e: unknown) => {
+          reject(
+            new AiError(
+              "INTERNAL",
+              t("The AI request could not start: {reason}", { reason: String(e) }),
+            ),
+          );
+        },
+      );
     });
   };
 
   const done = run();
-  done.catch(() => {}).finally(() => request.signal?.removeEventListener('abort', cancel));
+  done.catch(() => {}).finally(() => request.signal?.removeEventListener("abort", cancel));
   return { id, cancel, done };
 }
 
 /** Why a finished response has no usable answer, in words for a person. */
-export function refusalMessage(result: Pick<AiResult, 'stopDetails' | 'model'>): string {
+export function refusalMessage(result: Pick<AiResult, "stopDetails" | "model">): string {
   const explanation = result.stopDetails?.explanation;
-  const base = result.model ? t('{model} declined this request.', { model: result.model }) : t('The model declined this request.');
+  const base = result.model
+    ? t("{model} declined this request.", { model: result.model })
+    : t("The model declined this request.");
   return explanation ? `${base} ${explanation}` : base;
 }
 
@@ -439,7 +489,9 @@ export const MAX_TOKENS_MESSAGE =
 
 /** `MAX_TOKENS_MESSAGE` in the interface language. */
 export function maxTokensMessage(): string {
-  return t('The model reached its output limit before it finished. Raise "Max tokens" in Settings > AI, or lower the effort.');
+  return t(
+    'The model reached its output limit before it finished. Raise "Max tokens" in Settings > AI, or lower the effort.',
+  );
 }
 
 /**
@@ -448,13 +500,24 @@ export function maxTokensMessage(): string {
  * or no text at all (`EMPTY`). A response cut short that has text resolves, so check
  * `stopReason` if a partial answer matters.
  */
-export async function complete(request: AiRequest, handlers: StreamHandlers = {}): Promise<AiResult> {
+export async function complete(
+  request: AiRequest,
+  handlers: StreamHandlers = {},
+): Promise<AiResult> {
   const result = await stream(request, handlers).done;
-  if (result.stopReason === 'refusal') throw new AiError('REFUSAL', refusalMessage(result), [], result);
-  if (result.stopReason === 'cancelled') throw new AiError('CANCELLED', t('Stopped.'), result.content, result);
+  if (result.stopReason === "refusal")
+    throw new AiError("REFUSAL", refusalMessage(result), [], result);
+  if (result.stopReason === "cancelled")
+    throw new AiError("CANCELLED", t("Stopped."), result.content, result);
   if (!result.text.trim()) {
-    if (result.stopReason === 'max_tokens') throw new AiError('MAX_TOKENS', maxTokensMessage(), [], result);
-    throw new AiError('EMPTY', t('The model did not write anything. Try again, or try another profile.'), [], result);
+    if (result.stopReason === "max_tokens")
+      throw new AiError("MAX_TOKENS", maxTokensMessage(), [], result);
+    throw new AiError(
+      "EMPTY",
+      t("The model did not write anything. Try again, or try another profile."),
+      [],
+      result,
+    );
   }
   return result;
 }
@@ -481,17 +544,21 @@ export async function completeJson<T>(
   options: CompleteJsonOptions = {},
 ): Promise<T> {
   const repairs = options.repairs ?? 2;
-  const asJson =
-    'Reply with only the JSON value, with no commentary and no code fence.';
+  const asJson = "Reply with only the JSON value, with no commentary and no code fence.";
   const system = request.system ? `${request.system}\n\n${asJson}` : asJson;
   const messages: AiMessage[] = [
     ...(request.messages ?? []),
-    ...(request.prompt !== undefined ? [{ role: 'user' as const, content: [{ type: 'text' as const, text: request.prompt }] }] : []),
+    ...(request.prompt !== undefined
+      ? [{ role: "user" as const, content: [{ type: "text" as const, text: request.prompt }] }]
+      : []),
   ];
 
-  let lastProblem = 'The reply was not valid JSON.';
+  let lastProblem = "The reply was not valid JSON.";
   for (let attempt = 0; attempt <= repairs; attempt += 1) {
-    const result = await complete({ ...request, system, messages, prompt: undefined }, options.handlers);
+    const result = await complete(
+      { ...request, system, messages, prompt: undefined },
+      options.handlers,
+    );
     const extracted = extractJson(result.text);
     if (extracted) {
       try {
@@ -500,24 +567,33 @@ export async function completeJson<T>(
         lastProblem = e instanceof Error ? e.message : String(e);
       }
     } else {
-      lastProblem = result.stopReason === 'max_tokens'
-        ? 'The reply was cut off by the output limit. Reply again with less.'
-        : 'The reply did not contain JSON.';
+      lastProblem =
+        result.stopReason === "max_tokens"
+          ? "The reply was cut off by the output limit. Reply again with less."
+          : "The reply did not contain JSON.";
     }
     // Append only: the failed reply goes back as it was, then the correction.
     messages.push(
-      { role: 'assistant', content: result.content },
+      { role: "assistant", content: result.content },
       {
-        role: 'user',
-        content: [{ type: 'text', text: `That reply could not be used: ${lastProblem}\nReply again with only the corrected JSON.` }],
+        role: "user",
+        content: [
+          {
+            type: "text",
+            text: `That reply could not be used: ${lastProblem}\nReply again with only the corrected JSON.`,
+          },
+        ],
       },
     );
   }
   const tries = repairs + 1;
   throw new AiError(
-    'BAD_JSON',
+    "BAD_JSON",
     tries === 1
-      ? t('The model did not produce usable data after 1 try. {problem}', { problem: lastProblem })
-      : t('The model did not produce usable data after {count} tries. {problem}', { count: tries, problem: lastProblem }),
+      ? t("The model did not produce usable data after 1 try. {problem}", { problem: lastProblem })
+      : t("The model did not produce usable data after {count} tries. {problem}", {
+          count: tries,
+          problem: lastProblem,
+        }),
   );
 }

@@ -1,11 +1,11 @@
-import type { AuthorData } from '../types';
+import type { AuthorData } from "../types";
 
 export const THRILLERS: AuthorData[] = [
   {
-    id: 'tom-clancy',
-    name: 'Tom Clancy',
-    genres: ['technothriller', 'thriller', 'espionage'],
-    knownFor: ['The Hunt for Red October', 'Red Storm Rising', 'Patriot Games'],
+    id: "tom-clancy",
+    name: "Tom Clancy",
+    genres: ["technothriller", "thriller", "espionage"],
+    knownFor: ["The Hunt for Red October", "Red Storm Rising", "Patriot Games"],
     summary:
       "Clancy explains how a system works before showing it fail, so technical exposition carries the suspense because the reader knows exactly what is at stake. Many separate threads, from a submarine sonar room to a Kremlin office to the White House, close on one crisis. The institutions and machines get as much attention as the people, and professionals doing a hard job well is the core pleasure.",
     traits: {
@@ -28,10 +28,10 @@ export const THRILLERS: AuthorData[] = [
     },
   },
   {
-    id: 'michael-crichton',
-    name: 'Michael Crichton',
-    genres: ['technothriller', 'thriller', 'hard-sf'],
-    knownFor: ['Jurassic Park', 'The Andromeda Strain', 'Sphere'],
+    id: "michael-crichton",
+    name: "Michael Crichton",
+    genres: ["technothriller", "thriller", "hard-sf"],
+    knownFor: ["Jurassic Park", "The Andromeda Strain", "Sphere"],
     summary:
       "Crichton writes science-driven thrillers disguised as documents: reports, charts and expert briefings lend a sheen of fact to an impossible premise. A team of specialists is brought somewhere isolated, a confident technical system fails in stages, and an intellectual skeptic explains why it was always going to. The prose is fast and clean, with characters defined mostly by their fields.",
     traits: {
@@ -54,10 +54,10 @@ export const THRILLERS: AuthorData[] = [
     },
   },
   {
-    id: 'clive-cussler',
-    name: 'Clive Cussler',
-    genres: ['thriller'],
-    knownFor: ['Raise the Titanic!', 'Sahara', 'Inca Gold'],
+    id: "clive-cussler",
+    name: "Clive Cussler",
+    genres: ["thriller"],
+    knownFor: ["Raise the Titanic!", "Sahara", "Inca Gold"],
     summary:
       "Cussler writes exuberant, globe-spanning maritime adventure: a historical prologue about a lost ship or treasure, then a modern hero who finds it while foiling a billionaire's scheme. The tone is confident and unabashedly larger than life. Salvage, classic cars, undersea engineering and impossible escapes are delivered with boyish relish and a straight face.",
     traits: {
@@ -80,10 +80,10 @@ export const THRILLERS: AuthorData[] = [
     },
   },
   {
-    id: 'frederick-forsyth',
-    name: 'Frederick Forsyth',
-    genres: ['thriller', 'espionage'],
-    knownFor: ['The Day of the Jackal', 'The Odessa File', 'The Dogs of War'],
+    id: "frederick-forsyth",
+    name: "Frederick Forsyth",
+    genres: ["thriller", "espionage"],
+    knownFor: ["The Day of the Jackal", "The Odessa File", "The Dogs of War"],
     summary:
       "Forsyth writes thrillers in the cool, factual voice of a foreign correspondent, so invention passes as reportage. He walks through how something illicit is actually done, from forging papers to ordering a custom weapon, step by patient step. Real history frames the fiction, and suspense survives even when the reader knows the historical outcome, because the interest lies in the method.",
     traits: {
@@ -106,10 +106,10 @@ export const THRILLERS: AuthorData[] = [
     },
   },
   {
-    id: 'robert-ludlum',
-    name: 'Robert Ludlum',
-    genres: ['thriller', 'espionage'],
-    knownFor: ['The Bourne Identity', 'The Matarese Circle', 'The Holcroft Covenant'],
+    id: "robert-ludlum",
+    name: "Robert Ludlum",
+    genres: ["thriller", "espionage"],
+    knownFor: ["The Bourne Identity", "The Matarese Circle", "The Holcroft Covenant"],
     summary:
       "Ludlum writes breathless conspiracy thrillers in which a lone man learns that the institutions he trusted are compromised. The prose runs hot, with emphatic italics, urgent interior questions and sudden violence. Plots stack betrayal on betrayal across European cities, with secret organizations behind the visible powers, and nobody can be trusted until the last pages.",
     traits: {
@@ -132,10 +132,10 @@ export const THRILLERS: AuthorData[] = [
     },
   },
   {
-    id: 'dan-brown',
-    name: 'Dan Brown',
-    genres: ['thriller', 'mystery'],
-    knownFor: ['The Da Vinci Code', 'Angels & Demons', 'Inferno'],
+    id: "dan-brown",
+    name: "Dan Brown",
+    genres: ["thriller", "mystery"],
+    knownFor: ["The Da Vinci Code", "Angels & Demons", "Inferno"],
     summary:
       "Brown writes puzzle-chase thrillers compressed into a day or two, with an expert guide hurrying from landmark to landmark solving codes. Very short chapters cut away at each moment of discovery, and long explanations of art history and symbols are delivered on the run. The pleasure lies in learning something surprising about a famous place while someone with a hidden motive closes in.",
     traits: {
@@ -158,10 +158,10 @@ export const THRILLERS: AuthorData[] = [
     },
   },
   {
-    id: 'john-grisham',
-    name: 'John Grisham',
-    genres: ['thriller'],
-    knownFor: ['The Firm', 'A Time to Kill', 'The Pelican Brief'],
+    id: "john-grisham",
+    name: "John Grisham",
+    genres: ["thriller"],
+    knownFor: ["The Firm", "A Time to Kill", "The Pelican Brief"],
     summary:
       "Grisham writes legal thrillers in plain, easy, Southern-inflected storytelling, where an idealistic young lawyer runs up against firms, insurers or courts that are stronger and more corrupt. The law itself supplies the suspense: motions, deadlines, jury selection and billing practices are all explained simply. Small-town courthouses and big-city firms are drawn from inside the profession, with dry humor about lawyers.",
     traits: {
@@ -184,10 +184,10 @@ export const THRILLERS: AuthorData[] = [
     },
   },
   {
-    id: 'lee-child',
-    name: 'Lee Child',
-    genres: ['thriller'],
-    knownFor: ['Killing Floor', 'One Shot', 'Die Trying'],
+    id: "lee-child",
+    name: "Lee Child",
+    genres: ["thriller"],
+    knownFor: ["Killing Floor", "One Shot", "Die Trying"],
     summary:
       "Child writes lean, relentless thrillers around a drifter who arrives in a town, notices something wrong, and takes it apart. Clipped, deadpan prose turns thinking into action: the hero calculates angles, distances and odds in plain words before a fight lasts a few seconds. Suspense comes from questions planted early and answered slowly while the narration keeps an almost hypnotic beat.",
     traits: {
@@ -210,10 +210,10 @@ export const THRILLERS: AuthorData[] = [
     },
   },
   {
-    id: 'james-patterson',
-    name: 'James Patterson',
-    genres: ['thriller', 'crime'],
-    knownFor: ['Along Came a Spider', 'Kiss the Girls', '1st to Die'],
+    id: "james-patterson",
+    name: "James Patterson",
+    genres: ["thriller", "crime"],
+    knownFor: ["Along Came a Spider", "Kiss the Girls", "1st to Die"],
     summary:
       "Patterson writes for maximum speed: extremely short chapters, simple sentences and constant cliffhangers. A first-person detective's warm home life alternates with third-person scenes in a killer's mind, which gives the reader dread the hero doesn't share. The method is pure propulsion, built to make stopping feel impossible.",
     traits: {
@@ -236,10 +236,10 @@ export const THRILLERS: AuthorData[] = [
     },
   },
   {
-    id: 'gillian-flynn',
-    name: 'Gillian Flynn',
-    genres: ['thriller', 'crime'],
-    knownFor: ['Gone Girl', 'Sharp Objects', 'Dark Places'],
+    id: "gillian-flynn",
+    name: "Gillian Flynn",
+    genres: ["thriller", "crime"],
+    knownFor: ["Gone Girl", "Sharp Objects", "Dark Places"],
     summary:
       "Flynn writes psychological thrillers in acid, confiding first person, with damaged narrators whose honesty is itself a tactic. The voices are savagely funny about marriage, class, gender and small-town rot. Plots hinge on a reversal of who has been lying to the reader, and the nastiness of the ending is earned through intimacy rather than gore.",
     traits: {
@@ -262,10 +262,14 @@ export const THRILLERS: AuthorData[] = [
     },
   },
   {
-    id: 'stieg-larsson',
-    name: 'Stieg Larsson',
-    genres: ['thriller', 'crime'],
-    knownFor: ['The Girl with the Dragon Tattoo', 'The Girl Who Played with Fire', "The Girl Who Kicked the Hornet's Nest"],
+    id: "stieg-larsson",
+    name: "Stieg Larsson",
+    genres: ["thriller", "crime"],
+    knownFor: [
+      "The Girl with the Dragon Tattoo",
+      "The Girl Who Played with Fire",
+      "The Girl Who Kicked the Hornet's Nest",
+    ],
     summary:
       "Larsson, read in English translation, writes long, methodical Scandinavian thrillers in which archive research, corporate records and journalism carry the investigation. Detail is everywhere, down to what characters buy, eat and which computers they use. A patient reporter and an uncommunicative, brilliant outsider slowly expose how institutions protect men who abuse women.",
     traits: {
@@ -288,10 +292,10 @@ export const THRILLERS: AuthorData[] = [
     },
   },
   {
-    id: 'dean-koontz',
-    name: 'Dean Koontz',
-    genres: ['thriller', 'horror'],
-    knownFor: ['Watchers', 'Odd Thomas', 'Intensity'],
+    id: "dean-koontz",
+    name: "Dean Koontz",
+    genres: ["thriller", "horror"],
+    knownFor: ["Watchers", "Odd Thomas", "Intensity"],
     summary:
       "Koontz writes page-turning suspense with supernatural or science-gone-wrong elements, carried in rich, polished prose full of simile. Ordinary decent people, and often a remarkably intelligent dog, face pure evil, and the books openly believe in love and hope. Pursuit plots alternate between the sweetly domestic and the monstrous, with moral commentary woven through.",
     traits: {
@@ -314,10 +318,14 @@ export const THRILLERS: AuthorData[] = [
     },
   },
   {
-    id: 'john-le-carre',
-    name: 'John le Carré',
-    genres: ['espionage', 'thriller', 'literary'],
-    knownFor: ['The Spy Who Came in from the Cold', 'Tinker Tailor Soldier Spy', 'The Constant Gardener'],
+    id: "john-le-carre",
+    name: "John le Carré",
+    genres: ["espionage", "thriller", "literary"],
+    knownFor: [
+      "The Spy Who Came in from the Cold",
+      "Tinker Tailor Soldier Spy",
+      "The Constant Gardener",
+    ],
     summary:
       "Le Carré writes espionage as office politics and moral exhaustion: tired, educated men in shabby rooms reading files and betraying friends for a cause they have stopped believing in. Long interviews and debriefings replace gunfights, and the truth surfaces through what people let slip. The prose is elegant, ironic and rich in institutional slang, and the victory, when it comes, feels like a loss.",
     traits: {
@@ -340,10 +348,10 @@ export const THRILLERS: AuthorData[] = [
     },
   },
   {
-    id: 'ian-fleming',
-    name: 'Ian Fleming',
-    genres: ['espionage', 'thriller'],
-    knownFor: ['Casino Royale', 'From Russia, with Love', 'Goldfinger'],
+    id: "ian-fleming",
+    name: "Ian Fleming",
+    genres: ["espionage", "thriller"],
+    knownFor: ["Casino Royale", "From Russia, with Love", "Goldfinger"],
     summary:
       "Fleming writes spy adventures with a connoisseur's eye: the correct way to order a meal, the exact make of a watch or gun, the mechanics of a card game. That confident specificity lends the outlandish plots a feeling of insider truth. Long, tense games of chance and grotesque villains are told at a brisk pace, in clean journalistic prose with sudden moments of sensual or brutal detail.",
     traits: {
@@ -366,10 +374,10 @@ export const THRILLERS: AuthorData[] = [
     },
   },
   {
-    id: 'thomas-harris',
-    name: 'Thomas Harris',
-    genres: ['thriller', 'crime', 'horror'],
-    knownFor: ['Red Dragon', 'The Silence of the Lambs', 'Hannibal'],
+    id: "thomas-harris",
+    name: "Thomas Harris",
+    genres: ["thriller", "crime", "horror"],
+    knownFor: ["Red Dragon", "The Silence of the Lambs", "Hannibal"],
     summary:
       "Harris writes forensic thrillers in cool, exact prose that slips into the minds of investigators and killers alike. Procedure is rendered precisely and then charged with dread through what it implies about the person who did this. Scenes of quiet conversation between a hunter and an imprisoned expert carry more threat than the violence does, and a killer's aesthetic refinement makes him more terrible.",
     traits: {
@@ -392,10 +400,10 @@ export const THRILLERS: AuthorData[] = [
     },
   },
   {
-    id: 'patricia-highsmith',
-    name: 'Patricia Highsmith',
-    genres: ['thriller', 'crime', 'literary'],
-    knownFor: ['Strangers on a Train', 'The Talented Mr. Ripley', 'The Price of Salt'],
+    id: "patricia-highsmith",
+    name: "Patricia Highsmith",
+    genres: ["thriller", "crime", "literary"],
+    knownFor: ["Strangers on a Train", "The Talented Mr. Ripley", "The Price of Salt"],
     summary:
       "Highsmith writes suspense from inside ordinary-seeming people who drift into crime, in flat, reasonable prose that makes the reader complicit. Guilt, envy and fascination between two people grow by small steps, and the narration never condemns. Dread comes from the banality of daily errands continuing around a secret, and from how close the reader has been brought to wanting the criminal to get away with it.",
     traits: {
@@ -418,10 +426,10 @@ export const THRILLERS: AuthorData[] = [
     },
   },
   {
-    id: 'harlan-coben',
-    name: 'Harlan Coben',
-    genres: ['thriller', 'crime', 'mystery'],
-    knownFor: ['Tell No One', 'Deal Breaker', 'Gone for Good'],
+    id: "harlan-coben",
+    name: "Harlan Coben",
+    genres: ["thriller", "crime", "mystery"],
+    knownFor: ["Tell No One", "Deal Breaker", "Gone for Good"],
     summary:
       "Coben writes suburban thrillers built on one irresistible hook: a dead wife emails, or a child who vanished years ago turns up. A wisecracking, likable first-person voice makes the reader comfortable, while the past keeps breaking into a safe New Jersey life. Secrets stack up within families and old friends, and the books end with a late twist and then one more on the last page.",
     traits: {
@@ -444,10 +452,10 @@ export const THRILLERS: AuthorData[] = [
     },
   },
   {
-    id: 'paula-hawkins',
-    name: 'Paula Hawkins',
-    genres: ['thriller', 'crime'],
-    knownFor: ['The Girl on the Train', 'Into the Water', 'A Slow Fire Burning'],
+    id: "paula-hawkins",
+    name: "Paula Hawkins",
+    genres: ["thriller", "crime"],
+    knownFor: ["The Girl on the Train", "Into the Water", "A Slow Fire Burning"],
     summary:
       "Hawkins writes domestic psychological thrillers told by rotating first-person women, in a diary-like present tense stamped with times and dates. Each narrator has a blind spot, and at least one cannot trust her own memory. Small voyeuristic observations of other people's lives build into a whodunit whose real subject is how women are disbelieved, and how they disbelieve themselves.",
     traits: {
@@ -470,10 +478,10 @@ export const THRILLERS: AuthorData[] = [
     },
   },
   {
-    id: 'alistair-maclean',
-    name: 'Alistair MacLean',
-    genres: ['thriller', 'espionage', 'historical'],
-    knownFor: ['The Guns of Navarone', 'Where Eagles Dare', 'Ice Station Zebra'],
+    id: "alistair-maclean",
+    name: "Alistair MacLean",
+    genres: ["thriller", "espionage", "historical"],
+    knownFor: ["The Guns of Navarone", "Where Eagles Dare", "Ice Station Zebra"],
     summary:
       "MacLean writes high-adventure thrillers about small groups of hard men on impossible missions in brutal terrain, often at sea or in snow. A dry, sardonic narrator keeps information to himself, and halfway through the book it turns out somebody on the team is a traitor. Punishing physical ordeal, wry understatement and repeated betrayals drive the action.",
     traits: {

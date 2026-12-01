@@ -1,9 +1,9 @@
-import { create } from 'zustand';
+import { create } from "zustand";
 
-import { t } from '../lib/i18n';
-import { useLocale } from '../state/language';
+import { t } from "../lib/i18n";
+import { useLocale } from "../state/language";
 
-export type ToastKind = 'info' | 'success' | 'error';
+export type ToastKind = "info" | "success" | "error";
 
 /** A button on a toast. A toast with one stays until dismissed, so it can be pressed. */
 export interface ToastAction {
@@ -32,14 +32,14 @@ const useToasts = create<ToastStore>((set, get) => ({
     const id = nextId++;
     set((s) => ({ toasts: [...s.toasts, { id, text, kind, action }] }));
     // Errors stay until dismissed, since the user may need to act on them.
-    if (kind !== 'error' && !action) window.setTimeout(() => get().dismiss(id), 3500);
+    if (kind !== "error" && !action) window.setTimeout(() => get().dismiss(id), 3500);
     return id;
   },
   dismiss: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 }));
 
 /** Shows a toast, and returns a function that takes it away early. */
-export function toast(text: string, kind: ToastKind = 'info', action?: ToastAction): () => void {
+export function toast(text: string, kind: ToastKind = "info", action?: ToastAction): () => void {
   const { push, dismiss } = useToasts.getState();
   const id = push(text, kind, action);
   return () => dismiss(id);
@@ -66,7 +66,12 @@ export function ToastHost() {
               {item.action.label}
             </button>
           )}
-          <button type="button" className="toast-close" aria-label={t('Dismiss')} onClick={() => dismiss(item.id)}>
+          <button
+            type="button"
+            className="toast-close"
+            aria-label={t("Dismiss")}
+            onClick={() => dismiss(item.id)}
+          >
             ×
           </button>
         </div>

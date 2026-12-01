@@ -3,17 +3,21 @@
  * wanted, and the story is only read once it is open, because a page can have many fields.
  */
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
-import { changeIsPlaced, type FieldChange } from '../lib/facts';
-import { t } from '../lib/i18n';
-import { explainStoryDate, parseStoryDate } from '../lib/storyDate';
-import type { InfoboxField, NodeMeta } from '../lib/types';
-import { useLocale } from '../state/language';
-import { useStoryIndex } from './hooks';
-import type { StoryIndex } from './storyIndex';
+import { changeIsPlaced, type FieldChange } from "../lib/facts";
+import { t } from "../lib/i18n";
+import { explainStoryDate, parseStoryDate } from "../lib/storyDate";
+import type { InfoboxField, NodeMeta } from "../lib/types";
+import { useLocale } from "../state/language";
+import { useStoryIndex } from "./hooks";
+import type { StoryIndex } from "./storyIndex";
 
-export type RenderValueInput = (value: string, label: string, onChange: (value: string) => void) => ReactNode;
+export type RenderValueInput = (
+  value: string,
+  label: string,
+  onChange: (value: string) => void,
+) => ReactNode;
 
 interface SceneGroup {
   label: string;
@@ -31,8 +35,12 @@ function sceneGroups(index: StoryIndex): SceneGroup[] {
     }
     const parent = scene.parentId ? index.nodes.get(scene.parentId) : undefined;
     const book = index.bookTitles.size > 1 ? index.bookTitles.get(scene.bookId) : undefined;
-    const name = parent?.title || t('No chapter');
-    groups.push({ parent: scene.parentId, label: book ? t('{book}: {chapter}', { book, chapter: name }) : name, scenes: [scene] });
+    const name = parent?.title || t("No chapter");
+    groups.push({
+      parent: scene.parentId,
+      label: book ? t("{book}: {chapter}", { book, chapter: name }) : name,
+      scenes: [scene],
+    });
   }
   return groups;
 }
@@ -60,7 +68,7 @@ function ChangeRow(props: {
   const named = { number: position, field: fieldLabel };
   const dates = index?.dates;
   const firstMonth = dates?.calendar?.months[0]?.name;
-  const dateText = change.date?.trim() ?? '';
+  const dateText = change.date?.trim() ?? "";
   const dateProblem =
     dates && dateText && parseStoryDate(dateText, dates.eras, dates.calendar) === null
       ? explainStoryDate(dateText, dates.eras, dates.calendar)
@@ -71,22 +79,24 @@ function ChangeRow(props: {
   return (
     <li className="facts-change">
       <label className="facts-change-part">
-        <span className="facts-change-label">{t('Scene')}</span>
+        <span className="facts-change-label">{t("Scene")}</span>
         <select
           className="select"
-          aria-label={t('Scene of change {number} to {field}', named)}
-          value={change.nodeId ?? ''}
+          aria-label={t("Scene of change {number} to {field}", named)}
+          value={change.nodeId ?? ""}
           disabled={!index}
           onChange={(e) => onChange({ ...change, nodeId: e.target.value || null })}
         >
-          <option value="">{t('No scene')}</option>
-          {sceneGone && <option value={change.nodeId ?? ''}>{t('A scene that was removed')}</option>}
+          <option value="">{t("No scene")}</option>
+          {sceneGone && (
+            <option value={change.nodeId ?? ""}>{t("A scene that was removed")}</option>
+          )}
           {index &&
             sceneGroups(index).map((group, i) => (
               <optgroup key={`${group.label}:${i}`} label={group.label}>
                 {group.scenes.map((scene) => (
                   <option key={scene.id} value={scene.id}>
-                    {scene.title || t('Untitled scene')}
+                    {scene.title || t("Untitled scene")}
                   </option>
                 ))}
               </optgroup>
@@ -94,41 +104,51 @@ function ChangeRow(props: {
         </select>
       </label>
       <label className="facts-change-part">
-        <span className="facts-change-label">{t('In-world date')}</span>
+        <span className="facts-change-label">{t("In-world date")}</span>
         <input
           className="input"
-          aria-label={t('In-world date of change {number} to {field}', named)}
+          aria-label={t("In-world date of change {number} to {field}", named)}
           aria-invalid={dateProblem ? true : undefined}
-          placeholder={firstMonth ? `15 ${firstMonth} 312` : '312-04-15'}
-          value={change.date ?? ''}
+          placeholder={firstMonth ? `15 ${firstMonth} 312` : "312-04-15"}
+          value={change.date ?? ""}
           onChange={(e) => onChange({ ...change, date: e.target.value })}
         />
       </label>
       <div className="facts-change-part">
-        <span className="facts-change-label" aria-hidden="true">{t('Value')}</span>
-        {renderValue(change.value, t('New value of change {number} to {field}', named), (value) => onChange({ ...change, value }))}
+        <span className="facts-change-label" aria-hidden="true">
+          {t("Value")}
+        </span>
+        {renderValue(change.value, t("New value of change {number} to {field}", named), (value) =>
+          onChange({ ...change, value }),
+        )}
       </div>
       <label className="facts-change-part">
-        <span className="facts-change-label">{t('Note')}</span>
+        <span className="facts-change-label">{t("Note")}</span>
         <input
           className="input"
-          aria-label={t('Note on change {number} to {field}', named)}
-          placeholder={t('Optional')}
-          value={change.note ?? ''}
+          aria-label={t("Note on change {number} to {field}", named)}
+          placeholder={t("Optional")}
+          value={change.note ?? ""}
           onChange={(e) => onChange({ ...change, note: e.target.value })}
         />
       </label>
-      {dateProblem && <p className="facts-change-hint" role="status">{dateProblem}</p>}
+      {dateProblem && (
+        <p className="facts-change-hint" role="status">
+          {dateProblem}
+        </p>
+      )}
       {unplaced && (
-        <p className="facts-change-hint" role="status">{t('Give this a scene or a date, or it will never take effect.')}</p>
+        <p className="facts-change-hint" role="status">
+          {t("Give this a scene or a date, or it will never take effect.")}
+        </p>
       )}
       <button
         type="button"
         className="btn btn-sm facts-change-remove"
-        aria-label={t('Remove change {number} to {field}', named)}
+        aria-label={t("Remove change {number} to {field}", named)}
         onClick={onRemove}
       >
-        {t('Remove')}
+        {t("Remove")}
       </button>
     </li>
   );
@@ -143,21 +163,22 @@ function ChangesForm(props: {
   const { field, renderValue, onChange } = props;
   const index = useStoryIndex();
   const changes = field.changes ?? [];
-  const label = field.label || t('this field');
+  const label = field.label || t("this field");
 
   // A new change is ready to fill in, and removing one leaves focus nearby, not lost.
   const rootRef = useRef<HTMLDivElement>(null);
-  const focusAfter = useRef<'new' | 'add' | null>(null);
+  const focusAfter = useRef<"new" | "add" | null>(null);
   useLayoutEffect(() => {
     if (!focusAfter.current) return;
-    const selector = focusAfter.current === 'new' ? '.facts-change:last-child select' : '.facts-add';
+    const selector =
+      focusAfter.current === "new" ? ".facts-change:last-child select" : ".facts-add";
     rootRef.current?.querySelector<HTMLElement>(selector)?.focus();
     focusAfter.current = null;
   });
 
   return (
     <div ref={rootRef}>
-      <p className="facts-intro">{t('The value above holds until the first change.')}</p>
+      <p className="facts-intro">{t("The value above holds until the first change.")}</p>
       {changes.length > 0 && (
         <ol className="facts-changes">
           {changes.map((change, i) => (
@@ -168,9 +189,11 @@ function ChangesForm(props: {
               fieldLabel={label}
               index={index}
               renderValue={renderValue}
-              onChange={(next) => onChange(changes.map((c, at) => (at === i ? withoutEmpties(next) : c)))}
+              onChange={(next) =>
+                onChange(changes.map((c, at) => (at === i ? withoutEmpties(next) : c)))
+              }
               onRemove={() => {
-                focusAfter.current = 'add';
+                focusAfter.current = "add";
                 onChange(changes.filter((_, at) => at !== i));
               }}
             />
@@ -180,13 +203,13 @@ function ChangesForm(props: {
       <button
         type="button"
         className="btn btn-sm facts-add"
-        aria-label={t('Add a change to {field}', { field: label })}
+        aria-label={t("Add a change to {field}", { field: label })}
         onClick={() => {
-          focusAfter.current = 'new';
-          onChange([...changes, { value: '' }]);
+          focusAfter.current = "new";
+          onChange([...changes, { value: "" }]);
         }}
       >
-        {t('Add a change')}
+        {t("Add a change")}
       </button>
     </div>
   );
@@ -201,17 +224,19 @@ export function FieldChangesEditor(props: {
   const { field, renderValue, onChange } = props;
   const count = field.changes?.length ?? 0;
   const [open, setOpen] = useState(false);
-  const label = field.label || t('this field');
+  const label = field.label || t("this field");
   return (
     <details className="facts-edit" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary
         aria-label={
           count > 0
-            ? t('Changes during the story to {field}, {count} so far', { field: label, count })
-            : t('Changes during the story to {field}', { field: label })
+            ? t("Changes during the story to {field}, {count} so far", { field: label, count })
+            : t("Changes during the story to {field}", { field: label })
         }
       >
-        {count > 0 ? t('Changes during the story ({count})', { count }) : t('Changes during the story')}
+        {count > 0
+          ? t("Changes during the story ({count})", { count })
+          : t("Changes during the story")}
       </summary>
       {open && <ChangesForm field={field} renderValue={renderValue} onChange={onChange} />}
     </details>

@@ -8,28 +8,28 @@
  * after them, all of it is dropped along with them.
  */
 
-import { estimateTokens } from './context';
-import type { AiMessage, ContentBlock, StoredMessage, ToolResultBlock } from './types';
+import { estimateTokens } from "./context";
+import type { AiMessage, ContentBlock, StoredMessage, ToolResultBlock } from "./types";
 
 function hasWords(content: ContentBlock[]): boolean {
-  return content.some((b) => b.type === 'text' && b.text.trim().length > 0);
+  return content.some((b) => b.type === "text" && b.text.trim().length > 0);
 }
 
 /** True for a message that begins a new turn, rather than continuing a tool loop. */
 function startsTurn(message: { role: string; content: ContentBlock[] }): boolean {
-  return message.role === 'user' && hasWords(message.content);
+  return message.role === "user" && hasWords(message.content);
 }
 
 function blockTokens(block: ContentBlock): number {
   switch (block.type) {
-    case 'text':
-    case 'thinking':
+    case "text":
+    case "thinking":
       return estimateTokens(block.text);
-    case 'toolCall':
+    case "toolCall":
       return estimateTokens(JSON.stringify(block.input ?? {})) + 12;
-    case 'toolResult':
+    case "toolResult":
       return estimateTokens(block.content) + 8;
-    case 'image':
+    case "image":
       return 1500;
     default:
       return 0;
@@ -37,7 +37,10 @@ function blockTokens(block: ContentBlock): number {
 }
 
 export function messagesTokens(messages: { content: ContentBlock[] }[]): number {
-  return messages.reduce((sum, message) => sum + message.content.reduce((n, block) => n + blockTokens(block), 8), 0);
+  return messages.reduce(
+    (sum, message) => sum + message.content.reduce((n, block) => n + blockTokens(block), 8),
+    0,
+  );
 }
 
 /**
@@ -49,23 +52,28 @@ export function answerOpenCalls(messages: AiMessage[]): AiMessage[] {
   for (let i = 0; i < messages.length; i += 1) {
     const message = messages[i];
     out.push(message!);
-    if (message!.role !== 'assistant') continue;
-    const calls = message!.content.flatMap((b) => (b.type === 'toolCall' ? [b] : []));
+    if (message!.role !== "assistant") continue;
+    const calls = message!.content.flatMap((b) => (b.type === "toolCall" ? [b] : []));
     if (calls.length === 0) continue;
     const next = messages[i + 1];
     const answered = new Set(
-      next?.role === 'user' ? next.content.flatMap((b) => (b.type === 'toolResult' ? [b.toolCallId] : [])) : [],
+      next?.role === "user"
+        ? next.content.flatMap((b) => (b.type === "toolResult" ? [b.toolCallId] : []))
+        : [],
     );
     const missing = calls.filter((c) => !answered.has(c.id));
     if (missing.length > 0) {
       const results: ToolResultBlock[] = missing.map((call) => ({
-        type: 'toolResult', toolCallId: call.id, name: call.name, isError: true,
-        content: 'This call did not run, because the turn ended first.',
+        type: "toolResult",
+        toolCallId: call.id,
+        name: call.name,
+        isError: true,
+        content: "This call did not run, because the turn ended first.",
       }));
-      if (next?.role === 'user' && next.content.some((b) => b.type === 'toolResult')) {
+      if (next?.role === "user" && next.content.some((b) => b.type === "toolResult")) {
         messages[i + 1] = { ...next, content: [...results, ...next.content] };
       } else {
-        out.push({ role: 'user', content: results });
+        out.push({ role: "user", content: results });
       }
     }
   }
@@ -79,16 +87,21 @@ export function answerOpenCalls(messages: AiMessage[]): AiMessage[] {
  */
 function replayable(message: StoredMessage): AiMessage | null {
   const content = message.content;
-  if (message.role === 'user') return { role: 'user', content };
-  if (content.some((b) => b.type === 'status' && b.stopReason === 'refusal')) return null;
+  if (message.role === "user") return { role: "user", content };
+  if (content.some((b) => b.type === "status" && b.stopReason === "refusal")) return null;
   const hasOutput = content.some(
-    (b) => (b.type === 'text' && b.text.length > 0) || b.type === 'toolCall' || (b.type === 'opaque' && isServerToolUse(b.raw)),
+    (b) =>
+      (b.type === "text" && b.text.length > 0) ||
+      b.type === "toolCall" ||
+      (b.type === "opaque" && isServerToolUse(b.raw)),
   );
-  return hasOutput ? { role: 'assistant', content } : null;
+  return hasOutput ? { role: "assistant", content } : null;
 }
 
 function isServerToolUse(raw: unknown): boolean {
-  return typeof raw === 'object' && raw !== null && (raw as { type?: string }).type === 'server_tool_use';
+  return (
+    typeof raw === "object" && raw !== null && (raw as { type?: string }).type === "server_tool_use"
+  );
 }
 
 export interface PreparedHistory {
@@ -101,7 +114,7 @@ export interface PreparedHistory {
 function stripThinking(messages: AiMessage[]): AiMessage[] {
   return messages.map((message) => ({
     role: message.role,
-    content: message.content.filter((b) => b.type !== 'thinking' && b.type !== 'opaque'),
+    content: message.content.filter((b) => b.type !== "thinking" && b.type !== "opaque"),
   }));
 }
 

@@ -4,25 +4,25 @@
  * writer sees them at once. Undo puts back the canvas as it was, unless it has changed since.
  */
 
-import { t } from '../../lib/i18n';
-import { errorMessage } from '../../lib/rpc';
-import { useLocale } from '../../state/language';
-import { canvases } from '../../canvas/api';
-import { currentCanvasData, writeCanvasData } from '../../canvas/live';
-import { parseRef, type CanvasData, type CanvasEdge, type CanvasNode } from '../../canvas/model';
-import { addNodes, removeItems, updateEdge, updateNode } from '../../canvas/ops';
-import type { AnyProposal } from '../api';
-import { changedSince, goneSince, useOpenRoute, withElement } from './shared';
-import { defineKind, type ApplyResult, type UndoResult } from './types';
+import { t } from "../../lib/i18n";
+import { errorMessage } from "../../lib/rpc";
+import { useLocale } from "../../state/language";
+import { canvases } from "../../canvas/api";
+import { currentCanvasData, writeCanvasData } from "../../canvas/live";
+import { parseRef, type CanvasData, type CanvasEdge, type CanvasNode } from "../../canvas/model";
+import { addNodes, removeItems, updateEdge, updateNode } from "../../canvas/ops";
+import type { AnyProposal } from "../api";
+import { changedSince, goneSince, useOpenRoute, withElement } from "./shared";
+import { defineKind, type ApplyResult, type UndoResult } from "./types";
 
 /** One change, by id, as the Rust tool worked it out. */
 export type CanvasOp =
-  | { type: 'add'; node: CanvasNode }
-  | { type: 'update'; id: string; patch: Partial<CanvasNode> }
-  | { type: 'remove'; id: string }
-  | { type: 'addEdge'; edge: CanvasEdge }
-  | { type: 'removeEdge'; id: string }
-  | { type: 'updateEdge'; id: string; patch: Partial<CanvasEdge> };
+  | { type: "add"; node: CanvasNode }
+  | { type: "update"; id: string; patch: Partial<CanvasNode> }
+  | { type: "remove"; id: string }
+  | { type: "addEdge"; edge: CanvasEdge }
+  | { type: "removeEdge"; id: string }
+  | { type: "updateEdge"; id: string; patch: Partial<CanvasEdge> };
 
 export interface CanvasEditPayload {
   canvasId: string;
@@ -37,12 +37,12 @@ export interface CanvasEditUndo {
 
 /** Key order does not count, so a canvas read back from storage matches the one written. */
 function canonical(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
-  if (value && typeof value === 'object') {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (value && typeof value === "object") {
     const entries = Object.entries(value as Record<string, unknown>)
       .filter(([, v]) => v !== undefined)
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-    return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonical(v)}`).join(',')}}`;
+    return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonical(v)}`).join(",")}}`;
   }
   return JSON.stringify(value ?? null);
 }
@@ -52,37 +52,51 @@ export function canvasPrint(data: CanvasData): string {
 }
 
 /** Applies the operations in order, or says why it cannot. */
-export function applyCanvasOps(data: CanvasData, ops: CanvasOp[]): { ok: true; data: CanvasData } | { ok: false; reason: string } {
+export function applyCanvasOps(
+  data: CanvasData,
+  ops: CanvasOp[],
+): { ok: true; data: CanvasData } | { ok: false; reason: string } {
   let next = data;
   const nodeThere = (id: string) => next.nodes.some((n) => n.id === id);
   const edgeThere = (id: string) => next.edges.some((e) => e.id === id);
-  const gone = () => ({ ok: false as const, reason: t('A card or arrow this change names is no longer on the canvas.') });
+  const gone = () => ({
+    ok: false as const,
+    reason: t("A card or arrow this change names is no longer on the canvas."),
+  });
   for (const op of ops) {
     switch (op.type) {
-      case 'add':
+      case "add":
         if (nodeThere(op.node.id)) return gone();
         next = addNodes(next, [op.node]);
         break;
-      case 'update':
+      case "update":
         if (!nodeThere(op.id)) return gone();
         // A null from JSON clears the field, as `undefined` does here.
-        next = updateNode(next, op.id, Object.fromEntries(Object.entries(op.patch).map(([k, v]) => [k, v ?? undefined])));
+        next = updateNode(
+          next,
+          op.id,
+          Object.fromEntries(Object.entries(op.patch).map(([k, v]) => [k, v ?? undefined])),
+        );
         break;
-      case 'remove':
+      case "remove":
         if (!nodeThere(op.id)) return gone();
         next = removeItems(next, new Set([op.id]));
         break;
-      case 'addEdge':
+      case "addEdge":
         if (!nodeThere(op.edge.fromNode) || !nodeThere(op.edge.toNode)) return gone();
         next = addNodes(next, [], [op.edge]);
         break;
-      case 'removeEdge':
+      case "removeEdge":
         if (!edgeThere(op.id)) return gone();
         next = removeItems(next, new Set(), new Set([op.id]));
         break;
-      case 'updateEdge':
+      case "updateEdge":
         if (!edgeThere(op.id)) return gone();
-        next = updateEdge(next, op.id, Object.fromEntries(Object.entries(op.patch).map(([k, v]) => [k, v ?? undefined])));
+        next = updateEdge(
+          next,
+          op.id,
+          Object.fromEntries(Object.entries(op.patch).map(([k, v]) => [k, v ?? undefined])),
+        );
         break;
     }
   }
@@ -92,35 +106,40 @@ export function applyCanvasOps(data: CanvasData, ops: CanvasOp[]): { ok: true; d
 function OpenCanvas({ id, title }: { id: string; title: string }) {
   const openRoute = useOpenRoute();
   return (
-    <button type="button" className="link-button" onClick={() => openRoute({ view: 'canvas', id })}>
-      {title || t('Untitled')}
+    <button type="button" className="link-button" onClick={() => openRoute({ view: "canvas", id })}>
+      {title || t("Untitled")}
     </button>
   );
 }
 
 function opText(op: CanvasOp): string {
   switch (op.type) {
-    case 'add': {
+    case "add": {
       const ref = parseRef(op.node.file);
-      if (op.node.type === 'group') return t('Add a group: {label}', { label: op.node.label || t('(none)') });
-      if (ref?.kind === 'page') return t('Add a page card');
-      if (ref?.kind === 'scene') return t('Add a scene card');
-      return t('Add a text card: {text}', { text: op.node.text ?? '' });
+      if (op.node.type === "group")
+        return t("Add a group: {label}", { label: op.node.label || t("(none)") });
+      if (ref?.kind === "page") return t("Add a page card");
+      if (ref?.kind === "scene") return t("Add a scene card");
+      return t("Add a text card: {text}", { text: op.node.text ?? "" });
     }
-    case 'update':
-      if (op.patch.text !== undefined) return t('Change a card’s text to: {text}', { text: op.patch.text ?? '' });
-      if (op.patch.label !== undefined) return t('Rename a group to: {label}', { label: op.patch.label ?? '' });
-      if (op.patch.x !== undefined) return t('Move a card');
-      if (op.patch.width !== undefined) return t('Resize a card');
-      return t('Change a card’s color');
-    case 'remove':
-      return t('Remove a card');
-    case 'addEdge':
-      return op.edge.label ? t('Add an arrow: {label}', { label: op.edge.label }) : t('Add an arrow');
-    case 'removeEdge':
-      return t('Remove an arrow');
-    case 'updateEdge':
-      return t('Change an arrow’s color');
+    case "update":
+      if (op.patch.text !== undefined)
+        return t("Change a card’s text to: {text}", { text: op.patch.text ?? "" });
+      if (op.patch.label !== undefined)
+        return t("Rename a group to: {label}", { label: op.patch.label ?? "" });
+      if (op.patch.x !== undefined) return t("Move a card");
+      if (op.patch.width !== undefined) return t("Resize a card");
+      return t("Change a card’s color");
+    case "remove":
+      return t("Remove a card");
+    case "addEdge":
+      return op.edge.label
+        ? t("Add an arrow: {label}", { label: op.edge.label })
+        : t("Add an arrow");
+    case "removeEdge":
+      return t("Remove an arrow");
+    case "updateEdge":
+      return t("Change an arrow’s color");
   }
 }
 
@@ -129,7 +148,13 @@ function CanvasEditCard({ proposal }: { proposal: AnyProposal<CanvasEditPayload>
   const { canvasId, ops } = proposal.payload;
   return (
     <>
-      <p className="mcp-proposal-title">{withElement(t('Changes to the canvas {title}'), 'title', <OpenCanvas id={canvasId} title={proposal.title} />)}</p>
+      <p className="mcp-proposal-title">
+        {withElement(
+          t("Changes to the canvas {title}"),
+          "title",
+          <OpenCanvas id={canvasId} title={proposal.title} />,
+        )}
+      </p>
       <ul className="mcp-canvas-ops">
         {ops.map((op, i) => (
           <li key={i}>{opText(op)}</li>
@@ -158,9 +183,12 @@ async function applyEdit(proposal: AnyProposal<CanvasEditPayload>): Promise<Appl
   return { ok: true, undo };
 }
 
-async function undoEdit(proposal: AnyProposal<CanvasEditPayload>, raw: unknown): Promise<UndoResult> {
+async function undoEdit(
+  proposal: AnyProposal<CanvasEditPayload>,
+  raw: unknown,
+): Promise<UndoResult> {
   const undo = raw as CanvasEditUndo | undefined;
-  if (!undo?.before) return { ok: false, reason: t('There is no earlier version to go back to.') };
+  if (!undo?.before) return { ok: false, reason: t("There is no earlier version to go back to.") };
   let now: CanvasData;
   try {
     now = await currentCanvasData(proposal.payload.canvasId);
@@ -173,11 +201,11 @@ async function undoEdit(proposal: AnyProposal<CanvasEditPayload>, raw: unknown):
 }
 
 export const canvasEditKind = defineKind<CanvasEditPayload>({
-  kind: 'canvasEdit',
+  kind: "canvasEdit",
   Card: CanvasEditCard,
   apply: applyEdit,
   undo: undoEdit,
-  accepted: () => t('Canvas changed.'),
+  accepted: () => t("Canvas changed."),
 });
 
 // ---- A new canvas ----------------------------------------------------------------------
@@ -188,11 +216,15 @@ interface CreatePayload {
 
 function CreateCard({ proposal }: { proposal: AnyProposal<CreatePayload> }) {
   useLocale();
-  return <p className="mcp-proposal-title">{withElement(t('New canvas: {title}'), 'title', <strong>{proposal.payload.title}</strong>)}</p>;
+  return (
+    <p className="mcp-proposal-title">
+      {withElement(t("New canvas: {title}"), "title", <strong>{proposal.payload.title}</strong>)}
+    </p>
+  );
 }
 
 export const canvasCreateKind = defineKind<CreatePayload>({
-  kind: 'canvasCreate',
+  kind: "canvasCreate",
   Card: CreateCard,
   apply: async (p) => {
     try {
@@ -215,7 +247,7 @@ export const canvasCreateKind = defineKind<CreatePayload>({
       return { ok: false, reason: goneSince() };
     }
   },
-  accepted: () => t('Canvas made.'),
+  accepted: () => t("Canvas made."),
 });
 
 // ---- A new title ----------------------------------------------------------------------
@@ -231,13 +263,17 @@ function RenameCard({ proposal }: { proposal: AnyProposal<RenamePayload> }) {
   const { canvasId, title, before } = proposal.payload;
   return (
     <p className="mcp-proposal-title">
-      {withElement(t('Rename the canvas {title} to “{name}”', { name: title }), 'title', <OpenCanvas id={canvasId} title={before} />)}
+      {withElement(
+        t("Rename the canvas {title} to “{name}”", { name: title }),
+        "title",
+        <OpenCanvas id={canvasId} title={before} />,
+      )}
     </p>
   );
 }
 
 export const canvasRenameKind = defineKind<RenamePayload>({
-  kind: 'canvasRename',
+  kind: "canvasRename",
   Card: RenameCard,
   apply: async (p) => {
     try {
@@ -258,7 +294,7 @@ export const canvasRenameKind = defineKind<RenamePayload>({
       return { ok: false, reason: goneSince() };
     }
   },
-  accepted: () => t('Canvas renamed.'),
+  accepted: () => t("Canvas renamed."),
 });
 
 // ---- To the trash ----------------------------------------------------------------------
@@ -271,13 +307,17 @@ function TrashCard({ proposal }: { proposal: AnyProposal<TrashPayload> }) {
   useLocale();
   return (
     <p className="mcp-proposal-title">
-      {withElement(t('Move the canvas {title} to the trash'), 'title', <OpenCanvas id={proposal.payload.canvasId} title={proposal.title} />)}
+      {withElement(
+        t("Move the canvas {title} to the trash"),
+        "title",
+        <OpenCanvas id={proposal.payload.canvasId} title={proposal.title} />,
+      )}
     </p>
   );
 }
 
 export const canvasTrashKind = defineKind<TrashPayload>({
-  kind: 'canvasTrash',
+  kind: "canvasTrash",
   Card: TrashCard,
   apply: async (p) => {
     try {
@@ -297,5 +337,5 @@ export const canvasTrashKind = defineKind<TrashPayload>({
       return { ok: false, reason: goneSince() };
     }
   },
-  accepted: () => t('Canvas moved to the trash.'),
+  accepted: () => t("Canvas moved to the trash."),
 });

@@ -5,9 +5,9 @@
  * through the RPC.
  */
 
-import { unwrittenValue } from '../editor/saving';
-import { canvases } from './api';
-import { parseCanvas, type CanvasData } from './model';
+import { unwrittenValue } from "../editor/saving";
+import { canvases } from "./api";
+import { parseCanvas, type CanvasData } from "./model";
 
 export interface LiveBoard {
   /** What the board shows now, including what is not saved yet. */
@@ -37,7 +37,7 @@ export async function currentCanvasData(id: string): Promise<CanvasData> {
   const board = boards.get(id);
   if (board) return board.data();
   const canvas = await canvases.get(id);
-  if (canvas.deletedAt) throw new Error('gone');
+  if (canvas.deletedAt) throw new Error("gone");
   return parseCanvas(unwrittenValue<CanvasData>(`canvas:${id}`) ?? canvas.data);
 }
 

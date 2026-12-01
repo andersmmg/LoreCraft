@@ -5,9 +5,9 @@
  * and the next reload of the tree reconciles.
  */
 
-import { create } from 'zustand';
+import { create } from "zustand";
 
-import * as api from './api';
+import * as api from "./api";
 import {
   EMPTY_INDEX,
   ancestorsOf,
@@ -21,39 +21,45 @@ import {
   planNewScene,
   scenesUnder,
   type TreeIndex,
-} from './tree';
-import type { SplitParts } from './splitDoc';
-import { MERGED_TEXT_CHANGED, sceneUndo } from './history/api';
-import { openSceneHistory } from './history/SceneHistory';
-import { flushAllEditors } from '../editor/saving';
-import { t } from '../lib/i18n';
-import { errorMessage, RpcError } from '../lib/rpc';
-import type { Book, NodeKind, NodeMeta, PmNode, WritingStats } from '../lib/types';
-import { confirm, promptText } from '../shell/dialogs';
-import { toast } from '../shell/toasts';
-import { docPlace, rememberCursorAt, rememberScrollAt, setDocPlace, type DocPlace } from '../state/docs';
-import { useNav, type WriteMode } from '../state/nav';
-import { useProject } from '../state/project';
-import type { PaneId } from '../state/tabs';
+} from "./tree";
+import type { SplitParts } from "./splitDoc";
+import { MERGED_TEXT_CHANGED, sceneUndo } from "./history/api";
+import { openSceneHistory } from "./history/SceneHistory";
+import { flushAllEditors } from "../editor/saving";
+import { t } from "../lib/i18n";
+import { errorMessage, RpcError } from "../lib/rpc";
+import type { Book, NodeKind, NodeMeta, PmNode, WritingStats } from "../lib/types";
+import { confirm, promptText } from "../shell/dialogs";
+import { toast } from "../shell/toasts";
+import {
+  docPlace,
+  rememberCursorAt,
+  rememberScrollAt,
+  setDocPlace,
+  type DocPlace,
+} from "../state/docs";
+import { useNav, type WriteMode } from "../state/nav";
+import { useProject } from "../state/project";
+import type { PaneId } from "../state/tabs";
 
 export interface UndoEntry {
   /** `node` and `book` come back from the trash. `split` joins `original` and `id` again. */
-  kind: 'node' | 'book' | 'split';
+  kind: "node" | "book" | "split";
   id: string;
   label: string;
   original?: string;
 }
 
-const DETAILS_KEY = 'lorebook.write.detailsOpen';
+const DETAILS_KEY = "lorebook.write.detailsOpen";
 
 function storedDetailsOpen(): boolean {
   try {
     const value = localStorage.getItem(DETAILS_KEY);
-    if (value !== null) return value === '1';
+    if (value !== null) return value === "1";
   } catch {
     // Storage can be unavailable. The default is fine.
   }
-  return typeof window === 'undefined' || window.innerWidth >= 1280;
+  return typeof window === "undefined" || window.innerWidth >= 1280;
 }
 
 interface WriteState {
@@ -294,7 +300,8 @@ export function setLiveCounts(sceneId: string, words: number, selected: number) 
 
 export function clearLiveCounts(sceneId: string) {
   liveWords.delete(sceneId);
-  if (useLive.getState().sceneId === sceneId) useLive.setState({ sceneId: null, words: 0, selected: 0 });
+  if (useLive.getState().sceneId === sceneId)
+    useLive.setState({ sceneId: null, words: 0, selected: 0 });
 }
 
 // ---------------------------------------------------------------------------
@@ -366,8 +373,8 @@ let syncAgain = false;
 
 function reportUnlessClosed(e: unknown) {
   // A project closing while a read is on its way is not a problem worth showing.
-  if (e instanceof RpcError && e.code === 'NO_PROJECT') return;
-  toast(errorMessage(e), 'error');
+  if (e instanceof RpcError && e.code === "NO_PROJECT") return;
+  toast(errorMessage(e), "error");
 }
 
 /** How many times a reload is retried because something kept changing as it read. */
@@ -382,7 +389,8 @@ async function runSync(): Promise<void> {
     const startedAt = changeCount;
     const current = useWrite.getState().bookId;
     const books = await api.books.list();
-    const bookId = current && books.some((b) => b.id === current) ? current : (books[0]?.id ?? null);
+    const bookId =
+      current && books.some((b) => b.id === current) ? current : (books[0]?.id ?? null);
     const base = bookId ? await api.nodes.tree(bookId) : [];
     // What was read may be older than something already on screen, or be for the wrong
     // book by now. Showing it would make a move jump back for a moment, so read again.
@@ -431,7 +439,14 @@ export function requestSync(delayMs = 0) {
 
 export function selectBook(bookId: string) {
   if (useWrite.getState().bookId === bookId) return;
-  useWrite.setState({ bookId, ready: false, base: [], index: EMPTY_INDEX, stats: null, undo: null });
+  useWrite.setState({
+    bookId,
+    ready: false,
+    base: [],
+    index: EMPTY_INDEX,
+    stats: null,
+    undo: null,
+  });
   void syncNow();
 }
 
@@ -459,8 +474,8 @@ function refreshStatsSoon() {
 
 export function routeState(): { nodeId: string | null; mode: WriteMode } {
   const { route } = useNav.getState();
-  if (route.view === 'write') return { nodeId: route.nodeId ?? null, mode: route.mode ?? 'scene' };
-  return { nodeId: null, mode: 'scene' };
+  if (route.view === "write") return { nodeId: route.nodeId ?? null, mode: route.mode ?? "scene" };
+  return { nodeId: null, mode: "scene" };
 }
 
 /** The node actions apply to: the one on screen, or the last scene written in. */
@@ -498,22 +513,22 @@ export function focusOpenEditor() {
 export function openScene(id: string, options: { keepFocus?: boolean } = {}) {
   const here = routeState();
   // Asking for the scene already open means: back to writing.
-  if (here.nodeId === id && here.mode === 'scene' && useNav.getState().route.view === 'write') {
+  if (here.nodeId === id && here.mode === "scene" && useNav.getState().route.view === "write") {
     if (!options.keepFocus) focusOpenEditor();
     return;
   }
   leaveFocusAlone = options.keepFocus ?? false;
   const { bookId } = useWrite.getState();
-  useNav.getState().go({ view: 'write', bookId: bookId ?? undefined, nodeId: id });
+  useNav.getState().go({ view: "write", bookId: bookId ?? undefined, nodeId: id });
 }
 
 export function goToMode(mode: WriteMode, nodeId?: string | null) {
   const { bookId } = useWrite.getState();
   useNav.getState().go({
-    view: 'write',
+    view: "write",
     bookId: bookId ?? undefined,
     nodeId: nodeId ?? undefined,
-    mode: mode === 'scene' ? undefined : mode,
+    mode: mode === "scene" ? undefined : mode,
   });
 }
 
@@ -521,13 +536,13 @@ export function goToMode(mode: WriteMode, nodeId?: string | null) {
 export function openNode(id: string) {
   const node = useWrite.getState().index.byId.get(id);
   if (!node) return;
-  if (node.kind === 'scene') {
+  if (node.kind === "scene") {
     openScene(id);
     return;
   }
   const { mode } = routeState();
-  if (node.kind === 'part') goToMode('cork', id);
-  else goToMode(mode === 'cork' ? 'cork' : 'read', id);
+  if (node.kind === "part") goToMode("cork", id);
+  else goToMode(mode === "cork" ? "cork" : "read", id);
 }
 
 export function stepScene(direction: 1 | -1) {
@@ -536,7 +551,7 @@ export function stepScene(direction: 1 | -1) {
   const scenes = index.scenes;
   if (scenes.length === 0) return;
   const node = current ? index.byId.get(current) : undefined;
-  if (node?.kind === 'scene') {
+  if (node?.kind === "scene") {
     const at = scenes.findIndex((s) => s.id === node.id);
     const next = scenes[at + direction];
     if (next) openScene(next.id);
@@ -575,27 +590,37 @@ export function expandTo(id: string) {
 export function setDetailsOpen(detailsOpen: boolean) {
   useWrite.setState({ detailsOpen });
   try {
-    localStorage.setItem(DETAILS_KEY, detailsOpen ? '1' : '0');
+    localStorage.setItem(DETAILS_KEY, detailsOpen ? "1" : "0");
   } catch {
     // It still applies for this session.
   }
 }
 
-async function createNode(kind: NodeKind, parentId: string | null, afterId?: string): Promise<NodeMeta> {
+async function createNode(
+  kind: NodeKind,
+  parentId: string | null,
+  afterId?: string,
+): Promise<NodeMeta> {
   const { bookId, index } = useWrite.getState();
-  if (!bookId) throw new Error(t('Add a book first.'));
-  return api.nodes.create({ bookId, parentId, kind, title: nextTitle(index, kind, parentId), afterId });
+  if (!bookId) throw new Error(t("Add a book first."));
+  return api.nodes.create({
+    bookId,
+    parentId,
+    kind,
+    title: nextTitle(index, kind, parentId),
+    afterId,
+  });
 }
 
 async function readyToEdit(): Promise<boolean> {
   if (!useWrite.getState().ready) await syncNow();
   if (useWrite.getState().bookId) return true;
-  toast(t('Add a book first.'));
+  toast(t("Add a book first."));
   return false;
 }
 
 function reportFailure(what: string, e: unknown) {
-  toast(t('{what}: {reason}', { what, reason: errorMessage(e) }), 'error');
+  toast(t("{what}: {reason}", { what, reason: errorMessage(e) }), "error");
 }
 
 /** Makes a scene and opens it. Pressing the shortcut twice quickly makes only one. */
@@ -609,19 +634,19 @@ export async function newScene(fromId: string | null = currentNodeId()): Promise
     const plan = planNewScene(useWrite.getState().index, fromId);
     let chapterId: string;
     let afterId: string | undefined;
-    if ('chapter' in plan) {
-      const chapter = await createNode('chapter', plan.chapter.parentId, plan.chapter.afterId);
+    if ("chapter" in plan) {
+      const chapter = await createNode("chapter", plan.chapter.parentId, plan.chapter.afterId);
       chapterId = chapter.id;
     } else {
       chapterId = plan.chapterId;
       afterId = plan.afterId;
     }
-    const scene = await createNode('scene', chapterId, afterId);
+    const scene = await createNode("scene", chapterId, afterId);
     await syncNow();
     expandTo(scene.id);
     openScene(scene.id);
   } catch (e) {
-    reportFailure(t('Could not add a scene'), e);
+    reportFailure(t("Could not add a scene"), e);
   } finally {
     creatingScene = false;
   }
@@ -632,47 +657,47 @@ export async function newChapter(fromId: string | null = currentNodeId()): Promi
   if (!(await readyToEdit())) return;
   try {
     const plan = planNewChapter(useWrite.getState().index, fromId);
-    const chapter = await createNode('chapter', plan.parentId, plan.afterId);
+    const chapter = await createNode("chapter", plan.parentId, plan.afterId);
     const scene = await api.nodes.create({
       bookId: chapter.bookId,
       parentId: chapter.id,
-      kind: 'scene',
-      title: t('Scene {number}', { number: 1 }),
+      kind: "scene",
+      title: t("Scene {number}", { number: 1 }),
     });
     await syncNow();
     expandTo(scene.id);
     openScene(scene.id);
   } catch (e) {
-    reportFailure(t('Could not add a chapter'), e);
+    reportFailure(t("Could not add a chapter"), e);
   }
 }
 
 export async function newPart(): Promise<void> {
   if (!(await readyToEdit())) return;
   try {
-    const part = await createNode('part', null);
+    const part = await createNode("part", null);
     await syncNow();
-    goToMode('cork', part.id);
+    goToMode("cork", part.id);
   } catch (e) {
-    reportFailure(t('Could not add a part'), e);
+    reportFailure(t("Could not add a part"), e);
   }
 }
 
 export async function newBook(): Promise<void> {
   const title = await promptText({
-    title: t('New book'),
-    label: t('Title'),
-    confirmLabel: t('Create'),
-    validate: (v) => (v.trim() ? null : t('A book needs a title.')),
+    title: t("New book"),
+    label: t("Title"),
+    confirmLabel: t("Create"),
+    validate: (v) => (v.trim() ? null : t("A book needs a title.")),
   });
   if (!title) return;
   try {
     await flushAllEditors();
     const { id } = await api.books.create(title.trim());
     selectBook(id);
-    useNav.getState().go({ view: 'write', bookId: id });
+    useNav.getState().go({ view: "write", bookId: id });
   } catch (e) {
-    reportFailure(t('Could not add the book'), e);
+    reportFailure(t("Could not add the book"), e);
   }
 }
 
@@ -688,7 +713,7 @@ export async function reorderBooks(ids: string[]): Promise<void> {
     await syncNow();
   } catch (e) {
     useWrite.setState({ books: before });
-    reportFailure(t('Could not move the book'), e);
+    reportFailure(t("Could not move the book"), e);
   }
 }
 
@@ -710,7 +735,7 @@ export async function renameNode(id: string, title: string): Promise<void> {
   try {
     await writeNode(id, { title: clean });
   } catch (e) {
-    reportFailure(t('Could not rename it'), e);
+    reportFailure(t("Could not rename it"), e);
   }
 }
 
@@ -727,7 +752,7 @@ export async function moveNode(id: string, parentId: string | null, index: numbe
     noteChange();
   } catch (e) {
     noteChange();
-    reportFailure(t('Could not move it'), e);
+    reportFailure(t("Could not move it"), e);
     await syncNow();
   }
 }
@@ -765,27 +790,30 @@ export function openSceneId(): string | null {
 export async function splitOpenScene(): Promise<void> {
   const controls = focusedControls();
   if (!controls) {
-    toast(t('Open a scene and put the cursor where the new one should begin.'));
+    toast(t("Open a scene and put the cursor where the new one should begin."));
     return;
   }
   const parts = controls.partsAtCursor();
   if (!parts) {
-    toast(t('Put the cursor inside the text, where the new scene should begin.'));
+    toast(t("Put the cursor inside the text, where the new scene should begin."));
     return;
   }
   controls.pause();
   try {
     await controls.flush();
     // A save still waiting to be retried would later write the whole text over the first half.
-    if (sceneHasUnsavedWork(controls.id)) throw new Error('the latest changes have not been saved yet');
+    if (sceneHasUnsavedWork(controls.id))
+      throw new Error("the latest changes have not been saved yet");
     const original = controls.id;
     const made = await api.splitScene(original, parts.before, parts.after);
     await syncNow();
     openScene(made.id);
-    useWrite.setState({ undo: { kind: 'split', id: made.id, original, label: t('Split the scene in two.') } });
+    useWrite.setState({
+      undo: { kind: "split", id: made.id, original, label: t("Split the scene in two.") },
+    });
   } catch (e) {
     controls.resume();
-    reportFailure(t('Could not split the scene'), e);
+    reportFailure(t("Could not split the scene"), e);
   }
 }
 
@@ -795,20 +823,27 @@ export async function splitOpenScene(): Promise<void> {
  */
 export async function undoSplit(original: string, made: string): Promise<void> {
   const { index, undo } = useWrite.getState();
-  if (undo?.kind === 'split' && undo.id === made) useWrite.setState({ undo: null });
+  if (undo?.kind === "split" && undo.id === made) useWrite.setState({ undo: null });
   if (neighborScene(index, original, 1)?.id !== made) {
-    toast(t('The two halves are no longer next to each other, so the split cannot be undone here. Each half has its history.'));
+    toast(
+      t(
+        "The two halves are no longer next to each other, so the split cannot be undone here. Each half has its history.",
+      ),
+    );
     return;
   }
   await mergeWithNext(original, { undoingSplit: true });
 }
 
 /** Moves the next scene onto the end of this one. The next scene goes to the trash. */
-export async function mergeWithNext(id: string, options: { undoingSplit?: boolean } = {}): Promise<void> {
+export async function mergeWithNext(
+  id: string,
+  options: { undoingSplit?: boolean } = {},
+): Promise<void> {
   const { index } = useWrite.getState();
   const next = neighborScene(index, id, 1);
   if (!next) {
-    toast(t('This is the last scene in the book, so there is nothing to merge it with.'));
+    toast(t("This is the last scene in the book, so there is nothing to merge it with."));
     return;
   }
   // The two scenes may be open side by side, and neither may keep typing through this.
@@ -816,7 +851,8 @@ export async function mergeWithNext(id: string, options: { undoingSplit?: boolea
   involved.forEach((c) => c.pause());
   try {
     await flushAllEditors();
-    if (sceneHasUnsavedWork(id) || sceneHasUnsavedWork(next.id)) throw new Error('the latest changes have not been saved yet');
+    if (sceneHasUnsavedWork(id) || sceneHasUnsavedWork(next.id))
+      throw new Error("the latest changes have not been saved yet");
     await api.mergeScene(id);
     await syncNow();
     const focused = focusedControls();
@@ -827,38 +863,48 @@ export async function mergeWithNext(id: string, options: { undoingSplit?: boolea
       else if (c === focused) openScene(id);
     });
     if (options.undoingSplit) {
-      toast(t('The scene is whole again.'), 'success');
+      toast(t("The scene is whole again."), "success");
       return;
     }
     const kept = index.byId.get(id);
     // Bringing the merged scene back from the trash takes its text back out of this one.
     useWrite.setState({
-      undo: { kind: 'node', id: next.id, label: t('Merged “{next}”.', { next: displayTitle(next) }) },
+      undo: {
+        kind: "node",
+        id: next.id,
+        label: t("Merged “{next}”.", { next: displayTitle(next) }),
+      },
     });
     toast(
       kept
-        ? t('Merged “{next}” into “{kept}”. The earlier text of both is in their history, and the old scene is in the trash.', {
-            next: displayTitle(next),
-            kept: displayTitle(kept),
-          })
-        : t('Merged “{next}” into “the scene before it”. The earlier text of both is in their history, and the old scene is in the trash.', {
-            next: displayTitle(next),
-          }),
-      'info',
-      { label: t('Show history'), run: () => void openSceneHistory(id) },
+        ? t(
+            "Merged “{next}” into “{kept}”. The earlier text of both is in their history, and the old scene is in the trash.",
+            {
+              next: displayTitle(next),
+              kept: displayTitle(kept),
+            },
+          )
+        : t(
+            "Merged “{next}” into “the scene before it”. The earlier text of both is in their history, and the old scene is in the trash.",
+            {
+              next: displayTitle(next),
+            },
+          ),
+      "info",
+      { label: t("Show history"), run: () => void openSceneHistory(id) },
     );
   } catch (e) {
     involved.forEach((c) => c.resume());
-    reportFailure(t('Could not merge the scenes'), e);
+    reportFailure(t("Could not merge the scenes"), e);
   }
 }
 
 function describeDeleted(index: TreeIndex, node: NodeMeta): string {
   const count = scenesUnder(index, node.id).length;
   const title = displayTitle(node);
-  if (node.kind === 'scene' || count === 0) return t('Deleted “{title}”.', { title });
-  if (count === 1) return t('Deleted “{title}” and its scene.', { title });
-  return t('Deleted “{title}” and its {count} scenes.', { title, count });
+  if (node.kind === "scene" || count === 0) return t("Deleted “{title}”.", { title });
+  if (count === 1) return t("Deleted “{title}” and its scene.", { title });
+  return t("Deleted “{title}” and its {count} scenes.", { title, count });
 }
 
 /** The nearest scene outside a branch about to go, to move to in its place. */
@@ -880,15 +926,15 @@ export async function deleteNode(id: string): Promise<void> {
     if (nodeId && (nodeId === id || isInside(index, nodeId, id))) {
       const next = sceneOutside(index, id);
       // Someone working through the binder from the keyboard stays there.
-      if (mode === 'scene' && next) openScene(next.id, { keepFocus: true });
+      if (mode === "scene" && next) openScene(next.id, { keepFocus: true });
       else goToMode(mode, undefined);
-      if (next && lastScenes.get(bookId ?? '') === nodeId) lastScenes.set(bookId ?? '', next.id);
+      if (next && lastScenes.get(bookId ?? "") === nodeId) lastScenes.set(bookId ?? "", next.id);
     }
     await api.nodes.remove(id);
     await syncNow();
-    useWrite.setState({ undo: { kind: 'node', id, label: describeDeleted(index, node) } });
+    useWrite.setState({ undo: { kind: "node", id, label: describeDeleted(index, node) } });
   } catch (e) {
-    reportFailure(t('Could not delete it'), e);
+    reportFailure(t("Could not delete it"), e);
   }
 }
 
@@ -907,11 +953,14 @@ export async function restoreNode(id: string): Promise<void> {
       if (!(e instanceof RpcError && e.code === MERGED_TEXT_CHANGED)) throw e;
       const node = await api.nodes.get(id);
       const yes = await confirm({
-        title: t('Restore this scene?'),
-        message: t('“{title}” was merged into another scene, which has changed since. Its text may now be in both scenes. Check the other scene after restoring it.', {
-          title: displayTitle(node),
-        }),
-        confirmLabel: t('Restore anyway'),
+        title: t("Restore this scene?"),
+        message: t(
+          "“{title}” was merged into another scene, which has changed since. Its text may now be in both scenes. Check the other scene after restoring it.",
+          {
+            title: displayTitle(node),
+          },
+        ),
+        confirmLabel: t("Restore anyway"),
       });
       if (!yes) return;
       await sceneUndo.restore(id, true);
@@ -922,19 +971,19 @@ export async function restoreNode(id: string): Promise<void> {
     const first = index.byId.has(id) ? scenesUnder(index, id)[0] : undefined;
     if (first) {
       expandTo(first.id);
-      if (routeState().mode === 'scene') openScene(first.id);
+      if (routeState().mode === "scene") openScene(first.id);
     }
   } catch (e) {
-    reportFailure(t('Could not restore it'), e);
+    reportFailure(t("Could not restore it"), e);
   }
 }
 
 /** Deletes one item in the trash for good, after asking. */
 export async function purgeNode(node: NodeMeta): Promise<void> {
   const yes = await confirm({
-    title: t('Delete “{title}” forever?', { title: displayTitle(node) }),
-    message: t('It and its saved versions will be gone for good. This can’t be undone.'),
-    confirmLabel: t('Delete forever'),
+    title: t("Delete “{title}” forever?", { title: displayTitle(node) }),
+    message: t("It and its saved versions will be gone for good. This can’t be undone."),
+    confirmLabel: t("Delete forever"),
     danger: true,
   });
   if (!yes) return;
@@ -942,19 +991,21 @@ export async function purgeNode(node: NodeMeta): Promise<void> {
     await api.purgeNode(node.id);
     if (useWrite.getState().undo?.id === node.id) useWrite.setState({ undo: null });
   } catch (e) {
-    reportFailure(t('Could not delete it'), e);
+    reportFailure(t("Could not delete it"), e);
   }
 }
 
 /** Deletes everything in this book's trash for good, after asking. */
 export async function emptyNodeTrash(bookId: string, count: number): Promise<void> {
   const yes = await confirm({
-    title: t('Empty the trash?'),
+    title: t("Empty the trash?"),
     message:
       count === 1
-        ? t('1 item and its saved versions will be gone for good. This can’t be undone.')
-        : t('{count} items and their saved versions will be gone for good. This can’t be undone.', { count }),
-    confirmLabel: t('Empty trash'),
+        ? t("1 item and its saved versions will be gone for good. This can’t be undone.")
+        : t("{count} items and their saved versions will be gone for good. This can’t be undone.", {
+            count,
+          }),
+    confirmLabel: t("Empty trash"),
     danger: true,
   });
   if (!yes) return;
@@ -962,7 +1013,7 @@ export async function emptyNodeTrash(bookId: string, count: number): Promise<voi
     await api.emptyNodeTrash(bookId);
     useWrite.setState({ undo: null });
   } catch (e) {
-    reportFailure(t('Could not empty the trash'), e);
+    reportFailure(t("Could not empty the trash"), e);
   }
 }
 
@@ -971,11 +1022,13 @@ export async function deleteBook(book: Book): Promise<void> {
     await flushAllEditors();
     await api.books.remove(book.id);
     await syncNow();
-    useWrite.setState({ undo: { kind: 'book', id: book.id, label: t('Deleted “{title}”.', { title: book.title }) } });
+    useWrite.setState({
+      undo: { kind: "book", id: book.id, label: t("Deleted “{title}”.", { title: book.title }) },
+    });
     const { bookId } = useWrite.getState();
-    useNav.getState().go({ view: 'write', bookId: bookId ?? undefined });
+    useNav.getState().go({ view: "write", bookId: bookId ?? undefined });
   } catch (e) {
-    reportFailure(t('Could not delete the book'), e);
+    reportFailure(t("Could not delete the book"), e);
   }
 }
 
@@ -984,17 +1037,17 @@ export async function restoreBook(id: string): Promise<void> {
     await api.books.restore(id);
     if (useWrite.getState().undo?.id === id) useWrite.setState({ undo: null });
     selectBook(id);
-    useNav.getState().go({ view: 'write', bookId: id });
+    useNav.getState().go({ view: "write", bookId: id });
   } catch (e) {
-    reportFailure(t('Could not restore the book'), e);
+    reportFailure(t("Could not restore the book"), e);
   }
 }
 
 export function undoLastDelete() {
   const entry = useWrite.getState().undo;
   if (!entry) return;
-  if (entry.kind === 'split') void undoSplit(entry.original ?? '', entry.id);
-  else if (entry.kind === 'node') void restoreNode(entry.id);
+  if (entry.kind === "split") void undoSplit(entry.original ?? "", entry.id);
+  else if (entry.kind === "node") void restoreNode(entry.id);
   else void restoreBook(entry.id);
 }
 

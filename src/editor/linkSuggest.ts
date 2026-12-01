@@ -1,7 +1,7 @@
 /** Choosing a page by name: used by `[[` in the editor and by the wiki's title fields. */
 
-import { titleKey } from '../lib/text';
-import type { TitleEntry } from '../lib/types';
+import { titleKey } from "../lib/text";
+import type { TitleEntry } from "../lib/types";
 
 export interface TitleMatch {
   entry: TitleEntry;
@@ -11,7 +11,9 @@ export interface TitleMatch {
 
 /** Compares names ignoring case, spacing and accents, so "eowyn" finds "Éowyn". */
 export function foldName(name: string): string {
-  return titleKey(name).normalize('NFD').replace(/\p{M}+/gu, '');
+  return titleKey(name)
+    .normalize("NFD")
+    .replace(/\p{M}+/gu, "");
 }
 
 interface FoldedNames {
@@ -94,7 +96,7 @@ export interface LinkQuery {
 const MAX_QUERY_CHARS = 100;
 
 /** Stands in for a line break or citation, which no link can contain. */
-export const INLINE_LEAF = '￼';
+export const INLINE_LEAF = "￼";
 
 const NOT_IN_A_LINK = /[[\]\n￼]/;
 
@@ -103,12 +105,12 @@ const NOT_IN_A_LINK = /[[\]\n￼]/;
  * Supports `[[query`, `[[query|label` and `[[query|label]]` with the cursor after the
  * query, which is what starting a link on selected text leaves behind.
  */
-export function findLinkQuery(before: string, after = ''): LinkQuery | null {
-  const start = before.lastIndexOf('[[');
+export function findLinkQuery(before: string, after = ""): LinkQuery | null {
+  const start = before.lastIndexOf("[[");
   if (start < 0) return null;
   const inner = before.slice(start + 2);
   if (inner.length > MAX_QUERY_CHARS || NOT_IN_A_LINK.test(inner)) return null;
-  const bar = inner.indexOf('|');
+  const bar = inner.indexOf("|");
   if (bar >= 0) {
     return { start, trailing: 0, query: inner.slice(0, bar).trim(), label: inner.slice(bar + 1) };
   }

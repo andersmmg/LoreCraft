@@ -3,13 +3,13 @@
  * `useWikiSession` always holds the focused pane's.
  */
 
-import type { Editor } from '@tiptap/core';
-import { create } from 'zustand';
+import type { Editor } from "@tiptap/core";
+import { create } from "zustand";
 
-import { useNav } from '../state/nav';
-import type { PaneId } from '../state/tabs';
+import { useNav } from "../state/nav";
+import type { PaneId } from "../state/tabs";
 
-export type PageTab = 'read' | 'edit' | 'history' | 'talk';
+export type PageTab = "read" | "edit" | "history" | "talk";
 
 interface WikiSession {
   pageId: string | null;
@@ -23,9 +23,9 @@ interface WikiSession {
 
 const EMPTY: WikiSession = {
   pageId: null,
-  title: '',
+  title: "",
   editor: null,
-  tab: 'read',
+  tab: "read",
   switchTab: null,
 };
 
@@ -46,12 +46,12 @@ useNav.subscribe((nav) => {
 
 /** The article in a pane has changed. A view outside any pane counts as the first. */
 export function publishSession(paneId: PaneId | null, session: WikiSession) {
-  byPane.set(paneId ?? 'main', session);
+  byPane.set(paneId ?? "main", session);
   showFocused();
 }
 
 export function clearSession(paneId: PaneId | null, pageId: string) {
-  const pane = paneId ?? 'main';
+  const pane = paneId ?? "main";
   if (byPane.get(pane)?.pageId !== pageId) return;
   byPane.delete(pane);
   showFocused();

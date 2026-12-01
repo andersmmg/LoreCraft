@@ -5,7 +5,7 @@
  */
 
 function withoutComments(css: string): string {
-  return css.replace(/\/\*[\s\S]*?\*\//g, '');
+  return css.replace(/\/\*[\s\S]*?\*\//g, "");
 }
 
 /** The rules that put elements on a named page, as `.title-page { page: title-page }`. */
@@ -13,9 +13,9 @@ export function namedPageRules(css: string): { selector: string; name: string }[
   const rules: { selector: string; name: string }[] = [];
   for (const match of withoutComments(css).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const selector = match[1]!.trim();
-    if (!selector || selector.includes('@')) continue;
+    if (!selector || selector.includes("@")) continue;
     const page = /(?:^|;)\s*page\s*:\s*([\w-]+)/.exec(match[2]!);
-    if (page && page[1] !== 'auto') rules.push({ selector, name: page[1]! });
+    if (page && page[1] !== "auto") rules.push({ selector, name: page[1]! });
   }
   return rules;
 }
@@ -23,12 +23,14 @@ export function namedPageRules(css: string): { selector: string; name: string }[
 /** The fonts the margin boxes are set in. */
 export function marginBoxFonts(css: string): { family: string; italic: boolean; bold: boolean }[] {
   const fonts = new Map<string, { family: string; italic: boolean; bold: boolean }>();
-  for (const match of withoutComments(css).matchAll(/@(?:top|bottom)-(?:left|center|right)\s*\{([^{}]*)\}/g)) {
+  for (const match of withoutComments(css).matchAll(
+    /@(?:top|bottom)-(?:left|center|right)\s*\{([^{}]*)\}/g,
+  )) {
     const family = /font-family\s*:\s*([^;]+)/.exec(match[1]!)?.[1]?.trim();
     if (!family) continue;
     const italic = /font-style\s*:\s*(italic|oblique)/.test(match[1]!);
-    const weight = /font-weight\s*:\s*(\w+)/.exec(match[1]!)?.[1] ?? '';
-    const bold = weight === 'bold' || Number(weight) >= 600;
+    const weight = /font-weight\s*:\s*(\w+)/.exec(match[1]!)?.[1] ?? "";
+    const bold = weight === "bold" || Number(weight) >= 600;
     fonts.set(JSON.stringify([family, italic, bold]), { family, italic, bold });
   }
   return [...fonts.values()];
@@ -37,9 +39,9 @@ export function marginBoxFonts(css: string): { family: string; italic: boolean; 
 /** Every letter the margin boxes could show: digits, and the words in the style sheet. */
 export function glyphSampleText(css: string): string {
   const quoted = [...withoutComments(css).matchAll(/"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'/g)]
-    .map((match) => (match[1] ?? match[2])!.replace(/\\(.)/g, '$1'))
-    .join('');
-  return [...new Set(`0123456789 /${quoted}`.replace(/\s/g, ''))].join('');
+    .map((match) => (match[1] ?? match[2])!.replace(/\\(.)/g, "$1"))
+    .join("");
+  return [...new Set(`0123456789 /${quoted}`.replace(/\s/g, ""))].join("");
 }
 
 /**
@@ -51,7 +53,7 @@ export function pageNamesFromMarkers(
   placed: { name: string; start: string; end: string }[],
   markers: Record<string, number>,
 ): string[] {
-  const names = Array.from({ length: pages }, () => '');
+  const names = Array.from({ length: pages }, () => "");
   for (const { name, start, end } of placed) {
     const first = markers[start];
     if (!first) continue;

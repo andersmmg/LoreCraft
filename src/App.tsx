@@ -1,30 +1,35 @@
-import { useEffect, useState } from 'react';
-import { listen } from '@tauri-apps/api/event';
+import { useEffect, useState } from "react";
+import { listen } from "@tauri-apps/api/event";
 
-import { AppShell } from './shell/AppShell';
-import { StartScreen } from './shell/StartScreen';
-import { DialogHost } from './shell/dialogs';
-import { ToastHost, toast } from './shell/toasts';
-import { CommandPalette } from './shell/CommandPalette';
-import { startContextMenuGuard, startShortcuts } from './shell/commands';
-import { registerCoreCommands } from './shell/coreCommands';
-import { registerModules } from './shell/modules';
-import { startLinkActions } from './shell/ContextMenu';
-import { afterProjectChanged, handleWindowClose, openProject, reopenLastProject } from './shell/fileActions';
-import { offerRecovery } from './shell/RecoveryDialog';
-import { setLocale, subscribeLocale } from './lib/i18n';
-import { startEventBridge } from './state/events';
-import { startLanguageTracking } from './state/language';
-import { useProject } from './state/project';
-import { useSettings } from './state/settings';
-import { useAutoSave } from './shell/useAutoSave';
-import { startWorkspaceTracking, useProjectSwitching } from './shell/workspace';
-import { FirstRunGuide, startFirstRunGuide } from './help';
-import { HoverCardHost } from './wiki';
-import { clearAssetCache } from './lib/assets';
-import { setPlatform } from './lib/platform';
-import * as api from './lib/api';
-import { errorMessage } from './lib/rpc';
+import { AppShell } from "./shell/AppShell";
+import { StartScreen } from "./shell/StartScreen";
+import { DialogHost } from "./shell/dialogs";
+import { ToastHost, toast } from "./shell/toasts";
+import { CommandPalette } from "./shell/CommandPalette";
+import { startContextMenuGuard, startShortcuts } from "./shell/commands";
+import { registerCoreCommands } from "./shell/coreCommands";
+import { registerModules } from "./shell/modules";
+import { startLinkActions } from "./shell/ContextMenu";
+import {
+  afterProjectChanged,
+  handleWindowClose,
+  openProject,
+  reopenLastProject,
+} from "./shell/fileActions";
+import { offerRecovery } from "./shell/RecoveryDialog";
+import { setLocale, subscribeLocale } from "./lib/i18n";
+import { startEventBridge } from "./state/events";
+import { startLanguageTracking } from "./state/language";
+import { useProject } from "./state/project";
+import { useSettings } from "./state/settings";
+import { useAutoSave } from "./shell/useAutoSave";
+import { startWorkspaceTracking, useProjectSwitching } from "./shell/workspace";
+import { FirstRunGuide, startFirstRunGuide } from "./help";
+import { HoverCardHost } from "./wiki";
+import { clearAssetCache } from "./lib/assets";
+import { setPlatform } from "./lib/platform";
+import * as api from "./lib/api";
+import { errorMessage } from "./lib/rpc";
 
 let started = false;
 
@@ -47,8 +52,8 @@ async function startup(): Promise<void> {
   startLinkActions();
   startContextMenuGuard();
   startWorkspaceTracking();
-  await listen('app://close-requested', () => void handleWindowClose());
-  await listen<string>('app://open-file', (event) => void openProject(event.payload));
+  await listen("app://close-requested", () => void handleWindowClose());
+  await listen<string>("app://open-file", (event) => void openProject(event.payload));
 
   // Let the window appear before any dialog asks a question.
   await api.app.ready();
@@ -80,7 +85,7 @@ export function App() {
   useEffect(() => {
     startup()
       .catch((e) => {
-        toast(`LoreCraft could not start properly: ${errorMessage(e)}`, 'error');
+        toast(`LoreCraft could not start properly: ${errorMessage(e)}`, "error");
         void api.app.ready().catch(() => {});
       })
       .finally(() => setReady(true));

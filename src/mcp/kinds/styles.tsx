@@ -6,13 +6,20 @@
  * which Undo puts back unless the style or choice has changed since.
  */
 
-import { t } from '../../lib/i18n';
-import { errorMessage } from '../../lib/rpc';
-import { useLocale } from '../../state/language';
-import { useSettings } from '../../state/settings';
-import { compareTexts } from '../../wiki/diff';
-import { blendStyles } from '../../writingStyles/prompt';
-import { deleteCustomStyle, getActiveStyle, getStyle, saveCustomStyle, setActiveStyle, toggleFavorite } from '../../writingStyles/store';
+import { t } from "../../lib/i18n";
+import { errorMessage } from "../../lib/rpc";
+import { useLocale } from "../../state/language";
+import { useSettings } from "../../state/settings";
+import { compareTexts } from "../../wiki/diff";
+import { blendStyles } from "../../writingStyles/prompt";
+import {
+  deleteCustomStyle,
+  getActiveStyle,
+  getStyle,
+  saveCustomStyle,
+  setActiveStyle,
+  toggleFavorite,
+} from "../../writingStyles/store";
 import {
   GENRES,
   TRAIT_FIELDS,
@@ -24,10 +31,10 @@ import {
   type StyleScope,
   type StyleTraits,
   type TraitKey,
-} from '../../writingStyles/types';
-import type { AnyProposal } from '../api';
-import { changedSince, DiffView, goneSince, isLiveNode } from './shared';
-import { defineKind, type ApplyResult, type ProposalKind, type UndoResult } from './types';
+} from "../../writingStyles/types";
+import type { AnyProposal } from "../api";
+import { changedSince, DiffView, goneSince, isLiveNode } from "./shared";
+import { defineKind, type ApplyResult, type ProposalKind, type UndoResult } from "./types";
 
 /** The fields a tool can give a style, as the Rust tools name them. */
 interface StyleFields {
@@ -65,22 +72,25 @@ export interface DefaultStylePayload {
 /** JSON with sorted keys, so a style read back from the settings compares equal. */
 export function stamp(value: unknown): string {
   return JSON.stringify(value, (_key, v: unknown) =>
-    v && typeof v === 'object' && !Array.isArray(v)
-      ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)))
+    v && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(
+          Object.entries(v as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)),
+        )
       : v,
   );
 }
 
 const genreIds = new Set<string>(GENRES.map((g) => g.id));
-const knownGenres = (list: string[] | undefined): Genre[] => (list ?? []).filter((g) => genreIds.has(g)) as Genre[];
+const knownGenres = (list: string[] | undefined): Genre[] =>
+  (list ?? []).filter((g) => genreIds.has(g)) as Genre[];
 
 function emptyTraits(): StyleTraits {
-  return Object.fromEntries(TRAIT_FIELDS.map(({ key }) => [key, ''])) as unknown as StyleTraits;
+  return Object.fromEntries(TRAIT_FIELDS.map(({ key }) => [key, ""])) as unknown as StyleTraits;
 }
 
 function customNow(id: string): CustomStyle | null {
   const style = getStyle(id);
-  return style?.kind === 'custom' ? style : null;
+  return style?.kind === "custom" ? style : null;
 }
 
 /** A style with a tool's changes in it. Traits merge; an empty prompt clears it. */
@@ -88,7 +98,8 @@ function withChanges(style: CustomStyle, changes: StyleFields): CustomStyle {
   const next: CustomStyle = { ...style };
   if (changes.name !== undefined) next.name = changes.name;
   if (changes.summary !== undefined) next.summary = changes.summary;
-  if (changes.promptOverride !== undefined) next.promptOverride = changes.promptOverride.trim() || undefined;
+  if (changes.promptOverride !== undefined)
+    next.promptOverride = changes.promptOverride.trim() || undefined;
   if (changes.traits) next.traits = { ...style.traits, ...changes.traits };
   if (changes.genres) next.genres = knownGenres(changes.genres);
   return next;
@@ -100,14 +111,27 @@ function withChanges(style: CustomStyle, changes: StyleFields): CustomStyle {
 
 function Fields({ fields, before }: { fields: StyleFields; before?: CustomStyle }) {
   const rows: { label: string; old: string; now: string }[] = [];
-  if (fields.name !== undefined) rows.push({ label: t('Name'), old: before?.name ?? '', now: fields.name });
-  if (fields.summary !== undefined) rows.push({ label: t('Description'), old: before?.summary ?? '', now: fields.summary });
-  if (fields.promptOverride !== undefined) rows.push({ label: t('Prompt'), old: before?.promptOverride ?? '', now: fields.promptOverride });
+  if (fields.name !== undefined)
+    rows.push({ label: t("Name"), old: before?.name ?? "", now: fields.name });
+  if (fields.summary !== undefined)
+    rows.push({ label: t("Description"), old: before?.summary ?? "", now: fields.summary });
+  if (fields.promptOverride !== undefined)
+    rows.push({
+      label: t("Prompt"),
+      old: before?.promptOverride ?? "",
+      now: fields.promptOverride,
+    });
   for (const { key } of TRAIT_FIELDS) {
     const now = fields.traits?.[key];
-    if (now !== undefined && now !== (before?.traits[key] ?? '')) rows.push({ label: traitLabel(key as TraitKey), old: before?.traits[key] ?? '', now });
+    if (now !== undefined && now !== (before?.traits[key] ?? ""))
+      rows.push({ label: traitLabel(key as TraitKey), old: before?.traits[key] ?? "", now });
   }
-  if (fields.genres) rows.push({ label: t('Genres'), old: before?.genres.join(', ') ?? '', now: fields.genres.join(', ') });
+  if (fields.genres)
+    rows.push({
+      label: t("Genres"),
+      old: before?.genres.join(", ") ?? "",
+      now: fields.genres.join(", "),
+    });
   return (
     <dl className="mcp-infobox mcp-details">
       {rows.map((row) => (
@@ -127,9 +151,13 @@ function NewStyleCard({ proposal }: { proposal: AnyProposal<NewStylePayload> }) 
   const { name, blend } = proposal.payload;
   return (
     <>
-      <p className="mcp-proposal-title">{t('New writing style: {name}', { name })}</p>
+      <p className="mcp-proposal-title">{t("New writing style: {name}", { name })}</p>
       {blend?.length ? (
-        <p>{t('A blend of {styles}.', { styles: blend.map((part) => `${part.name} (${part.weight})`).join(', ') })}</p>
+        <p>
+          {t("A blend of {styles}.", {
+            styles: blend.map((part) => `${part.name} (${part.weight})`).join(", "),
+          })}
+        </p>
       ) : (
         <Fields fields={{ ...proposal.payload, name: undefined }} />
       )}
@@ -141,7 +169,9 @@ function UpdateStyleCard({ proposal }: { proposal: AnyProposal<UpdateStylePayloa
   useLocale();
   return (
     <>
-      <p className="mcp-proposal-title">{t('Change to the writing style {name}', { name: proposal.payload.before.name })}</p>
+      <p className="mcp-proposal-title">
+        {t("Change to the writing style {name}", { name: proposal.payload.before.name })}
+      </p>
       <Fields fields={proposal.payload.changes} before={proposal.payload.before} />
     </>
   );
@@ -151,8 +181,10 @@ function DeleteStyleCard({ proposal }: { proposal: AnyProposal<DeleteStylePayloa
   useLocale();
   return (
     <>
-      <p className="mcp-proposal-title">{t('Delete the writing style {name}', { name: proposal.payload.before.name })}</p>
-      <p>{t('Projects that use it keep their own copy.')}</p>
+      <p className="mcp-proposal-title">
+        {t("Delete the writing style {name}", { name: proposal.payload.before.name })}
+      </p>
+      <p>{t("Projects that use it keep their own copy.")}</p>
     </>
   );
 }
@@ -160,11 +192,11 @@ function DeleteStyleCard({ proposal }: { proposal: AnyProposal<DeleteStylePayloa
 function DefaultStyleCard({ proposal }: { proposal: AnyProposal<DefaultStylePayload> }) {
   useLocale();
   const { styleName, before } = proposal.payload;
-  const beforeName = before ? (getStyle(before)?.name ?? before) : t('None');
+  const beforeName = before ? (getStyle(before)?.name ?? before) : t("None");
   return (
     <>
       <p className="mcp-proposal-title">{proposal.title}</p>
-      <DiffView lines={compareTexts(beforeName, styleName ?? t('None'))} />
+      <DiffView lines={compareTexts(beforeName, styleName ?? t("None"))} />
     </>
   );
 }
@@ -185,13 +217,20 @@ async function applyNew(p: AnyProposal<NewStylePayload>): Promise<ApplyResult> {
     const parts: BlendPart[] = [];
     for (const part of blend) {
       const found = getStyle(part.styleId);
-      if (!found) return { ok: false, reason: t('The style {name} is no longer there.', { name: part.name }) };
+      if (!found)
+        return {
+          ok: false,
+          reason: t("The style {name} is no longer there.", { name: part.name }),
+        };
       parts.push({ style: found, weight: part.weight });
     }
-    style = { ...blendStyles(parts), id: '', name };
+    style = { ...blendStyles(parts), id: "", name };
     if (p.payload.summary) style.summary = p.payload.summary;
   } else {
-    style = withChanges({ id: '', kind: 'custom', name, genres: [], summary: '', traits: emptyTraits() }, p.payload);
+    style = withChanges(
+      { id: "", kind: "custom", name, genres: [], summary: "", traits: emptyTraits() },
+      p.payload,
+    );
   }
   try {
     const saved = await saveCustomStyle(style);
@@ -220,7 +259,11 @@ async function applyUpdate(p: AnyProposal<UpdateStylePayload>): Promise<ApplyRes
   if (!now) return { ok: false, reason: goneSince() };
   try {
     const saved = await saveCustomStyle(withChanges(now, p.payload.changes));
-    const undo: SavedUndo & { was: CustomStyle } = { id: saved.id, after: stamp(customNow(saved.id) ?? saved), was: now };
+    const undo: SavedUndo & { was: CustomStyle } = {
+      id: saved.id,
+      after: stamp(customNow(saved.id) ?? saved),
+      was: now,
+    };
     return { ok: true, undo };
   } catch (error) {
     return { ok: false, reason: errorMessage(error) };
@@ -261,10 +304,14 @@ async function applyDelete(p: AnyProposal<DeleteStylePayload>): Promise<ApplyRes
 async function undoDelete(p: AnyProposal<DeleteStylePayload>, undo: unknown): Promise<UndoResult> {
   const info = undo as DeletedUndo | undefined;
   const style = info?.style ?? p.payload.before;
-  if (customNow(style.id)) return { ok: false, reason: t('That style is back already.') };
+  if (customNow(style.id)) return { ok: false, reason: t("That style is back already.") };
   try {
     await saveCustomStyle(style);
-    if (info?.favorite && !useSettings.getState().settings.writingStyles.favorites.includes(style.id)) await toggleFavorite(style.id);
+    if (
+      info?.favorite &&
+      !useSettings.getState().settings.writingStyles.favorites.includes(style.id)
+    )
+      await toggleFavorite(style.id);
   } catch (error) {
     return { ok: false, reason: errorMessage(error) };
   }
@@ -272,13 +319,17 @@ async function undoDelete(p: AnyProposal<DeleteStylePayload>, undo: unknown): Pr
 }
 
 async function scopeIsLive(scope: StyleScope): Promise<boolean> {
-  return scope.kind !== 'scene' || isLiveNode(scope.nodeId);
+  return scope.kind !== "scene" || isLiveNode(scope.nodeId);
 }
 
 async function applyDefault(p: AnyProposal<DefaultStylePayload>): Promise<ApplyResult> {
   const { scope, styleId, styleName } = p.payload;
   if (!(await scopeIsLive(scope))) return { ok: false, reason: goneSince() };
-  if (styleId && !getStyle(styleId)) return { ok: false, reason: t('The style {name} is no longer there.', { name: styleName ?? styleId }) };
+  if (styleId && !getStyle(styleId))
+    return {
+      ok: false,
+      reason: t("The style {name} is no longer there.", { name: styleName ?? styleId }),
+    };
   try {
     await setActiveStyle(scope, styleId);
   } catch (error) {
@@ -300,35 +351,40 @@ async function undoDefault(p: AnyProposal<DefaultStylePayload>): Promise<UndoRes
 }
 
 export const newWritingStyleKind = defineKind<NewStylePayload>({
-  kind: 'newWritingStyle',
+  kind: "newWritingStyle",
   Card: NewStyleCard,
   apply: applyNew,
   undo: undoNew,
-  accepted: () => t('Writing style created.'),
+  accepted: () => t("Writing style created."),
 });
 
 export const writingStyleKind = defineKind<UpdateStylePayload>({
-  kind: 'writingStyle',
+  kind: "writingStyle",
   Card: UpdateStyleCard,
   apply: applyUpdate,
   undo: undoUpdate,
-  accepted: () => t('Writing style changed.'),
+  accepted: () => t("Writing style changed."),
 });
 
 export const deleteWritingStyleKind = defineKind<DeleteStylePayload>({
-  kind: 'deleteWritingStyle',
+  kind: "deleteWritingStyle",
   Card: DeleteStyleCard,
   apply: applyDelete,
   undo: undoDelete,
-  accepted: () => t('Writing style deleted.'),
+  accepted: () => t("Writing style deleted."),
 });
 
 export const defaultStyleKind = defineKind<DefaultStylePayload>({
-  kind: 'defaultStyle',
+  kind: "defaultStyle",
   Card: DefaultStyleCard,
   apply: applyDefault,
   undo: undoDefault,
-  accepted: () => t('Default style changed.'),
+  accepted: () => t("Default style changed."),
 });
 
-export const stylesKinds: ProposalKind[] = [newWritingStyleKind, writingStyleKind, deleteWritingStyleKind, defaultStyleKind];
+export const stylesKinds: ProposalKind[] = [
+  newWritingStyleKind,
+  writingStyleKind,
+  deleteWritingStyleKind,
+  defaultStyleKind,
+];

@@ -4,29 +4,33 @@
  * stored text and never writes anything, so it cannot overwrite the real editor's work.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Editor } from '@tiptap/react';
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Editor } from "@tiptap/react";
 
-import * as api from './api';
-import { nameHighlightForScene, useNameHighlightSync } from './SceneEditor';
-import { displayTitle } from './tree';
-import { RichEditor } from '../editor';
-import { t } from '../lib/i18n';
-import { errorMessage } from '../lib/rpc';
-import type { Node } from '../lib/types';
-import { useDataVersion } from '../state/events';
-import { useLocale } from '../state/language';
+import * as api from "./api";
+import { nameHighlightForScene, useNameHighlightSync } from "./SceneEditor";
+import { displayTitle } from "./tree";
+import { RichEditor } from "../editor";
+import { t } from "../lib/i18n";
+import { errorMessage } from "../lib/rpc";
+import type { Node } from "../lib/types";
+import { useDataVersion } from "../state/events";
+import { useLocale } from "../state/language";
 
 /** How long the copy waits after a save, so that a burst of them is one reload. */
 const FOLLOW_DELAY_MS = 250;
 
-export function SceneCopy(props: { sceneId: string; note: string; action?: { label: string; run: () => void } }) {
+export function SceneCopy(props: {
+  sceneId: string;
+  note: string;
+  action?: { label: string; run: () => void };
+}) {
   useLocale();
   const { sceneId, note, action } = props;
   const [node, setNode] = useState<Node | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const editorRef = useRef<Editor | null>(null);
-  const changed = useDataVersion('nodeContent', 'nodes', `doc:node:${sceneId}`);
+  const changed = useDataVersion("nodeContent", "nodes", `doc:node:${sceneId}`);
   const loadedId = useRef<string | null>(null);
   const extensions = useMemo(() => [nameHighlightForScene()], []);
   useNameHighlightSync(useCallback(() => editorRef.current, []));
@@ -66,7 +70,7 @@ export function SceneCopy(props: { sceneId: string; note: string; action?: { lab
   if (problem) {
     return (
       <div className="view-pad" role="alert">
-        <p>{t('This scene could not be opened: {reason}', { reason: problem })}</p>
+        <p>{t("This scene could not be opened: {reason}", { reason: problem })}</p>
       </div>
     );
   }
@@ -91,7 +95,7 @@ export function SceneCopy(props: { sceneId: string; note: string; action?: { lab
             editable={false}
             variant="manuscript"
             toolbar={false}
-            source={{ kind: 'node', id: node.id, title }}
+            source={{ kind: "node", id: node.id, title }}
             extensions={extensions}
             onReady={(editor) => {
               editorRef.current = editor;

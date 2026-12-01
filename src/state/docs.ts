@@ -9,8 +9,8 @@
  * to a tab, or to the app the next day, finds the same spot.
  */
 
-import { useLayoutEffect, useState } from 'react';
-import { create } from 'zustand';
+import { useLayoutEffect, useState } from "react";
+import { create } from "zustand";
 
 interface ClaimStore {
   /** Document key to everyone holding or waiting for it, first in line first. */
@@ -40,7 +40,7 @@ function leave(key: string, owner: number) {
   });
 }
 
-export type ClaimState = 'free' | 'mine' | 'blocked';
+export type ClaimState = "free" | "mine" | "blocked";
 
 export interface DocClaim {
   state: ClaimState;
@@ -67,11 +67,11 @@ export function useDocClaim(key: string, wanted: boolean): DocClaim {
   useLayoutEffect(() => () => leave(key, owner), [key, owner]);
   const first = useClaims((s) => s.lines[key]?.[0] ?? null);
   const joined = useClaims((s) => s.lines[key]?.includes(owner) ?? false);
-  let state: ClaimState = 'free';
-  if (wanted && first === owner) state = 'mine';
-  else if (wanted && first !== null) state = 'blocked';
+  let state: ClaimState = "free";
+  if (wanted && first === owner) state = "mine";
+  else if (wanted && first !== null) state = "blocked";
   // Not in line yet: the first render, before the effect above has run.
-  else if (wanted && !joined) state = 'mine';
+  else if (wanted && !joined) state = "mine";
   return {
     state,
     watchOthers: first !== null && first !== owner,
@@ -162,10 +162,10 @@ export function allPlaces(): Record<string, DocPlace> {
 export function resetPlaces(saved?: unknown) {
   places.clear();
   tabScroll.clear();
-  if (typeof saved !== 'object' || saved === null) return;
+  if (typeof saved !== "object" || saved === null) return;
   for (const [key, value] of Object.entries(saved)) {
     const { anchor, head, scrollTop } = (value ?? {}) as Partial<DocPlace>;
-    if (typeof anchor === 'number' && typeof head === 'number' && typeof scrollTop === 'number') {
+    if (typeof anchor === "number" && typeof head === "number" && typeof scrollTop === "number") {
       places.set(key, { anchor, head, scrollTop });
     }
   }

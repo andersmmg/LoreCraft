@@ -4,19 +4,38 @@
  * changes the wiki: `applyProposal` is only ever called on what the writer approved.
  */
 
-import { estimateTokens } from '../../ai/context';
-import { pmToPlainText } from '../../editor/convert';
-import * as coreApi from '../../lib/api';
-import { allFieldValues, fieldValueAt, type FieldChange } from '../../lib/facts';
-import { titleKey } from '../../lib/text';
-import type { Infobox, InfoboxField, InfoboxFieldKind, PmNode } from '../../lib/types';
-import { SEMANTIC_FIELDS, TEMPLATES, templateBody, templateFor, templateInfobox } from '../../wiki/templates';
-import { normalizeForQuote, originalWords, quoteProblem } from '../quotes';
-import { momentOf, sceneDate, sceneTitle, type World, type WorldNode, type WorldPage } from '../rules/world';
-import { pagesForScene, renderPage, usableScene } from './lore';
-import { loreBlock, pageBlock, sceneBlock, WIKI_UPDATE_SCHEMA, WIKI_UPDATE_SYSTEM } from './prompts';
-import { scenesWithin } from './run';
-import type { AiBackend } from './types';
+import { estimateTokens } from "../../ai/context";
+import { pmToPlainText } from "../../editor/convert";
+import * as coreApi from "../../lib/api";
+import { allFieldValues, fieldValueAt, type FieldChange } from "../../lib/facts";
+import { titleKey } from "../../lib/text";
+import type { Infobox, InfoboxField, InfoboxFieldKind, PmNode } from "../../lib/types";
+import {
+  SEMANTIC_FIELDS,
+  TEMPLATES,
+  templateBody,
+  templateFor,
+  templateInfobox,
+} from "../../wiki/templates";
+import { normalizeForQuote, originalWords, quoteProblem } from "../quotes";
+import {
+  momentOf,
+  sceneDate,
+  sceneTitle,
+  type World,
+  type WorldNode,
+  type WorldPage,
+} from "../rules/world";
+import { pagesForScene, renderPage, usableScene } from "./lore";
+import {
+  loreBlock,
+  pageBlock,
+  sceneBlock,
+  WIKI_UPDATE_SCHEMA,
+  WIKI_UPDATE_SYSTEM,
+} from "./prompts";
+import { scenesWithin } from "./run";
+import type { AiBackend } from "./types";
 
 interface ProposalBase {
   id: string;
@@ -26,14 +45,14 @@ interface ProposalBase {
 }
 
 export interface NewPageProposal extends ProposalBase {
-  kind: 'newPage';
+  kind: "newPage";
   title: string;
   pageType: string;
   summary: string;
 }
 
 export interface FieldProposal extends ProposalBase {
-  kind: 'field';
+  kind: "field";
   pageId: string;
   pageTitle: string;
   key: string;
@@ -46,7 +65,7 @@ export interface FieldProposal extends ProposalBase {
 }
 
 export interface AdditionProposal extends ProposalBase {
-  kind: 'addition';
+  kind: "addition";
   pageId: string;
   pageTitle: string;
   text: string;
@@ -73,35 +92,56 @@ interface RawProposals {
 }
 
 function listOf(value: unknown): Record<string, unknown>[] {
-  return Array.isArray(value) ? value.filter((item) => item && typeof item === 'object') : [];
+  return Array.isArray(value) ? value.filter((item) => item && typeof item === "object") : [];
 }
 
 function parseAnswer(value: unknown): RawProposals {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new Error('Expected an object with "newPages", "fieldValues" and "additions" lists.');
   }
   const answer = value as Record<string, unknown>;
-  const text = (item: Record<string, unknown>, name: string) => String(item[name] ?? '').trim();
+  const text = (item: Record<string, unknown>, name: string) => String(item[name] ?? "").trim();
   return {
-    newPages: listOf(answer.newPages).map((item) => ({ title: text(item, 'title'), type: text(item, 'type'), summary: text(item, 'summary'), quote: text(item, 'quote') })),
-    fieldValues: listOf(answer.fieldValues).map((item) => ({ page: text(item, 'page'), field: text(item, 'field'), value: text(item, 'value'), quote: text(item, 'quote') })),
-    additions: listOf(answer.additions).map((item) => ({ page: text(item, 'page'), text: text(item, 'text'), quote: text(item, 'quote') })),
+    newPages: listOf(answer.newPages).map((item) => ({
+      title: text(item, "title"),
+      type: text(item, "type"),
+      summary: text(item, "summary"),
+      quote: text(item, "quote"),
+    })),
+    fieldValues: listOf(answer.fieldValues).map((item) => ({
+      page: text(item, "page"),
+      field: text(item, "field"),
+      value: text(item, "value"),
+      quote: text(item, "quote"),
+    })),
+    additions: listOf(answer.additions).map((item) => ({
+      page: text(item, "page"),
+      text: text(item, "text"),
+      quote: text(item, "quote"),
+    })),
   };
 }
 
 function slug(name: string): string {
-  return name.trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_|_$/g, '');
+  return name
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, "_")
+    .replace(/^_|_$/g, "");
 }
 
 /** Finds the field a name means on a page, or describes the field it would be. */
-export function matchField(page: WorldPage, name: string): { key: string; label: string; kind: InfoboxFieldKind; field?: InfoboxField } {
+export function matchField(
+  page: WorldPage,
+  name: string,
+): { key: string; label: string; kind: InfoboxFieldKind; field?: InfoboxField } {
   const wanted = slug(name);
   const fields = page.infobox?.fields ?? [];
   const found = fields.find((field) => field.key === wanted || slug(field.label) === wanted);
   if (found) return { key: found.key, label: found.label, kind: found.kind, field: found };
   const semantic = SEMANTIC_FIELDS[wanted];
   if (semantic) return { key: wanted, label: semantic.label, kind: semantic.kind };
-  return { key: wanted, label: name.trim(), kind: 'text' };
+  return { key: wanted, label: name.trim(), kind: "text" };
 }
 
 function sameValue(left: string, right: string): boolean {
@@ -111,9 +151,16 @@ function sameValue(left: string, right: string): boolean {
 let nextProposal = 0;
 
 /** Asks the model about a chapter, and keeps what can be checked against the chapter's text. */
-export async function proposeWikiUpdates(world: World, chapterId: string, backend: AiBackend, signal?: AbortSignal): Promise<ProposalResult> {
+export async function proposeWikiUpdates(
+  world: World,
+  chapterId: string,
+  backend: AiBackend,
+  signal?: AbortSignal,
+): Promise<ProposalResult> {
   const all = scenesWithin(world, chapterId);
-  const scenes = all.filter((node) => usableScene(world, node, backend.cloud) && pmToPlainText(node.content).trim());
+  const scenes = all.filter(
+    (node) => usableScene(world, node, backend.cloud) && pmToPlainText(node.content).trim(),
+  );
   const result: ProposalResult = {
     proposals: [],
     proposed: 0,
@@ -148,10 +195,26 @@ export async function proposeWikiUpdates(world: World, chapterId: string, backen
       for (const page of pagesForScene(world, node, [], backend.cloud)) pages.set(page.id, page);
     }
     const last = stretch[stretch.length - 1];
-    const lore = loreBlock([...pages.values()].map((page) => pageBlock(page.title, page.status, renderPage(world, page, momentOf(world, last!), backend.cloud))));
-    const sceneBlocks = stretch.map((node) => sceneBlock({ title: sceneTitle(node), 'story-date': sceneDate(world, node) }, pmToPlainText(node.content)));
-    const prompt = `Propose wiki updates from this chapter.\n\n${lore}\n\n${sceneBlocks.join('\n\n')}`;
-    const answer = await backend.json({ task: 'extract', system: WIKI_UPDATE_SYSTEM, prompt, schema: WIKI_UPDATE_SCHEMA, signal }, parseAnswer);
+    const lore = loreBlock(
+      [...pages.values()].map((page) =>
+        pageBlock(
+          page.title,
+          page.status,
+          renderPage(world, page, momentOf(world, last!), backend.cloud),
+        ),
+      ),
+    );
+    const sceneBlocks = stretch.map((node) =>
+      sceneBlock(
+        { title: sceneTitle(node), "story-date": sceneDate(world, node) },
+        pmToPlainText(node.content),
+      ),
+    );
+    const prompt = `Propose wiki updates from this chapter.\n\n${lore}\n\n${sceneBlocks.join("\n\n")}`;
+    const answer = await backend.json(
+      { task: "extract", system: WIKI_UPDATE_SYSTEM, prompt, schema: WIKI_UPDATE_SCHEMA, signal },
+      parseAnswer,
+    );
 
     const holderOf = (quote: string): WorldNode | undefined =>
       stretch.find((node) => !quoteProblem(quote, pmToPlainText(node.content)));
@@ -182,10 +245,10 @@ export async function proposeWikiUpdates(world: World, chapterId: string, backen
       taken.add(`new:${key}`);
       const text = pmToPlainText(holder.content);
       result.proposals.push({
-        kind: 'newPage',
+        kind: "newPage",
         id: nextId(),
         title: item.title.trim(),
-        pageType: TEMPLATES.some((template) => template.type === item.type) ? item.type : 'article',
+        pageType: TEMPLATES.some((template) => template.type === item.type) ? item.type : "article",
         summary: item.summary,
         quote: originalWords(item.quote, text),
         sceneId: holder.id,
@@ -202,7 +265,9 @@ export async function proposeWikiUpdates(world: World, chapterId: string, backen
         continue;
       }
       const match = matchField(page, item.field);
-      const existing = match.field ? fieldValueAt(match.field, momentOf(world, holder), world.resolver) : '';
+      const existing = match.field
+        ? fieldValueAt(match.field, momentOf(world, holder), world.resolver)
+        : "";
       const known = match.field ? allFieldValues(match.field) : [];
       const key = `field:${page.id}:${match.key}:${normalizeForQuote(item.value)}`;
       if (known.some((value) => sameValue(value, item.value)) || taken.has(key)) {
@@ -211,7 +276,7 @@ export async function proposeWikiUpdates(world: World, chapterId: string, backen
       }
       taken.add(key);
       result.proposals.push({
-        kind: 'field',
+        kind: "field",
         id: nextId(),
         pageId: page.id,
         pageTitle: page.title,
@@ -236,7 +301,7 @@ export async function proposeWikiUpdates(world: World, chapterId: string, backen
         continue;
       }
       result.proposals.push({
-        kind: 'addition',
+        kind: "addition",
         id: nextId(),
         pageId: page.id,
         pageTitle: page.title,
@@ -255,20 +320,33 @@ export async function proposeWikiUpdates(world: World, chapterId: string, backen
 // ---------------------------------------------------------------------------
 
 /** Puts a new value on an infobox, as a change over time or replacing what is there. */
-export function withFieldValue(infobox: Infobox, proposal: FieldProposal, how: 'change' | 'replace'): Infobox {
+export function withFieldValue(
+  infobox: Infobox,
+  proposal: FieldProposal,
+  how: "change" | "replace",
+): Infobox {
   const fields = [...(infobox.fields ?? [])];
   const at = fields.findIndex((field) => field.key === proposal.key);
   if (at < 0) {
-    fields.push({ key: proposal.key, label: proposal.label, kind: proposal.fieldKind, value: proposal.value });
+    fields.push({
+      key: proposal.key,
+      label: proposal.label,
+      kind: proposal.fieldKind,
+      value: proposal.value,
+    });
     return { ...infobox, fields };
   }
   const field = fields[at]!;
   if (!field.value.trim() && !field.changes?.length) {
     fields[at] = { ...field, value: proposal.value };
-  } else if (how === 'replace') {
+  } else if (how === "replace") {
     fields[at] = { ...field, value: proposal.value };
   } else {
-    const change: FieldChange = { nodeId: proposal.sceneId, value: proposal.value, note: `From ${proposal.sceneTitle}` };
+    const change: FieldChange = {
+      nodeId: proposal.sceneId,
+      value: proposal.value,
+      note: `From ${proposal.sceneTitle}`,
+    };
     if (proposal.sceneDate) change.date = proposal.sceneDate;
     fields[at] = { ...field, changes: [...(field.changes ?? []), change] };
   }
@@ -279,35 +357,38 @@ export function withFieldValue(infobox: Infobox, proposal: FieldProposal, how: '
 export function withParagraph(doc: PmNode, text: string): PmNode {
   const content = [...(doc.content ?? [])];
   const last = content[content.length - 1];
-  if (last?.type === 'paragraph' && !last.content?.length) content.pop();
-  content.push({ type: 'paragraph', content: [{ type: 'text', text }] });
+  if (last?.type === "paragraph" && !last.content?.length) content.pop();
+  content.push({ type: "paragraph", content: [{ type: "text", text }] });
   return { ...doc, content };
 }
 
 /** Makes one approved change. Reads the page fresh, so it cannot undo a later edit. */
-export async function applyProposal(proposal: Proposal, how: 'change' | 'replace' = 'change'): Promise<void> {
+export async function applyProposal(
+  proposal: Proposal,
+  how: "change" | "replace" = "change",
+): Promise<void> {
   switch (proposal.kind) {
-    case 'newPage': {
+    case "newPage": {
       const template = templateFor(proposal.pageType);
       await coreApi.pages.create({
         title: proposal.title,
         pageType: template.type,
-        status: 'draft',
+        status: "draft",
         summary: proposal.summary,
         content: templateBody(template),
         infobox: templateInfobox(template),
       });
       return;
     }
-    case 'field': {
+    case "field": {
       const page = await coreApi.pages.get(proposal.pageId);
-      await coreApi.revisions.checkpoint('page', page.id, 'ai').catch(() => null);
+      await coreApi.revisions.checkpoint("page", page.id, "ai").catch(() => null);
       await coreApi.pages.update(page.id, { infobox: withFieldValue(page.infobox, proposal, how) });
       return;
     }
-    case 'addition': {
+    case "addition": {
       const page = await coreApi.pages.get(proposal.pageId);
-      await coreApi.revisions.checkpoint('page', page.id, 'ai').catch(() => null);
+      await coreApi.revisions.checkpoint("page", page.id, "ai").catch(() => null);
       await coreApi.pages.update(page.id, { content: withParagraph(page.content, proposal.text) });
       return;
     }

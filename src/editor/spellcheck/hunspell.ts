@@ -9,7 +9,7 @@
  * or only occur in compounds, forbidden words, German-style compounds, and input conversion.
  */
 
-import type { SpellBackend } from './engine';
+import type { SpellBackend } from "./engine";
 
 type FlagSet = ReadonlySet<string>;
 
@@ -40,11 +40,11 @@ function capitalized(word: string): string {
 
 /** A replacement rule writes a space as `_`. */
 function unescapeRep(text: string): string {
-  return text.replace(/_/g, ' ');
+  return text.replace(/_/g, " ");
 }
 
 export class Hunspell implements SpellBackend {
-  private flagMode = 'char';
+  private flagMode = "char";
   private aliases: FlagSet[] = [];
   private flagCache = new Map<string, FlagSet>();
   private words = new Map<string, readonly FlagSet[]>();
@@ -57,8 +57,8 @@ export class Hunspell implements SpellBackend {
   private conditions = new Map<string, RegExp | null>();
   private iconv: [string, string][] = [];
   private rep: [string, string][] = [];
-  private ignore = '';
-  private tryChars = '';
+  private ignore = "";
+  private tryChars = "";
   private forbidden: string | null = null;
   private needAffix: string | null = null;
   private onlyInCompound: string | null = null;
@@ -92,12 +92,12 @@ export class Hunspell implements SpellBackend {
   }
 
   private splitFlags(text: string): string[] {
-    if (this.flagMode === 'long') {
+    if (this.flagMode === "long") {
       const out: string[] = [];
       for (let i = 0; i < text.length; i += 2) out.push(text.slice(i, i + 2));
       return out;
     }
-    if (this.flagMode === 'num') return text.split(',').filter(Boolean);
+    if (this.flagMode === "num") return text.split(",").filter(Boolean);
     return [...text];
   }
 
@@ -106,12 +106,12 @@ export class Hunspell implements SpellBackend {
   }
 
   private condition(text: string, atEnd: boolean): RegExp | null {
-    if (text === '.' || text === '') return null;
-    const key = `${atEnd ? 'S' : 'P'}${text}`;
+    if (text === "." || text === "") return null;
+    const key = `${atEnd ? "S" : "P"}${text}`;
     if (this.conditions.has(key)) return this.conditions.get(key) ?? null;
     let compiled: RegExp | null = null;
     try {
-      compiled = new RegExp(atEnd ? `(?:${text})$` : `^(?:${text})`, 'u');
+      compiled = new RegExp(atEnd ? `(?:${text})$` : `^(?:${text})`, "u");
     } catch {
       compiled = null;
     }
@@ -124,70 +124,70 @@ export class Hunspell implements SpellBackend {
     let aliasCountRead = false;
     for (const raw of aff.split(/\r?\n/)) {
       const line = raw.trim();
-      if (!line || line.startsWith('#')) continue;
+      if (!line || line.startsWith("#")) continue;
       const parts = line.split(/\s+/);
       const name = parts[0];
       const value = parts[1];
       switch (name) {
-        case 'FLAG':
+        case "FLAG":
           // `UTF-8` and the default both mean one character per flag.
-          this.flagMode = value === 'long' || value === 'num' ? value : 'char';
+          this.flagMode = value === "long" || value === "num" ? value : "char";
           break;
-        case 'AF':
+        case "AF":
           // The first line only says how many there are.
-          if (aliasCountRead) this.aliases.push(new Set(this.splitFlags(value ?? '')));
+          if (aliasCountRead) this.aliases.push(new Set(this.splitFlags(value ?? "")));
           aliasCountRead = true;
           break;
-        case 'TRY':
-          this.tryChars = value ?? '';
+        case "TRY":
+          this.tryChars = value ?? "";
           break;
-        case 'IGNORE':
-          this.ignore = value ?? '';
+        case "IGNORE":
+          this.ignore = value ?? "";
           break;
-        case 'ICONV':
+        case "ICONV":
           if (parts.length >= 3) this.iconv.push([value!, parts[2]!]);
           break;
-        case 'REP':
+        case "REP":
           if (parts.length >= 3) this.rep.push([unescapeRep(value!), unescapeRep(parts[2]!)]);
           break;
-        case 'FORBIDDENWORD':
+        case "FORBIDDENWORD":
           this.forbidden = this.singleFlag(value);
           break;
-        case 'NEEDAFFIX':
-        case 'PSEUDOROOT':
+        case "NEEDAFFIX":
+        case "PSEUDOROOT":
           this.needAffix = this.singleFlag(value);
           break;
-        case 'ONLYINCOMPOUND':
+        case "ONLYINCOMPOUND":
           this.onlyInCompound = this.singleFlag(value);
           break;
-        case 'CIRCUMFIX':
+        case "CIRCUMFIX":
           this.circumfix = this.singleFlag(value);
           break;
-        case 'NOSUGGEST':
+        case "NOSUGGEST":
           this.noSuggest = this.singleFlag(value);
           break;
-        case 'COMPOUNDFLAG':
+        case "COMPOUNDFLAG":
           this.compoundFlag = this.singleFlag(value);
           break;
-        case 'COMPOUNDBEGIN':
+        case "COMPOUNDBEGIN":
           this.compoundBegin = this.singleFlag(value);
           break;
-        case 'COMPOUNDMIDDLE':
+        case "COMPOUNDMIDDLE":
           this.compoundMiddle = this.singleFlag(value);
           break;
-        case 'COMPOUNDEND':
+        case "COMPOUNDEND":
           this.compoundEnd = this.singleFlag(value);
           break;
-        case 'COMPOUNDPERMITFLAG':
+        case "COMPOUNDPERMITFLAG":
           this.compoundPermit = this.singleFlag(value);
           break;
-        case 'COMPOUNDMIN':
+        case "COMPOUNDMIN":
           this.compoundMin = Math.max(1, Number(value) || 3);
           break;
-        case 'PFX':
-        case 'SFX':
+        case "PFX":
+        case "SFX":
           // Flags may be declared after the rules that use them, so these wait.
-          rules.push({ atEnd: name === 'SFX', parts });
+          rules.push({ atEnd: name === "SFX", parts });
           break;
         default:
           break;
@@ -199,20 +199,20 @@ export class Hunspell implements SpellBackend {
   private addRule(atEnd: boolean, parts: string[]) {
     const flag = this.singleFlag(parts[1]);
     if (!flag) return;
-    if (parts.length === 4 && (parts[2] === 'Y' || parts[2] === 'N')) {
-      this.crossFlags.set(`${atEnd ? 'S' : 'P'}${flag}`, parts[2] === 'Y');
+    if (parts.length === 4 && (parts[2] === "Y" || parts[2] === "N")) {
+      this.crossFlags.set(`${atEnd ? "S" : "P"}${flag}`, parts[2] === "Y");
       return;
     }
     if (parts.length < 4) return;
-    const slash = parts[3]!.indexOf('/');
+    const slash = parts[3]!.indexOf("/");
     const addText = slash < 0 ? parts[3]! : parts[3]!.slice(0, slash);
     const rule: AffixRule = {
       flag,
-      strip: parts[2] === '0' ? '' : parts[2]!,
-      add: addText === '0' ? '' : addText,
-      condition: this.condition(parts[4] ?? '.', atEnd),
+      strip: parts[2] === "0" ? "" : parts[2]!,
+      add: addText === "0" ? "" : addText,
+      condition: this.condition(parts[4] ?? ".", atEnd),
       continuation: slash < 0 ? NO_FLAGS : this.parseFlags(parts[3]!.slice(slash + 1)),
-      cross: this.crossFlags.get(`${atEnd ? 'S' : 'P'}${flag}`) ?? false,
+      cross: this.crossFlags.get(`${atEnd ? "S" : "P"}${flag}`) ?? false,
     };
     const table = atEnd ? this.suffixes : this.prefixes;
     const list = table.get(rule.add);
@@ -235,11 +235,11 @@ export class Hunspell implements SpellBackend {
     for (let i = 1; i < lines.length; i += 1) {
       let line = lines[i];
       if (!line) continue;
-      const tab = line.indexOf('\t');
+      const tab = line.indexOf("\t");
       if (tab >= 0) line = line.slice(0, tab);
-      const space = line.indexOf(' ');
-      if (space >= 0 && line.indexOf(':', space) > 0) line = line.slice(0, space);
-      const slash = line.indexOf('/');
+      const space = line.indexOf(" ");
+      if (space >= 0 && line.indexOf(":", space) > 0) line = line.slice(0, space);
+      const slash = line.indexOf("/");
       const word = this.withoutIgnored((slash < 0 ? line : line.slice(0, slash)).trim());
       if (!word) continue;
       const flags = slash < 0 ? NO_FLAGS : this.parseFlags(line.slice(slash + 1).trim());
@@ -260,7 +260,7 @@ export class Hunspell implements SpellBackend {
   private withoutIgnored(word: string): string {
     if (!this.ignore) return word;
     let out = word;
-    for (const char of this.ignore) out = out.split(char).join('');
+    for (const char of this.ignore) out = out.split(char).join("");
     return out;
   }
 
@@ -293,7 +293,10 @@ export class Hunspell implements SpellBackend {
 
   /** A rule can end a word on its own unless it marks itself as needing something more. */
   private canFinish(rule: AffixRule): boolean {
-    return !this.has(rule.continuation, this.needAffix) && !this.has(rule.continuation, this.onlyInCompound);
+    return (
+      !this.has(rule.continuation, this.needAffix) &&
+      !this.has(rule.continuation, this.onlyInCompound)
+    );
   }
 
   private ruleApplies(rule: AffixRule, stem: string): boolean {
@@ -304,14 +307,15 @@ export class Hunspell implements SpellBackend {
   private hasSuffixes(word: string, prefix: AffixRule | null): boolean {
     // Down to nothing left of the word, since a rule can replace all of a stem: être, est.
     for (let i = word.length; i >= 0; i -= 1) {
-      const rules = this.suffixes.get(i === word.length ? '' : word.slice(i));
+      const rules = this.suffixes.get(i === word.length ? "" : word.slice(i));
       if (!rules) continue;
       const head = word.slice(0, i);
       for (const rule of rules) {
         const stem = head + rule.strip;
         if (!this.ruleApplies(rule, stem)) continue;
         const circumfix = this.has(rule.continuation, this.circumfix);
-        if (circumfix !== (prefix !== null && this.has(prefix.continuation, this.circumfix))) continue;
+        if (circumfix !== (prefix !== null && this.has(prefix.continuation, this.circumfix)))
+          continue;
         if (!prefix) {
           if (!this.canFinish(rule)) continue;
           if (this.stemHas(stem, rule.flag, null)) return true;
@@ -348,7 +352,11 @@ export class Hunspell implements SpellBackend {
       for (const rule of rules) {
         const stem = rule.strip + rest;
         if (!this.ruleApplies(rule, stem)) continue;
-        if (this.canFinish(rule) && !this.has(rule.continuation, this.circumfix) && this.stemHas(stem, rule.flag, null)) {
+        if (
+          this.canFinish(rule) &&
+          !this.has(rule.continuation, this.circumfix) &&
+          this.stemHas(stem, rule.flag, null)
+        ) {
           return true;
         }
         if (this.hasSuffixes(stem, rule)) return true;
@@ -385,7 +393,7 @@ export class Hunspell implements SpellBackend {
     }
     // A suffix inside a compound, such as the plural or linking forms of German.
     for (let i = word.length; i >= 0; i -= 1) {
-      const rules = this.suffixes.get(i === word.length ? '' : word.slice(i));
+      const rules = this.suffixes.get(i === word.length ? "" : word.slice(i));
       if (!rules) continue;
       const head = word.slice(0, i);
       for (const rule of rules) {
@@ -415,7 +423,8 @@ export class Hunspell implements SpellBackend {
       if (!fits) continue;
       const rest = word.slice(i);
       const lastPart =
-        this.isCompoundPart(rest, this.compoundEnd, true) || this.isCompoundPart(capitalized(rest), this.compoundEnd, true);
+        this.isCompoundPart(rest, this.compoundEnd, true) ||
+        this.isCompoundPart(capitalized(rest), this.compoundEnd, true);
       if (lastPart || this.isCompound(rest, parts + 1)) return true;
     }
     return false;
@@ -443,7 +452,9 @@ export class Hunspell implements SpellBackend {
     const found = new Set<string>();
     const base = this.converted(word).toLowerCase();
     const fits = (form: string) =>
-      form !== word && this.check(form, false) && !this.entries(form).some((flags) => this.has(flags, this.noSuggest));
+      form !== word &&
+      this.check(form, false) &&
+      !this.entries(form).some((flags) => this.has(flags, this.noSuggest));
     const consider = (candidate: string) => {
       if (found.size >= MAX_SUGGESTIONS || !candidate) return;
       if (fits(candidate)) found.add(candidate);
@@ -451,7 +462,7 @@ export class Hunspell implements SpellBackend {
     };
     consider(base);
     for (const [from, to] of this.rep) {
-      if (from.startsWith('^') || from.endsWith('$')) continue;
+      if (from.startsWith("^") || from.endsWith("$")) continue;
       let at = base.indexOf(from);
       while (at >= 0) {
         consider(base.slice(0, at) + to + base.slice(at + from.length));
@@ -459,13 +470,14 @@ export class Hunspell implements SpellBackend {
       }
     }
     if (base.length > MAX_SUGGEST_LENGTH) return [...found];
-    const chars = [...new Set([...this.tryChars.toLowerCase()])];
+    const chars = [...new Set(this.tryChars.toLowerCase())];
     const letters = [...base];
     for (let i = 0; i < letters.length; i += 1) {
-      const head = letters.slice(0, i).join('');
-      const tail = letters.slice(i + 1).join('');
+      const head = letters.slice(0, i).join("");
+      const tail = letters.slice(i + 1).join("");
       consider(head + tail);
-      if (i + 1 < letters.length) consider(head + letters[i + 1] + letters[i] + letters.slice(i + 2).join(''));
+      if (i + 1 < letters.length)
+        consider(head + letters[i + 1] + letters[i] + letters.slice(i + 2).join(""));
       for (const char of chars) {
         if (char !== letters[i]) consider(head + char + tail);
         consider(head + char + letters[i] + tail);

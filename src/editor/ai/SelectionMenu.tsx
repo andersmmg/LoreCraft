@@ -4,46 +4,84 @@
  * Works the same in Read and Edit modes.
  */
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
-import { autoUpdate, computePosition, flip, offset, shift, type VirtualElement } from '@floating-ui/dom';
-import type { Editor } from '@tiptap/react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+} from "react";
+import { createPortal } from "react-dom";
+import {
+  autoUpdate,
+  computePosition,
+  flip,
+  offset,
+  shift,
+  type VirtualElement,
+} from "@floating-ui/dom";
+import type { Editor } from "@tiptap/react";
 
-import * as aiApi from '../../ai/api';
-import { allProfiles, profileForTask, providerLabel } from '../../ai/client';
-import { useAiEnabled } from '../../ai/enabled';
-import { usePane } from '../../ai/store';
-import { nextMaxTokens } from '../../ai/limits';
-import { VersionsPanel } from '../../ai/companions/VersionsPanel';
-import { versionCount, type VersionsRequest } from '../../ai/companions/versions';
-import { SentPreview } from '../../ai/SentPreview';
-import type { PromptTemplate } from '../../ai/types';
-import { useProject } from '../../state/project';
-import { useNav } from '../../state/nav';
-import { useSettings } from '../../state/settings';
-import { useLocale } from '../../state/language';
-import { t } from '../../lib/i18n';
-import { toast } from '../../shell/toasts';
-import { getCommand } from '../../shell/commands';
-import { RewriteInStylePicker, rewriteInstruction, useRewriteDefault } from '../../writingStyles/rewrite';
-import { recordRecentStyle } from '../../writingStyles/store';
-import { WriteAsSceneItems } from '../../ai/drafting/MenuItems';
-import { LinkButton } from '../makePage/LinkButton';
-import { commentState, startComment } from '../comments/extension';
-import type { EditorSource } from '../RichEditor';
-import { canEditRange, startEdit, type EditAction, type EditOutcome, type EditStatus, type RunningEdit } from './flow';
-import { hasText, planRewrite, planToMarkdown, planToPlainText } from './hunks';
-import { useRunningActions, type RunningAction } from './running';
-import { DraftingPanels } from '../../ai/drafting/DraftingPanels';
-import { openSenses, useDrafting } from '../../ai/drafting/store';
-import { acceptChanges, activeChange, dismissSuggestion, pendingSuggestions, rejectChanges, stepChange, trackRange, trackedRange, untrack, type Suggestion } from './suggestions';
+import * as aiApi from "../../ai/api";
+import { allProfiles, profileForTask, providerLabel } from "../../ai/client";
+import { useAiEnabled } from "../../ai/enabled";
+import { usePane } from "../../ai/store";
+import { nextMaxTokens } from "../../ai/limits";
+import { VersionsPanel } from "../../ai/companions/VersionsPanel";
+import { versionCount, type VersionsRequest } from "../../ai/companions/versions";
+import { SentPreview } from "../../ai/SentPreview";
+import type { PromptTemplate } from "../../ai/types";
+import { useProject } from "../../state/project";
+import { useNav } from "../../state/nav";
+import { useSettings } from "../../state/settings";
+import { useLocale } from "../../state/language";
+import { t } from "../../lib/i18n";
+import { toast } from "../../shell/toasts";
+import { getCommand } from "../../shell/commands";
+import {
+  RewriteInStylePicker,
+  rewriteInstruction,
+  useRewriteDefault,
+} from "../../writingStyles/rewrite";
+import { recordRecentStyle } from "../../writingStyles/store";
+import { WriteAsSceneItems } from "../../ai/drafting/MenuItems";
+import { LinkButton } from "../makePage/LinkButton";
+import { commentState, startComment } from "../comments/extension";
+import type { EditorSource } from "../RichEditor";
+import {
+  canEditRange,
+  startEdit,
+  type EditAction,
+  type EditOutcome,
+  type EditStatus,
+  type RunningEdit,
+} from "./flow";
+import { hasText, planRewrite, planToMarkdown, planToPlainText } from "./hunks";
+import { useRunningActions, type RunningAction } from "./running";
+import { DraftingPanels } from "../../ai/drafting/DraftingPanels";
+import { openSenses, useDrafting } from "../../ai/drafting/store";
+import {
+  acceptChanges,
+  activeChange,
+  dismissSuggestion,
+  pendingSuggestions,
+  rejectChanges,
+  stepChange,
+  trackRange,
+  trackedRange,
+  untrack,
+  type Suggestion,
+} from "./suggestions";
 
 // ---------------------------------------------------------------------------
 // Reaching a menu from a command
 // ---------------------------------------------------------------------------
 
 /** How "Rewrite in my style" went: started, or why not. */
-export type MyStyleResult = 'started' | 'no-selection' | 'no-style';
+export type MyStyleResult = "started" | "no-selection" | "no-style";
 
 interface MenuControls {
   ask: () => boolean;
@@ -60,7 +98,7 @@ export function openAskFor(editor: Editor): boolean {
 
 /** Rewrites this editor's selection in the default style at once, as suggestions. */
 export function rewriteInMyStyleFor(editor: Editor): MyStyleResult {
-  return controls.get(editor)?.rewriteInMyStyle() ?? 'no-selection';
+  return controls.get(editor)?.rewriteInMyStyle() ?? "no-selection";
 }
 
 /** Sends this editor's selection to the pane. False if nothing is selected. */
@@ -72,7 +110,10 @@ export function sendSelectionToPane(editor: Editor): boolean {
 // Positioning
 // ---------------------------------------------------------------------------
 
-export function rangeAnchor(editor: Editor, range: () => { from: number; to: number } | null): VirtualElement {
+export function rangeAnchor(
+  editor: Editor,
+  range: () => { from: number; to: number } | null,
+): VirtualElement {
   return {
     getBoundingClientRect() {
       const current = range();
@@ -84,7 +125,12 @@ export function rangeAnchor(editor: Editor, range: () => { from: number; to: num
         const end = view.coordsAtPos(Math.min(current.to, size));
         const left = Math.min(start.left, end.left);
         // Under the last line of the selection, starting from its left edge.
-        return new DOMRect(start.top === end.top ? left : start.left, start.top, Math.max(1, Math.abs(end.right - left)), Math.max(1, end.bottom - start.top));
+        return new DOMRect(
+          start.top === end.top ? left : start.left,
+          start.top,
+          Math.max(1, Math.abs(end.right - left)),
+          Math.max(1, end.bottom - start.top),
+        );
       } catch {
         return new DOMRect(0, 0, 0, 0);
       }
@@ -106,8 +152,8 @@ export function Floating(props: {
     if (!element) return undefined;
     return autoUpdate(props.anchor, element, () => {
       void computePosition(props.anchor, element, {
-        placement: 'bottom-start',
-        strategy: 'fixed',
+        placement: "bottom-start",
+        strategy: "fixed",
         middleware: [offset(6), flip({ padding: 8 }), shift({ padding: 8 })],
       }).then(({ x, y }) => {
         element.style.left = `${x}px`;
@@ -116,7 +162,13 @@ export function Floating(props: {
     });
   }, [props.anchor]);
   return createPortal(
-    <div ref={ref} className={`ai-float ${props.className}`} role="dialog" aria-label={props.label} onKeyDown={props.onKeyDown}>
+    <div
+      ref={ref}
+      className={`ai-float ${props.className}`}
+      role="dialog"
+      aria-label={props.label}
+      onKeyDown={props.onKeyDown}
+    >
       {props.children}
     </div>,
     document.body,
@@ -127,14 +179,24 @@ export function Floating(props: {
 // Ask AI
 // ---------------------------------------------------------------------------
 
-const QUICK_ORDER = ['builtin:rewrite', 'builtin:tighten', 'builtin:expand', 'builtin:grammar', 'builtin:vivid', 'builtin:continue'];
+const QUICK_ORDER = [
+  "builtin:rewrite",
+  "builtin:tighten",
+  "builtin:expand",
+  "builtin:grammar",
+  "builtin:vivid",
+  "builtin:continue",
+];
 
 function usePrompts(open: boolean): PromptTemplate[] {
   const [prompts, setPrompts] = useState<PromptTemplate[]>([]);
   const isOpen = useProject((s) => s.status.open);
   useEffect(() => {
     if (!open || !isOpen) return;
-    void aiApi.prompts.list('selection').then(setPrompts).catch(() => {});
+    void aiApi.prompts
+      .list("selection")
+      .then(setPrompts)
+      .catch(() => {});
   }, [open, isOpen]);
   return prompts;
 }
@@ -149,10 +211,12 @@ interface Failure {
 }
 
 function statusLine(status: EditStatus | null): string {
-  if (!status || status.phase === 'starting') return t('Starting…');
-  if (status.phase === 'thinking') return t('Thinking…');
-  if (status.phase === 'writing') return t('Writing…');
-  return t('The server is busy. Trying again in {seconds} s…', { seconds: Math.ceil(status.delayMs / 1000) });
+  if (!status || status.phase === "starting") return t("Starting…");
+  if (status.phase === "thinking") return t("Thinking…");
+  if (status.phase === "writing") return t("Writing…");
+  return t("The server is busy. Trying again in {seconds} s…", {
+    seconds: Math.ceil(status.delayMs / 1000),
+  });
 }
 
 function AskBox(props: {
@@ -186,7 +250,7 @@ function AskBox(props: {
   const prompts = usePrompts(true);
   const showThinking = useSettings((s) => s.settings.ai.showThinking);
   const profiles = useSettings((s) => s.settings.ai.profiles);
-  const profile = profileForTask('rewrite', profileId);
+  const profile = profileForTask("rewrite", profileId);
   const go = useNav((s) => s.go);
 
   useEffect(() => {
@@ -202,24 +266,33 @@ function AskBox(props: {
       setRunning(null);
       setStatus(null);
       switch (outcome.kind) {
-        case 'suggested':
-        case 'stale':
+        case "suggested":
+        case "stale":
           onClose(true);
           break;
-        case 'unchanged':
-          toast(action === 'insert' ? t('The model had nothing to add.') : t('The model suggested no changes.'));
+        case "unchanged":
+          toast(
+            action === "insert"
+              ? t("The model had nothing to add.")
+              : t("The model suggested no changes."),
+          );
           onClose(false);
           break;
-        case 'cancelled':
+        case "cancelled":
           inputRef.current?.focus();
           break;
-        case 'refused':
-          setFailure({ code: 'REFUSAL', message: outcome.message, canSwitch: true });
+        case "refused":
+          setFailure({ code: "REFUSAL", message: outcome.message, canSwitch: true });
           break;
-        case 'cutoff':
-          setFailure({ code: 'MAX_TOKENS', message: outcome.message, canSwitch: false, maxTokens: nextMaxTokens(outcome.maxTokens, profile) });
+        case "cutoff":
+          setFailure({
+            code: "MAX_TOKENS",
+            message: outcome.message,
+            canSwitch: false,
+            maxTokens: nextMaxTokens(outcome.maxTokens, profile),
+          });
           break;
-        case 'failed':
+        case "failed":
           setFailure({ code: outcome.code, message: outcome.message, canSwitch: true });
           break;
       }
@@ -228,7 +301,13 @@ function AskBox(props: {
   );
 
   const submit = useCallback(
-    (instruction: string, label: string, action: EditAction, maxTokens?: number, style: string | undefined = styleId) => {
+    (
+      instruction: string,
+      label: string,
+      action: EditAction,
+      maxTokens?: number,
+      style: string | undefined = styleId,
+    ) => {
       const range = trackedRange(editor, targetId);
       if (!range || !instruction.trim() || running) return;
       setFailure(null);
@@ -236,9 +315,17 @@ function AskBox(props: {
         onVersions({ instruction, label, action, profileId, styleId: style });
         return;
       }
-      setStatus({ phase: 'starting' });
+      setStatus({ phase: "starting" });
       const edit = startEdit({
-        editor, source, from: range.from, to: range.to, instruction, label, action, profileId, maxTokens,
+        editor,
+        source,
+        from: range.from,
+        to: range.to,
+        instruction,
+        label,
+        action,
+        profileId,
+        maxTokens,
         styleId: style,
         targetId,
         onStatus: setStatus,
@@ -256,7 +343,7 @@ function AskBox(props: {
     setStyleId(id);
     setText(rewrite.instruction);
     void recordRecentStyle(id).catch(() => {});
-    submit(rewrite.instruction, rewrite.label, 'replace', undefined, id);
+    submit(rewrite.instruction, rewrite.label, "replace", undefined, id);
   };
 
   // "Rewrite in my style" starts at once. A ref, so a second run of this effect starts nothing.
@@ -277,16 +364,16 @@ function AskBox(props: {
 
   const usePrompt = (prompt: PromptTemplate) => {
     setText(prompt.template);
-    submit(prompt.template, prompt.name, prompt.action === 'insert' ? 'insert' : 'replace');
+    submit(prompt.template, prompt.name, prompt.action === "insert" ? "insert" : "replace");
   };
 
   return (
     <Floating
       anchor={anchor}
-      label={t('Ask AI about the selected text')}
+      label={t("Ask AI about the selected text")}
       className="ai-ask"
       onKeyDown={(e) => {
-        if (e.key !== 'Escape') return;
+        if (e.key !== "Escape") return;
         e.preventDefault();
         e.stopPropagation();
         if (running) running.cancel();
@@ -299,23 +386,29 @@ function AskBox(props: {
         rows={2}
         value={text}
         readOnly={!!running}
-        aria-label={t('What should change?')}
-        placeholder={t('What should change? For example: make this more tense')}
+        aria-label={t("What should change?")}
+        placeholder={t("What should change? For example: make this more tense")}
         onChange={(e) => {
           setText(e.target.value);
           setFailure(null);
         }}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.shiftKey) {
+          if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
-            submit(text, text.trim().slice(0, 40), 'replace');
+            submit(text, text.trim().slice(0, 40), "replace");
           }
         }}
       />
       {!running && (
-        <div className="ai-quick" role="group" aria-label={t('Quick prompts')}>
+        <div className="ai-quick" role="group" aria-label={t("Quick prompts")}>
           {quick.map((prompt) => (
-            <button key={prompt.id} type="button" className="btn btn-sm" title={prompt.description} onClick={() => usePrompt(prompt)}>
+            <button
+              key={prompt.id}
+              type="button"
+              className="btn btn-sm"
+              title={prompt.description}
+              onClick={() => usePrompt(prompt)}
+            >
               {prompt.name}
             </button>
           ))}
@@ -327,33 +420,44 @@ function AskBox(props: {
             onMouseDown={(e) => e.stopPropagation()}
             onClick={() => setPicking(!picking)}
           >
-            {t('In a style…')}
+            {t("In a style…")}
           </button>
           {others.length > 0 && (
             <select
               className="select ai-more"
-              aria-label={t('More prompts')}
+              aria-label={t("More prompts")}
               value=""
               onChange={(e) => {
                 const prompt = others.find((p) => p.id === e.target.value);
                 if (prompt) usePrompt(prompt);
               }}
             >
-              <option value="">{t('More…')}</option>
+              <option value="">{t("More…")}</option>
               {others.map((prompt) => (
-                <option key={prompt.id} value={prompt.id}>{prompt.name}</option>
+                <option key={prompt.id} value={prompt.id}>
+                  {prompt.name}
+                </option>
               ))}
             </select>
           )}
-          <label className="checkbox ai-ask-several" title={t('Write {count} versions to compare side by side, and choose one', { count: versions })}>
-            <input type="checkbox" checked={several} onChange={(e) => setSeveral(e.target.checked)} />
-            <span>{t('Show {count} versions', { count: versions })}</span>
+          <label
+            className="checkbox ai-ask-several"
+            title={t("Write {count} versions to compare side by side, and choose one", {
+              count: versions,
+            })}
+          >
+            <input
+              type="checkbox"
+              checked={several}
+              onChange={(e) => setSeveral(e.target.checked)}
+            />
+            <span>{t("Show {count} versions", { count: versions })}</span>
           </label>
         </div>
       )}
       {!running && picking && (
         <RewriteInStylePicker
-          nodeId={source.kind === 'node' ? source.id : null}
+          nodeId={source.kind === "node" ? source.id : null}
           onChoose={rewriteInStyle}
           onClose={() => setPicking(false)}
         />
@@ -363,10 +467,12 @@ function AskBox(props: {
         <div className="ai-ask-status" role="status">
           <span className="ai-pulse" aria-hidden="true" />
           <span className="ai-ask-status-text">{statusLine(status)}</span>
-          <button type="button" className="btn btn-sm" onClick={() => running.cancel()}>{t('Stop')}</button>
+          <button type="button" className="btn btn-sm" onClick={() => running.cancel()}>
+            {t("Stop")}
+          </button>
         </div>
       )}
-      {running && showThinking && status?.phase === 'thinking' && status.thinking && (
+      {running && showThinking && status?.phase === "thinking" && status.thinking && (
         <div className="ai-ask-thinking">{status.thinking.slice(-400)}</div>
       )}
 
@@ -375,26 +481,50 @@ function AskBox(props: {
           <p>{failure.message}</p>
           <div className="ai-ask-failure-actions">
             {failure.maxTokens !== undefined && (
-              <button type="button" className="btn btn-sm" onClick={() => submit(text, text.trim().slice(0, 40), 'replace', failure.maxTokens)}>
-                {t('Try again with more room')}
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => submit(text, text.trim().slice(0, 40), "replace", failure.maxTokens)}
+              >
+                {t("Try again with more room")}
               </button>
             )}
-            {failure.code !== 'MAX_TOKENS' && (
-              <button type="button" className="btn btn-sm" onClick={() => submit(text, text.trim().slice(0, 40), 'replace')}>{t('Try again')}</button>
+            {failure.code !== "MAX_TOKENS" && (
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => submit(text, text.trim().slice(0, 40), "replace")}
+              >
+                {t("Try again")}
+              </button>
             )}
-            <button type="button" className="btn btn-sm" onClick={() => go({ view: 'settings', tab: 'ai' })}>{t('AI settings')}</button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => go({ view: "settings", tab: "ai" })}
+            >
+              {t("AI settings")}
+            </button>
           </div>
         </div>
       )}
 
       {showSent && profile.isCloud && !running && (
-        <SentPreview editor={editor} source={source} targetId={targetId} instruction={text} action="replace" styleId={styleId} profile={profile} />
+        <SentPreview
+          editor={editor}
+          source={source}
+          targetId={targetId}
+          instruction={text}
+          action="replace"
+          styleId={styleId}
+          profile={profile}
+        />
       )}
 
       <div className="ai-ask-foot">
         {profiles.length > 1 || failure?.canSwitch ? (
           <label className="ai-ask-profile">
-            <span className="faint">{t('Using')}</span>
+            <span className="faint">{t("Using")}</span>
             <select
               className="select"
               value={profile.id}
@@ -405,7 +535,9 @@ function AskBox(props: {
               }}
             >
               {allProfiles().map((p) => (
-                <option key={p.id} value={p.id}>{p.name}</option>
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
               ))}
             </select>
           </label>
@@ -413,7 +545,9 @@ function AskBox(props: {
           <span className="faint truncate">{profile.name}</span>
         )}
         <span className="faint ai-ask-where">
-          {profile.isCloud ? t('Sent to {provider}', { provider: providerLabel(profile) }) : t('Stays on this computer')}
+          {profile.isCloud
+            ? t("Sent to {provider}", { provider: providerLabel(profile) })
+            : t("Stays on this computer")}
         </span>
         {profile.isCloud && !running && (
           <button
@@ -423,14 +557,23 @@ function AskBox(props: {
             data-testid="ai-ask-what-sent"
             onClick={() => setShowSent((open) => !open)}
           >
-            {t('What will be sent')}
+            {t("What will be sent")}
           </button>
         )}
         <span className="ai-ask-spacer" />
-        {!running && <button type="button" className="btn btn-sm" onClick={() => onClose(false)}>{t('Cancel')}</button>}
         {!running && (
-          <button type="button" className="btn btn-sm btn-primary" disabled={!text.trim()} onClick={() => submit(text, text.trim().slice(0, 40), 'replace')}>
-            {t('Ask')}
+          <button type="button" className="btn btn-sm" onClick={() => onClose(false)}>
+            {t("Cancel")}
+          </button>
+        )}
+        {!running && (
+          <button
+            type="button"
+            className="btn btn-sm btn-primary"
+            disabled={!text.trim()}
+            onClick={() => submit(text, text.trim().slice(0, 40), "replace")}
+          >
+            {t("Ask")}
           </button>
         )}
       </div>
@@ -443,24 +586,36 @@ function AskBox(props: {
 // ---------------------------------------------------------------------------
 
 function useSuggestionState(editor: Editor): { pending: Suggestion[]; activeId: string | null } {
-  const [state, setState] = useState<{ pending: Suggestion[]; activeId: string | null }>({ pending: [], activeId: null });
+  const [state, setState] = useState<{ pending: Suggestion[]; activeId: string | null }>({
+    pending: [],
+    activeId: null,
+  });
   useEffect(() => {
     const read = () => {
       if (editor.isDestroyed) return;
       const pending = pendingSuggestions(editor);
       const activeId = activeChange(editor)?.hunk.id ?? null;
-      setState((current) => (current.pending === pending && current.activeId === activeId ? current : { pending, activeId }));
+      setState((current) =>
+        current.pending === pending && current.activeId === activeId
+          ? current
+          : { pending, activeId },
+      );
     };
     read();
-    editor.on('transaction', read);
+    editor.on("transaction", read);
     return () => {
-      editor.off('transaction', read);
+      editor.off("transaction", read);
     };
   }, [editor]);
   return state;
 }
 
-function SuggestionBar(props: { editor: Editor; source: EditorSource; pending: Suggestion[]; onRetry: (suggestion: Suggestion) => void }) {
+function SuggestionBar(props: {
+  editor: Editor;
+  source: EditorSource;
+  pending: Suggestion[];
+  onRetry: (suggestion: Suggestion) => void;
+}) {
   useLocale();
   const { editor, source, pending, onRetry } = props;
   const stale = pending.filter((s) => s.stale);
@@ -471,35 +626,67 @@ function SuggestionBar(props: { editor: Editor; source: EditorSource; pending: S
   };
   const rejectAll = () => live.forEach((suggestion) => rejectChanges(editor, suggestion.id));
   return (
-    <div className="ai-bar" role="region" aria-label={t('Suggested changes')}>
+    <div className="ai-bar" role="region" aria-label={t("Suggested changes")}>
       {stale.map((suggestion) => (
         <div key={suggestion.id} className="ai-bar-row ai-bar-stale">
           <span className="ai-bar-text">
-            {t('This text changed after the AI read it, so its suggestion can no longer be applied.')}
+            {t(
+              "This text changed after the AI read it, so its suggestion can no longer be applied.",
+            )}
           </span>
-          <button type="button" className="btn btn-sm" onClick={() => onRetry(suggestion)}>{t('Ask again')}</button>
-          <button type="button" className="btn btn-sm" onClick={() => dismissSuggestion(editor, suggestion.id)}>{t('Discard')}</button>
+          <button type="button" className="btn btn-sm" onClick={() => onRetry(suggestion)}>
+            {t("Ask again")}
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => dismissSuggestion(editor, suggestion.id)}
+          >
+            {t("Discard")}
+          </button>
         </div>
       ))}
       {count > 0 && (
         <div className="ai-bar-row">
           <span className="ai-bar-text">
-            <strong>{count === 1 ? t('1 suggested change') : t('{count} suggested changes', { count })}</strong>
+            <strong>
+              {count === 1 ? t("1 suggested change") : t("{count} suggested changes", { count })}
+            </strong>
             {live.length === 1 && live[0]!.label ? (
-              <span className="faint truncate">{` ${t('from “{label}”', { label: live[0]!.label })}`}</span>
+              <span className="faint truncate">{` ${t("from “{label}”", { label: live[0]!.label })}`}</span>
             ) : null}
           </span>
-          <button type="button" className="btn btn-sm" title={t('Previous change ({shortcut})', { shortcut: 'Alt+P' })} onClick={() => stepChange(editor, -1)}>
-            {t('Previous')}
+          <button
+            type="button"
+            className="btn btn-sm"
+            title={t("Previous change ({shortcut})", { shortcut: "Alt+P" })}
+            onClick={() => stepChange(editor, -1)}
+          >
+            {t("Previous")}
           </button>
-          <button type="button" className="btn btn-sm" title={t('Next change ({shortcut})', { shortcut: 'Alt+N' })} onClick={() => stepChange(editor, 1)}>
-            {t('Next')}
+          <button
+            type="button"
+            className="btn btn-sm"
+            title={t("Next change ({shortcut})", { shortcut: "Alt+N" })}
+            onClick={() => stepChange(editor, 1)}
+          >
+            {t("Next")}
           </button>
-          <button type="button" className="btn btn-sm" title={t('Reject all ({shortcut})', { shortcut: 'Alt+Shift+R' })} onClick={rejectAll}>
-            {t('Reject all')}
+          <button
+            type="button"
+            className="btn btn-sm"
+            title={t("Reject all ({shortcut})", { shortcut: "Alt+Shift+R" })}
+            onClick={rejectAll}
+          >
+            {t("Reject all")}
           </button>
-          <button type="button" className="btn btn-sm btn-primary" title={t('Accept all ({shortcut})', { shortcut: 'Alt+Shift+A' })} onClick={() => void acceptAll()}>
-            {t('Accept all')}
+          <button
+            type="button"
+            className="btn btn-sm btn-primary"
+            title={t("Accept all ({shortcut})", { shortcut: "Alt+Shift+A" })}
+            onClick={() => void acceptAll()}
+          >
+            {t("Accept all")}
           </button>
         </div>
       )}
@@ -510,11 +697,13 @@ function SuggestionBar(props: { editor: Editor; source: EditorSource; pending: S
 function RunningBar({ actions }: { actions: RunningAction[] }) {
   useLocale();
   return (
-    <div className="ai-bar" role="status" aria-label={t('AI at work')}>
+    <div className="ai-bar" role="status" aria-label={t("AI at work")}>
       {actions.map((action) => (
         <div key={action.id} className="ai-bar-row">
-          <span className="ai-bar-text">{t('AI: {label}…', { label: action.label })}</span>
-          <button type="button" className="btn btn-sm" onClick={action.stop}>{t('Stop')}</button>
+          <span className="ai-bar-text">{t("AI: {label}…", { label: action.label })}</span>
+          <button type="button" className="btn btn-sm" onClick={action.stop}>
+            {t("Stop")}
+          </button>
         </div>
       ))}
     </div>
@@ -535,7 +724,7 @@ export function readSelection(editor: Editor): Selected | null {
   if (editor.isDestroyed) return null;
   const { from, to, empty } = editor.state.selection;
   if (empty) return null;
-  const hasAnyText = editor.state.doc.textBetween(from, to, ' ').trim().length > 0;
+  const hasAnyText = editor.state.doc.textBetween(from, to, " ").trim().length > 0;
   if (!hasAnyText) return null;
   return { from, to, canEdit: canEditRange(editor, from, to) };
 }
@@ -544,8 +733,13 @@ export function SelectionMenu({ editor, source }: { editor: Editor; source: Edit
   useLocale();
   const aiOn = useAiEnabled();
   const [selected, setSelected] = useState<Selected | null>(null);
-  const [ask, setAsk] = useState<{ targetId: string; initial: string; pickStyle?: boolean; autoStyle?: { styleId: string; name: string | null } } | null>(null);
-  const myStyle = useRewriteDefault(source.kind === 'node' ? source.id : null);
+  const [ask, setAsk] = useState<{
+    targetId: string;
+    initial: string;
+    pickStyle?: boolean;
+    autoStyle?: { styleId: string; name: string | null };
+  } | null>(null);
+  const myStyle = useRewriteDefault(source.kind === "node" ? source.id : null);
   const myStyleRef = useRef(myStyle);
   myStyleRef.current = myStyle;
   const [versions, setVersions] = useState<VersionsRequest | null>(null);
@@ -584,15 +778,15 @@ export function SelectionMenu({ editor, source }: { editor: Editor; source: Edit
       setSelected(null);
       refresh();
     };
-    editor.on('selectionUpdate', refresh);
-    editor.on('transaction', changed);
-    dom.addEventListener('pointerdown', down);
-    window.addEventListener('pointerup', up);
+    editor.on("selectionUpdate", refresh);
+    editor.on("transaction", changed);
+    dom.addEventListener("pointerdown", down);
+    window.addEventListener("pointerup", up);
     return () => {
-      editor.off('selectionUpdate', refresh);
-      editor.off('transaction', changed);
-      dom.removeEventListener('pointerdown', down);
-      window.removeEventListener('pointerup', up);
+      editor.off("selectionUpdate", refresh);
+      editor.off("transaction", changed);
+      dom.removeEventListener("pointerdown", down);
+      window.removeEventListener("pointerup", up);
       window.clearTimeout(timer.current);
     };
   }, [editor, refresh]);
@@ -608,7 +802,9 @@ export function SelectionMenu({ editor, source }: { editor: Editor; source: Edit
         try {
           // After cancelling, the person is back where they were. With a result showing,
           // a selection left over the text would hide the changes behind its highlight.
-          editor.commands.setTextSelection(finished ? range.to : { from: range.from, to: range.to });
+          editor.commands.setTextSelection(
+            finished ? range.to : { from: range.from, to: range.to },
+          );
         } catch {
           // The range no longer resolves, so there is nothing to put back.
         }
@@ -620,7 +816,12 @@ export function SelectionMenu({ editor, source }: { editor: Editor; source: Edit
   );
 
   const openAsk = useCallback(
-    (range: { from: number; to: number }, initial = '', pickStyle = false, autoStyle?: { styleId: string; name: string | null }) => {
+    (
+      range: { from: number; to: number },
+      initial = "",
+      pickStyle = false,
+      autoStyle?: { styleId: string; name: string | null },
+    ) => {
       if (askRef.current) return;
       const targetId = trackRange(editor, range.from, range.to, true);
       setAsk({ targetId, initial, pickStyle, autoStyle });
@@ -634,11 +835,17 @@ export function SelectionMenu({ editor, source }: { editor: Editor; source: Edit
       const doc = editor.state.doc;
       const plan = planRewrite(doc, range.from, range.to);
       // A figure on its own still has a line to describe it, and that is what gets sent.
-      const text = plan ? planToPlainText(doc, plan) : doc.textBetween(range.from, range.to, '\n\n');
+      const text = plan
+        ? planToPlainText(doc, plan)
+        : doc.textBetween(range.from, range.to, "\n\n");
       const markdown = plan && hasText(doc, plan) ? planToMarkdown(doc, plan) : text;
       const anchorId = trackRange(editor, range.from, range.to, false);
       usePane.getState().attachSelection({
-        title: source.title, text, markdown, source, anchorId,
+        title: source.title,
+        text,
+        markdown,
+        source,
+        anchorId,
         editable: !!plan && hasText(doc, plan),
       });
       setSelected(null);
@@ -663,13 +870,13 @@ export function SelectionMenu({ editor, source }: { editor: Editor; source: Edit
         return true;
       },
       rewriteInMyStyle: () => {
-        if (!aiOn) return 'no-selection';
+        if (!aiOn) return "no-selection";
         const now = readSelection(editor);
-        if (!now?.canEdit) return 'no-selection';
+        if (!now?.canEdit) return "no-selection";
         const style = myStyleRef.current;
-        if (!style) return 'no-style';
-        openAsk(now, '', false, { styleId: style.styleId, name: style.name });
-        return 'started';
+        if (!style) return "no-style";
+        openAsk(now, "", false, { styleId: style.styleId, name: style.name });
+        return "started";
       },
     });
     return () => {
@@ -708,13 +915,15 @@ export function SelectionMenu({ editor, source }: { editor: Editor; source: Edit
       {aiOn && (running.length > 0 || pending.length > 0) && (
         <div className="ai-bars">
           {running.length > 0 && <RunningBar actions={running} />}
-          {pending.length > 0 && <SuggestionBar editor={editor} source={source} pending={pending} onRetry={retry} />}
+          {pending.length > 0 && (
+            <SuggestionBar editor={editor} source={source} pending={pending} onRetry={retry} />
+          )}
         </div>
       )}
       {selected && selectionAnchor && !ask && !drafting && (
         <Floating
           anchor={selectionAnchor}
-          label={aiOn ? t('AI actions for the selected text') : t('Actions for the selected text')}
+          label={aiOn ? t("AI actions for the selected text") : t("Actions for the selected text")}
           className="ai-menu"
         >
           {aiOn && (
@@ -725,78 +934,102 @@ export function SelectionMenu({ editor, source }: { editor: Editor; source: Edit
                 disabled={!selected.canEdit}
                 title={
                   selected.canEdit
-                    ? t('Ask for a change to this text ({shortcut})', { shortcut: getCommand('ai.ask')?.shortcut ?? 'Ctrl+Shift+K' })
-                    : t('Select some text to change. Figures stay as they are.')
+                    ? t("Ask for a change to this text ({shortcut})", {
+                        shortcut: getCommand("ai.ask")?.shortcut ?? "Ctrl+Shift+K",
+                      })
+                    : t("Select some text to change. Figures stay as they are.")
                 }
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => openAsk(selected)}
               >
-                {t('Ask AI')}
+                {t("Ask AI")}
               </button>
               <button
                 type="button"
                 className="btn btn-sm"
                 disabled={!selected.canEdit}
-                title={selected.canEdit ? t('Suggest this text rewritten in a writing style') : t('Select some text to change. Figures stay as they are.')}
+                title={
+                  selected.canEdit
+                    ? t("Suggest this text rewritten in a writing style")
+                    : t("Select some text to change. Figures stay as they are.")
+                }
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => openAsk(selected, '', true)}
+                onClick={() => openAsk(selected, "", true)}
               >
-                {t('Rewrite in a style…')}
+                {t("Rewrite in a style…")}
               </button>
               {myStyle && (
                 <button
                   type="button"
                   className="btn btn-sm"
                   disabled={!selected.canEdit}
-                  aria-keyshortcuts={getCommand('ai.rewriteInMyStyle')?.shortcut}
+                  aria-keyshortcuts={getCommand("ai.rewriteInMyStyle")?.shortcut}
                   title={
                     selected.canEdit
-                      ? t('Suggest this text rewritten in {name} ({shortcut})', {
-                        name: myStyle.name ?? myStyle.styleId,
-                        shortcut: getCommand('ai.rewriteInMyStyle')?.shortcut ?? 'Ctrl+Shift+Y',
-                      })
-                      : t('Select some text to change. Figures stay as they are.')
+                      ? t("Suggest this text rewritten in {name} ({shortcut})", {
+                          name: myStyle.name ?? myStyle.styleId,
+                          shortcut: getCommand("ai.rewriteInMyStyle")?.shortcut ?? "Ctrl+Shift+Y",
+                        })
+                      : t("Select some text to change. Figures stay as they are.")
                   }
                   onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => openAsk(selected, '', false, { styleId: myStyle.styleId, name: myStyle.name })}
+                  onClick={() =>
+                    openAsk(selected, "", false, { styleId: myStyle.styleId, name: myStyle.name })
+                  }
                 >
-                  {t('Rewrite in my style')}
+                  {t("Rewrite in my style")}
                 </button>
               )}
               {/* Drafting: selected notes into a finished scene. */}
-              <WriteAsSceneItems editor={editor} source={source} range={selected} canEdit={selected.canEdit} onStart={() => setSelected(null)} />
+              <WriteAsSceneItems
+                editor={editor}
+                source={source}
+                range={selected}
+                canEdit={selected.canEdit}
+                onStart={() => setSelected(null)}
+              />
               <button
                 type="button"
                 className="btn btn-sm"
-                title={t('Attach this text to a message in the AI pane ({shortcut})', { shortcut: 'Ctrl+Shift+M' })}
+                title={t("Attach this text to a message in the AI pane ({shortcut})", {
+                  shortcut: "Ctrl+Shift+M",
+                })}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => sendToPane(selected)}
               >
-                {t('Send to pane')}
+                {t("Send to pane")}
               </button>
               {/* Drafting help: Describe with the senses. */}
-              {source.kind !== 'notes' && (
+              {source.kind !== "notes" && (
                 <button
                   type="button"
                   className="btn btn-sm"
-                  title={t('Suggest details for sight, sound, smell, touch, taste and metaphor, from the lore')}
+                  title={t(
+                    "Suggest details for sight, sound, smell, touch, taste and metaphor, from the lore",
+                  )}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => {
                     openSenses(editor, source, selected.from, selected.to);
                     setSelected(null);
                   }}
                 >
-                  {t('Describe with the senses')}
+                  {t("Describe with the senses")}
                 </button>
               )}
             </>
           )}
-          <LinkButton editor={editor} source={source} from={selected.from} to={selected.to} onDialog={() => setSelected(null)} />
+          <LinkButton
+            editor={editor}
+            source={source}
+            from={selected.from}
+            to={selected.to}
+            onDialog={() => setSelected(null)}
+          />
           {commentState(editor) && (
             <button
               type="button"
               className="btn btn-sm"
-              title={t('Leave a comment on this text ({shortcut})', { shortcut: 'Ctrl+Alt+C' })}
+              title={t("Leave a comment on this text ({shortcut})", { shortcut: "Ctrl+Alt+C" })}
               onMouseDown={(e) => e.preventDefault()}
               onClick={(e) => {
                 // A read-through opens the scene on a click, and this is not one on the text.
@@ -804,7 +1037,7 @@ export function SelectionMenu({ editor, source }: { editor: Editor; source: Edit
                 if (startComment(editor)) setSelected(null);
               }}
             >
-              {t('Comment')}
+              {t("Comment")}
             </button>
           )}
         </Floating>
@@ -823,7 +1056,11 @@ export function SelectionMenu({ editor, source }: { editor: Editor; source: Edit
         />
       )}
       {aiOn && ask && askAnchor && versions && (
-        <Floating anchor={askAnchor} label={t('Versions of the selected text')} className="ai-versions">
+        <Floating
+          anchor={askAnchor}
+          label={t("Versions of the selected text")}
+          className="ai-versions"
+        >
           <VersionsPanel
             editor={editor}
             source={source}

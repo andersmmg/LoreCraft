@@ -4,10 +4,10 @@
  * can call the same RPC natively with the app's window closed.
  */
 
-import { rpc } from '../../lib/rpc';
+import { rpc } from "../../lib/rpc";
 
-export type SummaryKind = 'node' | 'book';
-export type SummaryLevel = 'scene' | 'chapter' | 'part' | 'book';
+export type SummaryKind = "node" | "book";
+export type SummaryLevel = "scene" | "chapter" | "part" | "book";
 
 export interface StoryParams {
   bookId?: string;
@@ -49,7 +49,7 @@ export interface StorySoFar {
 
 /** The story so far, as summaries at the highest level that fits the point asked about. */
 export function getStorySoFar(params: StoryParams): Promise<StorySoFar> {
-  return rpc<StorySoFar>('summaries.storySoFar', params as unknown as Record<string, unknown>);
+  return rpc<StorySoFar>("summaries.storySoFar", params as unknown as Record<string, unknown>);
 }
 
 export interface SummaryWork {
@@ -81,10 +81,18 @@ export interface SummaryRow {
 }
 
 export const summaries = {
-  next: (includeLocalOnly: boolean, skip: string[]) => rpc<SummaryWork | null>('summaries.next', { includeLocalOnly, skip }),
+  next: (includeLocalOnly: boolean, skip: string[]) =>
+    rpc<SummaryWork | null>("summaries.next", { includeLocalOnly, skip }),
   save: (work: SummaryWork, summary: string, model: string) =>
-    rpc<boolean>('summaries.save', { kind: work.kind, id: work.id, contentHash: work.contentHash, summary, model }),
-  edit: (kind: SummaryKind, id: string, summary: string) => rpc<boolean>('summaries.edit', { kind, id, summary }),
-  regenerate: (kind: SummaryKind, id: string) => rpc<boolean>('summaries.regenerate', { kind, id }),
-  list: (bookId: string) => rpc<SummaryRow[]>('summaries.list', { bookId }),
+    rpc<boolean>("summaries.save", {
+      kind: work.kind,
+      id: work.id,
+      contentHash: work.contentHash,
+      summary,
+      model,
+    }),
+  edit: (kind: SummaryKind, id: string, summary: string) =>
+    rpc<boolean>("summaries.edit", { kind, id, summary }),
+  regenerate: (kind: SummaryKind, id: string) => rpc<boolean>("summaries.regenerate", { kind, id }),
+  list: (bookId: string) => rpc<SummaryRow[]>("summaries.list", { bookId }),
 };

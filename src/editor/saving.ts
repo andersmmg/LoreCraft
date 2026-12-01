@@ -8,12 +8,12 @@
  * the same `key`, finds what is still waiting with `unwrittenValue` and carries on from it.
  */
 
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useId, useRef } from "react";
 
-import { t } from '../lib/i18n';
-import { errorMessage } from '../lib/rpc';
-import { toast } from '../shell/toasts';
-import { useUi } from '../state/ui';
+import { t } from "../lib/i18n";
+import { errorMessage } from "../lib/rpc";
+import { toast } from "../shell/toasts";
+import { useUi } from "../state/ui";
 
 /** How long after the last keystroke an edit reaches the recovery copy. */
 export const SAVE_DELAY_MS = 500;
@@ -22,7 +22,7 @@ export const SAVE_DELAY_MS = 500;
 export const RETRY_DELAYS_MS = [1000, 2000, 4000, 8000, 15000, 30000];
 
 /** The status bar key for the "not saved yet" message. */
-export const UNWRITTEN_STATUS = 'unwritten';
+export const UNWRITTEN_STATUS = "unwritten";
 
 interface Queue {
   key: string;
@@ -43,7 +43,6 @@ interface Queue {
 }
 
 const queues = new Map<string, Queue>();
-let anonymous = 0;
 
 /** What a flush left behind. */
 export interface FlushResult {
@@ -66,7 +65,7 @@ function anyFailing(): boolean {
 
 /** Keeps the status bar message up for as long as anything that failed is still waiting. */
 function showStatus() {
-  const text = anyFailing() ? t('Not saved yet, trying again') : null;
+  const text = anyFailing() ? t("Not saved yet, trying again") : null;
   const ui = useUi.getState();
   if ((ui.statusItems[UNWRITTEN_STATUS] ?? null) !== text) ui.setStatusItem(UNWRITTEN_STATUS, text);
 }
@@ -98,15 +97,15 @@ function attempt(queue: Queue): Promise<boolean> {
       if (queue.pending === item) queue.pending = null;
       if (queue.failures > 0) {
         queue.failures = 0;
-        queue.reason = '';
-        if (!anyFailing()) toast(t('Your changes are saved again.'), 'success');
+        queue.reason = "";
+        if (!anyFailing()) toast(t("Your changes are saved again."), "success");
       }
     } catch (e) {
       queue.failures += 1;
       queue.reason = errorMessage(e);
       // One message per problem, however many tries it takes. The status bar stays meanwhile.
       if (queue.failures === 1) {
-        toast(t('Could not save your last change: {reason}', { reason: queue.reason }), 'error');
+        toast(t("Could not save your last change: {reason}", { reason: queue.reason }), "error");
       }
       retryLater(queue);
     }
@@ -127,18 +126,25 @@ export async function flushAllEditors(): Promise<FlushResult> {
   await Promise.all([...queues.values()].map((queue) => attempt(queue)));
   const left = [...queues.values()].filter((queue) => queue.pending);
   const unwritten = [...new Set(left.map((queue) => queue.label()))];
-  return { ok: left.length === 0, unwritten, reason: left.find((queue) => queue.reason)?.reason ?? '' };
+  return {
+    ok: left.length === 0,
+    unwritten,
+    reason: left.find((queue) => queue.reason)?.reason ?? "",
+  };
 }
 
 /** Thrown by `flushOrStop` when typed text could not be stored. */
 export class UnwrittenError extends Error {
   constructor(readonly result: FlushResult) {
     super(
-      t('LoreCraft could not store: {list}. Nothing was changed, and your text is still on screen.', {
-        list: result.unwritten.join(', '),
-      }) + (result.reason ? ' ' + t('Reason: {reason}', { reason: result.reason }) : ''),
+      t(
+        "LoreCraft could not store: {list}. Nothing was changed, and your text is still on screen.",
+        {
+          list: result.unwritten.join(", "),
+        },
+      ) + (result.reason ? " " + t("Reason: {reason}", { reason: result.reason }) : ""),
     );
-    this.name = 'UnwrittenError';
+    this.name = "UnwrittenError";
   }
 }
 
@@ -183,13 +189,12 @@ export interface SaverOptions<T> {
  * Debounced saving for one document. Pending changes are written when the delay passes,
  * when the view unmounts, and on `flush`. A failed write keeps the value and tries again.
  */
-export function useDocSaver<T>(save: (value: T) => Promise<unknown>, options: SaverOptions<T> = {}) {
-  const ownKey = useRef<string | null>(null);
-  if (ownKey.current === null) {
-    anonymous += 1;
-    ownKey.current = `saver:${anonymous}`;
-  }
-  const key = options.key ?? ownKey.current;
+export function useDocSaver<T>(
+  save: (value: T) => Promise<unknown>,
+  options: SaverOptions<T> = {},
+) {
+  const ownKey = useId();
+  const key = options.key ?? ownKey;
   const saveRef = useRef(save);
   saveRef.current = save;
   const optionsRef = useRef(options);
@@ -200,13 +205,13 @@ export function useDocSaver<T>(save: (value: T) => Promise<unknown>, options: Sa
     if (!queue) {
       queue = {
         key,
-        label: () => t('a recent change'),
+        label: () => t("a recent change"),
         pending: null,
         write: (value) => saveRef.current(value as T),
         chain: Promise.resolve(),
         retrying: false,
         failures: 0,
-        reason: '',
+        reason: "",
         views: 0,
       };
       queues.set(key, queue);
@@ -215,7 +220,7 @@ export function useDocSaver<T>(save: (value: T) => Promise<unknown>, options: Sa
     const current = optionsRef.current;
     queue.write = (value) => saveRef.current(value as T);
     if (current.label) queue.label = current.label;
-    queue.merge = current.merge as Queue['merge'];
+    queue.merge = current.merge as Queue["merge"];
     return queue;
   }, [key]);
 
@@ -242,7 +247,7 @@ export function useDocSaver<T>(save: (value: T) => Promise<unknown>, options: Sa
     queue.retrying = false;
     queue.pending = null;
     queue.failures = 0;
-    queue.reason = '';
+    queue.reason = "";
     showStatus();
   }, [queueFor]);
 

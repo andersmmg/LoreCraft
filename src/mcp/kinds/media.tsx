@@ -4,13 +4,13 @@
  * they have changed since.
  */
 
-import { t } from '../../lib/i18n';
-import { errorMessage, rpc } from '../../lib/rpc';
-import { useLocale } from '../../state/language';
-import { compareTexts } from '../../wiki/diff';
-import type { AnyProposal } from '../api';
-import { changedSince, DiffView, goneSince, withElement } from './shared';
-import { defineKind } from './types';
+import { t } from "../../lib/i18n";
+import { errorMessage, rpc } from "../../lib/rpc";
+import { useLocale } from "../../state/language";
+import { compareTexts } from "../../wiki/diff";
+import type { AnyProposal } from "../api";
+import { changedSince, DiffView, goneSince, withElement } from "./shared";
+import { defineKind } from "./types";
 
 export interface MediaLabelPayload {
   assetId: string;
@@ -23,13 +23,15 @@ export interface MediaLabelPayload {
 
 /** The words stored for the asset itself, which the library falls back to. */
 async function storedWords(id: string): Promise<{ label: string; description: string } | null> {
-  const asset = await rpc<{ label?: string; description?: string } | null>('media.get', { id }).catch(() => null);
+  const asset = await rpc<{ label?: string; description?: string } | null>("media.get", {
+    id,
+  }).catch(() => null);
   if (!asset) return null;
-  return { label: asset.label ?? '', description: asset.description ?? '' };
+  return { label: asset.label ?? "", description: asset.description ?? "" };
 }
 
 async function setWords(id: string, label: string, description: string): Promise<void> {
-  await rpc('media.setLabel', { id, label, description });
+  await rpc("media.setLabel", { id, label, description });
 }
 
 function MediaLabelCard({ proposal }: { proposal: AnyProposal<MediaLabelPayload> }) {
@@ -37,16 +39,18 @@ function MediaLabelCard({ proposal }: { proposal: AnyProposal<MediaLabelPayload>
   const { name, label, description, before } = proposal.payload;
   return (
     <>
-      <p className="mcp-proposal-title">{withElement(t('Label and description of {name}'), 'name', <strong>{name}</strong>)}</p>
+      <p className="mcp-proposal-title">
+        {withElement(t("Label and description of {name}"), "name", <strong>{name}</strong>)}
+      </p>
       <dl className="mcp-infobox mcp-details">
         <div>
-          <dt>{t('Label')}</dt>
+          <dt>{t("Label")}</dt>
           <dd>
             <DiffView lines={compareTexts(before.label, label)} />
           </dd>
         </div>
         <div>
-          <dt>{t('Description')}</dt>
+          <dt>{t("Description")}</dt>
           <dd>
             <DiffView lines={compareTexts(before.description, description)} />
           </dd>
@@ -57,7 +61,7 @@ function MediaLabelCard({ proposal }: { proposal: AnyProposal<MediaLabelPayload>
 }
 
 export const mediaLabelKind = defineKind<MediaLabelPayload>({
-  kind: 'mediaLabel',
+  kind: "mediaLabel",
   Card: MediaLabelCard,
   apply: async (p) => {
     try {
@@ -71,9 +75,10 @@ export const mediaLabelKind = defineKind<MediaLabelPayload>({
   undo: async (p) => {
     const now = await storedWords(p.payload.assetId);
     if (!now) return { ok: false, reason: goneSince() };
-    if (now.label !== p.payload.label || now.description !== p.payload.description) return { ok: false, reason: changedSince() };
+    if (now.label !== p.payload.label || now.description !== p.payload.description)
+      return { ok: false, reason: changedSince() };
     await setWords(p.payload.assetId, p.payload.before.label, p.payload.before.description);
     return { ok: true };
   },
-  accepted: () => t('Label saved.'),
+  accepted: () => t("Label saved."),
 });

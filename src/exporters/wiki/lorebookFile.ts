@@ -3,12 +3,12 @@
  * specified in docs/IMPORT_FORMAT.md, so an export is also a valid import.
  */
 
-import { t } from '../../lib/i18n';
-import type { Node, PmNode } from '../../lib/types';
-import { childrenByParent } from '../scope';
-import type { AssetMeta, ExportInput } from '../types';
+import { t } from "../../lib/i18n";
+import type { Node, PmNode } from "../../lib/types";
+import { childrenByParent } from "../scope";
+import type { AssetMeta, ExportInput } from "../types";
 
-export const FORMAT_NAME = 'lorebook';
+export const FORMAT_NAME = "lorebook";
 export const FORMAT_VERSION = 1;
 
 /** A document as written to the file. Importers accept ProseMirror JSON or Markdown. */
@@ -63,7 +63,11 @@ function assetRecord(asset: AssetMeta, input: ExportInput) {
   const base64 = input.assetData.get(asset.id);
   const { size: _size, ...fields } = asset;
   if (base64 !== undefined) return { ...fields, base64 };
-  input.warn?.(t('{name} was too large to include, so documents refer to a file that is not in the export.', { name: asset.name }));
+  input.warn?.(
+    t("{name} was too large to include, so documents refer to a file that is not in the export.", {
+      name: asset.name,
+    }),
+  );
   return { ...asset, omitted: true };
 }
 
@@ -81,7 +85,7 @@ export function buildLorebookFile(input: ExportInput, render: (doc: PmNode) => F
     (children.get(parentId) ?? [])
       .filter((n) => n.bookId === bookId)
       .map((node) =>
-        node.kind === 'scene'
+        node.kind === "scene"
           ? scene(node, render, povTitle, threadsOf.get(node.id) ?? [])
           : { ...structural(node), children: tree(bookId, node.id) },
       );
@@ -90,7 +94,7 @@ export function buildLorebookFile(input: ExportInput, render: (doc: PmNode) => F
     format: FORMAT_NAME,
     version: FORMAT_VERSION,
     exportedAt: input.exportedAt,
-    project: { name: snapshot.meta.name ?? '', meta: snapshot.meta },
+    project: { name: snapshot.meta.name ?? "", meta: snapshot.meta },
     pages: snapshot.pages.map((page) => ({
       id: page.id,
       title: page.title,
@@ -123,7 +127,13 @@ export function buildLorebookFile(input: ExportInput, render: (doc: PmNode) => F
         .map(({ day, wordsAdded, wordsRemoved }) => ({ day, wordsAdded, wordsRemoved })),
       children: tree(book.id, null),
     })),
-    threads: snapshot.threads.map(({ id, name, color, description, position }) => ({ id, name, color, description, position })),
+    threads: snapshot.threads.map(({ id, name, color, description, position }) => ({
+      id,
+      name,
+      color,
+      description,
+      position,
+    })),
     relationships: snapshot.relationships.flatMap((r) => {
       const from = titleOf.get(r.fromPageId);
       const to = titleOf.get(r.toPageId);

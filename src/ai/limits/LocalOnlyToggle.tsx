@@ -1,14 +1,14 @@
 /** Marks the open document local only, from the "What is sent" tab. */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from "react";
 
-import { t } from '../../lib/i18n';
-import { errorMessage } from '../../lib/rpc';
-import { toast } from '../../shell/toasts';
-import { useLocale } from '../../state/language';
-import { isSourceLocalOnly, setSourceLocalOnly } from './localOnly';
+import { t } from "../../lib/i18n";
+import { errorMessage } from "../../lib/rpc";
+import { toast } from "../../shell/toasts";
+import { useLocale } from "../../state/language";
+import { isSourceLocalOnly, setSourceLocalOnly } from "./localOnly";
 
-type Source = { kind: 'page' | 'node' | 'notes'; id: string; title: string };
+type Source = { kind: "page" | "node" | "notes"; id: string; title: string };
 
 export function LocalOnlyToggle({ source, onChanged }: { source: Source; onChanged: () => void }) {
   useLocale();
@@ -33,13 +33,17 @@ export function LocalOnlyToggle({ source, onChanged }: { source: Source; onChang
         onChange={(e) => {
           const next = e.target.checked;
           setMarked(next);
-          setSourceLocalOnly(source, next).then(onChanged).catch((problem: unknown) => {
-            setMarked(!next);
-            toast(errorMessage(problem), 'error');
-          });
+          setSourceLocalOnly(source, next)
+            .then(onChanged)
+            .catch((problem: unknown) => {
+              setMarked(!next);
+              toast(errorMessage(problem), "error");
+            });
         }}
       />
-      <span>{t('Local only: never send “{title}” to a cloud provider', { title: source.title })}</span>
+      <span>
+        {t("Local only: never send “{title}” to a cloud provider", { title: source.title })}
+      </span>
     </label>
   );
 }

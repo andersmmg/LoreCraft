@@ -1,12 +1,12 @@
 /** Shapes shared across the AI module. Blocks match `src-tauri/src/ai/types.rs`. */
 
-import type { AiTask } from '../lib/settings';
+import type { AiTask } from "../lib/settings";
 
 export type { AiTask };
 
 /** Your words or the model's. `hidden` text is sent to the model but not shown as chat. */
 export interface TextBlock {
-  type: 'text';
+  type: "text";
   text: string;
   /** Marks the end of the stable part of a prompt, for provider caching. */
   cache?: boolean;
@@ -26,7 +26,7 @@ export interface TextBlock {
 }
 
 export interface ThinkingBlock {
-  type: 'thinking';
+  type: "thinking";
   text: string;
   provider?: string;
   model?: string;
@@ -34,7 +34,7 @@ export interface ThinkingBlock {
 }
 
 export interface ToolCallBlock {
-  type: 'toolCall';
+  type: "toolCall";
   id: string;
   name: string;
   input: unknown;
@@ -46,7 +46,7 @@ export interface ToolCallBlock {
 }
 
 export interface ToolResultBlock {
-  type: 'toolResult';
+  type: "toolResult";
   toolCallId: string;
   name?: string;
   content: string;
@@ -57,14 +57,14 @@ export interface ToolResultBlock {
 
 /** A picture for a vision model. See `describeImage` in `vision.ts`. */
 export interface ImageBlock {
-  type: 'image';
+  type: "image";
   mime: string;
   base64: string;
 }
 
 /** A provider block with nothing to show, kept only so it can be replayed. */
 export interface OpaqueBlock {
-  type: 'opaque';
+  type: "opaque";
   provider: string;
   model?: string;
   raw: unknown;
@@ -72,7 +72,7 @@ export interface OpaqueBlock {
 
 /** How a turn ended, for the conversation view. Not sent to any model. */
 export interface StatusBlock {
-  type: 'status';
+  type: "status";
   stopReason: StopReason;
   explanation?: string;
   category?: string | null;
@@ -81,7 +81,7 @@ export interface StatusBlock {
 }
 
 export interface CostBlock {
-  type: 'cost';
+  type: "cost";
   costUsd: number;
   cacheReadTokens: number;
   cacheWriteTokens: number;
@@ -98,7 +98,7 @@ export type ContentBlock =
   | CostBlock;
 
 export interface AiMessage {
-  role: 'user' | 'assistant';
+  role: "user" | "assistant";
   content: ContentBlock[];
 }
 
@@ -109,13 +109,13 @@ export interface ToolDef {
 }
 
 export type StopReason =
-  | 'end_turn'
-  | 'tool_use'
-  | 'max_tokens'
-  | 'pause_turn'
-  | 'refusal'
-  | 'stop_sequence'
-  | 'cancelled'
+  | "end_turn"
+  | "tool_use"
+  | "max_tokens"
+  | "pause_turn"
+  | "refusal"
+  | "stop_sequence"
+  | "cancelled"
   | (string & {});
 
 export interface Usage {
@@ -135,15 +135,15 @@ export interface StopDetails {
 
 /** Normalized events from `ai_stream`. */
 export type StreamEvent =
-  | { type: 'thinking'; text: string }
-  | { type: 'text'; text: string }
-  | { type: 'toolStart'; id: string; name: string }
-  | { type: 'toolCall'; id: string; name: string; input: unknown; invalid?: string }
-  | ({ type: 'usage' } & Usage)
-  | { type: 'retrying'; attempt: number; delayMs: number; reason: string }
-  | { type: 'fallback'; from: string; to: string }
+  | { type: "thinking"; text: string }
+  | { type: "text"; text: string }
+  | { type: "toolStart"; id: string; name: string }
+  | { type: "toolCall"; id: string; name: string; input: unknown; invalid?: string }
+  | ({ type: "usage" } & Usage)
+  | { type: "retrying"; attempt: number; delayMs: number; reason: string }
+  | { type: "fallback"; from: string; to: string }
   | {
-      type: 'done';
+      type: "done";
       stopReason: StopReason;
       stopDetails: StopDetails | null;
       content: ContentBlock[];
@@ -151,7 +151,7 @@ export type StreamEvent =
       provider: string;
       fallback: { from: string; to: string } | null;
     }
-  | { type: 'error'; code: string; message: string; partial: ContentBlock[] };
+  | { type: "error"; code: string; message: string; partial: ContentBlock[] };
 
 export interface StoredConversation {
   id: string;
@@ -186,7 +186,7 @@ export interface ConversationSettings {
 export interface StoredMessage {
   id: string;
   conversationId: string;
-  role: 'user' | 'assistant';
+  role: "user" | "assistant";
   content: ContentBlock[];
   profileId: string | null;
   model: string | null;
@@ -197,9 +197,9 @@ export interface StoredMessage {
   parentId?: string | null;
 }
 
-export type PromptScope = 'selection' | 'page' | 'scene' | 'chat';
+export type PromptScope = "selection" | "page" | "scene" | "chat";
 /** `replace` rewrites the target, `insert` adds after it, `metadata` fills in a field. */
-export type PromptAction = 'replace' | 'insert' | 'metadata' | 'chat';
+export type PromptAction = "replace" | "insert" | "metadata" | "chat";
 
 export interface PromptTemplate {
   id: string;

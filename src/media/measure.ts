@@ -1,4 +1,4 @@
-import type { MediaKind } from './sniff';
+import type { MediaKind } from "./sniff";
 
 /** Finds the pixel size and length of media. All of it is optional, so failures just give nothing. */
 
@@ -28,12 +28,12 @@ function measureImage(src: string): Promise<Measure> {
 
 function measureVideo(src: string): Promise<Measure> {
   return new Promise((resolve) => {
-    const video = document.createElement('video');
-    video.preload = 'metadata';
+    const video = document.createElement("video");
+    video.preload = "metadata";
     video.muted = true;
     const finish = (value: Measure) => {
       window.clearTimeout(timer);
-      video.removeAttribute('src');
+      video.removeAttribute("src");
       video.load();
       resolve(value);
     };
@@ -53,8 +53,8 @@ function measureVideo(src: string): Promise<Measure> {
 /** Measures media from any URL the web view can load. */
 export function measureUrl(src: string, kind: MediaKind): Promise<Measure> {
   // A video element reads a sound file's length too. A PDF has nothing to measure here.
-  if (kind === 'pdf') return Promise.resolve({});
-  return kind === 'image' ? measureImage(src) : measureVideo(src);
+  if (kind === "pdf") return Promise.resolve({});
+  return kind === "image" ? measureImage(src) : measureVideo(src);
 }
 
 /** Measures a file the web view has in hand. */

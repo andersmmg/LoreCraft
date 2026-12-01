@@ -5,9 +5,9 @@
  * the scene's text go with every request through the context, not from here.
  */
 
-import { fence } from '../prompts';
+import { fence } from "../prompts";
 
-export const DRAFT_LENGTHS = ['short', 'medium', 'long'] as const;
+export const DRAFT_LENGTHS = ["short", "medium", "long"] as const;
 export type DraftLength = (typeof DRAFT_LENGTHS)[number];
 
 /** About how many words each length asks for. */
@@ -19,7 +19,7 @@ export const LOCAL_PART_WORDS = 900;
 /** How much of the draft so far goes back with each later part, in words. */
 const SO_FAR_WORDS = 1200;
 
-export type DraftMode = 'notes' | 'synopsis' | 'premise';
+export type DraftMode = "notes" | "synopsis" | "premise";
 
 export function isDraftLength(value: unknown): value is DraftLength {
   return DRAFT_LENGTHS.includes(value as DraftLength);
@@ -61,19 +61,19 @@ export interface DraftSpec {
 
 /** Quotes text inside a block of this name, so nothing in it can close the block. */
 function quoted(tag: string, text: string): string {
-  const safe = fence(text).replace(new RegExp(`<(\\/?)${tag}\\b`, 'gi'), `< $1${tag}`);
+  const safe = fence(text).replace(new RegExp(`<(\\/?)${tag}\\b`, "gi"), `< $1${tag}`);
   return `<${tag}>\n${safe.trim()}\n</${tag}>`;
 }
 
 function oneLine(text: string): string {
-  return text.replace(/\s+/g, ' ').trim();
+  return text.replace(/\s+/g, " ").trim();
 }
 
 export function briefLines(brief: SceneBrief): string[] {
   const lines = [`- Scene: ${oneLine(brief.title)}`];
   if (brief.pov) lines.push(`- Point-of-view character: ${oneLine(brief.pov)}`);
   const cast = (brief.cast ?? []).map(oneLine).filter(Boolean);
-  if (cast.length > 0) lines.push(`- Cast: ${cast.join(', ')}`);
+  if (cast.length > 0) lines.push(`- Cast: ${cast.join(", ")}`);
   if (brief.location) lines.push(`- Location: ${oneLine(brief.location)}`);
   if (brief.before) lines.push(`- The scene before: ${oneLine(brief.before)}`);
   if (brief.after) lines.push(`- The scene after: ${oneLine(brief.after)}`);
@@ -85,7 +85,10 @@ export function tailWords(text: string, words = SO_FAR_WORDS): string {
   const all = text.trim().split(/(\s+)/);
   // Words and the spaces between them alternate, so twice as many pieces.
   if (all.length <= words * 2) return text.trim();
-  return `…${all.slice(-words * 2).join('').trimStart()}`;
+  return `…${all
+    .slice(-words * 2)
+    .join("")
+    .trimStart()}`;
 }
 
 function partLines(part: DraftPart | undefined, words: number): string[] {
@@ -96,7 +99,7 @@ function partLines(part: DraftPart | undefined, words: number): string[] {
       `The scene is written in ${part.of} parts. Write only part 1: about ${each} words, covering the start of what happens. Stop at a natural break. Do not end the scene.`,
     ];
   }
-  const lines = [quoted('draft', tailWords(part.soFar)), ''];
+  const lines = [quoted("draft", tailWords(part.soFar)), ""];
   lines.push(
     part.index < part.of
       ? `The <draft> block is the scene so far. Write part ${part.index} of ${part.of}: about ${each} words that carry straight on from where it stops, covering what happens next. Do not repeat it. Do not end the scene.`
@@ -110,29 +113,29 @@ export function draftInstruction(spec: DraftSpec): string {
   const words = DRAFT_WORDS[spec.length];
   const out: string[] = [];
   switch (spec.mode) {
-    case 'notes':
+    case "notes":
       out.push(
-        'The <selection> block holds my rough notes for this scene: loose thoughts, beats or bullet points. Write them out as a finished scene in prose.',
-        'Keep every event and detail from the notes, in their order. Do not add new plot events. Turn notes into action, dialogue and description.',
+        "The <selection> block holds my rough notes for this scene: loose thoughts, beats or bullet points. Write them out as a finished scene in prose.",
+        "Keep every event and detail from the notes, in their order. Do not add new plot events. Turn notes into action, dialogue and description.",
       );
       break;
-    case 'synopsis':
+    case "synopsis":
       out.push(
-        'Write this scene from its synopsis, in the <plan> block. Show what happens through action, dialogue and description. Do not add new plot events.',
-        '',
-        quoted('plan', spec.plan ?? ''),
+        "Write this scene from its synopsis, in the <plan> block. Show what happens through action, dialogue and description. Do not add new plot events.",
+        "",
+        quoted("plan", spec.plan ?? ""),
       );
       break;
-    case 'premise':
+    case "premise":
       out.push(
-        'Write a first draft of this scene from what I want to happen, in the <plan> block. Show it through action, dialogue and description.',
-        '',
-        quoted('plan', spec.plan ?? ''),
+        "Write a first draft of this scene from what I want to happen, in the <plan> block. Show it through action, dialogue and description.",
+        "",
+        quoted("plan", spec.plan ?? ""),
       );
       break;
   }
-  out.push('', 'About the scene:', ...briefLines(spec.brief), '');
+  out.push("", "About the scene:", ...briefLines(spec.brief), "");
   out.push(...partLines(spec.part, words));
-  out.push('Reply with only the prose, with no title, notes or commentary.');
-  return out.join('\n');
+  out.push("Reply with only the prose, with no title, notes or commentary.");
+  return out.join("\n");
 }

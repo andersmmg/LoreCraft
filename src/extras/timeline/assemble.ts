@@ -11,28 +11,76 @@ import {
   storyYear,
   type Calendar,
   type Era,
-} from '../../lib/storyDate';
-import { t } from '../../lib/i18n';
-import type { InfoboxField } from '../../lib/types';
-import type { TimelinePageSource, TimelineSources } from '../api';
+} from "../../lib/storyDate";
+import { t } from "../../lib/i18n";
+import type { InfoboxField } from "../../lib/types";
+import type { TimelinePageSource, TimelineSources } from "../api";
 
-export type TimelineKind = 'event' | 'birth' | 'death' | 'founding' | 'dissolution' | 'scene' | 'change' | 'other';
+export type TimelineKind =
+  | "event"
+  | "birth"
+  | "death"
+  | "founding"
+  | "dissolution"
+  | "scene"
+  | "change"
+  | "other";
 
 /** Each label is read when shown, so it is in the current interface language. */
 export const TIMELINE_KINDS: { kind: TimelineKind; readonly label: string }[] = [
-  { kind: 'event', get label() { return t('Events'); } },
-  { kind: 'birth', get label() { return t('Births'); } },
-  { kind: 'death', get label() { return t('Deaths'); } },
-  { kind: 'founding', get label() { return t('Foundings'); } },
-  { kind: 'dissolution', get label() { return t('Dissolutions'); } },
-  { kind: 'scene', get label() { return t('Scenes'); } },
-  { kind: 'change', get label() { return t('Changes'); } },
-  { kind: 'other', get label() { return t('Other dates'); } },
+  {
+    kind: "event",
+    get label() {
+      return t("Events");
+    },
+  },
+  {
+    kind: "birth",
+    get label() {
+      return t("Births");
+    },
+  },
+  {
+    kind: "death",
+    get label() {
+      return t("Deaths");
+    },
+  },
+  {
+    kind: "founding",
+    get label() {
+      return t("Foundings");
+    },
+  },
+  {
+    kind: "dissolution",
+    get label() {
+      return t("Dissolutions");
+    },
+  },
+  {
+    kind: "scene",
+    get label() {
+      return t("Scenes");
+    },
+  },
+  {
+    kind: "change",
+    get label() {
+      return t("Changes");
+    },
+  },
+  {
+    kind: "other",
+    get label() {
+      return t("Other dates");
+    },
+  },
 ];
 
 export type TimelineLink =
-  | { kind: 'page'; id: string }
-  | { kind: 'scene'; id: string; bookId: string };
+  | { kind: "page"; id: string }
+  | { kind: "scene"; id: string; bookId: string };
 
 export interface TimelineItem {
   key: string;
@@ -70,17 +118,37 @@ export interface Timeline {
 }
 
 const SINGLE_DATE_KINDS: Record<string, { kind: TimelineKind; readonly detail: string }> = {
-  born: { kind: 'birth', get detail() { return t('Born'); } },
-  died: { kind: 'death', get detail() { return t('Died'); } },
-  founded: { kind: 'founding', get detail() { return t('Founded'); } },
-  dissolved: { kind: 'dissolution', get detail() { return t('Dissolved'); } },
+  born: {
+    kind: "birth",
+    get detail() {
+      return t("Born");
+    },
+  },
+  died: {
+    kind: "death",
+    get detail() {
+      return t("Died");
+    },
+  },
+  founded: {
+    kind: "founding",
+    get detail() {
+      return t("Founded");
+    },
+  },
+  dissolved: {
+    kind: "dissolution",
+    get detail() {
+      return t("Dissolved");
+    },
+  },
 };
 
-const EVENT_KEYS = new Set(['date', 'start', 'end']);
+const EVENT_KEYS = new Set(["date", "start", "end"]);
 
 /** Pure page-field values such as `page` kinds are not dates, whatever the key says. */
 function holdsDate(field: InfoboxField): boolean {
-  return field.kind !== 'page' && field.kind !== 'pages' && field.value.trim() !== '';
+  return field.kind !== "page" && field.kind !== "pages" && field.value.trim() !== "";
 }
 
 interface PageOut {
@@ -101,11 +169,11 @@ function addEventDates(
   dates: DateReader,
   out: PageOut,
 ) {
-  const link: TimelineLink = { kind: 'page', id: page.id };
+  const link: TimelineLink = { kind: "page", id: page.id };
   const unplaced = (field: InfoboxField, fallback: string) =>
     out.unplaced.push({
       key: `${page.id}:${field.key}`,
-      kind: 'event',
+      kind: "event",
       title: page.title,
       detail: field.label || fallback,
       dateText: field.value,
@@ -113,18 +181,18 @@ function addEventDates(
       link,
     });
   const sortOf = (field: InfoboxField | undefined) => (field ? dates.sort(field.value) : null);
-  const date = byKey.get('date');
-  const start = byKey.get('start');
-  const end = byKey.get('end');
+  const date = byKey.get("date");
+  const start = byKey.get("start");
+  const end = byKey.get("end");
   const dateSort = sortOf(date);
   const startSort = sortOf(start);
   const endSort = sortOf(end);
-  const base = { kind: 'event' as const, title: page.title, link };
+  const base = { kind: "event" as const, title: page.title, link };
 
   // Anything that cannot be read is listed, whatever else on the page can be placed.
-  if (date && dateSort === null) unplaced(date, t('Date'));
-  if (start && startSort === null) unplaced(start, t('Start'));
-  if (end && endSort === null) unplaced(end, t('End'));
+  if (date && dateSort === null) unplaced(date, t("Date"));
+  if (start && startSort === null) unplaced(start, t("Start"));
+  if (end && endSort === null) unplaced(end, t("End"));
 
   // A date stands in for a start that is missing or unreadable.
   const opening = start && startSort !== null ? start : date && dateSort !== null ? date : null;
@@ -133,21 +201,21 @@ function addEventDates(
     const item: TimelineItem = {
       ...base,
       key: `${page.id}:${opening.key}`,
-      detail: t('Event'),
+      detail: t("Event"),
       dateText: opening.value,
       sort: openingSort,
     };
     if (end && endSort !== null) {
       item.endText = end.value;
       item.endSort = endSort;
-      if (endSort < openingSort) item.problem = t('Ends before it starts');
+      if (endSort < openingSort) item.problem = t("Ends before it starts");
     }
     out.items.push(item);
   } else if (end && endSort !== null) {
     out.items.push({
       ...base,
       key: `${page.id}:end`,
-      detail: end.label || t('Ended'),
+      detail: end.label || t("Ended"),
       dateText: end.value,
       sort: endSort,
     });
@@ -158,27 +226,27 @@ function addEventDates(
     out.items.push({
       ...base,
       key: `${page.id}:date`,
-      detail: date.label || t('Date'),
+      detail: date.label || t("Date"),
       dateText: date.value,
       sort: dateSort,
     });
   }
 
-  if (!date && !start && !end && !hasOtherDates && page.pageType === 'event') {
+  if (!date && !start && !end && !hasOtherDates && page.pageType === "event") {
     out.unplaced.push({
       key: `${page.id}:none`,
-      kind: 'event',
+      kind: "event",
       title: page.title,
-      detail: t('Date'),
-      dateText: '',
-      reason: t('This event has no date yet.'),
+      detail: t("Date"),
+      dateText: "",
+      reason: t("This event has no date yet."),
       link,
     });
   }
 }
 
 function addPage(page: TimelinePageSource, dates: DateReader, out: PageOut) {
-  const link: TimelineLink = { kind: 'page', id: page.id };
+  const link: TimelineLink = { kind: "page", id: page.id };
   const byKey = new Map<string, InfoboxField>();
   const others: InfoboxField[] = [];
   for (const field of page.fields) {
@@ -186,7 +254,7 @@ function addPage(page: TimelinePageSource, dates: DateReader, out: PageOut) {
     const understood = EVENT_KEYS.has(field.key) || Object.hasOwn(SINGLE_DATE_KINDS, field.key);
     // Nothing stops a page having two fields with one key, and neither may be lost.
     if (understood && !byKey.has(field.key)) byKey.set(field.key, field);
-    else if (understood || field.kind === 'date') others.push(field);
+    else if (understood || field.kind === "date") others.push(field);
   }
 
   for (const [key, { kind, detail }] of Object.entries(SINGLE_DATE_KINDS)) {
@@ -222,7 +290,7 @@ function addPage(page: TimelinePageSource, dates: DateReader, out: PageOut) {
     const sort = dates.sort(field.value);
     const base = {
       key: `${page.id}:other:${index}`,
-      kind: 'other' as const,
+      kind: "other" as const,
       title: page.title,
       detail: field.label || field.key,
       dateText: field.value,
@@ -238,17 +306,22 @@ function addPage(page: TimelinePageSource, dates: DateReader, out: PageOut) {
  * happens on that scene's date, and one with no date to go on is simply not a timeline entry.
  * A date of its own that cannot be read is reported. A scene's already is, under the scene.
  */
-function addChanges(page: TimelinePageSource, sceneDates: Map<string, string>, dates: DateReader, out: PageOut) {
-  const link: TimelineLink = { kind: 'page', id: page.id };
+function addChanges(
+  page: TimelinePageSource,
+  sceneDates: Map<string, string>,
+  dates: DateReader,
+  out: PageOut,
+) {
+  const link: TimelineLink = { kind: "page", id: page.id };
   page.fields.forEach((field, fieldAt) => {
     (field.changes ?? []).forEach((change, changeAt) => {
-      const own = change.date?.trim() ?? '';
-      const ofScene = change.nodeId ? (sceneDates.get(change.nodeId) ?? '') : '';
+      const own = change.date?.trim() ?? "";
+      const ofScene = change.nodeId ? (sceneDates.get(change.nodeId) ?? "") : "";
       const base = {
         key: `${page.id}:change:${fieldAt}:${changeAt}`,
-        kind: 'change' as const,
+        kind: "change" as const,
         title: page.title,
-        detail: t('{label}: {value}', { label: field.label || field.key, value: change.value }),
+        detail: t("{label}: {value}", { label: field.label || field.key, value: change.value }),
         link,
       };
       for (const dateText of [own, ofScene]) {
@@ -274,7 +347,11 @@ const KIND_ORDER: Record<TimelineKind, number> = {
   death: 7,
 };
 
-export function assembleTimeline(sources: TimelineSources, eras: Era[], calendar?: Calendar | null): Timeline {
+export function assembleTimeline(
+  sources: TimelineSources,
+  eras: Era[],
+  calendar?: Calendar | null,
+): Timeline {
   const out: PageOut = { items: [], unplaced: [] };
   const dates: DateReader = {
     sort: (text) => parseStoryDate(text, eras, calendar),
@@ -290,15 +367,15 @@ export function assembleTimeline(sources: TimelineSources, eras: Era[], calendar
   // comparison never has to look anything up.
   const sceneOrder = new Map<string, number>();
   for (const scene of sources.scenes) {
-    const link: TimelineLink = { kind: 'scene', id: scene.id, bookId: scene.bookId };
-    const title = scene.title.trim() || t('Untitled scene');
-    const detail = [scene.bookTitle, scene.chapterTitle].filter(Boolean).join(', ');
+    const link: TimelineLink = { kind: "scene", id: scene.id, bookId: scene.bookId };
+    const title = scene.title.trim() || t("Untitled scene");
+    const detail = [scene.bookTitle, scene.chapterTitle].filter(Boolean).join(", ");
     const sort = dates.sort(scene.storyDate);
     const key = `scene:${scene.id}`;
     if (sort === null) {
       out.unplaced.push({
         key,
-        kind: 'scene',
+        kind: "scene",
         title,
         detail,
         dateText: scene.storyDate,
@@ -310,7 +387,7 @@ export function assembleTimeline(sources: TimelineSources, eras: Era[], calendar
       sceneOrder.set(key, scene.order);
       out.items.push({
         key,
-        kind: 'scene',
+        kind: "scene",
         title,
         detail,
         dateText: scene.storyDate,
@@ -324,7 +401,7 @@ export function assembleTimeline(sources: TimelineSources, eras: Era[], calendar
   out.items.sort((a, b) => {
     if (a.sort !== b.sort) return a.sort - b.sort;
     if (a.kind !== b.kind) return KIND_ORDER[a.kind] - KIND_ORDER[b.kind];
-    if (a.kind === 'scene') return (sceneOrder.get(a.key) ?? 0) - (sceneOrder.get(b.key) ?? 0);
+    if (a.kind === "scene") return (sceneOrder.get(a.key) ?? 0) - (sceneOrder.get(b.key) ?? 0);
     return a.title.localeCompare(b.title);
   });
   out.unplaced.sort((a, b) => a.title.localeCompare(b.title) || a.detail.localeCompare(b.detail));
@@ -342,9 +419,9 @@ export interface TimelineFilter {
   scopes: { pageIds: ReadonlySet<string>; sceneIds: ReadonlySet<string> }[];
 }
 
-function inScopes(link: TimelineLink, scopes: TimelineFilter['scopes']): boolean {
+function inScopes(link: TimelineLink, scopes: TimelineFilter["scopes"]): boolean {
   return scopes.every((scope) =>
-    link.kind === 'page' ? scope.pageIds.has(link.id) : scope.sceneIds.has(link.id),
+    link.kind === "page" ? scope.pageIds.has(link.id) : scope.sceneIds.has(link.id),
   );
 }
 
@@ -370,7 +447,7 @@ export function indexOfYear(items: TimelineItem[], year: number): number {
 
 export type OverviewRow =
   | {
-      type: 'bucket';
+      type: "bucket";
       from: number;
       /** Exclusive. */
       to: number;
@@ -380,9 +457,11 @@ export type OverviewRow =
       /** The first few titles, to tell buckets apart. */
       titles: string[];
     }
-  | { type: 'gap'; years: number };
+  | { type: "gap"; years: number };
 
-const NICE_STEPS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000];
+const NICE_STEPS = [
+  1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000,
+];
 const MIN_OVERVIEW_BUCKETS = 6;
 const MAX_OVERVIEW_BUCKETS = 30;
 const MAX_LADDER_LEVELS = 3;
@@ -416,20 +495,23 @@ export function zoomSteps(items: TimelineItem[]): number[] {
 
 export function overviewRows(items: TimelineItem[], step: number, eras: Era[]): OverviewRow[] {
   const rows: OverviewRow[] = [];
-  let current: Extract<OverviewRow, { type: 'bucket' }> | undefined;
+  let current: Extract<OverviewRow, { type: "bucket" }> | undefined;
   for (const item of items) {
     const year = storyYear(item.sort);
     const from = Math.floor(year / step) * step;
     if (!current || current.from !== from) {
-      if (current && from > current.to) rows.push({ type: 'gap', years: from - current.to });
+      if (current && from > current.to) rows.push({ type: "gap", years: from - current.to });
       current = {
-        type: 'bucket',
+        type: "bucket",
         from,
         to: from + step,
         label:
           step === 1
             ? formatStoryYear(from, eras)
-            : t('{start} to {end}', { start: formatStoryYear(from, eras), end: formatStoryYear(from + step - 1, eras) }),
+            : t("{start} to {end}", {
+                start: formatStoryYear(from, eras),
+                end: formatStoryYear(from + step - 1, eras),
+              }),
         count: 0,
         byKind: {},
         titles: [],
@@ -445,5 +527,7 @@ export function overviewRows(items: TimelineItem[], step: number, eras: Era[]): 
 
 /** How a span reads: "312 to 318". */
 export function dateRange(item: TimelineItem): string {
-  return item.endText ? t('{start} to {end}', { start: item.dateText, end: item.endText }) : item.dateText;
+  return item.endText
+    ? t("{start} to {end}", { start: item.dateText, end: item.endText })
+    : item.dateText;
 }

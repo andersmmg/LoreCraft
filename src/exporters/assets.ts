@@ -3,7 +3,7 @@
  * changes only this.
  */
 
-import { readAssetBase64 as readStoredBase64 } from '../lib/assets';
+import { readAssetBase64 as readStoredBase64 } from "../lib/assets";
 
 /** Larger videos stay out of exports entirely, since all of a file must fit in memory. */
 export const LARGEST_VIDEO_TO_EMBED = 64 * 1024 * 1024;

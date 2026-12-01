@@ -1,19 +1,19 @@
 /** Wiki calls beyond the shared wrappers in `src/lib/api.ts`. */
 
-import { rpc } from '../lib/rpc';
-import type { PageListFilter, PagePatch } from '../lib/api';
-import type { Backlinks, PageMeta, PageStatus, Revision } from '../lib/types';
+import { rpc } from "../lib/rpc";
+import type { PageListFilter, PagePatch } from "../lib/api";
+import type { Backlinks, PageMeta, PageStatus, Revision } from "../lib/types";
 
-export interface WikiListFilter extends Omit<PageListFilter, 'sort'> {
+export interface WikiListFilter extends Omit<PageListFilter, "sort"> {
   /** Only pages with fewer words than this. */
   underWords?: number;
   excludeHome?: boolean;
-  sort?: 'title' | 'updated' | 'created' | 'words' | 'fewestWords';
+  sort?: "title" | "updated" | "created" | "words" | "fewestWords";
 }
 
 export interface RenamePreview {
   newTitle: string;
-  documents: { kind: 'page' | 'node'; id: string; title: string }[];
+  documents: { kind: "page" | "node"; id: string; title: string }[];
 }
 
 export interface LinksTo extends Backlinks {
@@ -38,17 +38,17 @@ export interface InfoboxLinkGroup {
 }
 
 export const wikiPages = {
-  firstAppearance: (id: string) => rpc<FirstAppearance | null>('pages.firstAppearance', { id }),
-  sceneOptions: () => rpc<{ id: string; label: string }[]>('pages.sceneOptions'),
-  infoboxLinks: (id: string) => rpc<InfoboxLinkGroup[]>('pages.infoboxLinks', { id }),
-  list: (filter: WikiListFilter = {}) => rpc<PageMeta[]>('pages.list', filter),
+  firstAppearance: (id: string) => rpc<FirstAppearance | null>("pages.firstAppearance", { id }),
+  sceneOptions: () => rpc<{ id: string; label: string }[]>("pages.sceneOptions"),
+  infoboxLinks: (id: string) => rpc<InfoboxLinkGroup[]>("pages.infoboxLinks", { id }),
+  list: (filter: WikiListFilter = {}) => rpc<PageMeta[]>("pages.list", filter),
   /** A save from the open editor, which already shows what it writes. */
   saveFromEditor: (id: string, patch: PagePatch) =>
-    rpc<PageMeta>('pages.update', { id, patch, fromEditor: true }),
+    rpc<PageMeta>("pages.update", { id, patch, fromEditor: true }),
   renamePreview: (id: string, newTitle: string) =>
-    rpc<RenamePreview>('pages.renamePreview', { id, newTitle }),
-  linksTo: (title: string) => rpc<LinksTo>('pages.linksTo', { title }),
-  random: (exceptId?: string) => rpc<string | null>('pages.random', { exceptId }),
+    rpc<RenamePreview>("pages.renamePreview", { id, newTitle }),
+  linksTo: (title: string) => rpc<LinksTo>("pages.linksTo", { title }),
+  random: (exceptId?: string) => rpc<string | null>("pages.random", { exceptId }),
 };
 
 export interface WikiRevision extends Revision {
@@ -56,7 +56,7 @@ export interface WikiRevision extends Revision {
 }
 
 export const wikiRevisions = {
-  get: (id: string) => rpc<WikiRevision>('revisions.get', { id }),
+  get: (id: string) => rpc<WikiRevision>("revisions.get", { id }),
 };
 
 export interface FindOptions {
@@ -66,7 +66,7 @@ export interface FindOptions {
   wholeWord: boolean;
   regex: boolean;
   /** `pages`, `scenes`, or absent for both. */
-  scope?: 'pages' | 'scenes';
+  scope?: "pages" | "scenes";
 }
 
 export interface ReplaceMatch {
@@ -81,7 +81,7 @@ export interface ReplaceMatch {
 }
 
 export interface ReplaceDocument {
-  kind: 'page' | 'node';
+  kind: "page" | "node";
   id: string;
   title: string;
   bookId: string | null;
@@ -97,7 +97,7 @@ export interface ReplacePreview {
 }
 
 export interface ReplaceChoice {
-  kind: 'page' | 'node';
+  kind: "page" | "node";
   id: string;
   hash: string;
   indexes: number[];
@@ -105,13 +105,13 @@ export interface ReplaceChoice {
 
 export interface ReplaceResult {
   replacements: number;
-  documents: { kind: 'page' | 'node'; id: string; title: string }[];
+  documents: { kind: "page" | "node"; id: string; title: string }[];
 }
 
 export const findReplace = {
-  preview: (options: FindOptions) => rpc<ReplacePreview>('search.replacePreview', options),
+  preview: (options: FindOptions) => rpc<ReplacePreview>("search.replacePreview", options),
   apply: (options: FindOptions, documents: ReplaceChoice[]) =>
-    rpc<ReplaceResult>('search.replaceApply', { ...options, documents }),
+    rpc<ReplaceResult>("search.replaceApply", { ...options, documents }),
   renameEverywhere: (
     id: string,
     newTitle: string,
@@ -119,7 +119,7 @@ export const findReplace = {
     options: FindOptions,
     documents: ReplaceChoice[],
   ) =>
-    rpc<ReplaceResult & { documentsChanged: number }>('search.renameEverywhere', {
+    rpc<ReplaceResult & { documentsChanged: number }>("search.renameEverywhere", {
       ...options,
       id,
       newTitle,

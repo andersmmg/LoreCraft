@@ -23,7 +23,7 @@ const ADDRESS = /(?:https?:\/\/|www\.)\S+|[^\s@]+@[^\s@]+\.[^\s@]+/gi;
 const HAS_DIGIT = /\p{N}/u;
 
 /** The script a dictionary covers. Words in other scripts are left alone rather than all flagged. */
-export type SpellScript = 'latin' | 'cyrillic';
+export type SpellScript = "latin" | "cyrillic";
 
 const IN_SCRIPT: Record<SpellScript, RegExp> = {
   latin: /^[\p{Script=Latin}\p{M}'’\-‐‑]+$/u,
@@ -31,12 +31,12 @@ const IN_SCRIPT: Record<SpellScript, RegExp> = {
 };
 
 function maskAddresses(text: string): string {
-  if (!text.includes('.')) return text;
-  return text.replace(ADDRESS, (match) => ' '.repeat(match.length));
+  if (!text.includes(".")) return text;
+  return text.replace(ADDRESS, (match) => " ".repeat(match.length));
 }
 
 /** The words worth checking. Numbers, addresses and other scripts are skipped. */
-export function tokenize(text: string, script: SpellScript = 'latin'): Token[] {
+export function tokenize(text: string, script: SpellScript = "latin"): Token[] {
   const tokens: Token[] = [];
   const masked = maskAddresses(text);
   const inScript = IN_SCRIPT[script];
@@ -64,18 +64,20 @@ export function hyphenParts(token: Token): Token[] {
 
 /** The form words are looked up in: composed accents and a straight apostrophe. */
 export function normalizeWord(word: string): string {
-  return word.normalize('NFC').replace(/’/g, "'");
+  return word.normalize("NFC").replace(/’/g, "'");
 }
 
 /** The names and words a title or alias contributes to the custom word list. */
-export function wordsInName(name: string, script: SpellScript = 'latin'): string[] {
+export function wordsInName(name: string, script: SpellScript = "latin"): string[] {
   const words: string[] = [];
   for (const token of tokenize(name, script)) {
     const normalized = normalizeWord(token.word);
     words.push(normalized);
     const parts = hyphenParts(token);
     if (parts.length > 1) words.push(...parts.map((part) => normalizeWord(part.word)));
-    for (const form of parts.length > 1 ? parts.map((part) => normalizeWord(part.word)) : [normalized]) {
+    for (const form of parts.length > 1
+      ? parts.map((part) => normalizeWord(part.word))
+      : [normalized]) {
       if (form.toLowerCase().endsWith("'s")) words.push(form.slice(0, -2));
     }
   }

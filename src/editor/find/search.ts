@@ -3,7 +3,7 @@
  * search on a long book costs a few milliseconds and can be tested on its own.
  */
 
-import type { Node as ProseNode } from '@tiptap/pm/model';
+import type { Node as ProseNode } from "@tiptap/pm/model";
 
 export interface FindOptions {
   query: string;
@@ -17,21 +17,21 @@ export interface FindMatch {
 }
 
 /** Stands in for anything in a block that is not text, so a match cannot cross it. */
-const NOT_TEXT = '￼';
+const NOT_TEXT = "￼";
 
 /** What the editor's typing rules turn into something else, so the plain form still finds it. */
 const SAME_AS: [readonly string[], string][] = [
-  [['...', '…'], '(?:\\.\\.\\.|…)'],
-  [['--', '—'], '(?:--|—)'],
-  [["'", '‘', '’'], "['‘’]"],
-  [['"', '“', '”'], '["“”]'],
-  [[' ', ' '], '[ \\u00A0]'],
+  [["...", "…"], "(?:\\.\\.\\.|…)"],
+  [["--", "—"], "(?:--|—)"],
+  [["'", "‘", "’"], "['‘’]"],
+  [['"', "“", "”"], '["“”]'],
+  [[" ", " "], "[ \\u00A0]"],
 ];
 
-const WORD_CHAR = '[\\p{L}\\p{M}\\p{N}_]';
+const WORD_CHAR = "[\\p{L}\\p{M}\\p{N}_]";
 
 function patternSource(query: string): string {
-  let source = '';
+  let source = "";
   let at = 0;
   outer: while (at < query.length) {
     for (const [forms, replacement] of SAME_AS) {
@@ -44,7 +44,7 @@ function patternSource(query: string): string {
     }
     // By code point, so an emoji stays whole under the `u` flag.
     const char = String.fromCodePoint(query.codePointAt(at)!);
-    source += char.replace(/[\^$\\.*+?()[\]{}|/]/, '\\$&');
+    source += char.replace(/[\^$\\.*+?()[\]{}|/]/, "\\$&");
     at += char.length;
   }
   return source;
@@ -58,11 +58,11 @@ export function buildPattern(options: FindOptions): RegExp | null {
   const bounded = wholeWord ? `(?<!${WORD_CHAR})${source}(?!${WORD_CHAR})` : source;
   // A pattern rather than comparing lower-cased text, because lower-casing can change a
   // string's length, and offsets into the text have to stay true.
-  return new RegExp(bounded, matchCase ? 'gu' : 'giu');
+  return new RegExp(bounded, matchCase ? "gu" : "giu");
 }
 
 function blockText(block: ProseNode): string {
-  let text = '';
+  let text = "";
   block.forEach((child) => {
     // Offsets in this string are offsets in the block, which is what makes a match that
     // runs across differently formatted text simple: it is one run of the string.

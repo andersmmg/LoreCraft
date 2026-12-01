@@ -15,11 +15,11 @@ import {
   type AgeFact,
   type FieldChange,
   type StoryMoment,
-} from '../lib/facts';
-import { formatStoryDate, type DateContext } from '../lib/storyDate';
-import type { Infobox, InfoboxField } from '../lib/types';
-import { historySteps, historyText, whenOf, type StoryNames } from './history';
-import { momentOf, nodeLabel, sceneCount, type StoryIndex } from './storyIndex';
+} from "../lib/facts";
+import { formatStoryDate, type DateContext } from "../lib/storyDate";
+import type { Infobox, InfoboxField } from "../lib/types";
+import { historySteps, historyText, whenOf, type StoryNames } from "./history";
+import { momentOf, nodeLabel, sceneCount, type StoryIndex } from "./storyIndex";
 
 /**
  * A point in the story to report facts at. With no position and no date, the page's whole
@@ -38,11 +38,17 @@ export interface PromptMoment extends StoryMoment, StoryNames {
 }
 
 /** A moment for a node, from the story's index. */
-export function promptMoment(index: StoryIndex, nodeId: string, options: { omitLater?: boolean } = {}): PromptMoment {
+export function promptMoment(
+  index: StoryIndex,
+  nodeId: string,
+  options: { omitLater?: boolean } = {},
+): PromptMoment {
   const moment = momentOf(index, nodeId);
-  const date = moment.dateSort !== null && moment.dateSort !== undefined && !moment.dateInferred
-    ? index.nodes.get(nodeId)?.storyDate || formatStoryDate(moment.dateSort, index.dates.eras, index.dates.calendar)
-    : null;
+  const date =
+    moment.dateSort !== null && moment.dateSort !== undefined && !moment.dateInferred
+      ? index.nodes.get(nodeId)?.storyDate ||
+        formatStoryDate(moment.dateSort, index.dates.eras, index.dates.calendar)
+      : null;
   return {
     ...moment,
     ...storyNames(index),
@@ -69,29 +75,35 @@ function isPointInStory(moment: PromptMoment): boolean {
 
 function momentHeading(moment: PromptMoment): string {
   const details = [
-    moment.position ? `scene ${moment.position.scene} of ${moment.position.of} in reading order` : '',
-    moment.date ? `in-world date ${moment.date}` : '',
+    moment.position
+      ? `scene ${moment.position.scene} of ${moment.position.of} in reading order`
+      : "",
+    moment.date ? `in-world date ${moment.date}` : "",
   ].filter(Boolean);
-  const place = moment.label ?? 'this point in the story';
-  return `Facts as of ${place}${details.length > 0 ? ` (${details.join(', ')})` : ''}:`;
+  const place = moment.label ?? "this point in the story";
+  return `Facts as of ${place}${details.length > 0 ? ` (${details.join(", ")})` : ""}:`;
 }
 
 function changedBefore(field: InfoboxField, applied: FieldChange[], moment: PromptMoment): string {
   const start = field.value.trim();
   const steps = applied.map((change) => {
     const when = whenOf(change, moment.nodeLabel);
-    const note = change.note?.trim() ? ` (${change.note.trim()})` : '';
-    return `${change.value}${when ? ` from ${when}` : ''}${note}`;
+    const note = change.note?.trim() ? ` (${change.note.trim()})` : "";
+    return `${change.value}${when ? ` from ${when}` : ""}${note}`;
   });
-  return [start ? `${start} at first` : '', ...steps].filter(Boolean).join(', then ');
+  return [start ? `${start} at first` : "", ...steps].filter(Boolean).join(", then ");
 }
 
 /** One field at a moment, on a line. Shows what changed and when, and what is still to come. */
 function fieldAtMoment(field: InfoboxField, moment: PromptMoment): string | null {
   const value = fieldValueAt(field, moment, moment.resolve).trim();
   const inOrder = historySteps(field, moment);
-  const applied = inOrder.filter(({ change }) => changeApplies(change, moment, moment.resolve)).map((s) => s.change);
-  const later = inOrder.filter(({ change, from }) => from && !changeApplies(change, moment, moment.resolve));
+  const applied = inOrder
+    .filter(({ change }) => changeApplies(change, moment, moment.resolve))
+    .map((s) => s.change);
+  const later = inOrder.filter(
+    ({ change, from }) => from && !changeApplies(change, moment, moment.resolve),
+  );
 
   const parts: string[] = [];
   if (value) parts.push(`${field.label}: ${value}.`);
@@ -104,18 +116,18 @@ function fieldAtMoment(field: InfoboxField, moment: PromptMoment): string | null
   }
   if (later.length > 0 && !moment.omitLater) {
     const steps = later.map(({ change, from }) => `${change.value} ${from}`);
-    parts.push(`Later, and not yet true here: ${steps.join(', then ')}.`);
+    parts.push(`Later, and not yet true here: ${steps.join(", then ")}.`);
   }
-  return parts.join(' ');
+  return parts.join(" ");
 }
 
 function ageLine(fact: AgeFact, moment: PromptMoment): string | null {
   switch (fact.state) {
-    case 'alive':
+    case "alive":
       return `Age at this point: ${formatAge(fact.years)}.`;
-    case 'dead':
+    case "dead":
       return `${formatDeath(fact.died, fact.ageAtDeath, moment.dates)}, so not alive at this point.`;
-    case 'unborn':
+    case "unborn":
       return `Not born yet at this point (born ${fact.born}).`;
     default:
       return null;
@@ -123,15 +135,20 @@ function ageLine(fact: AgeFact, moment: PromptMoment): string | null {
 }
 
 /** The lines for a page's facts. See `factsForPrompt`. */
-export function factLines(page: { infobox?: Infobox | null }, moment?: PromptMoment | null): string[] {
+export function factLines(
+  page: { infobox?: Infobox | null },
+  moment?: PromptMoment | null,
+): string[] {
   const fields = page.infobox?.fields ?? [];
   const changes = (field: InfoboxField) => (field.changes?.length ?? 0) > 0;
   if (!moment) {
     // Nothing to place the changes with, so they are given as written.
     return fields.flatMap((field) => {
-      const dated = (field.changes ?? []).map((c) => `${c.value}${c.date ? ` from ${c.date}` : ''}`);
+      const dated = (field.changes ?? []).map(
+        (c) => `${c.value}${c.date ? ` from ${c.date}` : ""}`,
+      );
       const all = [field.value.trim(), ...dated].filter(Boolean);
-      return all.length > 0 ? [`${field.label}: ${all.join(', then ')}`] : [];
+      return all.length > 0 ? [`${field.label}: ${all.join(", then ")}`] : [];
     });
   }
   if (!isPointInStory(moment)) {
@@ -145,9 +162,10 @@ export function factLines(page: { infobox?: Infobox | null }, moment?: PromptMom
   const age = ageLine(fact, moment);
   const showing = fields.flatMap((field) => {
     // A worked-out age takes the place of a typed one, which cannot keep up with the story.
-    if (field.key === 'age' && age) return [];
+    if (field.key === "age" && age) return [];
     // A death still to come is a later fact like any other.
-    if (field.key === 'died' && moment.omitLater && !changes(field) && fact.state !== 'dead') return [];
+    if (field.key === "died" && moment.omitLater && !changes(field) && fact.state !== "dead")
+      return [];
     if (changes(field)) {
       const line = fieldAtMoment(field, moment);
       return line ? [line] : [];
@@ -164,6 +182,9 @@ export function factLines(page: { infobox?: Infobox | null }, moment?: PromptMom
  * true at that point, along with what changed and when, and the character's age there. Given
  * no point, it is the whole history. Empty if the page has no facts.
  */
-export function factsForPrompt(page: { infobox?: Infobox | null }, moment?: PromptMoment | null): string {
-  return factLines(page, moment).join('\n');
+export function factsForPrompt(
+  page: { infobox?: Infobox | null },
+  moment?: PromptMoment | null,
+): string {
+  return factLines(page, moment).join("\n");
 }

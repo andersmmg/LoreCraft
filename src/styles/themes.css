@@ -8,15 +8,15 @@
   --ui-scale: 1;
   --content-scale: 1;
 
-  --font-ui: 'Inter', 'Segoe UI', system-ui, sans-serif;
-  --font-heading: 'Libertinus Serif', Georgia, 'Times New Roman', serif;
-  --font-body: 'Inter', 'Segoe UI', system-ui, sans-serif;
-  --font-prose: 'Source Serif 4', Georgia, serif;
-  --font-mono: 'Cascadia Mono', Consolas, 'Courier New', monospace;
+  --font-ui: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-heading: "Libertinus Serif", Georgia, "Times New Roman", serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-prose: "Source Serif 4", Georgia, serif;
+  --font-mono: "Cascadia Mono", Consolas, "Courier New", monospace;
 }
 
 /* ---- Encyclopedia --------------------------------------------------------- */
-:root[data-theme='encyclopedia'][data-mode='dark'] {
+:root[data-theme="encyclopedia"][data-mode="dark"] {
   --bg: #101418;
   --bg-sunken: #0b0e11;
   --surface: #1a1f25;
@@ -45,7 +45,7 @@
   --infobox-bg: #1a1f25;
   --color-scheme: dark;
 }
-:root[data-theme='encyclopedia'][data-mode='light'] {
+:root[data-theme="encyclopedia"][data-mode="light"] {
   --bg: #ffffff;
   --bg-sunken: #f6f6f6;
   --surface: #f8f9fa;
@@ -76,13 +76,13 @@
 }
 
 /* ---- Parchment ------------------------------------------------------------ */
-:root[data-theme='parchment'] {
-  --font-ui: 'Inter', 'Segoe UI', system-ui, sans-serif;
-  --font-heading: 'EB Garamond', Georgia, serif;
-  --font-body: 'EB Garamond', Georgia, serif;
-  --font-prose: 'EB Garamond', Georgia, serif;
+:root[data-theme="parchment"] {
+  --font-ui: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-heading: "EB Garamond", Georgia, serif;
+  --font-body: "EB Garamond", Georgia, serif;
+  --font-prose: "EB Garamond", Georgia, serif;
 }
-:root[data-theme='parchment'][data-mode='dark'] {
+:root[data-theme="parchment"][data-mode="dark"] {
   --bg: #1d1812;
   --bg-sunken: #16120d;
   --surface: #272017;
@@ -111,7 +111,7 @@
   --infobox-bg: #272017;
   --color-scheme: dark;
 }
-:root[data-theme='parchment'][data-mode='light'] {
+:root[data-theme="parchment"][data-mode="light"] {
   --bg: #f6efdf;
   --bg-sunken: #ebe2ce;
   --surface: #f1e8d4;
@@ -142,13 +142,13 @@
 }
 
 /* ---- Typewriter ----------------------------------------------------------- */
-:root[data-theme='typewriter'] {
-  --font-ui: 'Courier Prime', 'Courier New', monospace;
-  --font-heading: 'Courier Prime', 'Courier New', monospace;
-  --font-body: 'Courier Prime', 'Courier New', monospace;
-  --font-prose: 'Courier Prime', 'Courier New', monospace;
+:root[data-theme="typewriter"] {
+  --font-ui: "Courier Prime", "Courier New", monospace;
+  --font-heading: "Courier Prime", "Courier New", monospace;
+  --font-body: "Courier Prime", "Courier New", monospace;
+  --font-prose: "Courier Prime", "Courier New", monospace;
 }
-:root[data-theme='typewriter'][data-mode='dark'] {
+:root[data-theme="typewriter"][data-mode="dark"] {
   --bg: #0e0e0e;
   --bg-sunken: #070707;
   --surface: #1a1a1a;
@@ -177,7 +177,7 @@
   --infobox-bg: #1a1a1a;
   --color-scheme: dark;
 }
-:root[data-theme='typewriter'][data-mode='light'] {
+:root[data-theme="typewriter"][data-mode="light"] {
   --bg: #fbfaf5;
   --bg-sunken: #f0efe8;
   --surface: #f4f3ec;
@@ -208,12 +208,12 @@
 }
 
 /* ---- Midnight Ink --------------------------------------------------------- */
-:root[data-theme='midnight'] {
-  --font-heading: 'Source Serif 4', Georgia, serif;
-  --font-body: 'Source Serif 4', Georgia, serif;
-  --font-prose: 'Source Serif 4', Georgia, serif;
+:root[data-theme="midnight"] {
+  --font-heading: "Source Serif 4", Georgia, serif;
+  --font-body: "Source Serif 4", Georgia, serif;
+  --font-prose: "Source Serif 4", Georgia, serif;
 }
-:root[data-theme='midnight'][data-mode='dark'] {
+:root[data-theme="midnight"][data-mode="dark"] {
   --bg: #0c1022;
   --bg-sunken: #080b18;
   --surface: #151a33;
@@ -242,7 +242,7 @@
   --infobox-bg: #151a33;
   --color-scheme: dark;
 }
-:root[data-theme='midnight'][data-mode='light'] {
+:root[data-theme="midnight"][data-mode="light"] {
   --bg: #f5f6fd;
   --bg-sunken: #e9ebf8;
   --surface: #eef0fa;
@@ -278,18 +278,18 @@
  * tile. Terracotta is the one accent. Red links are crimson, a cooler red than the accent,
  * and dashed as well, so a missing page never depends on telling two reds apart.
  */
-:root[data-theme='lorekeeper'] {
-  --font-heading: 'Libertinus Serif', Georgia, 'Times New Roman', serif;
-  --font-body: 'Libertinus Serif', Georgia, 'Times New Roman', serif;
-  --font-prose: 'Libertinus Serif', Georgia, 'Times New Roman', serif;
+:root[data-theme="lorekeeper"] {
+  --font-heading: "Libertinus Serif", Georgia, "Times New Roman", serif;
+  --font-body: "Libertinus Serif", Georgia, "Times New Roman", serif;
+  --font-prose: "Libertinus Serif", Georgia, "Times New Roman", serif;
 }
-:root[data-theme='lorekeeper'] .wiki-link-red {
+:root[data-theme="lorekeeper"] .wiki-link-red {
   text-decoration-line: underline;
   text-decoration-style: dashed;
   text-decoration-thickness: 0.06em;
   text-underline-offset: 0.2em;
 }
-:root[data-theme='lorekeeper'][data-mode='dark'] {
+:root[data-theme="lorekeeper"][data-mode="dark"] {
   --bg: #1c110a;
   --bg-sunken: #140b06;
   --surface: #26180f;
@@ -318,7 +318,7 @@
   --infobox-bg: #26180f;
   --color-scheme: dark;
 }
-:root[data-theme='lorekeeper'][data-mode='light'] {
+:root[data-theme="lorekeeper"][data-mode="light"] {
   --bg: #f8efd7;
   --bg-sunken: #ede2c7;
   --surface: #f2e6cb;
@@ -350,13 +350,13 @@
 
 /* ---- High contrast -------------------------------------------------------- */
 /* All text reaches 7:1 on every surface it appears on. See themes.test.ts. */
-:root[data-theme='contrast'] {
-  --font-ui: 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif;
-  --font-heading: 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif;
-  --font-body: 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif;
-  --font-prose: 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif;
+:root[data-theme="contrast"] {
+  --font-ui: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --font-heading: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --font-prose: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
 }
-:root[data-theme='contrast'][data-mode='dark'] {
+:root[data-theme="contrast"][data-mode="dark"] {
   --bg: #000000;
   --bg-sunken: #000000;
   --surface: #0f0f0f;
@@ -385,7 +385,7 @@
   --infobox-bg: #0f0f0f;
   --color-scheme: dark;
 }
-:root[data-theme='contrast'][data-mode='light'] {
+:root[data-theme="contrast"][data-mode="light"] {
   --bg: #ffffff;
   --bg-sunken: #f7f7f7;
   --surface: #f7f7f7;

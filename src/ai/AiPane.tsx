@@ -1,23 +1,31 @@
 /** The AI pane: conversations, streaming answers, and what goes with them. */
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+} from "react";
 
-import * as coreApi from '../lib/api';
-import { t } from '../lib/i18n';
-import { formatNumber } from '../lib/text';
-import { toast } from '../shell/toasts';
-import { renderMarkdownSafe } from '../editor/convert';
-import { followWikiLink } from '../editor/RichEditor';
-import { useDataVersion } from '../state/events';
-import { useLocale } from '../state/language';
-import { useNav } from '../state/nav';
-import { useProject } from '../state/project';
-import { useSettings } from '../state/settings';
-import { StylePicker } from '../writingStyles/StylePicker';
-import * as api from './api';
-import { providerLabel } from './client';
-import { ContextView } from './ContextView';
-import { BetaPanel } from './companions/BetaPanel';
+import * as coreApi from "../lib/api";
+import { t } from "../lib/i18n";
+import { formatNumber } from "../lib/text";
+import { toast } from "../shell/toasts";
+import { renderMarkdownSafe } from "../editor/convert";
+import { followWikiLink } from "../editor/RichEditor";
+import { useDataVersion } from "../state/events";
+import { useLocale } from "../state/language";
+import { useNav } from "../state/nav";
+import { useProject } from "../state/project";
+import { useSettings } from "../state/settings";
+import { StylePicker } from "../writingStyles/StylePicker";
+import * as api from "./api";
+import { providerLabel } from "./client";
+import { ContextView } from "./ContextView";
+import { BetaPanel } from "./companions/BetaPanel";
 import {
   CharacterBanner,
   CharacterEmptyChat,
@@ -25,11 +33,11 @@ import {
   CharacterReplyActions,
   CharacterSpeaker,
   useChatCharacter,
-} from './companions/CharacterUi';
-import { PromptLibrary } from './PromptLibrary';
-import { StoryPanel } from './summaries/StoryPanel';
-import { PROPOSE_EDIT, PROPOSE_NEW_PAGE } from './tools';
-import { versionsOf } from './versions';
+} from "./companions/CharacterUi";
+import { PromptLibrary } from "./PromptLibrary";
+import { StoryPanel } from "./summaries/StoryPanel";
+import { PROPOSE_EDIT, PROPOSE_NEW_PAGE } from "./tools";
+import { versionsOf } from "./versions";
 import {
   createProposedPage,
   insertReply,
@@ -39,9 +47,16 @@ import {
   usePane,
   usePaneProfile,
   type LiveTool,
-} from './store';
-import { deleteOpenChat, renameOpenChat } from './store';
-import type { ContentBlock, ModelInfo, StoredMessage, ToolCallBlock, ToolResultBlock, UsageTotals } from './types';
+} from "./store";
+import { deleteOpenChat, renameOpenChat } from "./store";
+import type {
+  ContentBlock,
+  ModelInfo,
+  StoredMessage,
+  ToolCallBlock,
+  ToolResultBlock,
+  UsageTotals,
+} from "./types";
 
 // ---------------------------------------------------------------------------
 // Rendering answers
@@ -55,15 +70,15 @@ function Markdown({ text }: { text: string }) {
 
 /** Links in an answer open what they point at, and never navigate the app window. */
 function handleLinks(e: ReactMouseEvent) {
-  const link = (e.target as HTMLElement).closest('a');
+  const link = (e.target as HTMLElement).closest("a");
   if (!link) return;
   e.preventDefault();
-  const target = link.getAttribute('data-wiki-target');
+  const target = link.getAttribute("data-wiki-target");
   if (target !== null) {
     followWikiLink(target);
     return;
   }
-  const href = link.getAttribute('href');
+  const href = link.getAttribute("href");
   if (href && /^https?:\/\//i.test(href)) void coreApi.app.openExternal(href).catch(() => {});
 }
 
@@ -73,43 +88,55 @@ function Thinking({ text, live }: { text: string; live?: boolean }) {
   if (!text) return null;
   return (
     <details className="ai-thinking" open={show}>
-      <summary>{live ? t('Thinking…') : t('Thinking')}</summary>
+      <summary>{live ? t("Thinking…") : t("Thinking")}</summary>
       <div className="ai-thinking-body">{text}</div>
     </details>
   );
 }
 
 function asRecord(input: unknown): Record<string, unknown> {
-  return typeof input === 'object' && input !== null ? (input as Record<string, unknown>) : {};
+  return typeof input === "object" && input !== null ? (input as Record<string, unknown>) : {};
 }
 
 function toolSummary(name: string, input: unknown): string {
   const value = asRecord(input);
-  const text = (key: string) => (typeof value[key] === 'string' ? (value[key] as string) : '');
+  const text = (key: string) => (typeof value[key] === "string" ? (value[key] as string) : "");
   switch (name) {
-    case 'search_lore':
-      return t('Searched for “{query}”', { query: text('query') });
-    case 'get_page':
-      return t('Read page: {title}', { title: text('title') });
-    case 'get_scene':
-      return t('Read scene: {title}', { title: text('title') || text('id') });
-    case 'list_pages':
-      return t('Listed pages');
-    case 'get_backlinks':
-      return t('Looked up links to {title}', { title: text('title') });
+    case "search_lore":
+      return t("Searched for “{query}”", { query: text("query") });
+    case "get_page":
+      return t("Read page: {title}", { title: text("title") });
+    case "get_scene":
+      return t("Read scene: {title}", { title: text("title") || text("id") });
+    case "list_pages":
+      return t("Listed pages");
+    case "get_backlinks":
+      return t("Looked up links to {title}", { title: text("title") });
     case PROPOSE_EDIT:
-      return t('Suggested an edit to {title}', { title: text('title') });
+      return t("Suggested an edit to {title}", { title: text("title") });
     case PROPOSE_NEW_PAGE:
-      return t('Suggested a new page: {title}', { title: text('title') });
+      return t("Suggested a new page: {title}", { title: text("title") });
     default:
       return name;
   }
 }
 
-function ToolChip({ name, input, result, isError, pending }: { name: string; input?: unknown; result?: string; isError?: boolean; pending?: boolean }) {
+function ToolChip({
+  name,
+  input,
+  result,
+  isError,
+  pending,
+}: {
+  name: string;
+  input?: unknown;
+  result?: string;
+  isError?: boolean;
+  pending?: boolean;
+}) {
   useLocale();
   return (
-    <details className={`ai-tool${isError ? ' is-error' : ''}`} data-testid="ai-tool">
+    <details className={`ai-tool${isError ? " is-error" : ""}`} data-testid="ai-tool">
       <summary>
         {pending && <span className="ai-pulse" aria-hidden="true" />}
         {toolSummary(name, input)}
@@ -127,25 +154,27 @@ function Proposal({ call }: { call: ToolCallBlock }) {
   if (call.name === PROPOSE_EDIT) {
     return (
       <div className="ai-proposal">
-        <div className="ai-proposal-title">{t('Suggested edit to {title}', { title: String(input.title ?? '') })}</div>
-        {typeof input.reason === 'string' && <p className="muted small">{input.reason}</p>}
+        <div className="ai-proposal-title">
+          {t("Suggested edit to {title}", { title: String(input.title ?? "") })}
+        </div>
+        {typeof input.reason === "string" && <p className="muted small">{input.reason}</p>}
         <div className="ai-proposal-diff">
-          <del>{String(input.find ?? '')}</del>
-          <ins>{String(input.replace ?? '')}</ins>
+          <del>{String(input.find ?? "")}</del>
+          <ins>{String(input.replace ?? "")}</ins>
         </div>
         <button
           type="button"
           className="btn btn-sm"
           onClick={() =>
             void reviewProposedEdit({
-              kind: String(input.kind ?? 'page'),
-              title: String(input.title ?? ''),
-              find: String(input.find ?? ''),
-              replace: String(input.replace ?? ''),
+              kind: String(input.kind ?? "page"),
+              title: String(input.title ?? ""),
+              find: String(input.find ?? ""),
+              replace: String(input.replace ?? ""),
             })
           }
         >
-          {t('Show in the document')}
+          {t("Show in the document")}
         </button>
       </div>
     );
@@ -153,12 +182,14 @@ function Proposal({ call }: { call: ToolCallBlock }) {
   if (call.name === PROPOSE_NEW_PAGE) {
     return (
       <div className="ai-proposal">
-        <div className="ai-proposal-title">{t('Suggested page: {title}', { title: String(input.title ?? '') })}</div>
-        {typeof input.reason === 'string' && <p className="muted small">{input.reason}</p>}
-        {typeof input.summary === 'string' && <p className="small">{input.summary}</p>}
+        <div className="ai-proposal-title">
+          {t("Suggested page: {title}", { title: String(input.title ?? "") })}
+        </div>
+        {typeof input.reason === "string" && <p className="muted small">{input.reason}</p>}
+        {typeof input.summary === "string" && <p className="small">{input.summary}</p>}
         <details className="ai-proposal-body">
-          <summary>{t('Read it')}</summary>
-          <Markdown text={String(input.body ?? '')} />
+          <summary>{t("Read it")}</summary>
+          <Markdown text={String(input.body ?? "")} />
         </details>
         <button
           type="button"
@@ -167,14 +198,14 @@ function Proposal({ call }: { call: ToolCallBlock }) {
           onClick={() => {
             setDone(true);
             void createProposedPage({
-              title: String(input.title ?? ''),
-              type: typeof input.type === 'string' ? input.type : undefined,
-              summary: typeof input.summary === 'string' ? input.summary : undefined,
-              body: String(input.body ?? ''),
+              title: String(input.title ?? ""),
+              type: typeof input.type === "string" ? input.type : undefined,
+              summary: typeof input.summary === "string" ? input.summary : undefined,
+              body: String(input.body ?? ""),
             });
           }}
         >
-          {done ? t('Created') : t('Create this page')}
+          {done ? t("Created") : t("Create this page")}
         </button>
       </div>
     );
@@ -183,48 +214,68 @@ function Proposal({ call }: { call: ToolCallBlock }) {
 }
 
 function usageLine(message: StoredMessage): string {
-  if (message.inputTokens === null && message.outputTokens === null) return '';
+  if (message.inputTokens === null && message.outputTokens === null) return "";
   const parts = [
-    t('{tokens} in', { tokens: formatNumber(message.inputTokens ?? 0) }),
-    t('{tokens} out', { tokens: formatNumber(message.outputTokens ?? 0) }),
+    t("{tokens} in", { tokens: formatNumber(message.inputTokens ?? 0) }),
+    t("{tokens} out", { tokens: formatNumber(message.outputTokens ?? 0) }),
   ];
-  const cost = message.content.find((b) => b.type === 'cost');
-  if (cost?.type === 'cost' && cost.costUsd > 0) parts.push(`$${cost.costUsd.toFixed(cost.costUsd < 0.01 ? 4 : 3)}`);
+  const cost = message.content.find((b) => b.type === "cost");
+  if (cost?.type === "cost" && cost.costUsd > 0)
+    parts.push(`$${cost.costUsd.toFixed(cost.costUsd < 0.01 ? 4 : 3)}`);
   if (message.model) parts.push(message.model);
-  return parts.join(' · ');
+  return parts.join(" · ");
 }
 
 function Actions({ text }: { text: string }) {
   useLocale();
   return (
-    <div className="ai-actions" role="group" aria-label={t('Use this answer')}>
-      <button type="button" className="btn btn-sm" title={t('Replace the selected text with this, as tracked changes')} onClick={() => replaceSelectionWith(text)}>
-        {t('Replace selection')}
-      </button>
-      <button type="button" className="btn btn-sm" title={t('Add this at the cursor, as tracked changes')} onClick={() => insertReply(text)}>
-        {t('Insert')}
+    <div className="ai-actions" role="group" aria-label={t("Use this answer")}>
+      <button
+        type="button"
+        className="btn btn-sm"
+        title={t("Replace the selected text with this, as tracked changes")}
+        onClick={() => replaceSelectionWith(text)}
+      >
+        {t("Replace selection")}
       </button>
       <button
         type="button"
         className="btn btn-sm"
-        onClick={() => void navigator.clipboard.writeText(text).catch(() => toast(t('Could not copy that.'), 'error'))}
+        title={t("Add this at the cursor, as tracked changes")}
+        onClick={() => insertReply(text)}
       >
-        {t('Copy')}
+        {t("Insert")}
+      </button>
+      <button
+        type="button"
+        className="btn btn-sm"
+        onClick={() =>
+          void navigator.clipboard
+            .writeText(text)
+            .catch(() => toast(t("Could not copy that."), "error"))
+        }
+      >
+        {t("Copy")}
       </button>
     </div>
   );
 }
 
-function statusNote(stopReason: string, block: Extract<ContentBlock, { type: 'status' }>): string | null {
+function statusNote(
+  stopReason: string,
+  block: Extract<ContentBlock, { type: "status" }>,
+): string | null {
   switch (stopReason) {
-    case 'cancelled':
-      return t('Stopped.');
-    case 'max_tokens':
-      return t('Cut off by the output limit.');
-    case 'refusal':
-      return block.discarded ? t('The model declined, and what it had started was discarded.') : t('The model declined this.');
-    case 'error':
-      return t('This answer was cut short by an error.');
+    case "cancelled":
+      return t("Stopped.");
+    case "max_tokens":
+      return t("Cut off by the output limit.");
+    case "refusal":
+      return block.discarded
+        ? t("The model declined, and what it had started was discarded.")
+        : t("The model declined this.");
+    case "error":
+      return t("This answer was cut short by an error.");
     default:
       return null;
   }
@@ -235,7 +286,7 @@ function mergeAdjacentText(content: ContentBlock[]): ContentBlock[] {
   const out: ContentBlock[] = [];
   for (const block of content) {
     const last = out[out.length - 1];
-    if (block.type === 'text' && last?.type === 'text') {
+    if (block.type === "text" && last?.type === "text") {
       out[out.length - 1] = { ...last, text: last.text + block.text };
     } else {
       out.push(block);
@@ -253,23 +304,28 @@ function VersionArrows({ message, label }: { message: StoredMessage; label: stri
   const versions = useMemo(() => versionsOf(tree, message), [tree, message]);
   if (versions.count < 2) return null;
   return (
-    <span className="ai-turn-versions" role="group" aria-label={label} data-testid="ai-turn-versions">
+    <span
+      className="ai-turn-versions"
+      role="group"
+      aria-label={label}
+      data-testid="ai-turn-versions"
+    >
       <button
         type="button"
         className="icon-btn"
-        aria-label={t('Previous version')}
-        title={t('Previous version')}
+        aria-label={t("Previous version")}
+        title={t("Previous version")}
         disabled={busy || versions.index === 0}
         onClick={() => void showVersion(message.id, -1)}
       >
         ‹
       </button>
-      <span>{t('{number} of {count}', { number: versions.index + 1, count: versions.count })}</span>
+      <span>{t("{number} of {count}", { number: versions.index + 1, count: versions.count })}</span>
       <button
         type="button"
         className="icon-btn"
-        aria-label={t('Next version')}
-        title={t('Next version')}
+        aria-label={t("Next version")}
+        title={t("Next version")}
         disabled={busy || versions.index === versions.count - 1}
         onClick={() => void showVersion(message.id, 1)}
       >
@@ -287,13 +343,23 @@ interface TurnEnd {
   head: StoredMessage;
 }
 
-function AssistantMessage({ message, results, turnEnd }: { message: StoredMessage; results: Map<string, ToolResultBlock>; turnEnd: TurnEnd | null }) {
+function AssistantMessage({
+  message,
+  results,
+  turnEnd,
+}: {
+  message: StoredMessage;
+  results: Map<string, ToolResultBlock>;
+  turnEnd: TurnEnd | null;
+}) {
   useLocale();
   const regenerate = usePane((s) => s.regenerate);
   const busy = usePane((s) => s.busy);
   const blocks = useMemo(() => mergeAdjacentText(message.content), [message.content]);
-  const text = blocks.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n\n');
-  const status = message.content.find((b): b is Extract<ContentBlock, { type: 'status' }> => b.type === 'status');
+  const text = blocks.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("\n\n");
+  const status = message.content.find(
+    (b): b is Extract<ContentBlock, { type: "status" }> => b.type === "status",
+  );
   const note = status ? statusNote(status.stopReason, status) : null;
   const usage = usageLine(message);
   const character = useChatCharacter();
@@ -301,13 +367,18 @@ function AssistantMessage({ message, results, turnEnd }: { message: StoredMessag
     <div className="ai-message ai-message-assistant" data-testid="ai-assistant">
       {character && text && <CharacterSpeaker character={character} />}
       {blocks.map((block, index) => {
-        if (block.type === 'thinking') return <Thinking key={index} text={block.text} />;
-        if (block.type === 'text' && block.text) return <Markdown key={index} text={block.text} />;
-        if (block.type === 'toolCall') {
+        if (block.type === "thinking") return <Thinking key={index} text={block.text} />;
+        if (block.type === "text" && block.text) return <Markdown key={index} text={block.text} />;
+        if (block.type === "toolCall") {
           const result = results.get(block.id);
           return (
             <div key={index}>
-              <ToolChip name={block.name} input={block.input} result={result?.content} isError={result?.isError} />
+              <ToolChip
+                name={block.name}
+                input={block.input}
+                result={result?.content}
+                isError={result?.isError}
+              />
               {!result?.isError && !character && <Proposal call={block} />}
             </div>
           );
@@ -315,20 +386,29 @@ function AssistantMessage({ message, results, turnEnd }: { message: StoredMessag
         return null;
       })}
       {note && <div className="ai-note">{note}</div>}
-      {text && (character ? <CharacterReplyActions character={character} text={text} /> : <Actions text={text} />)}
+      {text &&
+        (character ? (
+          <CharacterReplyActions character={character} text={text} />
+        ) : (
+          <Actions text={text} />
+        ))}
       <div className="ai-message-foot">
-        {usage && <span className="ai-usage faint" data-testid="ai-usage">{usage}</span>}
+        {usage && (
+          <span className="ai-usage faint" data-testid="ai-usage">
+            {usage}
+          </span>
+        )}
         {turnEnd && (
           <>
-            <VersionArrows message={turnEnd.head} label={t('Versions of this reply')} />
+            <VersionArrows message={turnEnd.head} label={t("Versions of this reply")} />
             <button
               type="button"
               className="link-button small"
               disabled={busy}
-              title={t('Ask for this reply again. This one is kept as an earlier version.')}
+              title={t("Ask for this reply again. This one is kept as an earlier version.")}
               onClick={() => void regenerate(turnEnd.questionId)}
             >
-              {t('Regenerate')}
+              {t("Regenerate")}
             </button>
           </>
         )}
@@ -352,15 +432,15 @@ function MessageEditor() {
       <textarea
         className="textarea ai-edit-input"
         rows={3}
-        aria-label={t('Edit your message')}
+        aria-label={t("Edit your message")}
         autoFocus
         value={editing.text}
         onChange={(e) => setEditText(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+          if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
             e.preventDefault();
             if (canSave) void saveEdit();
-          } else if (e.key === 'Escape') {
+          } else if (e.key === "Escape") {
             e.preventDefault();
             e.stopPropagation();
             cancelEdit();
@@ -368,10 +448,18 @@ function MessageEditor() {
         }}
       />
       <div className="ai-edit-actions">
-        <span className="faint small">{t('Later replies are kept as an earlier version.')}</span>
-        <button type="button" className="btn btn-sm" onClick={cancelEdit}>{t('Cancel')}</button>
-        <button type="button" className="btn btn-sm btn-primary" disabled={!canSave} title="Ctrl+Enter" onClick={() => void saveEdit()}>
-          {t('Save & run')}
+        <span className="faint small">{t("Later replies are kept as an earlier version.")}</span>
+        <button type="button" className="btn btn-sm" onClick={cancelEdit}>
+          {t("Cancel")}
+        </button>
+        <button
+          type="button"
+          className="btn btn-sm btn-primary"
+          disabled={!canSave}
+          title="Ctrl+Enter"
+          onClick={() => void saveEdit()}
+        >
+          {t("Save & run")}
         </button>
       </div>
     </div>
@@ -391,33 +479,43 @@ function UserMessage({ message, editable }: { message: StoredMessage; editable: 
     wasEditing.current = editingThis;
   }, [editingThis]);
   if (editingThis) return <MessageEditor />;
-  const shown = message.content.flatMap((b) => (b.type === 'text' && !b.hidden ? [b.display ?? b.text] : []));
-  const labels = message.content.flatMap((b) => (b.type === 'text' && b.hidden && b.label ? [b.label] : []));
+  const shown = message.content.flatMap((b) =>
+    b.type === "text" && !b.hidden ? [b.display ?? b.text] : [],
+  );
+  const labels = message.content.flatMap((b) =>
+    b.type === "text" && b.hidden && b.label ? [b.label] : [],
+  );
   if (shown.length === 0 && labels.length === 0) return null;
   return (
     <div className="ai-message ai-message-user" data-testid="ai-user">
       {labels.length > 0 && (
         <div className="ai-sent-chips">
           {labels.map((label, index) => (
-            <span key={index} className="ai-sent-chip">{label}</span>
+            <span key={index} className="ai-sent-chip">
+              {label}
+            </span>
           ))}
         </div>
       )}
       {shown.map((text, index) => (
-        <div key={index} className="ai-user-text">{text}</div>
+        <div key={index} className="ai-user-text">
+          {text}
+        </div>
       ))}
       {editable && (
         <div className="ai-user-foot">
-          <VersionArrows message={message} label={t('Versions of this message')} />
+          <VersionArrows message={message} label={t("Versions of this message")} />
           <button
             ref={editButton}
             type="button"
             className="link-button small"
             disabled={busy}
-            title={t('Change this message and run the chat again from here. Up arrow in an empty message box edits your last one.')}
+            title={t(
+              "Change this message and run the chat again from here. Up arrow in an empty message box edits your last one.",
+            )}
             onClick={() => startEdit(message.id)}
           >
-            {t('Edit')}
+            {t("Edit")}
           </button>
         </div>
       )}
@@ -434,10 +532,11 @@ function ReplyStatus() {
   const replying = usePane((s) => !!s.live);
   const failed = usePane((s) => !!s.error);
   const was = useRef(replying);
-  const [text, setText] = useState('');
+  const [text, setText] = useState("");
   useEffect(() => {
-    if (replying && !was.current) setText(t('Writing a reply…'));
-    else if (!replying && was.current) setText(failed ? t('The reply stopped with a problem.') : t('Reply finished.'));
+    if (replying && !was.current) setText(t("Writing a reply…"));
+    else if (!replying && was.current)
+      setText(failed ? t("The reply stopped with a problem.") : t("Reply finished."));
     was.current = replying;
   }, [replying, failed]);
   return (
@@ -453,9 +552,13 @@ function LiveMessage() {
   const character = useChatCharacter();
   if (!live) return null;
   const waiting =
-    live.status === 'waiting' ? t('Waiting for the model…')
-    : live.status === 'retrying' ? t('The server is busy. Trying again in {seconds} s…', { seconds: Math.ceil((live.retry?.delayMs ?? 0) / 1000) })
-    : null;
+    live.status === "waiting"
+      ? t("Waiting for the model…")
+      : live.status === "retrying"
+        ? t("The server is busy. Trying again in {seconds} s…", {
+            seconds: Math.ceil((live.retry?.delayMs ?? 0) / 1000),
+          })
+        : null;
   return (
     <div className="ai-message ai-message-assistant is-live" data-testid="ai-live">
       {waiting && (
@@ -467,10 +570,21 @@ function LiveMessage() {
       {character && live.text && <CharacterSpeaker character={character} />}
       <Thinking text={live.thinking} live={!live.text} />
       {live.tools.map((tool: LiveTool) => (
-        <ToolChip key={tool.id} name={tool.name} input={tool.input} result={tool.result} isError={tool.isError} pending={tool.input === undefined} />
+        <ToolChip
+          key={tool.id}
+          name={tool.name}
+          input={tool.input}
+          result={tool.result}
+          isError={tool.isError}
+          pending={tool.input === undefined}
+        />
       ))}
       {live.text && <Markdown text={live.text} />}
-      {live.fallback && <div className="ai-note">{t('{model} is finishing this answer.', { model: live.fallback.to })}</div>}
+      {live.fallback && (
+        <div className="ai-note">
+          {t("{model} is finishing this answer.", { model: live.fallback.to })}
+        </div>
+      )}
     </div>
   );
 }
@@ -488,22 +602,38 @@ function ErrorCard() {
       <p>{error.message}</p>
       {error.suggestSwitch && (
         <p className="muted small">
-          {error.code === 'REFUSAL'
-            ? t('You can try again with another profile, such as a local model, using the menu above.')
-            : t('You can switch from {profile} using the menu above.', { profile: profile.name })}
+          {error.code === "REFUSAL"
+            ? t(
+                "You can try again with another profile, such as a local model, using the menu above.",
+              )
+            : t("You can switch from {profile} using the menu above.", { profile: profile.name })}
         </p>
       )}
       <div className="ai-error-actions">
         {error.moreTokens !== undefined && (
-          <button type="button" className="btn btn-sm" onClick={() => void retry({ maxTokens: error.moreTokens })}>
-            {t('Try again with more room')}
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => void retry({ maxTokens: error.moreTokens })}
+          >
+            {t("Try again with more room")}
           </button>
         )}
         {error.canRetry && error.moreTokens === undefined && (
-          <button type="button" className="btn btn-sm" onClick={() => void retry()}>{t('Try again')}</button>
+          <button type="button" className="btn btn-sm" onClick={() => void retry()}>
+            {t("Try again")}
+          </button>
         )}
-        <button type="button" className="btn btn-sm" onClick={() => go({ view: 'settings', tab: 'ai' })}>{t('AI settings')}</button>
-        <button type="button" className="btn btn-sm" onClick={clear}>{t('Dismiss')}</button>
+        <button
+          type="button"
+          className="btn btn-sm"
+          onClick={() => go({ view: "settings", tab: "ai" })}
+        >
+          {t("AI settings")}
+        </button>
+        <button type="button" className="btn btn-sm" onClick={clear}>
+          {t("Dismiss")}
+        </button>
       </div>
     </div>
   );
@@ -528,17 +658,17 @@ function Header() {
       <div className="ai-pane-row">
         <select
           className="select ai-conversation"
-          aria-label={t('Conversation')}
-          value={conversation?.id ?? ''}
-          title={conversation ? t('F2 renames this chat. Delete removes it.') : undefined}
+          aria-label={t("Conversation")}
+          value={conversation?.id ?? ""}
+          title={conversation ? t("F2 renames this chat. Delete removes it.") : undefined}
           onKeyDown={(e) => {
             // Keys for the chat picked here, so they work without the mouse.
             if (!conversation || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
-            if (e.key === 'F2') {
+            if (e.key === "F2") {
               e.preventDefault();
               e.stopPropagation();
               void renameOpenChat();
-            } else if (e.key === 'Delete') {
+            } else if (e.key === "Delete") {
               e.preventDefault();
               e.stopPropagation();
               void deleteOpenChat();
@@ -549,20 +679,24 @@ function Header() {
             else newChat();
           }}
         >
-          <option value="">{t('New chat')}</option>
+          <option value="">{t("New chat")}</option>
           {conversations.map((c) => (
-            <option key={c.id} value={c.id}>{c.title || t('Untitled')}</option>
+            <option key={c.id} value={c.id}>
+              {c.title || t("Untitled")}
+            </option>
           ))}
         </select>
-        <button type="button" className="btn btn-sm" onClick={newChat}>{t('New')}</button>
+        <button type="button" className="btn btn-sm" onClick={newChat}>
+          {t("New")}
+        </button>
         <CharacterPicker />
         {conversation && (
           <>
             <button
               type="button"
               className="icon-btn"
-              title={t('Rename this chat')}
-              aria-label={t('Rename this chat')}
+              title={t("Rename this chat")}
+              aria-label={t("Rename this chat")}
               onClick={() => void renameOpenChat()}
             >
               ✎
@@ -570,8 +704,8 @@ function Header() {
             <button
               type="button"
               className="icon-btn"
-              title={t('Delete this chat')}
-              aria-label={t('Delete this chat')}
+              title={t("Delete this chat")}
+              aria-label={t("Delete this chat")}
               onClick={() => void deleteOpenChat()}
             >
               🗑
@@ -581,8 +715,8 @@ function Header() {
         <button
           type="button"
           className="icon-btn ai-pane-close"
-          title={t('Close the AI pane ({shortcut})', { shortcut: 'Ctrl+Shift+A' })}
-          aria-label={t('Close the AI pane')}
+          title={t("Close the AI pane ({shortcut})", { shortcut: "Ctrl+Shift+A" })}
+          aria-label={t("Close the AI pane")}
           onClick={() => void update({ ai: { paneOpen: false } })}
         >
           ×
@@ -590,17 +724,25 @@ function Header() {
       </div>
       <ProfilePicker />
       <ChatStylePicker />
-      <div className="settings-tabs ai-pane-tabs" role="tablist" aria-label={t('AI pane views')}>
-        {(['chat', 'context', 'prompts', 'story', 'feedback'] as const).map((tab) => (
+      <div className="settings-tabs ai-pane-tabs" role="tablist" aria-label={t("AI pane views")}>
+        {(["chat", "context", "prompts", "story", "feedback"] as const).map((tab) => (
           <button
             key={tab}
             type="button"
             role="tab"
             aria-selected={view === tab}
-            className={`settings-tab${view === tab ? ' is-active' : ''}`}
+            className={`settings-tab${view === tab ? " is-active" : ""}`}
             onClick={() => setView(tab)}
           >
-            {tab === 'chat' ? t('Chat') : tab === 'context' ? t('What is sent') : tab === 'prompts' ? t('Prompts') : tab === 'story' ? t('Story so far') : t('Feedback')}
+            {tab === "chat"
+              ? t("Chat")
+              : tab === "context"
+                ? t("What is sent")
+                : tab === "prompts"
+                  ? t("Prompts")
+                  : tab === "story"
+                    ? t("Story so far")
+                    : t("Feedback")}
           </button>
         ))}
       </div>
@@ -611,14 +753,16 @@ function Header() {
 /** A style for this chat alone. Otherwise the scene's, book's or project's applies. */
 function ChatStylePicker() {
   useLocale();
-  const styleId = usePane((s) => s.conversation?.context.styleId ?? s.pendingSettings.styleId ?? null);
+  const styleId = usePane(
+    (s) => s.conversation?.context.styleId ?? s.pendingSettings.styleId ?? null,
+  );
   const updateSettings = usePane((s) => s.updateSettings);
   return (
     <div className="ai-pane-row">
       <StylePicker
-        label={t('Writing style for this chat')}
+        label={t("Writing style for this chat")}
         value={styleId}
-        noneLabel={t('Project writing style')}
+        noneLabel={t("Project writing style")}
         onChange={(id) => void updateSettings({ styleId: id })}
       />
     </div>
@@ -633,7 +777,10 @@ function ProfilePicker() {
   const stored = usePane((s) => s.conversation?.context.model ?? s.pendingSettings.model);
   const [models, setModels] = useState<ModelInfo[]>([]);
   const load = useCallback(() => {
-    void api.provider.listModels(profile.id).then(setModels).catch(() => setModels([]));
+    void api.provider
+      .listModels(profile.id)
+      .then(setModels)
+      .catch(() => setModels([]));
   }, [profile.id]);
   const shown = stored ?? profile.model;
   const options = useMemo(() => {
@@ -644,7 +791,7 @@ function ProfilePicker() {
     <div className="ai-pane-row">
       <select
         className="select ai-profile"
-        aria-label={t('AI profile')}
+        aria-label={t("AI profile")}
         value={profile.id}
         onChange={(e) => {
           setModels([]);
@@ -652,19 +799,23 @@ function ProfilePicker() {
         }}
       >
         {profiles.map((p) => (
-          <option key={p.id} value={p.id}>{p.name}</option>
+          <option key={p.id} value={p.id}>
+            {p.name}
+          </option>
         ))}
       </select>
       <select
         className="select ai-model"
-        aria-label={t('Model')}
+        aria-label={t("Model")}
         value={shown}
         onFocus={load}
         onChange={(e) => void updateSettings({ model: e.target.value || undefined })}
       >
-        {!shown && <option value="">{t('Automatic')}</option>}
+        {!shown && <option value="">{t("Automatic")}</option>}
         {options.map((id) => (
-          <option key={id} value={id}>{id}</option>
+          <option key={id} value={id}>
+            {id}
+          </option>
         ))}
       </select>
     </div>
@@ -696,7 +847,12 @@ function Composer() {
             <span key={chip.id} className="ai-chip" data-testid="ai-chip" title={chip.text}>
               <span className="ai-chip-title">{chip.title}</span>
               <span className="ai-chip-text">{chip.text}</span>
-              <button type="button" className="ai-chip-remove" aria-label={t('Remove the selection from {title}', { title: chip.title })} onClick={() => removeChip(chip.id)}>
+              <button
+                type="button"
+                className="ai-chip-remove"
+                aria-label={t("Remove the selection from {title}", { title: chip.title })}
+                onClick={() => removeChip(chip.id)}
+              >
                 ×
               </button>
             </span>
@@ -706,19 +862,21 @@ function Composer() {
       <textarea
         className="textarea ai-input"
         rows={3}
-        aria-label={t('Message the AI')}
+        aria-label={t("Message the AI")}
         placeholder={
-          character ? t('Say something to {name}', { name: character.title })
-          : chips.length > 0 ? t('What about this selection?')
-          : t('Ask about your world, or for help with your writing')
+          character
+            ? t("Say something to {name}", { name: character.title })
+            : chips.length > 0
+              ? t("What about this selection?")
+              : t("Ask about your world, or for help with your writing")
         }
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.shiftKey) {
+          if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
             if (canSend) void send();
-          } else if (e.key === 'ArrowUp' && !busy && !draft && chips.length === 0) {
+          } else if (e.key === "ArrowUp" && !busy && !draft && chips.length === 0) {
             // As in many chat apps, Up in an empty box edits your last message.
             const last = [...usePane.getState().messages].reverse().find(isWithWords);
             if (last) {
@@ -729,14 +887,32 @@ function Composer() {
         }}
       />
       <div className="ai-composer-foot">
-        <span className="faint small truncate" title={profile.isCloud ? t('Your message goes to {provider}', { provider: providerLabel(profile) }) : t('This stays on your computer')}>
-          {profile.isCloud ? t('Sent to {provider}', { provider: providerLabel(profile) }) : t('Stays on this computer')}
+        <span
+          className="faint small truncate"
+          title={
+            profile.isCloud
+              ? t("Your message goes to {provider}", { provider: providerLabel(profile) })
+              : t("This stays on your computer")
+          }
+        >
+          {profile.isCloud
+            ? t("Sent to {provider}", { provider: providerLabel(profile) })
+            : t("Stays on this computer")}
         </span>
         <span className="ai-ask-spacer" />
         {busy ? (
-          <button type="button" className="btn btn-sm" onClick={stop}>{t('Stop')}</button>
+          <button type="button" className="btn btn-sm" onClick={stop}>
+            {t("Stop")}
+          </button>
         ) : (
-          <button type="button" className="btn btn-sm btn-primary" disabled={!canSend} onClick={() => void send()}>{t('Send')}</button>
+          <button
+            type="button"
+            className="btn btn-sm btn-primary"
+            disabled={!canSend}
+            onClick={() => void send()}
+          >
+            {t("Send")}
+          </button>
         )}
       </div>
     </div>
@@ -775,7 +951,7 @@ function Conversation() {
     const map = new Map<string, ToolResultBlock>();
     for (const message of messages) {
       for (const block of message.content) {
-        if (block.type === 'toolResult') map.set(block.toolCallId, block);
+        if (block.type === "toolResult") map.set(block.toolCallId, block);
       }
     }
     return map;
@@ -789,7 +965,7 @@ function Conversation() {
     messages.forEach((message, index) => {
       if (isWithWords(message)) question = message;
       const next = messages[index + 1];
-      if (question && message.role === 'assistant' && (!next || isWithWords(next))) {
+      if (question && message.role === "assistant" && (!next || isWithWords(next))) {
         const head = messages[messages.indexOf(question) + 1];
         if (head) ends.set(message.id, { questionId: question.id, head });
       }
@@ -801,20 +977,43 @@ function Conversation() {
     <div className="ai-conversation-wrap">
       <ReplyStatus />
       {/* The conversation is a log that is read on demand, never announced as it streams. */}
-      <div className="ai-messages" ref={scroller} onScroll={onScroll} onClick={handleLinks} role="log" aria-live="off" aria-label={t('Conversation')}>
+      <div
+        className="ai-messages"
+        ref={scroller}
+        onScroll={onScroll}
+        onClick={handleLinks}
+        role="log"
+        aria-live="off"
+        aria-label={t("Conversation")}
+      >
         {character && <CharacterBanner character={character} />}
-        {messages.length === 0 && !live && character && <CharacterEmptyChat character={character} />}
+        {messages.length === 0 && !live && character && (
+          <CharacterEmptyChat character={character} />
+        )}
         {messages.length === 0 && !live && !character && (
           <div className="ai-empty">
-            <p>{t('Ask about your world, or select some text in a document and choose Send to pane.')}</p>
-            <p className="faint small">{t('Lore relevant to what you ask is included automatically. Open “What is sent” to see it.')}</p>
+            <p>
+              {t(
+                "Ask about your world, or select some text in a document and choose Send to pane.",
+              )}
+            </p>
+            <p className="faint small">
+              {t(
+                "Lore relevant to what you ask is included automatically. Open “What is sent” to see it.",
+              )}
+            </p>
           </div>
         )}
         {messages.map((message) =>
-          message.role === 'user' ? (
+          message.role === "user" ? (
             <UserMessage key={message.id} message={message} editable={isWithWords(message)} />
           ) : (
-            <AssistantMessage key={message.id} message={message} results={results} turnEnd={turnEnds.get(message.id) ?? null} />
+            <AssistantMessage
+              key={message.id}
+              message={message}
+              results={results}
+              turnEnd={turnEnds.get(message.id) ?? null}
+            />
           ),
         )}
         <LiveMessage />
@@ -831,7 +1030,7 @@ function Conversation() {
             setShowJump(false);
           }}
         >
-          {t('Jump to latest')}
+          {t("Jump to latest")}
         </button>
       )}
     </div>
@@ -840,13 +1039,16 @@ function Conversation() {
 
 function Totals() {
   useLocale();
-  const version = useDataVersion('aiUsage');
+  const version = useDataVersion("aiUsage");
   const [totals, setTotals] = useState<UsageTotals | null>(null);
   useEffect(() => {
     let cancelled = false;
-    void api.usage.totals().then((value) => {
-      if (!cancelled) setTotals(value);
-    }).catch(() => {});
+    void api.usage
+      .totals()
+      .then((value) => {
+        if (!cancelled) setTotals(value);
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
@@ -856,8 +1058,11 @@ function Totals() {
   return (
     <div className="ai-totals faint small" data-testid="ai-totals">
       {totals.costUsd > 0
-        ? t('This project: {tokens} tokens, about {cost}', { tokens: formatNumber(tokens), cost: `$${totals.costUsd.toFixed(2)}` })
-        : t('This project: {tokens} tokens', { tokens: formatNumber(tokens) })}
+        ? t("This project: {tokens} tokens, about {cost}", {
+            tokens: formatNumber(tokens),
+            cost: `$${totals.costUsd.toFixed(2)}`,
+          })
+        : t("This project: {tokens} tokens", { tokens: formatNumber(tokens) })}
     </div>
   );
 }
@@ -866,7 +1071,7 @@ export function AiPane() {
   const view = usePane((s) => s.view);
   const refreshList = usePane((s) => s.refreshList);
   const isOpen = useProject((s) => s.status.open);
-  const version = useDataVersion('all');
+  const version = useDataVersion("all");
 
   useEffect(() => {
     if (isOpen) void refreshList();
@@ -875,12 +1080,12 @@ export function AiPane() {
   return (
     <div className="ai-pane-body" data-testid="ai-pane">
       <Header />
-      {view === 'chat' && <Conversation />}
-      {view === 'context' && <ContextView />}
-      {view === 'prompts' && <PromptLibrary />}
-      {view === 'story' && <StoryPanel />}
-      {view === 'feedback' && <BetaPanel />}
-      {view !== 'feedback' && <Composer />}
+      {view === "chat" && <Conversation />}
+      {view === "context" && <ContextView />}
+      {view === "prompts" && <PromptLibrary />}
+      {view === "story" && <StoryPanel />}
+      {view === "feedback" && <BetaPanel />}
+      {view !== "feedback" && <Composer />}
       <Totals />
     </div>
   );

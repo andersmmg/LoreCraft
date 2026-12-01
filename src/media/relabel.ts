@@ -4,7 +4,7 @@
  * written for where it stands. So does a label holding links, which plain text would lose.
  */
 
-import type { PmNode } from '../lib/types';
+import type { PmNode } from "../lib/types";
 
 export interface LabelChange {
   oldLabel: string;
@@ -22,11 +22,11 @@ export interface RelabelResult {
 }
 
 function textOf(node: PmNode | undefined): string {
-  return (node?.content ?? []).map((child) => child.text ?? '').join('');
+  return (node?.content ?? []).map((child) => child.text ?? "").join("");
 }
 
 function isPlainText(node: PmNode | undefined): boolean {
-  return (node?.content ?? []).every((child) => child.type === 'text' && !child.marks?.length);
+  return (node?.content ?? []).every((child) => child.type === "text" && !child.marks?.length);
 }
 
 export function relabelFigures(doc: PmNode, assetId: string, change: LabelChange): RelabelResult {
@@ -35,11 +35,11 @@ export function relabelFigures(doc: PmNode, assetId: string, change: LabelChange
 
   const figure = (node: PmNode): PmNode => {
     const children = node.content ?? [];
-    const caption = children.find((child) => child.type === 'figcaption');
+    const caption = children.find((child) => child.type === "figcaption");
     const label = textOf(caption);
-    const followsLabel = label === '' || (label === change.oldLabel && isPlainText(caption));
-    const description = String(node.attrs?.description ?? '');
-    const followsDescription = description === '' || description === change.oldDescription;
+    const followsLabel = label === "" || (label === change.oldLabel && isPlainText(caption));
+    const description = String(node.attrs?.description ?? "");
+    const followsDescription = description === "" || description === change.oldDescription;
 
     const newLabel = followsLabel ? change.newLabel : label;
     const newDescription = followsDescription ? change.newDescription : description;
@@ -50,15 +50,16 @@ export function relabelFigures(doc: PmNode, assetId: string, change: LabelChange
       ...node,
       attrs: { ...node.attrs, description: newDescription },
       content: children.map((child) => {
-        if (child.type !== 'figcaption' || newLabel === label) return child;
+        if (child.type !== "figcaption" || newLabel === label) return child;
         const { content: _content, ...rest } = child;
-        return newLabel ? { ...rest, content: [{ type: 'text', text: newLabel }] } : rest;
+        return newLabel ? { ...rest, content: [{ type: "text", text: newLabel }] } : rest;
       }),
     };
   };
 
   const walk = (node: PmNode): PmNode => {
-    if (node.type === 'figure' && node.content?.some((child) => child.attrs?.assetId === assetId)) return figure(node);
+    if (node.type === "figure" && node.content?.some((child) => child.attrs?.assetId === assetId))
+      return figure(node);
     if (!node.content) return node;
     let same = true;
     const content = node.content.map((child) => {

@@ -3,11 +3,11 @@
  * capture box and anything added later, such as a tool for an outside AI.
  */
 
-import { rpc } from '../lib/rpc';
-import { useDataVersion, useLoad } from '../state/events';
+import { rpc } from "../lib/rpc";
+import { useDataVersion, useLoad } from "../state/events";
 
-export type IdeaStatus = 'open' | 'done';
-export type IdeaSourceKind = 'page' | 'node';
+export type IdeaStatus = "open" | "done";
+export type IdeaSourceKind = "page" | "node";
 
 export interface Idea {
   id: string;
@@ -35,16 +35,17 @@ export interface IdeaCounts {
 }
 
 export const ideas = {
-  add: (idea: NewIdea) => rpc<Idea>('ideas.add', idea),
-  list: (status?: IdeaStatus) => rpc<Idea[]>('ideas.list', { status }),
-  count: () => rpc<IdeaCounts>('ideas.count'),
-  update: (id: string, patch: { text?: string; status?: IdeaStatus }) => rpc<Idea>('ideas.update', { id, ...patch }),
-  remove: (id: string) => rpc<boolean>('ideas.delete', { id }),
+  add: (idea: NewIdea) => rpc<Idea>("ideas.add", idea),
+  list: (status?: IdeaStatus) => rpc<Idea[]>("ideas.list", { status }),
+  count: () => rpc<IdeaCounts>("ideas.count"),
+  update: (id: string, patch: { text?: string; status?: IdeaStatus }) =>
+    rpc<Idea>("ideas.update", { id, ...patch }),
+  remove: (id: string) => rpc<boolean>("ideas.delete", { id }),
 };
 
 /** How many ideas are waiting, kept up to date. Zero until it is known. */
 export function useOpenIdeaCount(): number {
-  const version = useDataVersion('ideas');
+  const version = useDataVersion("ideas");
   const { data } = useLoad(() => ideas.count(), [version]);
   return data?.open ?? 0;
 }

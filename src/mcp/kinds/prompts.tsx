@@ -5,15 +5,15 @@
  * Undo compares the prompt with what the change left, and refuses if it has changed since.
  */
 
-import * as aiApi from '../../ai/api';
-import type { PromptAction, PromptScope, PromptTemplate } from '../../ai/types';
-import { t } from '../../lib/i18n';
-import { errorMessage } from '../../lib/rpc';
-import { useLocale } from '../../state/language';
-import { compareTexts } from '../../wiki/diff';
-import type { AnyProposal } from '../api';
-import { changedSince, DiffView, goneSince } from './shared';
-import { defineKind, type ApplyResult, type ProposalKind, type UndoResult } from './types';
+import * as aiApi from "../../ai/api";
+import type { PromptAction, PromptScope, PromptTemplate } from "../../ai/types";
+import { t } from "../../lib/i18n";
+import { errorMessage } from "../../lib/rpc";
+import { useLocale } from "../../state/language";
+import { compareTexts } from "../../wiki/diff";
+import type { AnyProposal } from "../api";
+import { changedSince, DiffView, goneSince } from "./shared";
+import { defineKind, type ApplyResult, type ProposalKind, type UndoResult } from "./types";
 
 export interface PromptFields {
   name: string;
@@ -41,10 +41,10 @@ interface PromptUndo {
   id: string;
 }
 
-const KEYS: (keyof PromptFields)[] = ['name', 'description', 'template', 'scope', 'action'];
+const KEYS: (keyof PromptFields)[] = ["name", "description", "template", "scope", "action"];
 
 function same(prompt: PromptTemplate, fields: PromptFields): boolean {
-  return KEYS.every((key) => (prompt[key] ?? '') === (fields[key] ?? ''));
+  return KEYS.every((key) => (prompt[key] ?? "") === (fields[key] ?? ""));
 }
 
 async function findPrompt(id: string): Promise<PromptTemplate | undefined> {
@@ -53,34 +53,42 @@ async function findPrompt(id: string): Promise<PromptTemplate | undefined> {
 
 function scopeLabel(scope: PromptScope): string {
   switch (scope) {
-    case 'selection': return t('Selection menu');
-    case 'page': return t('Wiki pages');
-    case 'scene': return t('Scenes');
-    case 'chat': return t('Chat');
+    case "selection":
+      return t("Selection menu");
+    case "page":
+      return t("Wiki pages");
+    case "scene":
+      return t("Scenes");
+    case "chat":
+      return t("Chat");
   }
 }
 
 function FieldsView({ fields, before }: { fields: PromptFields; before?: PromptFields }) {
-  const diff = (key: keyof PromptFields) => <DiffView lines={compareTexts(before?.[key] ?? fields[key] ?? '', fields[key] ?? '')} />;
+  const diff = (key: keyof PromptFields) => (
+    <DiffView lines={compareTexts(before?.[key] ?? fields[key] ?? "", fields[key] ?? "")} />
+  );
   return (
     <dl className="mcp-infobox mcp-details">
       <div>
-        <dt>{t('Name')}</dt>
-        <dd>{before ? diff('name') : fields.name}</dd>
+        <dt>{t("Name")}</dt>
+        <dd>{before ? diff("name") : fields.name}</dd>
       </div>
       {(fields.description || before?.description) && (
         <div>
-          <dt>{t('Description')}</dt>
-          <dd>{before ? diff('description') : fields.description}</dd>
+          <dt>{t("Description")}</dt>
+          <dd>{before ? diff("description") : fields.description}</dd>
         </div>
       )}
       <div>
-        <dt>{t('Shows in')}</dt>
+        <dt>{t("Shows in")}</dt>
         <dd>{scopeLabel(fields.scope)}</dd>
       </div>
       <div>
-        <dt>{t('Prompt')}</dt>
-        <dd>{before ? diff('template') : <DiffView lines={compareTexts('', fields.template)} />}</dd>
+        <dt>{t("Prompt")}</dt>
+        <dd>
+          {before ? diff("template") : <DiffView lines={compareTexts("", fields.template)} />}
+        </dd>
       </div>
     </dl>
   );
@@ -90,7 +98,9 @@ function NewPromptCard({ proposal }: { proposal: AnyProposal<NewPromptPayload> }
   useLocale();
   return (
     <>
-      <p className="mcp-proposal-title">{t('New prompt: {name}', { name: proposal.payload.fields.name })}</p>
+      <p className="mcp-proposal-title">
+        {t("New prompt: {name}", { name: proposal.payload.fields.name })}
+      </p>
       <FieldsView fields={proposal.payload.fields} />
     </>
   );
@@ -100,7 +110,9 @@ function UpdatePromptCard({ proposal }: { proposal: AnyProposal<UpdatePromptPayl
   useLocale();
   return (
     <>
-      <p className="mcp-proposal-title">{t('Change to the prompt {name}', { name: proposal.payload.before.name })}</p>
+      <p className="mcp-proposal-title">
+        {t("Change to the prompt {name}", { name: proposal.payload.before.name })}
+      </p>
       <FieldsView fields={proposal.payload.fields} before={proposal.payload.before} />
     </>
   );
@@ -110,13 +122,16 @@ function DeletePromptCard({ proposal }: { proposal: AnyProposal<DeletePromptPayl
   useLocale();
   return (
     <>
-      <p className="mcp-proposal-title">{t('Delete the prompt {name}', { name: proposal.payload.before.name })}</p>
+      <p className="mcp-proposal-title">
+        {t("Delete the prompt {name}", { name: proposal.payload.before.name })}
+      </p>
       <FieldsView fields={proposal.payload.before} />
     </>
   );
 }
 
-const save = (fields: PromptFields, id?: string) => aiApi.prompts.save({ ...fields, ...(id ? { id } : {}) });
+const save = (fields: PromptFields, id?: string) =>
+  aiApi.prompts.save({ ...fields, ...(id ? { id } : {}) });
 
 async function applyNew(p: AnyProposal<NewPromptPayload>): Promise<ApplyResult> {
   try {
@@ -142,12 +157,14 @@ async function undoNew(p: AnyProposal<NewPromptPayload>, undo: unknown): Promise
 }
 
 async function applyUpdate(p: AnyProposal<UpdatePromptPayload>): Promise<ApplyResult> {
-  const id = p.targetId ?? '';
+  const id = p.targetId ?? "";
   try {
     const prompt = await findPrompt(id);
     if (!prompt) return { ok: false, reason: goneSince() };
-    if (prompt.builtin) return { ok: false, reason: t('Built-in prompts cannot be changed by outside tools.') };
-    if (!same(prompt, p.payload.before)) return { ok: false, reason: t('The prompt has changed since this was suggested.') };
+    if (prompt.builtin)
+      return { ok: false, reason: t("Built-in prompts cannot be changed by outside tools.") };
+    if (!same(prompt, p.payload.before))
+      return { ok: false, reason: t("The prompt has changed since this was suggested.") };
     await save(p.payload.fields, id);
     const undo: PromptUndo = { id };
     return { ok: true, undo };
@@ -157,7 +174,7 @@ async function applyUpdate(p: AnyProposal<UpdatePromptPayload>): Promise<ApplyRe
 }
 
 async function undoUpdate(p: AnyProposal<UpdatePromptPayload>): Promise<UndoResult> {
-  const id = p.targetId ?? '';
+  const id = p.targetId ?? "";
   try {
     const prompt = await findPrompt(id);
     if (!prompt) return { ok: false, reason: goneSince() };
@@ -170,13 +187,15 @@ async function undoUpdate(p: AnyProposal<UpdatePromptPayload>): Promise<UndoResu
 }
 
 async function applyDelete(p: AnyProposal<DeletePromptPayload>): Promise<ApplyResult> {
-  const id = p.targetId ?? '';
+  const id = p.targetId ?? "";
   try {
     const prompt = await findPrompt(id);
     if (!prompt) return { ok: false, reason: goneSince() };
     // Deleting a built-in restores it, which is the writer's choice alone.
-    if (prompt.builtin) return { ok: false, reason: t('Built-in prompts cannot be changed by outside tools.') };
-    if (!same(prompt, p.payload.before)) return { ok: false, reason: t('The prompt has changed since this was suggested.') };
+    if (prompt.builtin)
+      return { ok: false, reason: t("Built-in prompts cannot be changed by outside tools.") };
+    if (!same(prompt, p.payload.before))
+      return { ok: false, reason: t("The prompt has changed since this was suggested.") };
     await aiApi.prompts.remove(id);
   } catch (error) {
     return { ok: false, reason: errorMessage(error) };
@@ -188,7 +207,8 @@ async function applyDelete(p: AnyProposal<DeletePromptPayload>): Promise<ApplyRe
 async function undoDelete(p: AnyProposal<DeletePromptPayload>): Promise<UndoResult> {
   try {
     const all = await aiApi.prompts.list();
-    if (all.some((prompt) => prompt.id === p.targetId)) return { ok: false, reason: changedSince() };
+    if (all.some((prompt) => prompt.id === p.targetId))
+      return { ok: false, reason: changedSince() };
     await save(p.payload.before);
   } catch (error) {
     return { ok: false, reason: errorMessage(error) };
@@ -197,27 +217,27 @@ async function undoDelete(p: AnyProposal<DeletePromptPayload>): Promise<UndoResu
 }
 
 export const newPromptKind = defineKind<NewPromptPayload>({
-  kind: 'newPrompt',
+  kind: "newPrompt",
   Card: NewPromptCard,
   apply: applyNew,
   undo: undoNew,
-  accepted: () => t('Prompt added.'),
+  accepted: () => t("Prompt added."),
 });
 
 export const updatePromptKind = defineKind<UpdatePromptPayload>({
-  kind: 'updatePrompt',
+  kind: "updatePrompt",
   Card: UpdatePromptCard,
   apply: applyUpdate,
   undo: undoUpdate,
-  accepted: () => t('Prompt changed.'),
+  accepted: () => t("Prompt changed."),
 });
 
 export const deletePromptKind = defineKind<DeletePromptPayload>({
-  kind: 'deletePrompt',
+  kind: "deletePrompt",
   Card: DeletePromptCard,
   apply: applyDelete,
   undo: undoDelete,
-  accepted: () => t('Prompt deleted.'),
+  accepted: () => t("Prompt deleted."),
 });
 
 export const promptsKinds: ProposalKind[] = [newPromptKind, updatePromptKind, deletePromptKind];

@@ -1,9 +1,9 @@
 /** Ways to find search by meaning while it is off: a command, and a hint beside results. */
 
-import { promptText } from '../shell/dialogs';
-import { t } from '../lib/i18n';
-import { useLocale } from '../state/language';
-import { useNav } from '../state/nav';
+import { promptText } from "../shell/dialogs";
+import { t } from "../lib/i18n";
+import { useLocale } from "../state/language";
+import { useNav } from "../state/nav";
 
 /** When focus was asked for. A screen that does not appear soon after does not take it later. */
 let focusWantedAt = 0;
@@ -14,12 +14,14 @@ let focusWantedAt = 0;
  */
 export function openMeaningSettings() {
   focusWantedAt = Date.now();
-  useNav.getState().go({ view: 'settings', tab: 'ai' });
+  useNav.getState().go({ view: "settings", tab: "ai" });
   // Settings already on screen do not mount again, so the section is found here instead.
   window.requestAnimationFrame(() => {
-    const toggle = document.querySelector<HTMLInputElement>('[data-testid="meaning-settings"] input[type="checkbox"]');
+    const toggle = document.querySelector<HTMLInputElement>(
+      '[data-testid="meaning-settings"] input[type="checkbox"]',
+    );
     if (!toggle || !takeMeaningFocus()) return;
-    toggle.closest('section')?.scrollIntoView({ block: 'start' });
+    toggle.closest("section")?.scrollIntoView({ block: "start" });
     toggle.focus();
   });
 }
@@ -34,12 +36,12 @@ export function takeMeaningFocus(): boolean {
 /** Asks what to look for, then shows the search page with results by meaning. */
 export async function searchByMeaning() {
   const q = await promptText({
-    title: t('Search by meaning'),
-    label: t('What are you looking for?'),
-    placeholder: t('For example, the night the bridge fell'),
-    confirmLabel: t('Search'),
+    title: t("Search by meaning"),
+    label: t("What are you looking for?"),
+    placeholder: t("For example, the night the bridge fell"),
+    confirmLabel: t("Search"),
   });
-  if (q?.trim()) useNav.getState().go({ view: 'search', q: q.trim() });
+  if (q?.trim()) useNav.getState().go({ view: "search", q: q.trim() });
 }
 
 /** Shown with search results while search by meaning is off. */
@@ -48,10 +50,12 @@ export function MeaningOffHint() {
   return (
     <aside className="meaning-hint" data-testid="meaning-off-hint">
       <p>
-        {t('Search by meaning is off. It finds passages by what they say, even when they share no words with your search.')}
+        {t(
+          "Search by meaning is off. It finds passages by what they say, even when they share no words with your search.",
+        )}
       </p>
       <button type="button" className="btn btn-sm" onClick={openMeaningSettings}>
-        {t('Turn on search by meaning…')}
+        {t("Turn on search by meaning…")}
       </button>
     </aside>
   );

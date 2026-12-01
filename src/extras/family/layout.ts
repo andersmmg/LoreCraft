@@ -4,7 +4,7 @@
  * rather than drawn. All lengths are in rem.
  */
 
-import type { FamilyData, FamilyPerson } from '../api';
+import type { FamilyData, FamilyPerson } from "../api";
 
 export const CARD_WIDTH = 11;
 export const CARD_HEIGHT = 3.5;
@@ -95,7 +95,9 @@ export function splitFamilies(data: FamilyData): FamilyData[] {
   const sets = new Sets();
   const known = new Set(data.people.map((person) => person.id));
   for (const id of known) sets.add(id);
-  const parents = data.parents.filter((e) => known.has(e.parent) && known.has(e.child) && e.parent !== e.child);
+  const parents = data.parents.filter(
+    (e) => known.has(e.parent) && known.has(e.child) && e.parent !== e.child,
+  );
   const spouses = data.spouses.filter((e) => known.has(e.a) && known.has(e.b) && e.a !== e.b);
   for (const edge of parents) sets.join(edge.parent, edge.child);
   for (const edge of spouses) sets.join(edge.a, edge.b);
@@ -178,7 +180,11 @@ function placeRow(row: Group[], wanted: Map<Group, { left: number; weight: numbe
     while (blocks.length > 0) {
       const last = blocks[blocks.length - 1]!;
       if (last.sum / last.weight < block.sum / block.weight) break;
-      block = { sum: block.sum + last.sum, weight: block.weight + last.weight, count: block.count + last.count };
+      block = {
+        sum: block.sum + last.sum,
+        weight: block.weight + last.weight,
+        count: block.count + last.count,
+      };
       blocks.pop();
     }
     blocks.push(block);
@@ -196,7 +202,7 @@ const round = (value: number) => Math.round(value * 1000) / 1000;
 /** Lays out one connected family. */
 export function layoutFamily(data: FamilyData): PlacedFamily {
   const personById = new Map(data.people.map((person) => [person.id, person]));
-  const titleOf = (id: string) => personById.get(id)?.title ?? '';
+  const titleOf = (id: string) => personById.get(id)?.title ?? "";
 
   const spousesOf = new Map<string, string[]>();
   const spouseSets = new Sets();
@@ -288,7 +294,10 @@ export function layoutFamily(data: FamilyData): PlacedFamily {
     const from = groupIndex.get(groupOf.get(parent) as Group) as number;
     const to = groupIndex.get(groupOf.get(child) as Group) as number;
     if (from === to || broken.has(tieKey(from, to))) {
-      loops.push({ parent: personById.get(parent) as FamilyPerson, child: personById.get(child) as FamilyPerson });
+      loops.push({
+        parent: personById.get(parent) as FamilyPerson,
+        child: personById.get(child) as FamilyPerson,
+      });
       continue;
     }
     push(parentsOf, child, parent);
@@ -297,7 +306,9 @@ export function layoutFamily(data: FamilyData): PlacedFamily {
 
   // ---- Generations: as far down as their parents require. `finished` lists children
   // before parents, so going backwards everyone's parents are already settled.
-  const usedChildren: number[][] = childGroups.map((kids, from) => kids.filter((to) => !broken.has(tieKey(from, to))));
+  const usedChildren: number[][] = childGroups.map((kids, from) =>
+    kids.filter((to) => !broken.has(tieKey(from, to))),
+  );
   const hasParents = new Uint8Array(groups.length);
   for (let i = finished.length - 1; i >= 0; i--) {
     const from = finished[i]!;
@@ -310,14 +321,16 @@ export function layoutFamily(data: FamilyData): PlacedFamily {
   // at the top of the tree. Going forwards, children are settled before their parents.
   for (const from of finished) {
     if (hasParents[from] || usedChildren[from]!.length === 0) continue;
-    groups[from]!.generation = Math.min(...usedChildren[from]!.map((to) => groups[to]!.generation)) - 1;
+    groups[from]!.generation =
+      Math.min(...usedChildren[from]!.map((to) => groups[to]!.generation)) - 1;
   }
   const topGeneration = Math.min(...groups.map((group) => group.generation));
   for (const group of groups) group.generation -= topGeneration;
 
   const rowCount = Math.max(...groups.map((group) => group.generation)) + 1;
   const rows: Group[][] = Array.from({ length: rowCount }, () => []);
-  for (const group of [...groups].sort((a, b) => a.visit - b.visit)) rows[group.generation]!.push(group);
+  for (const group of [...groups].sort((a, b) => a.visit - b.visit))
+    rows[group.generation]!.push(group);
 
   for (const row of rows) {
     let x = 0;
@@ -395,7 +408,9 @@ export function layoutFamily(data: FamilyData): PlacedFamily {
   for (const { a, b } of data.spouses) {
     const group = groupOf.get(a) as Group;
     const y = yOf(group.generation);
-    const sorted = [a, b].sort((p, q) => (indexInGroup.get(p) as number) - (indexInGroup.get(q) as number));
+    const sorted = [a, b].sort(
+      (p, q) => (indexInGroup.get(p) as number) - (indexInGroup.get(q) as number),
+    );
     const first = sorted[0]!;
     const second = sorted[1]!;
     const from = indexInGroup.get(first) as number;
@@ -406,7 +421,9 @@ export function layoutFamily(data: FamilyData): PlacedFamily {
     } else {
       // Not side by side, so the line goes up and over whoever is between them.
       const top = y - 0.25 - 0.15 * Math.min(to - from - 2, 3);
-      spousePaths.push(`M${round(centerOf(first))} ${y}V${round(top)}H${round(centerOf(second))}V${y}`);
+      spousePaths.push(
+        `M${round(centerOf(first))} ${y}V${round(top)}H${round(centerOf(second))}V${y}`,
+      );
     }
   }
 
@@ -421,18 +438,37 @@ export function layoutFamily(data: FamilyData): PlacedFamily {
       (spousesOf.get(one) ?? []).includes(two)
     );
   };
-  const households = new Map<string, { parents: string[]; children: string[]; row: number; min: number; max: number; lane: number; middle: number | null }>();
+  const households = new Map<
+    string,
+    {
+      parents: string[];
+      children: string[];
+      row: number;
+      min: number;
+      max: number;
+      lane: number;
+      middle: number | null;
+    }
+  >();
   for (const { generation, person } of cards) {
     const parents = parentsOf.get(person.id);
     if (!parents) continue;
-    const key = `${generation}|${[...parents].sort().join('|')}`;
+    const key = `${generation}|${[...parents].sort().join("|")}`;
     let household = households.get(key);
     if (!household) {
       // A couple's line comes down from the middle of the one joining them, which reads
       // as a marriage's children. Anyone else's comes down from each parent.
       const middle = isCouple(parents) ? (centerOf(parents[0]!) + centerOf(parents[1]!)) / 2 : null;
       const xs = middle === null ? parents.map(centerOf) : [middle];
-      household = { parents, children: [], row: generation, min: Math.min(...xs), max: Math.max(...xs), lane: 0, middle };
+      household = {
+        parents,
+        children: [],
+        row: generation,
+        min: Math.min(...xs),
+        max: Math.max(...xs),
+        lane: 0,
+        middle,
+      };
       households.set(key, household);
     }
     household.children.push(person.id);
@@ -483,8 +519,8 @@ export function layoutFamily(data: FamilyData): PlacedFamily {
     rows: rowIds,
     width: round(width),
     height,
-    parentLines: parentPaths.join(''),
-    spouseLines: spousePaths.join(''),
+    parentLines: parentPaths.join(""),
+    spouseLines: spousePaths.join(""),
     loops,
     parentsOf,
     childrenOf,
@@ -499,7 +535,7 @@ export function layoutFamilies(data: FamilyData): PlacedFamily[] {
     .sort((a, b) => b.cards.length - a.cards.length || a.label.localeCompare(b.label));
 }
 
-export type FamilyKey = 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown' | 'Home' | 'End';
+export type FamilyKey = "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown" | "Home" | "End";
 
 /** Where a key moves to from a card: along the row, or to the nearest relative above or below. */
 export function moveInFamily(family: PlacedFamily, id: string, key: FamilyKey): string | null {
@@ -522,17 +558,17 @@ export function moveInFamily(family: PlacedFamily, id: string, key: FamilyKey): 
     return best;
   };
   switch (key) {
-    case 'ArrowLeft':
+    case "ArrowLeft":
       return row![index - 1] ?? null;
-    case 'ArrowRight':
+    case "ArrowRight":
       return row![index + 1] ?? null;
-    case 'Home':
+    case "Home":
       return row![0]!;
-    case 'End':
+    case "End":
       return row![row!.length - 1]!;
-    case 'ArrowUp':
+    case "ArrowUp":
       return nearest(family.parentsOf.get(id) ?? family.rows[generation - 1] ?? []);
-    case 'ArrowDown':
+    case "ArrowDown":
       return nearest(family.childrenOf.get(id) ?? family.rows[generation + 1] ?? []);
   }
 }

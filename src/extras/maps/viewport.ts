@@ -51,7 +51,14 @@ export function clampViewport(t: Viewport, image: Size, view: Size): Viewport {
 }
 
 /** Zooms so that the point under (sx, sy) stays there. */
-export function zoomAt(t: Viewport, factor: number, sx: number, sy: number, image: Size, view: Size): Viewport {
+export function zoomAt(
+  t: Viewport,
+  factor: number,
+  sx: number,
+  sy: number,
+  image: Size,
+  view: Size,
+): Viewport {
   const { min, max } = zoomLimits(image, view);
   const k = Math.min(max, Math.max(min, t.k * factor));
   const applied = k / t.k;
@@ -62,14 +69,24 @@ export function zoomAt(t: Viewport, factor: number, sx: number, sy: number, imag
   );
 }
 
-export function screenToFraction(t: Viewport, image: Size, sx: number, sy: number): { x: number; y: number } {
+export function screenToFraction(
+  t: Viewport,
+  image: Size,
+  sx: number,
+  sy: number,
+): { x: number; y: number } {
   return {
     x: (sx - t.tx) / (image.width * t.k),
     y: (sy - t.ty) / (image.height * t.k),
   };
 }
 
-export function fractionToScreen(t: Viewport, image: Size, x: number, y: number): { x: number; y: number } {
+export function fractionToScreen(
+  t: Viewport,
+  image: Size,
+  x: number,
+  y: number,
+): { x: number; y: number } {
   return {
     x: x * image.width * t.k + t.tx,
     y: y * image.height * t.k + t.ty,
@@ -77,7 +94,13 @@ export function fractionToScreen(t: Viewport, image: Size, x: number, y: number)
 }
 
 /** Moves the view so that a point on the image is in the middle of the screen. */
-export function centerOnFraction(t: Viewport, image: Size, view: Size, x: number, y: number): Viewport {
+export function centerOnFraction(
+  t: Viewport,
+  image: Size,
+  view: Size,
+  x: number,
+  y: number,
+): Viewport {
   return clampViewport(
     {
       k: t.k,

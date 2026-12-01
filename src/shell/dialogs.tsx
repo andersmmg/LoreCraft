@@ -1,14 +1,14 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { create } from 'zustand';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { create } from "zustand";
 
-import { t } from '../lib/i18n';
+import { t } from "../lib/i18n";
 
 /** One choice in a dialog. The value comes back from `choose`. */
 export interface DialogChoice<T> {
   label: string;
   value: T;
   /** `primary` is the default action, `danger` marks something destructive. */
-  tone?: 'primary' | 'danger' | 'normal';
+  tone?: "primary" | "danger" | "normal";
 }
 
 interface ActiveDialog {
@@ -21,7 +21,7 @@ interface ActiveDialog {
 
 interface DialogStore {
   stack: ActiveDialog[];
-  open: (dialog: Omit<ActiveDialog, 'id' | 'returnFocus'>) => number;
+  open: (dialog: Omit<ActiveDialog, "id" | "returnFocus">) => number;
   close: (id: number) => void;
 }
 
@@ -47,7 +47,7 @@ const useDialogs = create<DialogStore>((set, get) => ({
 }));
 
 const FOCUSABLE =
-  'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), a[href]';
+  "input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), a[href]";
 
 /** Shows a dialog with buttons. Escape or clicking away returns `dismissValue`. */
 export function choose<T>(options: {
@@ -65,15 +65,17 @@ export function choose<T>(options: {
       onDismiss: () => resolve(options.dismissValue),
       render: (close) => (
         <div className="dialog" role="alertdialog" aria-labelledby="dialog-title">
-          <h2 id="dialog-title" className="dialog-title">{options.title}</h2>
+          <h2 id="dialog-title" className="dialog-title">
+            {options.title}
+          </h2>
           {options.message && <div className="dialog-message">{options.message}</div>}
           <div className="dialog-actions">
             {options.choices.map((choice) => (
               <button
                 key={choice.label}
                 type="button"
-                className={`btn${choice.tone === 'primary' ? ' btn-primary' : ''}${choice.tone === 'danger' ? ' btn-danger' : ''}`}
-                autoFocus={choice.tone === 'primary'}
+                className={`btn${choice.tone === "primary" ? " btn-primary" : ""}${choice.tone === "danger" ? " btn-danger" : ""}`}
+                autoFocus={choice.tone === "primary"}
                 onClick={() => finish(choice.value, close)}
               >
                 {choice.label}
@@ -97,11 +99,11 @@ export function confirm(options: {
     message: options.message,
     dismissValue: false,
     choices: [
-      { label: t('Cancel'), value: false },
+      { label: t("Cancel"), value: false },
       {
-        label: options.confirmLabel ?? t('OK'),
+        label: options.confirmLabel ?? t("OK"),
         value: true,
-        tone: options.danger ? 'danger' : 'primary',
+        tone: options.danger ? "danger" : "primary",
       },
     ],
   });
@@ -134,7 +136,9 @@ function PromptBody(props: {
         if (!problem) props.onSubmit(value);
       }}
     >
-      <h2 id="dialog-title" className="dialog-title">{props.title}</h2>
+      <h2 id="dialog-title" className="dialog-title">
+        {props.title}
+      </h2>
       {props.message && <div className="dialog-message">{props.message}</div>}
       <label className="field">
         {props.label && <span className="field-label">{props.label}</span>}
@@ -149,8 +153,12 @@ function PromptBody(props: {
       </label>
       {problem && value && <div className="field-error">{problem}</div>}
       <div className="dialog-actions">
-        <button type="button" className="btn" onClick={props.onCancel}>{t('Cancel')}</button>
-        <button type="submit" className="btn btn-primary" disabled={!!problem}>{props.confirmLabel}</button>
+        <button type="button" className="btn" onClick={props.onCancel}>
+          {t("Cancel")}
+        </button>
+        <button type="submit" className="btn btn-primary" disabled={!!problem}>
+          {props.confirmLabel}
+        </button>
       </div>
     </form>
   );
@@ -174,9 +182,9 @@ export function promptText(options: {
           title={options.title}
           label={options.label}
           message={options.message}
-          initial={options.initial ?? ''}
+          initial={options.initial ?? ""}
           placeholder={options.placeholder}
-          confirmLabel={options.confirmLabel ?? t('OK')}
+          confirmLabel={options.confirmLabel ?? t("OK")}
           validate={options.validate}
           onSubmit={(value) => {
             close();
@@ -218,36 +226,45 @@ function labelDialog(backdrop: HTMLElement) {
     backdrop.querySelector<HTMLElement>('[role="dialog"], [role="alertdialog"]') ??
     (backdrop.firstElementChild as HTMLElement | null);
   if (!box) return;
-  if (!box.getAttribute('role')) box.setAttribute('role', 'dialog');
-  box.setAttribute('aria-modal', 'true');
-  if (box.getAttribute('aria-label')) return;
-  const labelled = box.getAttribute('aria-labelledby');
+  if (!box.getAttribute("role")) box.setAttribute("role", "dialog");
+  box.setAttribute("aria-modal", "true");
+  if (box.getAttribute("aria-label")) return;
+  const labelled = box.getAttribute("aria-labelledby");
   const ownId = `dialog-title-${backdrop.dataset.dialog}`;
   // A dialog that names itself with its own id keeps that name.
-  if (labelled && labelled !== 'dialog-title' && labelled !== ownId && document.getElementById(labelled)) return;
+  if (
+    labelled &&
+    labelled !== "dialog-title" &&
+    labelled !== ownId &&
+    document.getElementById(labelled)
+  )
+    return;
   // A dialog can change what it shows, such as a list that becomes a form, and its new
   // heading arrives with the shared id. The name follows the heading now showing.
   const heading =
-    box.querySelector<HTMLElement>('#dialog-title') ??
-    (labelled === ownId && box.querySelector(`#${ownId}`) ? null : box.querySelector<HTMLElement>('h1, h2, h3, .dialog-title'));
+    box.querySelector<HTMLElement>("#dialog-title") ??
+    (labelled === ownId && box.querySelector(`#${ownId}`)
+      ? null
+      : box.querySelector<HTMLElement>("h1, h2, h3, .dialog-title"));
   if (!heading) return;
-  for (const el of box.querySelectorAll('[aria-labelledby="dialog-title"]')) el.setAttribute('aria-labelledby', ownId);
-  box.querySelector(`#${ownId}`)?.removeAttribute('id');
+  for (const el of box.querySelectorAll('[aria-labelledby="dialog-title"]'))
+    el.setAttribute("aria-labelledby", ownId);
+  box.querySelector(`#${ownId}`)?.removeAttribute("id");
   heading.id = ownId;
-  box.setAttribute('aria-labelledby', ownId);
+  box.setAttribute("aria-labelledby", ownId);
 }
 
 /** Makes everything but the dialogs and toasts inert. Returns how to undo it. */
 function setBackgroundInert(on: boolean): (() => void) | undefined {
   if (!on) return undefined;
-  const host = document.querySelector('[data-dialog]')?.parentElement;
+  const host = document.querySelector("[data-dialog]")?.parentElement;
   if (!host) return undefined;
   const changed: HTMLElement[] = [];
   for (const child of host.children) {
     if (!(child instanceof HTMLElement)) continue;
-    if (child.hasAttribute('data-dialog') || child.inert || child.matches('.toasts')) continue;
+    if (child.hasAttribute("data-dialog") || child.inert || child.matches(".toasts")) continue;
     child.inert = true;
-    child.setAttribute('data-dialog-inert', '');
+    child.setAttribute("data-dialog-inert", "");
     changed.push(child);
   }
   return () => changed.forEach(release);
@@ -255,16 +272,16 @@ function setBackgroundInert(on: boolean): (() => void) | undefined {
 
 function release(el: HTMLElement) {
   el.inert = false;
-  el.removeAttribute('data-dialog-inert');
+  el.removeAttribute("data-dialog-inert");
 }
 
 function releaseBackground() {
-  document.querySelectorAll<HTMLElement>('[data-dialog-inert]').forEach(release);
+  document.querySelectorAll<HTMLElement>("[data-dialog-inert]").forEach(release);
 }
 
 /** Tab cycles within the top dialog, since everything behind it is out of reach. */
 function keepFocusInside(e: KeyboardEvent) {
-  const dialogs = document.querySelectorAll('.dialog-backdrop');
+  const dialogs = document.querySelectorAll(".dialog-backdrop");
   const dialog = dialogs[dialogs.length - 1];
   if (!dialog) return;
   const focusable = [
@@ -296,24 +313,26 @@ export function DialogHost() {
   useEffect(() => {
     if (topId === undefined) return;
     const box = document.querySelector<HTMLElement>(`[data-dialog="${topId}"]`);
-    if (box && !box.contains(document.activeElement)) box.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+    if (box && !box.contains(document.activeElement))
+      box.querySelector<HTMLElement>(FOCUSABLE)?.focus();
   }, [topId]);
 
   useEffect(() => {
     if (!top) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === "Escape") {
         // An open list of suggestions closes first, and the dialog stays.
-        if ((e.target as HTMLElement | null)?.matches?.('[role="combobox"][aria-expanded="true"]')) return;
+        if ((e.target as HTMLElement | null)?.matches?.('[role="combobox"][aria-expanded="true"]'))
+          return;
         e.stopPropagation();
         close(top.id);
         top.onDismiss();
-      } else if (e.key === 'Tab') {
+      } else if (e.key === "Tab") {
         keepFocusInside(e);
       }
     };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [top, close]);
 
   // Every dialog is modal and named. Many dialogs share the `dialog-title` id, which would
@@ -321,12 +340,13 @@ export function DialogHost() {
   // the dialogs is made inert, so neither the keyboard nor a screen reader can reach it.
   useLayoutEffect(() => {
     const labelAll = () => {
-      for (const backdrop of document.querySelectorAll<HTMLElement>('[data-dialog]')) labelDialog(backdrop);
+      for (const backdrop of document.querySelectorAll<HTMLElement>("[data-dialog]"))
+        labelDialog(backdrop);
     };
     labelAll();
     // A dialog's own content changes without this host rendering again, so watch it.
     const observer = new MutationObserver(labelAll);
-    for (const backdrop of document.querySelectorAll<HTMLElement>('[data-dialog]')) {
+    for (const backdrop of document.querySelectorAll<HTMLElement>("[data-dialog]")) {
       observer.observe(backdrop, { childList: true, subtree: true });
     }
     const release = setBackgroundInert(stack.length > 0);

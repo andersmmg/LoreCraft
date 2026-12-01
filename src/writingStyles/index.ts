@@ -22,16 +22,35 @@
  *       The last five styles used to rewrite, per project.
  */
 
-import '../styles/writingStyles.css';
+import "../styles/writingStyles.css";
 
-export { getActiveStyle, getStyle, listStyles, resolveEffectiveStyle, resolveStyleInstructions, setActiveStyle } from './store';
-export type { ActiveStyle } from './store';
-export type { EffectiveStyle, StyleInstructions, StyleLevel, StyleRequest } from './resolve';
-export { blendStyles, buildStylePrompt } from './prompt';
-export { StylePicker } from './StylePicker';
-export { StylesView } from './StylesView';
-export { openStylesPage, registerWritingStyles } from './register';
-export { RewriteInStylePicker, rewriteInstruction, setProjectDefault, useRewriteDefault } from './rewrite';
-export { loadRecentStyles, recordRecentStyle, resolveRewriteDefault } from './store';
-export { BookStyleField } from './BookStyleField';
-export type { BlendPart, BlendWeight, CustomStyle, StyleGuide, StyleScope, WritingStyle } from './types';
+export {
+  getActiveStyle,
+  getStyle,
+  listStyles,
+  resolveEffectiveStyle,
+  resolveStyleInstructions,
+  setActiveStyle,
+} from "./store";
+export type { ActiveStyle } from "./store";
+export type { EffectiveStyle, StyleInstructions, StyleLevel, StyleRequest } from "./resolve";
+export { blendStyles, buildStylePrompt } from "./prompt";
+export { StylePicker } from "./StylePicker";
+export { StylesView } from "./StylesView";
+export { openStylesPage, registerWritingStyles } from "./register";
+export {
+  RewriteInStylePicker,
+  rewriteInstruction,
+  setProjectDefault,
+  useRewriteDefault,
+} from "./rewrite";
+export { loadRecentStyles, recordRecentStyle, resolveRewriteDefault } from "./store";
+export { BookStyleField } from "./BookStyleField";
+export type {
+  BlendPart,
+  BlendWeight,
+  CustomStyle,
+  StyleGuide,
+  StyleScope,
+  WritingStyle,
+} from "./types";

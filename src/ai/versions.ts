@@ -29,7 +29,10 @@ export function newestLeaf<T extends VersionNode>(all: T[], fromId: string | nul
  * The messages on screen, first to last, for the version that ends at `leafId`. With no
  * leaf, or one that is gone, the newest message's line shows.
  */
-export function activePath<T extends VersionNode>(all: T[], leafId: string | null | undefined): T[] {
+export function activePath<T extends VersionNode>(
+  all: T[],
+  leafId: string | null | undefined,
+): T[] {
   const byId = new Map(all.map((m) => [m.id, m]));
   let at: T | undefined = (leafId ? byId.get(leafId) : undefined) ?? all[all.length - 1];
   const path: T[] = [];
@@ -59,7 +62,11 @@ export function versionsOf<T extends VersionNode>(all: T[], message: T): Version
  * The leaf to show after moving `delta` versions from this message. The other version shows
  * as it was last continued. Null if there is no version that way.
  */
-export function stepVersion<T extends VersionNode>(all: T[], message: T, delta: number): string | null {
+export function stepVersion<T extends VersionNode>(
+  all: T[],
+  message: T,
+  delta: number,
+): string | null {
   const { index, ids } = versionsOf(all, message);
   const target = ids[index + delta];
   return target ? newestLeaf(all, target) : null;

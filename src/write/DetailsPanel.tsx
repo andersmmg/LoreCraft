@@ -1,25 +1,25 @@
 /** Status, point of view, place, cast, date, synopsis, target, threads and notes for a scene. */
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 
-import { nodes, sceneMentions, type NodePatch, type SceneMention } from './api';
-import { threadColor } from './charts';
-import { statuses } from './shared';
-import { addThread, useThreadData } from './threadData';
-import { useLive, useWrite } from './store';
-import { wordsText } from './WriteStatus';
-import { t } from '../lib/i18n';
-import { errorMessage } from '../lib/rpc';
-import { formatNumber, titleKey } from '../lib/text';
-import { useDateContext, WhosHere } from '../facts';
-import { parseStoryDate } from '../lib/storyDate';
-import type { Node, NodeStatus, TitleEntry } from '../lib/types';
-import { toast } from '../shell/toasts';
-import { useDataVersion, useLoad } from '../state/events';
-import { useLocale } from '../state/language';
-import { useNav } from '../state/nav';
-import { useTitles } from '../state/project';
-import { SceneStyleField } from '../writingStyles/SceneStyleField';
+import { nodes, sceneMentions, type NodePatch, type SceneMention } from "./api";
+import { threadColor } from "./charts";
+import { statuses } from "./shared";
+import { addThread, useThreadData } from "./threadData";
+import { useLive, useWrite } from "./store";
+import { wordsText } from "./WriteStatus";
+import { t } from "../lib/i18n";
+import { errorMessage } from "../lib/rpc";
+import { formatNumber, titleKey } from "../lib/text";
+import { useDateContext, WhosHere } from "../facts";
+import { parseStoryDate } from "../lib/storyDate";
+import type { Node, NodeStatus, TitleEntry } from "../lib/types";
+import { toast } from "../shell/toasts";
+import { useDataVersion, useLoad } from "../state/events";
+import { useLocale } from "../state/language";
+import { useNav } from "../state/nav";
+import { useTitles } from "../state/project";
+import { SceneStyleField } from "../writingStyles/SceneStyleField";
 
 const MAX_SUGGESTIONS = 8;
 
@@ -56,7 +56,7 @@ function PageField(props: {
   const options = useMemo(() => {
     const pages = pagesOfType(entries, pageType).filter((p) => !exclude?.includes(p.id));
     // The name already there is not a search.
-    const key = text === (current?.title ?? '') ? '' : titleKey(text ?? '');
+    const key = text === (current?.title ?? "") ? "" : titleKey(text ?? "");
     const matching = key
       ? pages.filter((c) => [c.title, ...c.aliases].some((name) => titleKey(name).includes(key)))
       : pages;
@@ -76,7 +76,7 @@ function PageField(props: {
   const commitTyped = () => {
     if (text === null) return;
     if (!text.trim()) {
-      if (value) onChange('');
+      if (value) onChange("");
       close();
       return;
     }
@@ -86,7 +86,9 @@ function PageField(props: {
 
   return (
     <div className="field details-pov">
-      <label className="field-label" htmlFor={`${listId}-input`}>{label}</label>
+      <label className="field-label" htmlFor={`${listId}-input`}>
+        {label}
+      </label>
       <div className="details-pov-box">
         <input
           id={`${listId}-input`}
@@ -95,10 +97,12 @@ function PageField(props: {
           aria-expanded={open && options.length > 0}
           aria-controls={listId}
           aria-autocomplete="list"
-          aria-activedescendant={open && options[active] ? `${listId}-${options[active].id}` : undefined}
+          aria-activedescendant={
+            open && options[active] ? `${listId}-${options[active].id}` : undefined
+          }
           autoComplete="off"
           placeholder={placeholder}
-          value={text ?? current?.title ?? ''}
+          value={text ?? current?.title ?? ""}
           onFocus={(e) => {
             e.target.select();
             setText(e.target.value);
@@ -116,21 +120,21 @@ function PageField(props: {
             else commitTyped();
           }}
           onKeyDown={(e) => {
-            if (e.key === 'ArrowDown' && options.length > 0) {
+            if (e.key === "ArrowDown" && options.length > 0) {
               e.preventDefault();
               navigated.current = true;
               setActive((a) => (a + 1) % options.length);
-            } else if (e.key === 'ArrowUp' && options.length > 0) {
+            } else if (e.key === "ArrowUp" && options.length > 0) {
               e.preventDefault();
               navigated.current = true;
               setActive((a) => (a - 1 + options.length) % options.length);
-            } else if (e.key === 'Enter') {
+            } else if (e.key === "Enter") {
               e.preventDefault();
-              const typed = text !== null && text.trim() !== '' && text !== (current?.title ?? '');
+              const typed = text !== null && text.trim() !== "" && text !== (current?.title ?? "");
               if ((navigated.current || typed) && options[active]) choose(options[active]);
               else commitTyped();
               e.currentTarget.blur();
-            } else if (e.key === 'Escape') {
+            } else if (e.key === "Escape") {
               e.stopPropagation();
               close();
               e.currentTarget.blur();
@@ -147,7 +151,7 @@ function PageField(props: {
                 role="option"
                 tabIndex={-1}
                 aria-selected={i === active}
-                className={`menu-item${i === active ? ' is-active' : ''}`}
+                className={`menu-item${i === active ? " is-active" : ""}`}
                 // Keep focus in the box, so its blur does not close the list first.
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
@@ -162,15 +166,17 @@ function PageField(props: {
           </div>
         )}
       </div>
-      {pagesOfType(entries, pageType).length === 0 && <span className="field-hint">{emptyHint}</span>}
+      {pagesOfType(entries, pageType).length === 0 && (
+        <span className="field-hint">{emptyHint}</span>
+      )}
       {current && !open && (
         <button
           type="button"
           className="link-button small details-pov-link"
           data-wiki-target={current.title}
-          onClick={() => go({ view: 'page', id: current.id })}
+          onClick={() => go({ view: "page", id: current.id })}
         >
-          {t('Open page')}
+          {t("Open page")}
         </button>
       )}
     </div>
@@ -179,7 +185,7 @@ function PageField(props: {
 
 /** The wiki pages named in this scene, kept current as the scene is saved. */
 function useSceneMentions(sceneId: string): SceneMention[] | undefined {
-  const content = useDataVersion('nodeContent', 'pages');
+  const content = useDataVersion("nodeContent", "pages");
   // Waits for a pause, since saving while typing changes `content` often.
   const [settled, setSettled] = useState(content);
   useEffect(() => {
@@ -194,8 +200,12 @@ function SceneMentions({ mentions }: { mentions: SceneMention[] | undefined }) {
   const go = useNav((s) => s.go);
   return (
     <section className="details-section" aria-labelledby="details-mentions">
-      <h3 id="details-mentions" className="details-heading">{t('In this scene')}</h3>
-      {mentions && mentions.length === 0 && <p className="muted small">{t('No wiki pages are named in this scene yet.')}</p>}
+      <h3 id="details-mentions" className="details-heading">
+        {t("In this scene")}
+      </h3>
+      {mentions && mentions.length === 0 && (
+        <p className="muted small">{t("No wiki pages are named in this scene yet.")}</p>
+      )}
       <ul className="details-mentions">
         {(mentions ?? []).map((m) => (
           <li key={m.pageId}>
@@ -203,11 +213,16 @@ function SceneMentions({ mentions }: { mentions: SceneMention[] | undefined }) {
               type="button"
               className="link-button details-mention"
               data-wiki-target={m.title}
-              onClick={() => go({ view: 'page', id: m.pageId })}
+              onClick={() => go({ view: "page", id: m.pageId })}
             >
               <span className="truncate">{m.title}</span>
             </button>
-            <span className="details-mention-count" title={m.count === 1 ? t('Named 1 time') : t('Named {count} times', { count: m.count })}>
+            <span
+              className="details-mention-count"
+              title={
+                m.count === 1 ? t("Named 1 time") : t("Named {count} times", { count: m.count })
+              }
+            >
               {formatNumber(m.count)}
             </span>
           </li>
@@ -245,9 +260,15 @@ function Suggestions(props: {
   );
 }
 
-function CastField({ sceneId, mentions }: { sceneId: string; mentions: SceneMention[] | undefined }) {
+function CastField({
+  sceneId,
+  mentions,
+}: {
+  sceneId: string;
+  mentions: SceneMention[] | undefined;
+}) {
   useLocale();
-  const version = useDataVersion('nodes');
+  const version = useDataVersion("nodes");
   const { data } = useLoad(() => nodes.cast(sceneId), [sceneId, version]);
   const [local, setLocal] = useState<string[] | null>(null);
   const byId = useTitles((s) => s.byId);
@@ -259,19 +280,21 @@ function CastField({ sceneId, mentions }: { sceneId: string; mentions: SceneMent
     setLocal(pageIds);
     nodes.setCast(sceneId, pageIds).catch((e) => {
       setLocal(null);
-      toast(t('Could not change the cast: {reason}', { reason: errorMessage(e) }), 'error');
+      toast(t("Could not change the cast: {reason}", { reason: errorMessage(e) }), "error");
     });
   };
 
-  const suggested = (mentions ?? []).filter((m) => m.pageType.toLowerCase() === 'character' && !cast.includes(m.pageId));
+  const suggested = (mentions ?? []).filter(
+    (m) => m.pageType.toLowerCase() === "character" && !cast.includes(m.pageId),
+  );
 
   return (
     <div className="details-cast">
       <PageField
-        label={t('Cast')}
+        label={t("Cast")}
         pageType="character"
-        placeholder={t('Add a character')}
-        emptyHint={t('Pages made with the character template are listed here.')}
+        placeholder={t("Add a character")}
+        emptyHint={t("Pages made with the character template are listed here.")}
         value={null}
         exclude={cast}
         onChange={(pageId) => {
@@ -279,24 +302,24 @@ function CastField({ sceneId, mentions }: { sceneId: string; mentions: SceneMent
         }}
       />
       {cast.length > 0 && (
-        <ul className="details-chips" aria-label={t('In the cast')}>
+        <ul className="details-chips" aria-label={t("In the cast")}>
           {cast.map((pageId) => {
             const page = byId.get(pageId);
-            const title = page?.title ?? t('Unknown page');
+            const title = page?.title ?? t("Unknown page");
             return (
               <li key={pageId} className="details-chip">
                 <button
                   type="button"
                   className="link-button details-chip-name"
                   data-wiki-target={page ? title : undefined}
-                  onClick={() => page && go({ view: 'page', id: page.id })}
+                  onClick={() => page && go({ view: "page", id: page.id })}
                 >
                   {title}
                 </button>
                 <button
                   type="button"
                   className="toast-close details-chip-remove"
-                  aria-label={t('Take {title} out of the cast', { title })}
+                  aria-label={t("Take {title} out of the cast", { title })}
                   onClick={() => save(cast.filter((id) => id !== pageId))}
                 >
                   ×
@@ -307,9 +330,9 @@ function CastField({ sceneId, mentions }: { sceneId: string; mentions: SceneMent
         </ul>
       )}
       <Suggestions
-        label={t('Characters named in this scene')}
+        label={t("Characters named in this scene")}
         pages={suggested}
-        actionLabel={(title) => t('Add {title} to the cast', { title })}
+        actionLabel={(title) => t("Add {title} to the cast", { title })}
         onPick={(pageId) => save([...cast, pageId])}
       />
     </div>
@@ -324,7 +347,9 @@ function SceneThreads({ sceneId }: { sceneId: string }) {
   const inScene = new Set(links.filter((l) => l.nodeId === sceneId).map((l) => l.threadId));
   return (
     <section className="details-section" aria-labelledby="details-threads">
-      <h3 id="details-threads" className="details-heading">{t('Plot threads')}</h3>
+      <h3 id="details-threads" className="details-heading">
+        {t("Plot threads")}
+      </h3>
       {threads.map((thread) => (
         <label key={thread.id} className="checkbox details-thread">
           <input
@@ -332,7 +357,11 @@ function SceneThreads({ sceneId }: { sceneId: string }) {
             checked={inScene.has(thread.id)}
             onChange={(e) => setLink(sceneId, thread.id, e.target.checked)}
           />
-          <span className="thread-swatch" style={{ background: threadColor(thread.color) }} aria-hidden="true" />
+          <span
+            className="thread-swatch"
+            style={{ background: threadColor(thread.color) }}
+            aria-hidden="true"
+          />
           <span>{thread.name}</span>
         </label>
       ))}
@@ -345,7 +374,7 @@ function SceneThreads({ sceneId }: { sceneId: string }) {
           });
         }}
       >
-        {t('Add a thread')}
+        {t("Add a thread")}
       </button>
     </section>
   );
@@ -365,48 +394,53 @@ export function DetailsPanel(props: {
   const [notes, setNotes] = useState(notesRef.current);
   const { eras, calendar } = useDateContext();
   const mentions = useSceneMentions(node.id);
-  const dateProblem = meta.storyDate.trim() !== '' && parseStoryDate(meta.storyDate, eras, calendar) === null;
+  const dateProblem =
+    meta.storyDate.trim() !== "" && parseStoryDate(meta.storyDate, eras, calendar) === null;
   const firstMonth = calendar?.months[0]?.name;
-  const placesNamed = (mentions ?? []).filter((m) => m.pageType.toLowerCase() === 'place' && m.pageId !== meta.locationPageId);
+  const placesNamed = (mentions ?? []).filter(
+    (m) => m.pageType.toLowerCase() === "place" && m.pageId !== meta.locationPageId,
+  );
 
   return (
-    <aside className="scene-details" aria-label={t('Scene details')}>
-      <h2 className="details-title">{t('Scene details')}</h2>
+    <aside className="scene-details" aria-label={t("Scene details")}>
+      <h2 className="details-title">{t("Scene details")}</h2>
 
       <label className="field">
-        <span className="field-label">{t('Status')}</span>
+        <span className="field-label">{t("Status")}</span>
         <select
           className="select"
           value={meta.status}
           onChange={(e) => patch({ status: e.target.value as NodeStatus })}
         >
           {statuses().map((s) => (
-            <option key={s.value} value={s.value}>{s.label}</option>
+            <option key={s.value} value={s.value}>
+              {s.label}
+            </option>
           ))}
         </select>
       </label>
 
       <PageField
-        label={t('Point of view')}
+        label={t("Point of view")}
         pageType="character"
-        placeholder={t('Choose a character')}
-        emptyHint={t('Pages made with the character template are listed here.')}
+        placeholder={t("Choose a character")}
+        emptyHint={t("Pages made with the character template are listed here.")}
         value={meta.povPageId}
         onChange={(povPageId) => patch({ povPageId })}
       />
 
       <PageField
-        label={t('Location')}
+        label={t("Location")}
         pageType="place"
-        placeholder={t('Choose a place')}
-        emptyHint={t('Pages made with the place template are listed here.')}
+        placeholder={t("Choose a place")}
+        emptyHint={t("Pages made with the place template are listed here.")}
         value={meta.locationPageId}
         onChange={(locationPageId) => patch({ locationPageId })}
       />
       <Suggestions
-        label={t('Places named in this scene')}
+        label={t("Places named in this scene")}
         pages={placesNamed}
-        actionLabel={(title) => t('Set the location to {title}', { title })}
+        actionLabel={(title) => t("Set the location to {title}", { title })}
         onPick={(locationPageId) => patch({ locationPageId })}
       />
 
@@ -415,19 +449,22 @@ export function DetailsPanel(props: {
       <SceneStyleField nodeId={node.id} />
 
       <label className="field">
-        <span className="field-label">{t('In-world date')}</span>
+        <span className="field-label">{t("In-world date")}</span>
         <input
           className="input"
           value={meta.storyDate}
-          placeholder={firstMonth ? `15 ${firstMonth} 312` : '312-04-15'}
-          aria-describedby={dateProblem ? 'details-date-hint' : undefined}
+          placeholder={firstMonth ? `15 ${firstMonth} 312` : "312-04-15"}
+          aria-describedby={dateProblem ? "details-date-hint" : undefined}
           onChange={(e) => patch({ storyDate: e.target.value })}
         />
         {dateProblem && (
           <span id="details-date-hint" className="field-hint details-date-hint">
-            {t("This can't be put in order on the timeline. Forms like 312, 312-04-15 or {example} can.", {
-              example: firstMonth ? `15 ${firstMonth} 312` : 'Year 312',
-            })}
+            {t(
+              "This can't be put in order on the timeline. Forms like 312, 312-04-15 or {example} can.",
+              {
+                example: firstMonth ? `15 ${firstMonth} 312` : "Year 312",
+              },
+            )}
           </span>
         )}
       </label>
@@ -435,41 +472,46 @@ export function DetailsPanel(props: {
       <WhosHere node={meta} />
 
       <label className="field">
-        <span className="field-label">{t('Synopsis')}</span>
+        <span className="field-label">{t("Synopsis")}</span>
         <textarea
           className="textarea"
           rows={4}
           value={meta.synopsis}
-          placeholder={t('What happens in this scene')}
+          placeholder={t("What happens in this scene")}
           onChange={(e) => patch({ synopsis: e.target.value })}
         />
       </label>
 
       <label className="field">
-        <span className="field-label">{t('Target words')}</span>
+        <span className="field-label">{t("Target words")}</span>
         <input
           className="input"
           type="number"
           min={0}
           step={100}
-          value={meta.targetWords || ''}
-          placeholder={t('None')}
-          onChange={(e) => patch({ targetWords: Math.max(0, Math.round(Number(e.target.value) || 0)) })}
+          value={meta.targetWords || ""}
+          placeholder={t("None")}
+          onChange={(e) =>
+            patch({ targetWords: Math.max(0, Math.round(Number(e.target.value) || 0)) })
+          }
         />
         {meta.targetWords > 0 && (
           <span className="field-hint">
-            {t('{words} of {target}', { words: wordsText(words), target: formatNumber(meta.targetWords) })}
+            {t("{words} of {target}", {
+              words: wordsText(words),
+              target: formatNumber(meta.targetWords),
+            })}
           </span>
         )}
       </label>
 
       <label className="field">
-        <span className="field-label">{t('Notes')}</span>
+        <span className="field-label">{t("Notes")}</span>
         <textarea
           className="textarea"
           rows={5}
           value={notes}
-          placeholder={t('Notes to yourself, not part of the book')}
+          placeholder={t("Notes to yourself, not part of the book")}
           onChange={(e) => {
             notesRef.current = e.target.value;
             setNotes(e.target.value);

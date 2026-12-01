@@ -3,16 +3,22 @@
  * opening a result to check it and coming back.
  */
 
-import { create } from 'zustand';
+import { create } from "zustand";
 
-import { findReplace, wikiPages, type FindOptions, type ReplaceChoice, type ReplacePreview } from './api';
-import { flushAllEditors, flushOrStop } from '../editor/saving';
-import { promptText } from '../shell/dialogs';
-import { toast } from '../shell/toasts';
-import { useNav } from '../state/nav';
-import { t } from '../lib/i18n';
-import { RpcError, errorMessage } from '../lib/rpc';
-import { undoBulkChange, type BulkChange } from '../write/history/api';
+import {
+  findReplace,
+  wikiPages,
+  type FindOptions,
+  type ReplaceChoice,
+  type ReplacePreview,
+} from "./api";
+import { flushAllEditors, flushOrStop } from "../editor/saving";
+import { promptText } from "../shell/dialogs";
+import { toast } from "../shell/toasts";
+import { useNav } from "../state/nav";
+import { t } from "../lib/i18n";
+import { RpcError, errorMessage } from "../lib/rpc";
+import { undoBulkChange, type BulkChange } from "../write/history/api";
 
 export interface RenameJob {
   pageId: string;
@@ -29,7 +35,7 @@ interface ReplaceState {
   caseSensitive: boolean;
   wholeWord: boolean;
   regex: boolean;
-  scope: 'all' | 'pages' | 'scenes';
+  scope: "all" | "pages" | "scenes";
   /** What the preview on screen was made with. Apply must use the same. */
   previewOptions: FindOptions | null;
   preview: ReplacePreview | null;
@@ -40,19 +46,19 @@ interface ReplaceState {
   rename: RenameJob | null;
   lastResult: {
     replacements: number;
-    documents: { kind: 'page' | 'node'; id: string; title: string }[];
+    documents: { kind: "page" | "node"; id: string; title: string }[];
     /** What undoing it needs. */
     undo?: BulkChange[];
   } | null;
 }
 
 const INITIAL: ReplaceState = {
-  find: '',
-  replace: '',
+  find: "",
+  replace: "",
   caseSensitive: false,
   wholeWord: false,
   regex: false,
-  scope: 'all',
+  scope: "all",
   previewOptions: null,
   preview: null,
   unticked: new Set(),
@@ -78,13 +84,20 @@ function currentOptions(state: ReplaceState): FindOptions {
     caseSensitive: state.caseSensitive,
     wholeWord: state.wholeWord,
     regex: state.regex,
-    scope: state.scope === 'all' ? undefined : state.scope,
+    scope: state.scope === "all" ? undefined : state.scope,
   };
 }
 
 /** Changing what to look for makes any preview on screen meaningless. */
 export function setReplaceField(patch: Partial<ReplaceState>) {
-  useReplace.setState({ ...patch, preview: null, previewOptions: null, unticked: new Set(), problem: null, lastResult: null });
+  useReplace.setState({
+    ...patch,
+    preview: null,
+    previewOptions: null,
+    unticked: new Set(),
+    problem: null,
+    lastResult: null,
+  });
 }
 
 export async function runPreview() {
@@ -96,7 +109,12 @@ export async function runPreview() {
     const preview = await findReplace.preview(options);
     useReplace.setState({ preview, previewOptions: options, unticked: new Set(), busy: false });
   } catch (e) {
-    useReplace.setState({ preview: null, previewOptions: null, problem: errorMessage(e), busy: false });
+    useReplace.setState({
+      preview: null,
+      previewOptions: null,
+      problem: errorMessage(e),
+      busy: false,
+    });
   }
 }
 
@@ -132,8 +150,11 @@ export async function applyReplace() {
       );
       useReplace.setState({ ...INITIAL, unticked: new Set() });
       const count = result.documentsChanged;
-      toast(`Renamed to “${rename.newTitle}”. Updated ${count} ${count === 1 ? 'document' : 'documents'}.`, 'success');
-      useNav.getState().go({ view: 'page', id: rename.pageId });
+      toast(
+        `Renamed to “${rename.newTitle}”. Updated ${count} ${count === 1 ? "document" : "documents"}.`,
+        "success",
+      );
+      useNav.getState().go({ view: "page", id: rename.pageId });
       return;
     }
     const result = await findReplace.apply(previewOptions, chosenMatches(state));
@@ -146,7 +167,7 @@ export async function applyReplace() {
     });
   } catch (e) {
     useReplace.setState({ busy: false });
-    if (e instanceof RpcError && e.code === 'STALE_PREVIEW') {
+    if (e instanceof RpcError && e.code === "STALE_PREVIEW") {
       // Nothing was changed, and a fresh preview is about to replace this one.
       toast(e.message);
       await runPreview();
@@ -170,11 +191,16 @@ export async function undoLastReplace() {
 
 export function openFindReplace() {
   // A rename in progress stays on screen, since leaving it is a deliberate choice.
-  const selected = window.getSelection()?.toString().trim() ?? '';
-  if (selected && selected.length <= MAX_PREFILL_CHARS && !selected.includes('\n') && !useReplace.getState().rename) {
+  const selected = window.getSelection()?.toString().trim() ?? "";
+  if (
+    selected &&
+    selected.length <= MAX_PREFILL_CHARS &&
+    !selected.includes("\n") &&
+    !useReplace.getState().rename
+  ) {
     setReplaceField({ find: selected });
   }
-  useNav.getState().go({ view: 'replace' });
+  useNav.getState().go({ view: "replace" });
 }
 
 export function cancelRename() {
@@ -185,12 +211,14 @@ export function cancelRename() {
 export async function startRenameEverywhere(pageId: string, oldTitle: string) {
   await flushAllEditors();
   const typed = await promptText({
-    title: t('Rename “{title}” everywhere', { title: oldTitle }),
-    message: t('This renames the page and updates links to it. Next you choose where the name changes in the text.'),
-    label: t('New name'),
+    title: t("Rename “{title}” everywhere", { title: oldTitle }),
+    message: t(
+      "This renames the page and updates links to it. Next you choose where the name changes in the text.",
+    ),
+    label: t("New name"),
     initial: oldTitle,
-    confirmLabel: t('Find the name'),
-    validate: (v) => (v.trim() ? null : t('A page needs a title.')),
+    confirmLabel: t("Find the name"),
+    validate: (v) => (v.trim() ? null : t("A page needs a title.")),
   });
   if (typed === null || typed.trim() === oldTitle) return;
   try {
@@ -210,9 +238,9 @@ export async function startRenameEverywhere(pageId: string, oldTitle: string) {
         keepAlias: false,
       },
     });
-    useNav.getState().go({ view: 'replace' });
+    useNav.getState().go({ view: "replace" });
     await runPreview();
   } catch (e) {
-    toast(errorMessage(e), 'error');
+    toast(errorMessage(e), "error");
   }
 }

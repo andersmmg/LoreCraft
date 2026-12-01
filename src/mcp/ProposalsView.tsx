@@ -1,24 +1,24 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { t } from '../lib/i18n';
-import { useAiEnabled } from '../ai/enabled';
-import { errorMessage } from '../lib/rpc';
-import { toast } from '../shell/toasts';
-import { confirm } from '../shell/dialogs';
-import { useDataVersion } from '../state/events';
-import { useLocale } from '../state/language';
-import { isFocusedPane, useNav, usePaneId } from '../state/nav';
-import { useProject } from '../state/project';
-import { useSettings } from '../state/settings';
-import { acceptProposal, canUndo, rejectProposal, reviewInDocument, undoProposal } from './actions';
-import { mcp, type AnyProposal, type TextProposal } from './api';
-import { kindFor } from './kinds';
-import { useOpenRoute } from './kinds/shared';
-import { listInSight, nextReady, showListIn, useListFocus } from './pin';
+import { t } from "../lib/i18n";
+import { useAiEnabled } from "../ai/enabled";
+import { errorMessage } from "../lib/rpc";
+import { toast } from "../shell/toasts";
+import { confirm } from "../shell/dialogs";
+import { useDataVersion } from "../state/events";
+import { useLocale } from "../state/language";
+import { isFocusedPane, useNav, usePaneId } from "../state/nav";
+import { useProject } from "../state/project";
+import { useSettings } from "../state/settings";
+import { acceptProposal, canUndo, rejectProposal, reviewInDocument, undoProposal } from "./actions";
+import { mcp, type AnyProposal, type TextProposal } from "./api";
+import { kindFor } from "./kinds";
+import { useOpenRoute } from "./kinds/shared";
+import { listInSight, nextReady, showListIn, useListFocus } from "./pin";
 
 /** A translated sentence with an element, such as a link, where `{name}` is. */
 function withElement(template: string, name: string, element: ReactNode): ReactNode {
-  const [before, after = ''] = template.split(`{${name}}`);
+  const [before, after = ""] = template.split(`{${name}}`);
   return (
     <>
       {before}
@@ -31,7 +31,7 @@ function withElement(template: string, name: string, element: ReactNode): ReactN
 /** How many suggestions are waiting. Zero with no project open. */
 export function useProposalCount(): number {
   const open = useProject((s) => s.status.open);
-  const version = useDataVersion('proposals');
+  const version = useDataVersion("proposals");
   const [count, setCount] = useState(0);
   useEffect(() => {
     if (!open) {
@@ -56,11 +56,11 @@ export function useProposalCount(): number {
 export function showPinnedList() {
   const nav = useNav.getState();
   const where = showListIn(nav);
-  if (where.kind === 'activate') {
+  if (where.kind === "activate") {
     nav.activateTab(where.tabId);
     nav.focusPane(where.paneId);
   } else {
-    nav.openBeside({ view: 'proposals' });
+    nav.openBeside({ view: "proposals" });
   }
   useListFocus.getState().ask();
 }
@@ -70,8 +70,8 @@ export function setProposalsPinned(pinned: boolean) {
 }
 
 function countLabel(count: number): string {
-  if (count === 0) return t('No outside suggestions waiting');
-  return count === 1 ? t('1 outside suggestion') : t('{count} outside suggestions', { count });
+  if (count === 0) return t("No outside suggestions waiting");
+  return count === 1 ? t("1 outside suggestion") : t("{count} outside suggestions", { count });
 }
 
 /**
@@ -86,11 +86,12 @@ export function ProposalsBadge() {
   const go = useNav((s) => s.go);
   const [seen, setSeen] = useState(0);
   // Pinned, the count in sight says enough, so a new one is only read out, not shown again.
-  const [announced, setAnnounced] = useState('');
+  const [announced, setAnnounced] = useState("");
   useEffect(() => {
     if (count > seen) {
       if (pinned) setAnnounced(countLabel(count));
-      else if (!listInSight(useNav.getState())) toast(t('An outside AI tool left a suggestion for you to review.'));
+      else if (!listInSight(useNav.getState()))
+        toast(t("An outside AI tool left a suggestion for you to review."));
     }
     setSeen(count);
   }, [count, seen, pinned]);
@@ -103,13 +104,13 @@ export function ProposalsBadge() {
         </span>
         <button
           type="button"
-          className={`btn mcp-badge is-pinned${count === 0 ? ' is-empty' : ''}`}
-          title={t('Review suggestions from AI tools outside LoreCraft')}
+          className={`btn mcp-badge is-pinned${count === 0 ? " is-empty" : ""}`}
+          title={t("Review suggestions from AI tools outside LoreCraft")}
           aria-label={label}
           data-testid="mcp-pinned-badge"
           onClick={showPinnedList}
         >
-          <span aria-hidden="true">{t('Suggestions')}</span>
+          <span aria-hidden="true">{t("Suggestions")}</span>
           <span className="mcp-badge-count" aria-hidden="true">
             {count}
           </span>
@@ -119,30 +120,42 @@ export function ProposalsBadge() {
   }
   if (count === 0) return null;
   return (
-    <button type="button" className="btn mcp-badge" title={t('Review suggestions from AI tools outside LoreCraft')} onClick={() => go({ view: 'proposals' })}>
+    <button
+      type="button"
+      className="btn mcp-badge"
+      title={t("Review suggestions from AI tools outside LoreCraft")}
+      onClick={() => go({ view: "proposals" })}
+    >
       {label}
     </button>
   );
 }
 
 function when(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
 /** The card body its kind declares, or a plain line for a kind this version does not know. */
 function ProposalDetails({ proposal }: { proposal: AnyProposal }) {
   const kind = kindFor(proposal.kind);
-  if (!kind) return <p className="mcp-proposal-title">{proposal.title || t('Untitled')}</p>;
+  if (!kind) return <p className="mcp-proposal-title">{proposal.title || t("Untitled")}</p>;
   const Card = kind.Card;
   return <Card proposal={proposal} />;
 }
 
 function acceptedMessage(proposal: AnyProposal): string {
-  return kindFor(proposal.kind)?.accepted() ?? t('Suggestion applied. The old version is in History.');
+  return (
+    kindFor(proposal.kind)?.accepted() ?? t("Suggestion applied. The old version is in History.")
+  );
 }
 
-
-function ProposalCard({ proposal, onHandled }: { proposal: AnyProposal; onHandled: (id: string) => void }) {
+function ProposalCard({
+  proposal,
+  onHandled,
+}: {
+  proposal: AnyProposal;
+  onHandled: (id: string) => void;
+}) {
   useLocale();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -155,7 +168,7 @@ function ProposalCard({ proposal, onHandled }: { proposal: AnyProposal; onHandle
       const result = await acceptProposal(proposal);
       if (result.ok) {
         onHandled(proposal.id);
-        toast(acceptedMessage(proposal), 'success');
+        toast(acceptedMessage(proposal), "success");
       } else setProblem(result.reason);
     } catch (error) {
       setProblem(errorMessage(error));
@@ -168,7 +181,9 @@ function ProposalCard({ proposal, onHandled }: { proposal: AnyProposal; onHandle
     setBusy(true);
     setProblem(null);
     try {
-      const result = await reviewInDocument(proposal as unknown as TextProposal, (route) => openRoute(route, false));
+      const result = await reviewInDocument(proposal as unknown as TextProposal, (route) =>
+        openRoute(route, false),
+      );
       if (!result.ok) setProblem(result.reason);
     } catch (error) {
       setProblem(errorMessage(error));
@@ -193,16 +208,22 @@ function ProposalCard({ proposal, onHandled }: { proposal: AnyProposal; onHandle
       className="mcp-proposal"
       data-proposal={proposal.id}
       tabIndex={-1}
-      aria-label={proposal.title ? t('Suggestion: {name}', { name: proposal.title }) : t('Suggestion')}
+      aria-label={
+        proposal.title ? t("Suggestion: {name}", { name: proposal.title }) : t("Suggestion")
+      }
     >
       <header className="mcp-proposal-from muted small">
-        {t('From {client}, {time}', { client: proposal.client, time: when(proposal.createdAt) })}
+        {t("From {client}, {time}", { client: proposal.client, time: when(proposal.createdAt) })}
       </header>
-<ProposalDetails proposal={proposal} />
-      {proposal.payload.reason && <p className="mcp-reason small">{t('Why: {reason}', { reason: proposal.payload.reason })}</p>}
+      <ProposalDetails proposal={proposal} />
+      {proposal.payload.reason && (
+        <p className="mcp-reason small">
+          {t("Why: {reason}", { reason: proposal.payload.reason })}
+        </p>
+      )}
       {problem && (
         <p className="mcp-stale small" role="alert">
-          {problem} {t('You can reject this suggestion.')}
+          {problem} {t("You can reject this suggestion.")}
         </p>
       )}
       <div className="mcp-actions">
@@ -210,35 +231,43 @@ function ProposalCard({ proposal, onHandled }: { proposal: AnyProposal; onHandle
           type="button"
           className="btn btn-primary"
           disabled={busy}
-          aria-label={proposal.title ? t('Accept: {name}', { name: proposal.title }) : t('Accept: this suggestion')}
+          aria-label={
+            proposal.title
+              ? t("Accept: {name}", { name: proposal.title })
+              : t("Accept: this suggestion")
+          }
           onClick={() => void accept()}
         >
-          {t('Accept')}
+          {t("Accept")}
         </button>
         {kindFor(proposal.kind)?.reviewable && (
           <button
             type="button"
             className="btn"
             disabled={busy}
-            title={t('Open it with each change marked, to accept or reject them one by one.')}
+            title={t("Open it with each change marked, to accept or reject them one by one.")}
             aria-label={
               proposal.title
-                ? t('Review in the document: {name}', { name: proposal.title })
-                : t('Review in the document: this suggestion')
+                ? t("Review in the document: {name}", { name: proposal.title })
+                : t("Review in the document: this suggestion")
             }
             onClick={() => void review()}
           >
-            {proposal.targetKind === 'page' ? t('Review in the page') : t('Review in the scene')}
+            {proposal.targetKind === "page" ? t("Review in the page") : t("Review in the scene")}
           </button>
         )}
         <button
           type="button"
           className="btn"
           disabled={busy}
-          aria-label={proposal.title ? t('Reject: {name}', { name: proposal.title }) : t('Reject: this suggestion')}
+          aria-label={
+            proposal.title
+              ? t("Reject: {name}", { name: proposal.title })
+              : t("Reject: this suggestion")
+          }
           onClick={() => void reject()}
         >
-          {t('Reject')}
+          {t("Reject")}
         </button>
       </div>
     </article>
@@ -250,13 +279,13 @@ function AppliedCard({ proposal }: { proposal: AnyProposal }) {
   useLocale();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const name = proposal.title || t('this change');
+  const name = proposal.title || t("this change");
   const undo = async () => {
     setBusy(true);
     setProblem(null);
     try {
       const result = await undoProposal(proposal);
-      if (result.ok) toast(t('Undone.'), 'success');
+      if (result.ok) toast(t("Undone."), "success");
       else setProblem(result.reason);
     } catch (error) {
       setProblem(errorMessage(error));
@@ -265,9 +294,13 @@ function AppliedCard({ proposal }: { proposal: AnyProposal }) {
     }
   };
   return (
-    <article className="mcp-proposal is-applied" data-applied={proposal.id} aria-label={t('Applied: {name}', { name })}>
+    <article
+      className="mcp-proposal is-applied"
+      data-applied={proposal.id}
+      aria-label={t("Applied: {name}", { name })}
+    >
       <header className="mcp-proposal-from muted small">
-        {t('Made by {client}, {time}', { client: proposal.client, time: when(proposal.createdAt) })}
+        {t("Made by {client}, {time}", { client: proposal.client, time: when(proposal.createdAt) })}
       </header>
       <ProposalDetails proposal={proposal} />
       {problem && (
@@ -277,8 +310,14 @@ function AppliedCard({ proposal }: { proposal: AnyProposal }) {
       )}
       {canUndo(proposal) && (
         <div className="mcp-actions">
-          <button type="button" className="btn" disabled={busy} aria-label={t('Undo: {name}', { name })} onClick={() => void undo()}>
-            {t('Undo')}
+          <button
+            type="button"
+            className="btn"
+            disabled={busy}
+            aria-label={t("Undo: {name}", { name })}
+            onClick={() => void undo()}
+          >
+            {t("Undo")}
           </button>
         </div>
       )}
@@ -289,11 +328,11 @@ function AppliedCard({ proposal }: { proposal: AnyProposal }) {
 /** Changes made directly at the edit level, newest first. They never count on the badge. */
 function AppliedList() {
   useLocale();
-  const version = useDataVersion('proposals');
+  const version = useDataVersion("proposals");
   const [applied, setApplied] = useState<AnyProposal[]>([]);
   useEffect(() => {
     let alive = true;
-    void mcp.proposals('applied').then(
+    void mcp.proposals("applied").then(
       (list) => {
         if (alive) setApplied(list);
       },
@@ -307,9 +346,13 @@ function AppliedList() {
   return (
     <section className="mcp-applied" aria-labelledby="mcp-applied-heading">
       <h2 id="mcp-applied-heading" className="mcp-applied-title">
-        {t('Applied by outside AI ({count})', { count: applied.length })}
+        {t("Applied by outside AI ({count})", { count: applied.length })}
       </h2>
-      <p className="muted small">{t('An outside AI made these changes directly, as you allowed in Settings. Undo takes one back if nothing has changed it since.')}</p>
+      <p className="muted small">
+        {t(
+          "An outside AI made these changes directly, as you allowed in Settings. Undo takes one back if nothing has changed it since.",
+        )}
+      </p>
       {applied.map((proposal) => (
         <AppliedCard key={proposal.id} proposal={proposal} />
       ))}
@@ -347,14 +390,16 @@ function BulkActions({ proposals }: { proposals: AnyProposal[] }) {
   const [busy, setBusy] = useState(false);
   const count = proposals.length;
 
-  const run = async (kind: 'accept' | 'reject') => {
-    const accepting = kind === 'accept';
+  const run = async (kind: "accept" | "reject") => {
+    const accepting = kind === "accept";
     const yes = await confirm({
-      title: accepting ? t('Accept all {count} suggestions?', { count }) : t('Reject all {count} suggestions?', { count }),
+      title: accepting
+        ? t("Accept all {count} suggestions?", { count })
+        : t("Reject all {count} suggestions?", { count }),
       message: accepting
-        ? t('Each change is made, and the old version of each page goes into History first.')
-        : t('Every waiting suggestion is thrown away. Your pages do not change.'),
-      confirmLabel: accepting ? t('Accept all') : t('Reject all'),
+        ? t("Each change is made, and the old version of each page goes into History first.")
+        : t("Every waiting suggestion is thrown away. Your pages do not change."),
+      confirmLabel: accepting ? t("Accept all") : t("Reject all"),
       danger: !accepting,
     });
     if (!yes) return;
@@ -368,10 +413,13 @@ function BulkActions({ proposals }: { proposals: AnyProposal[] }) {
         return (await acceptProposal(proposal)).ok;
       });
       const doneText = accepting
-        ? t('Accepted {count} suggestions.', { count: outcome.done })
-        : t('Rejected {count} suggestions.', { count: outcome.done });
-      const skippedText = outcome.skipped > 0 ? ` ${t('{count} could not be applied and are still waiting.', { count: outcome.skipped })}` : '';
-      toast(`${doneText}${skippedText}`, outcome.skipped > 0 ? 'info' : 'success');
+        ? t("Accepted {count} suggestions.", { count: outcome.done })
+        : t("Rejected {count} suggestions.", { count: outcome.done });
+      const skippedText =
+        outcome.skipped > 0
+          ? ` ${t("{count} could not be applied and are still waiting.", { count: outcome.skipped })}`
+          : "";
+      toast(`${doneText}${skippedText}`, outcome.skipped > 0 ? "info" : "success");
     } finally {
       setBusy(false);
     }
@@ -380,8 +428,12 @@ function BulkActions({ proposals }: { proposals: AnyProposal[] }) {
   if (count < 2) return null;
   return (
     <div className="mcp-actions mcp-bulk">
-      <button type="button" className="btn" disabled={busy} onClick={() => void run('accept')}>{t('Accept all')}</button>
-      <button type="button" className="btn" disabled={busy} onClick={() => void run('reject')}>{t('Reject all')}</button>
+      <button type="button" className="btn" disabled={busy} onClick={() => void run("accept")}>
+        {t("Accept all")}
+      </button>
+      <button type="button" className="btn" disabled={busy} onClick={() => void run("reject")}>
+        {t("Reject all")}
+      </button>
     </div>
   );
 }
@@ -393,38 +445,45 @@ function PinButton() {
   return (
     <button
       type="button"
-      className={`btn btn-sm mcp-pin${pinned ? ' btn-primary' : ''}`}
+      className={`btn btn-sm mcp-pin${pinned ? " btn-primary" : ""}`}
       aria-pressed={pinned}
       title={
         pinned
-          ? t('The count stays in the top bar. Click it to open this list beside your writing.')
-          : t('Keep the count in the top bar, and open this list beside your writing.')
+          ? t("The count stays in the top bar. Click it to open this list beside your writing.")
+          : t("Keep the count in the top bar, and open this list beside your writing.")
       }
       onClick={() => void setProposalsPinned(!pinned)}
     >
-      {t('Pin to top bar')}
+      {t("Pin to top bar")}
     </button>
   );
 }
 
 function cardIn(root: HTMLElement | null, id: string): HTMLElement | null {
   if (!root) return null;
-  return [...root.querySelectorAll<HTMLElement>('[data-proposal]')].find((el) => el.dataset.proposal === id) ?? null;
+  return (
+    [...root.querySelectorAll<HTMLElement>("[data-proposal]")].find(
+      (el) => el.dataset.proposal === id,
+    ) ?? null
+  );
 }
 
 export function ProposalsView() {
   useLocale();
   const aiOn = useAiEnabled();
-  const version = useDataVersion('proposals');
+  const version = useDataVersion("proposals");
   const go = useNav((s) => s.go);
   const paneId = usePaneId();
   const focusPending = useListFocus((s) => s.pending);
   const [proposals, setProposals] = useState<AnyProposal[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const mcpVersion = useDataVersion('mcp', 'all');
+  const mcpVersion = useDataVersion("mcp", "all");
   const [permission, setPermission] = useState<string | null>(null);
   useEffect(() => {
-    void mcp.status().then((status) => setPermission(status.permission), () => setPermission(null));
+    void mcp.status().then(
+      (status) => setPermission(status.permission),
+      () => setPermission(null),
+    );
   }, [mcpVersion]);
   const rootRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -458,7 +517,7 @@ export function ProposalsView() {
     const card = id ? cardIn(rootRef.current, id) : null;
     const target = card ?? headingRef.current;
     target?.focus({ preventScroll: true });
-    target?.scrollIntoView({ block: 'nearest' });
+    target?.scrollIntoView({ block: "nearest" });
   };
 
   useEffect(() => {
@@ -487,35 +546,52 @@ export function ProposalsView() {
     else ready(nextReady(previous.current, id, shown.current));
   };
 
-  if (!aiOn) return <div className="view-pad"><p className="muted">{t('AI is off')}</p></div>;
+  if (!aiOn)
+    return (
+      <div className="view-pad">
+        <p className="muted">{t("AI is off")}</p>
+      </div>
+    );
 
   return (
     <div className="view-pad mcp-proposals" ref={rootRef}>
       <div className="mcp-proposals-head">
         <h1 className="view-title" tabIndex={-1} ref={headingRef}>
-          {proposals && proposals.length > 0 ? t('Outside suggestions ({count})', { count: proposals.length }) : t('Outside suggestions')}
+          {proposals && proposals.length > 0
+            ? t("Outside suggestions ({count})", { count: proposals.length })
+            : t("Outside suggestions")}
         </h1>
         <PinButton />
       </div>
       <p className="muted mcp-intro">
-        {permission === 'edit'
-          ? t('AI tools outside LoreCraft may make changes directly. Each change is listed under Applied by outside AI, where you can undo it. You can change this in Settings.')
-          : t('AI tools outside LoreCraft can suggest changes, and nothing changes until you accept one. Accepting saves the old version in History first.')}
+        {permission === "edit"
+          ? t(
+              "AI tools outside LoreCraft may make changes directly. Each change is listed under Applied by outside AI, where you can undo it. You can change this in Settings.",
+            )
+          : t(
+              "AI tools outside LoreCraft can suggest changes, and nothing changes until you accept one. Accepting saves the old version in History first.",
+            )}
       </p>
       {error && <p className="field-error">{error}</p>}
       {proposals && proposals.length === 0 && (
         <p className="muted">
           {withElement(
-            t('Nothing is waiting. Outside tools are set up in {settings}.'),
-            'settings',
-            <button type="button" className="link-button" onClick={() => go({ view: 'settings', tab: 'mcp' })}>
-              {t('Settings')}
+            t("Nothing is waiting. Outside tools are set up in {settings}."),
+            "settings",
+            <button
+              type="button"
+              className="link-button"
+              onClick={() => go({ view: "settings", tab: "mcp" })}
+            >
+              {t("Settings")}
             </button>,
           )}
         </p>
       )}
       {proposals && <BulkActions proposals={proposals} />}
-      {proposals?.map((proposal) => <ProposalCard key={proposal.id} proposal={proposal} onHandled={onHandled} />)}
+      {proposals?.map((proposal) => (
+        <ProposalCard key={proposal.id} proposal={proposal} onHandled={onHandled} />
+      ))}
       <AppliedList />
     </div>
   );

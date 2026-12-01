@@ -1,5 +1,5 @@
-import { createContext, useContext } from 'react';
-import { create } from 'zustand';
+import { createContext, useContext } from "react";
+import { create } from "zustand";
 
 import {
   activateTab,
@@ -25,46 +25,46 @@ import {
   toggleSplit,
   type Layout,
   type PaneId,
-} from './tabs';
+} from "./tabs";
 
 /** How the Write area shows the book. Leaving it out means the scene editor. */
-export type WriteMode = 'scene' | 'read' | 'cork' | 'outline' | 'threads' | 'presence' | 'trash';
+export type WriteMode = "scene" | "read" | "cork" | "outline" | "threads" | "presence" | "trash";
 
 /** Every screen in the app. Add new screens here and in `src/shell/routes.tsx`. */
 export type Route =
-  | { view: 'home' }
-  | { view: 'page'; id: string; tab?: 'read' | 'edit' | 'history' | 'talk' }
+  | { view: "home" }
+  | { view: "page"; id: string; tab?: "read" | "edit" | "history" | "talk" }
   /** A link target with no page yet, shown as Wikipedia shows a missing article. */
-  | { view: 'missing'; title: string }
-  | { view: 'allPages'; category?: string; pageType?: string; status?: string }
-  | { view: 'categories' }
-  | { view: 'recent' }
-  | { view: 'wanted' }
-  | { view: 'orphans' }
-  | { view: 'stubs' }
-  | { view: 'trash' }
-  | { view: 'inbox' }
-  | { view: 'search'; q: string }
-  | { view: 'replace' }
-  | { view: 'write'; bookId?: string; nodeId?: string; mode?: WriteMode }
-  | { view: 'stats'; bookId?: string }
-  | { view: 'consistency' }
-  | { view: 'timeline' }
-  | { view: 'graph'; pageId?: string }
-  | { view: 'familyTree'; pageId?: string }
-  | { view: 'maps'; mapId?: string }
-  | { view: 'canvas'; id: string }
-  | { view: 'notes' }
-  | { view: 'export' }
-  | { view: 'import' }
-  | { view: 'proposals' }
-  | { view: 'brainstorm' }
-  | { view: 'styles'; tab?: string }
-  | { view: 'publishing'; bookId?: string }
-  | { view: 'settings'; tab?: string }
-  | { view: 'media' }
+  | { view: "missing"; title: string }
+  | { view: "allPages"; category?: string; pageType?: string; status?: string }
+  | { view: "categories" }
+  | { view: "recent" }
+  | { view: "wanted" }
+  | { view: "orphans" }
+  | { view: "stubs" }
+  | { view: "trash" }
+  | { view: "inbox" }
+  | { view: "search"; q: string }
+  | { view: "replace" }
+  | { view: "write"; bookId?: string; nodeId?: string; mode?: WriteMode }
+  | { view: "stats"; bookId?: string }
+  | { view: "consistency" }
+  | { view: "timeline" }
+  | { view: "graph"; pageId?: string }
+  | { view: "familyTree"; pageId?: string }
+  | { view: "maps"; mapId?: string }
+  | { view: "canvas"; id: string }
+  | { view: "notes" }
+  | { view: "export" }
+  | { view: "import" }
+  | { view: "proposals" }
+  | { view: "brainstorm" }
+  | { view: "styles"; tab?: string }
+  | { view: "publishing"; bookId?: string }
+  | { view: "settings"; tab?: string }
+  | { view: "media" }
   /** Plan a story, the step-by-step wizard. */
-  | { view: 'plan'; bookId?: string };
+  | { view: "plan"; bookId?: string };
 
 /**
  * Everything `useNav` offers. `route`, `back` and `forward` describe the front tab of one
@@ -140,7 +140,7 @@ const store = create<NavStore>((set) => {
 /** The pane a component is showing in. Null for the sidebar, dialogs and the like. */
 export const PaneContext = createContext<PaneId | null>(null);
 
-type PaneActions = Pick<NavStore, 'go' | 'replace' | 'goBack' | 'goForward' | 'jump'>;
+type PaneActions = Pick<NavStore, "go" | "replace" | "goBack" | "goForward" | "jump">;
 
 function actionsFor(paneId: PaneId): PaneActions {
   const apply = (change: (s: NavStore) => Layout) =>
@@ -158,7 +158,10 @@ function actionsFor(paneId: PaneId): PaneActions {
 }
 
 // One set per pane, so that a component holding on to `go` always has the same function.
-const paneActions: Record<PaneId, PaneActions> = { main: actionsFor('main'), side: actionsFor('side') };
+const paneActions: Record<PaneId, PaneActions> = {
+  main: actionsFor("main"),
+  side: actionsFor("side"),
+};
 
 function seenFrom(s: NavStore, paneId: PaneId): NavStore {
   const pane = paneById(s, paneId);
@@ -172,12 +175,15 @@ function useNavHook<T>(selector: (s: NavStore) => T): T {
 }
 
 /** `route`, `back` and `forward` set directly apply to the focused pane's current tab. */
-function setState(partial: Partial<Pick<NavStore, 'route' | 'back' | 'forward'>>) {
+function setState(partial: Partial<Pick<NavStore, "route" | "back" | "forward">>) {
   store.setState((s) => {
     const tab = focusedTab(s);
     const pane = focusedPane(s);
     const tabs = pane.tabs.map((t) => (t.id === tab.id ? { ...tab, ...partial } : t));
-    return withCurrent({ ...s, panes: s.panes.map((p) => (p.id === pane.id ? { ...p, tabs } : p)) });
+    return withCurrent({
+      ...s,
+      panes: s.panes.map((p) => (p.id === pane.id ? { ...p, tabs } : p)),
+    });
   });
 }
 
@@ -209,32 +215,32 @@ export function followRoute(route: Route, event?: { ctrlKey?: boolean; metaKey?:
 }
 
 /** Which top-level area a route belongs to, for the tab bar and sidebar. */
-export type Area = 'wiki' | 'write' | 'consistency' | 'atlas' | 'other';
+export type Area = "wiki" | "write" | "consistency" | "atlas" | "other";
 
 export function areaOf(route: Route): Area {
   switch (route.view) {
-    case 'write':
-    case 'stats':
-    case 'plan':
-      return 'write';
-    case 'consistency':
-      return 'consistency';
-    case 'timeline':
-    case 'graph':
-    case 'familyTree':
-    case 'maps':
-    case 'canvas':
-      return 'atlas';
-    case 'export':
-    case 'import':
-    case 'proposals':
-    case 'brainstorm':
-    case 'styles':
-    case 'publishing':
-    case 'settings':
-    case 'media':
-      return 'other';
+    case "write":
+    case "stats":
+    case "plan":
+      return "write";
+    case "consistency":
+      return "consistency";
+    case "timeline":
+    case "graph":
+    case "familyTree":
+    case "maps":
+    case "canvas":
+      return "atlas";
+    case "export":
+    case "import":
+    case "proposals":
+    case "brainstorm":
+    case "styles":
+    case "publishing":
+    case "settings":
+    case "media":
+      return "other";
     default:
-      return 'wiki';
+      return "wiki";
   }
 }

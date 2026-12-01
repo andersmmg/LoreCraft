@@ -1,22 +1,22 @@
 /** Narrows a project to what the person asked to export. */
 
-import { titleKey } from '../lib/text';
-import type { BookPublishing, Node, Page } from '../lib/types';
-import { resolveMatter } from './novel/matter';
-import type { ExportOptions, ExportSnapshot, SceneFilter } from './types';
-import { assetsInDoc } from './util';
+import { titleKey } from "../lib/text";
+import type { BookPublishing, Node, Page } from "../lib/types";
+import { resolveMatter } from "./novel/matter";
+import type { ExportOptions, ExportSnapshot, SceneFilter } from "./types";
+import { assetsInDoc } from "./util";
 
 function pageWanted(page: Page, options: ExportOptions): boolean {
-  if (options.scope === 'page') return page.id === options.pageId;
-  if (options.canonOnly) return page.status === 'canon';
-  if (page.status === 'retconned') return options.includeRetconned;
-  if (page.status === 'draft' || page.status === 'idea') return options.includeDrafts;
+  if (options.scope === "page") return page.id === options.pageId;
+  if (options.canonOnly) return page.status === "canon";
+  if (page.status === "retconned") return options.includeRetconned;
+  if (page.status === "draft" || page.status === "idea") return options.includeDrafts;
   return true;
 }
 
 function sceneWanted(status: string, filter: SceneFilter): boolean {
-  if (filter === 'written') return status === 'draft' || status === 'revised' || status === 'final';
-  if (filter === 'revised') return status === 'revised' || status === 'final';
+  if (filter === "written") return status === "draft" || status === "revised" || status === "final";
+  if (filter === "revised") return status === "revised" || status === "final";
   return true;
 }
 
@@ -24,7 +24,13 @@ function sceneWanted(status: string, filter: SceneFilter): boolean {
 function assetsInPublishing(details: BookPublishing | undefined, used: Set<string>) {
   if (!details) return;
   if (details.coverAssetId) used.add(details.coverAssetId);
-  for (const page of [details.copyright, details.dedication, details.epigraph, details.acknowledgments, details.aboutAuthor]) {
+  for (const page of [
+    details.copyright,
+    details.dedication,
+    details.epigraph,
+    details.acknowledgments,
+    details.aboutAuthor,
+  ]) {
     if (page?.content) assetsInDoc(page.content, used);
   }
 }
@@ -34,7 +40,7 @@ function assetsInPublishing(details: BookPublishing | undefined, used: Set<strin
  * A chapter the writer has not started keeps its place.
  */
 function keepNodes(nodes: Node[], filter: SceneFilter): Node[] {
-  if (filter === 'all') return nodes;
+  if (filter === "all") return nodes;
   const childrenOf = new Map<string | null, Node[]>();
   for (const node of nodes) {
     const list = childrenOf.get(node.parentId) ?? [];
@@ -43,7 +49,7 @@ function keepNodes(nodes: Node[], filter: SceneFilter): Node[] {
   }
   const kept = new Set<string>();
   const visit = (node: Node): boolean => {
-    if (node.kind === 'scene') {
+    if (node.kind === "scene") {
       const wanted = sceneWanted(node.status, filter);
       if (wanted) kept.add(node.id);
       return wanted;
@@ -64,8 +70,9 @@ export interface Scoped {
 }
 
 export function applyScope(all: ExportSnapshot, options: ExportOptions): Scoped {
-  const wiki = options.scope === 'project' || options.scope === 'wiki' || options.scope === 'page';
-  const novel = options.scope === 'project' || options.scope === 'book' || options.scope === 'books';
+  const wiki = options.scope === "project" || options.scope === "wiki" || options.scope === "page";
+  const novel =
+    options.scope === "project" || options.scope === "book" || options.scope === "books";
 
   const pages = wiki ? all.pages.filter((p) => pageWanted(p, options)) : [];
   const kept = new Set(pages.map((p) => p.id));
@@ -78,17 +85,25 @@ export function applyScope(all: ExportSnapshot, options: ExportOptions): Scoped 
 
   const books = !novel
     ? []
-    : options.scope === 'book'
+    : options.scope === "book"
       ? all.books.filter((b) => b.id === options.bookId)
       : all.books;
   // A manuscript goes to an agent or editor as bare text, so it has none of this.
-  const withMatter = options.bookMatter && !options.manuscriptFormat && (options.scope === 'book' || options.scope === 'books');
-  const finalBooks = withMatter ? books.map((book) => ({ ...book, matter: resolveMatter(book, all) })) : books;
+  const withMatter =
+    options.bookMatter &&
+    !options.manuscriptFormat &&
+    (options.scope === "book" || options.scope === "books");
+  const finalBooks = withMatter
+    ? books.map((book) => ({ ...book, matter: resolveMatter(book, all) }))
+    : books;
   const bookIds = new Set(books.map((b) => b.id));
-  const nodes = keepNodes(all.nodes.filter((n) => bookIds.has(n.bookId)), options.scenes);
+  const nodes = keepNodes(
+    all.nodes.filter((n) => bookIds.has(n.bookId)),
+    options.scenes,
+  );
   const nodeIds = new Set(nodes.map((n) => n.id));
 
-  const maps = wiki && options.scope !== 'page' ? all.maps : [];
+  const maps = wiki && options.scope !== "page" ? all.maps : [];
   const usedAssets = new Set<string>();
   for (const page of pages) {
     assetsInDoc(page.content, usedAssets);
@@ -99,9 +114,13 @@ export function applyScope(all: ExportSnapshot, options: ExportOptions): Scoped 
   for (const map of maps) if (map.assetId) usedAssets.add(map.assetId);
   for (const book of finalBooks) {
     assetsInPublishing(book.publishing, usedAssets);
-    for (const section of [...(book.matter?.front ?? []), ...(book.matter?.back ?? [])]) assetsInDoc(section.doc, usedAssets);
+    for (const section of [...(book.matter?.front ?? []), ...(book.matter?.back ?? [])])
+      assetsInDoc(section.doc, usedAssets);
   }
-  const everything = options.scope === 'project' && pages.length === all.pages.length && nodes.length === all.nodes.length;
+  const everything =
+    options.scope === "project" &&
+    pages.length === all.pages.length &&
+    nodes.length === all.nodes.length;
   const nodeThreads = all.nodeThreads.filter((link) => nodeIds.has(link.nodeId));
   const threadsUsed = new Set(nodeThreads.map((link) => link.threadId));
 
@@ -113,9 +132,13 @@ export function applyScope(all: ExportSnapshot, options: ExportOptions): Scoped 
       books: finalBooks,
       nodes,
       maps,
-      relationships: all.relationships.filter((r) => kept.has(r.fromPageId) && kept.has(r.toPageId)),
-      mentions: all.mentions.filter((m) =>
-        kept.has(m.pageId) && (m.sourceKind === 'page' ? kept.has(m.sourceId) : nodeIds.has(m.sourceId)),
+      relationships: all.relationships.filter(
+        (r) => kept.has(r.fromPageId) && kept.has(r.toPageId),
+      ),
+      mentions: all.mentions.filter(
+        (m) =>
+          kept.has(m.pageId) &&
+          (m.sourceKind === "page" ? kept.has(m.sourceId) : nodeIds.has(m.sourceId)),
       ),
       assets: everything ? all.assets : all.assets.filter((a) => usedAssets.has(a.id)),
       writingLog: all.writingLog.filter((d) => bookIds.has(d.bookId)),
@@ -123,7 +146,10 @@ export function applyScope(all: ExportSnapshot, options: ExportOptions): Scoped 
       prompts: everything ? all.prompts : [],
       nodeThreads,
       // With the whole project, a thread with no scenes yet is still the writer's plan.
-      threads: options.scope === 'project' ? all.threads : all.threads.filter((t) => threadsUsed.has(t.id)),
+      threads:
+        options.scope === "project"
+          ? all.threads
+          : all.threads.filter((t) => threadsUsed.has(t.id)),
     },
   };
 }

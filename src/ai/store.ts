@@ -4,30 +4,37 @@
  * happen: a response cut off halfway leaves the conversation in a state that still works.
  */
 
-import { create } from 'zustand';
+import { create } from "zustand";
 
-import * as coreApi from '../lib/api';
-import { relationshipList } from '../extras/api';
-import { errorMessage } from '../lib/rpc';
-import type { AiProfile } from '../lib/settings';
-import { useSettings } from '../state/settings';
-import { useNav } from '../state/nav';
-import { useUi } from '../state/ui';
-import { markdownToPm, pmToPlainText } from '../editor/convert';
-import type { EditorSource } from '../editor/RichEditor';
-import { cleanReply, computeHunks, computeInsertion, planRewrite } from '../editor/ai/hunks';
-import { activeEditor, editorFor, waitForEditor } from '../editor/ai/registry';
-import { addSuggestion, trackedRange, untrack } from '../editor/ai/suggestions';
-import { toast } from '../shell/toasts';
-import { promptText } from '../shell/dialogs';
-import { titleKey } from '../lib/text';
-import { t } from '../lib/i18n';
-import type { PmNode } from '../lib/types';
-import * as api from './api';
-import { AiError,
+import * as coreApi from "../lib/api";
+import { relationshipList } from "../extras/api";
+import { errorMessage } from "../lib/rpc";
+import type { AiProfile } from "../lib/settings";
+import { useSettings } from "../state/settings";
+import { useNav } from "../state/nav";
+import { useUi } from "../state/ui";
+import { markdownToPm, pmToPlainText } from "../editor/convert";
+import type { EditorSource } from "../editor/RichEditor";
+import { cleanReply, computeHunks, computeInsertion, planRewrite } from "../editor/ai/hunks";
+import { activeEditor, editorFor, waitForEditor } from "../editor/ai/registry";
+import { addSuggestion, trackedRange, untrack } from "../editor/ai/suggestions";
+import { toast } from "../shell/toasts";
+import { promptText } from "../shell/dialogs";
+import { titleKey } from "../lib/text";
+import { t } from "../lib/i18n";
+import type { PmNode } from "../lib/types";
+import * as api from "./api";
+import {
+  AiError,
   allProfiles,
-  providerLabel, maxTokensMessage, profileForTask, refusalMessage, type AiResult, type StreamHandle } from './client';
-import { frameBatcher } from './frames';
+  providerLabel,
+  maxTokensMessage,
+  profileForTask,
+  refusalMessage,
+  type AiResult,
+  type StreamHandle,
+} from "./client";
+import { frameBatcher } from "./frames";
 import {
   assembleContext,
   bookOutline,
@@ -39,16 +46,31 @@ import {
   sentItems,
   spoilerLimit,
   type AssembledContext,
-} from './context';
-import { prepareHistory } from './history';
-import { canSendTo, historyForProfile, isSourceLocalOnly } from './limits/localOnly';
-import { nextMaxTokens } from './limits';
-import { runToolLoop } from './loop';
-import { CHAT_SYSTEM, expandTemplate, usesVariable } from './prompts';
-import { LORE_TOOLS } from './tools';
-import { activePath, stepVersion } from './versions';
-import { CHARACTER_SYSTEM, CHARACTER_TOOL_NAMES, CHARACTER_TOOLS, characterBrief, characterReminder } from './companions/persona';
-import type { AiMessage, ContentBlock, ConversationSettings, StoredConversation, StoredMessage, ToolDef, ToolResultBlock, Usage } from './types';
+} from "./context";
+import { prepareHistory } from "./history";
+import { canSendTo, historyForProfile, isSourceLocalOnly } from "./limits/localOnly";
+import { nextMaxTokens } from "./limits";
+import { runToolLoop } from "./loop";
+import { CHAT_SYSTEM, expandTemplate, usesVariable } from "./prompts";
+import { LORE_TOOLS } from "./tools";
+import { activePath, stepVersion } from "./versions";
+import {
+  CHARACTER_SYSTEM,
+  CHARACTER_TOOL_NAMES,
+  CHARACTER_TOOLS,
+  characterBrief,
+  characterReminder,
+} from "./companions/persona";
+import type {
+  AiMessage,
+  ContentBlock,
+  ConversationSettings,
+  StoredConversation,
+  StoredMessage,
+  ToolDef,
+  ToolResultBlock,
+  Usage,
+} from "./types";
 
 export interface SelectionChip {
   id: string;
@@ -77,7 +99,7 @@ export interface LiveTool {
 }
 
 export interface LiveTurn {
-  status: 'waiting' | 'thinking' | 'writing' | 'tools' | 'retrying';
+  status: "waiting" | "thinking" | "writing" | "tools" | "retrying";
   text: string;
   thinking: string;
   tools: LiveTool[];
@@ -97,7 +119,7 @@ export interface PaneError {
   moreTokens?: number;
 }
 
-export type PaneView = 'chat' | 'context' | 'prompts' | 'story' | 'feedback';
+export type PaneView = "chat" | "context" | "prompts" | "story" | "feedback";
 
 interface PaneStore {
   conversations: StoredConversation[];
@@ -129,7 +151,7 @@ interface PaneStore {
   deleteConversation: (id: string) => Promise<void>;
   renameConversation: (id: string, title: string) => Promise<void>;
   updateSettings: (patch: ConversationSettings) => Promise<void>;
-  attachSelection: (chip: Omit<SelectionChip, 'id'>) => void;
+  attachSelection: (chip: Omit<SelectionChip, "id">) => void;
   removeChip: (id: string) => void;
   send: () => Promise<void>;
   stop: () => void;
@@ -151,7 +173,10 @@ interface PaneStore {
 }
 
 /** Makes a deleted chat again, with the same name, settings and messages. */
-export async function restoreConversation(saved: { conversation: StoredConversation; messages: StoredMessage[] }): Promise<StoredConversation> {
+export async function restoreConversation(saved: {
+  conversation: StoredConversation;
+  messages: StoredMessage[];
+}): Promise<StoredConversation> {
   const { conversation, messages } = saved;
   const restored = await api.conversations.create(conversation.title, conversation.context);
   // Every version comes back, each after the same message as before.
@@ -179,7 +204,12 @@ export async function restoreConversation(saved: { conversation: StoredConversat
 export async function renameOpenChat(): Promise<void> {
   const { conversation, renameConversation } = usePane.getState();
   if (!conversation) return;
-  const title = await promptText({ title: t('Rename chat'), label: t('Name'), initial: conversation.title, confirmLabel: t('Rename') });
+  const title = await promptText({
+    title: t("Rename chat"),
+    label: t("Name"),
+    initial: conversation.title,
+    confirmLabel: t("Rename"),
+  });
   if (title?.trim()) await renameConversation(conversation.id, title.trim());
 }
 
@@ -195,34 +225,41 @@ let current: { handle: StreamHandle | null; stopped: boolean } | null = null;
 let rerun: (() => Promise<void>) | null = null;
 
 /** What the writer sees of their own message, which is what editing it starts from. */
-export function shownText(message: Pick<StoredMessage, 'content'>): string {
-  return message.content.flatMap((b) => (b.type === 'text' && !b.hidden ? [b.display ?? b.text] : [])).join('\n\n');
+export function shownText(message: Pick<StoredMessage, "content">): string {
+  return message.content
+    .flatMap((b) => (b.type === "text" && !b.hidden ? [b.display ?? b.text] : []))
+    .join("\n\n");
 }
 
 export function paneProfile(settings: ConversationSettings): AiProfile {
-  return profileForTask('chat', settings.profileId);
+  return profileForTask("chat", settings.profileId);
 }
 
 export function usePaneProfile(): AiProfile {
   const stored = usePane((s) => s.conversation?.context.profileId ?? s.pendingSettings.profileId);
   useSettings((s) => s.settings.ai.profiles);
   useSettings((s) => s.settings.ai.routing.chat);
-  return profileForTask('chat', stored);
+  return profileForTask("chat", stored);
 }
 
 /** Whether this is something the writer said, rather than tool results going back. */
 export function isWithWords(message: { role: string; content: ContentBlock[] }): boolean {
-  return message.role === 'user' && message.content.some((b) => b.type === 'text');
+  return message.role === "user" && message.content.some((b) => b.type === "text");
 }
 
 function titleFrom(text: string, chips: SelectionChip[]): string {
-  const source = text.trim() || chips[0]?.title || t('New chat');
-  const line = source.split('\n')[0];
+  const source = text.trim() || chips[0]?.title || t("New chat");
+  const line = source.split("\n")[0];
   return line!.length > 60 ? `${line!.slice(0, 57)}…` : line!;
 }
 
 function chipsAsSelections(chips: SelectionChip[], localOnly: boolean[]) {
-  return chips.map((chip, index) => ({ id: chip.id, title: chip.title, text: chip.markdown, localOnly: localOnly[index] }));
+  return chips.map((chip, index) => ({
+    id: chip.id,
+    title: chip.title,
+    text: chip.markdown,
+    localOnly: localOnly[index],
+  }));
 }
 
 /** The document in front of the person, with any edits that are not saved yet. */
@@ -252,11 +289,18 @@ export interface PreparedTurn {
 
 /** The instructions and tools for a conversation. Both stay the same for its whole length. */
 function roleOf(settings: ConversationSettings): { system: string; tools: ToolDef[] } {
-  return settings.character ? { system: CHARACTER_SYSTEM, tools: CHARACTER_TOOLS } : { system: CHAT_SYSTEM, tools: LORE_TOOLS };
+  return settings.character
+    ? { system: CHARACTER_SYSTEM, tools: CHARACTER_TOOLS }
+    : { system: CHAT_SYSTEM, tools: LORE_TOOLS };
 }
 
 /** Everything one message will send. The context view and sending both use this. */
-async function prepareTurn(text: string, chips: SelectionChip[], settings: ConversationSettings, stored: StoredMessage[]): Promise<PreparedTurn> {
+async function prepareTurn(
+  text: string,
+  chips: SelectionChip[],
+  settings: ConversationSettings,
+  stored: StoredMessage[],
+): Promise<PreparedTurn> {
   const profile = paneProfile(settings);
   const budget = contextBudget(profile);
   const { system, tools } = roleOf(settings);
@@ -278,25 +322,32 @@ async function prepareTurn(text: string, chips: SelectionChip[], settings: Conve
       })
     : null;
   const open = brief
-    ? { source: { kind: 'page' as const, id: brief.page.id, title: brief.page.title }, doc: brief.page.content }
+    ? {
+        source: { kind: "page" as const, id: brief.page.id, title: brief.page.title },
+        doc: brief.page.content,
+      }
     : openDocument();
   const chipsLocal = await Promise.all(chips.map((chip) => isSourceLocalOnly(chip.source)));
   const pageWithheld = !!open && profile.isCloud && (await isSourceLocalOnly(open.source));
   const values = {
-    selection: chips.filter((_, index) => canSendTo(profile, { localOnly: chipsLocal[index] })).map((chip) => chip.markdown).join('\n\n'),
-    page: open && !pageWithheld ? pmToPlainText(open.doc) : '',
-    book: usesVariable(text, 'book') ? await bookOutline(undefined, profile.isCloud) : '',
+    selection: chips
+      .filter((_, index) => canSendTo(profile, { localOnly: chipsLocal[index] }))
+      .map((chip) => chip.markdown)
+      .join("\n\n"),
+    page: open && !pageWithheld ? pmToPlainText(open.doc) : "",
+    book: usesVariable(text, "book") ? await bookOutline(undefined, profile.isCloud) : "",
   };
   const expanded = expandTemplate(text, values);
-  const selectionPlaced = usesVariable(text, 'selection');
-  const reserved = systemTokens + toolTokens + history.tokens + estimateTokens(expanded) + (brief?.tokens ?? 0);
+  const selectionPlaced = usesVariable(text, "selection");
+  const reserved =
+    systemTokens + toolTokens + history.tokens + estimateTokens(expanded) + (brief?.tokens ?? 0);
 
   const context = await assembleContext({
     budgetTokens: budget,
     reservedTokens: reserved,
     source: open?.source,
     doc: open?.doc,
-    skipDocument: !!brief || (usesVariable(text, 'page') && !pageWithheld),
+    skipDocument: !!brief || (usesVariable(text, "page") && !pageWithheld),
     selections: selectionPlaced ? [] : chipsAsSelections(chips, chipsLocal),
     instruction: text,
     pinned: brief ? [...brief.relatedIds, ...(settings.pinned ?? [])] : settings.pinned,
@@ -310,7 +361,9 @@ async function prepareTurn(text: string, chips: SelectionChip[], settings: Conve
   if (brief) blocks.push(characterReminder(brief.page.title));
   if (expanded) {
     // The conversation shows the person's own words, not the filled-in prompt.
-    blocks.push(expanded === text ? { type: 'text', text } : { type: 'text', text: expanded, display: text });
+    blocks.push(
+      expanded === text ? { type: "text", text } : { type: "text", text: expanded, display: text },
+    );
   }
   return {
     profile,
@@ -330,10 +383,16 @@ async function prepareTurn(text: string, chips: SelectionChip[], settings: Conve
 }
 
 export const usePane = create<PaneStore>((set, get) => {
-  type Remember = (input: Omit<Parameters<typeof api.messages.add>[0], 'conversationId' | 'parentId'>) => Promise<StoredMessage>;
+  type Remember = (
+    input: Omit<Parameters<typeof api.messages.add>[0], "conversationId" | "parentId">,
+  ) => Promise<StoredMessage>;
 
   /** Adds to the conversation after `parentId`, on disk and on screen. */
-  const remember = async (conversationId: string, parentId: string | null, input: Parameters<Remember>[0]) => {
+  const remember = async (
+    conversationId: string,
+    parentId: string | null,
+    input: Parameters<Remember>[0],
+  ) => {
     const stored = await api.messages.add({ conversationId, parentId, ...input });
     if (get().conversation?.id === conversationId) {
       set((s) => {
@@ -354,9 +413,9 @@ export const usePane = create<PaneStore>((set, get) => {
     if (allowed.withheld >= kept.length) {
       set({
         error: {
-          code: 'LOCAL_ONLY',
+          code: "LOCAL_ONLY",
           message: t(
-            'That message held local-only material, so it cannot be sent to {provider}. Choose a local profile, or write a new message.',
+            "That message held local-only material, so it cannot be sent to {provider}. Choose a local profile, or write a new message.",
             { provider: providerLabel(profile) },
           ),
           canRetry: false,
@@ -378,16 +437,27 @@ export const usePane = create<PaneStore>((set, get) => {
 
   const costBlock = (result: AiResult): ContentBlock[] =>
     result.usage && result.costUsd !== null
-      ? [{ type: 'cost', costUsd: result.costUsd, cacheReadTokens: result.usage.cacheReadTokens, cacheWriteTokens: result.usage.cacheWriteTokens }]
+      ? [
+          {
+            type: "cost",
+            costUsd: result.costUsd,
+            cacheReadTokens: result.usage.cacheReadTokens,
+            cacheWriteTokens: result.usage.cacheWriteTokens,
+          },
+        ]
       : [];
 
   const runTurn = async (
     conversation: StoredConversation,
     profile: AiProfile,
     messages: AiMessage[],
-    options: { parentId: string | null; maxTokens?: number; onFailureBeforeOutput?: () => Promise<void> },
+    options: {
+      parentId: string | null;
+      maxTokens?: number;
+      onFailureBeforeOutput?: () => Promise<void>;
+    },
   ): Promise<void> => {
-    const live: LiveTurn = { status: 'waiting', text: '', thinking: '', tools: [] };
+    const live: LiveTurn = { status: "waiting", text: "", thinking: "", tools: [] };
     const run: { handle: StreamHandle | null; stopped: boolean } = { handle: null, stopped: false };
     current = run;
     const batch = frameBatcher(() => set({ live: { ...live, tools: [...live.tools] } }));
@@ -410,7 +480,7 @@ export const usePane = create<PaneStore>((set, get) => {
 
       const result = await runToolLoop(
         {
-          task: 'chat',
+          task: "chat",
           profileId: profile.id,
           model: conversation.context.model,
           system,
@@ -421,7 +491,12 @@ export const usePane = create<PaneStore>((set, get) => {
           maxTokens: options.maxTokens,
         },
         {
-          context: { lore, limit, forCloud: profile.isCloud, allowed: conversation.context.character ? CHARACTER_TOOL_NAMES : undefined },
+          context: {
+            lore,
+            limit,
+            forCloud: profile.isCloud,
+            allowed: conversation.context.character ? CHARACTER_TOOL_NAMES : undefined,
+          },
           isStopped: () => run.stopped,
           onStream: (handle) => {
             run.handle = handle;
@@ -431,17 +506,17 @@ export const usePane = create<PaneStore>((set, get) => {
             onText: (text) => {
               anyOutput = true;
               live.text += text;
-              live.status = 'writing';
+              live.status = "writing";
               batch.schedule();
             },
             onThinking: (text) => {
               live.thinking += text;
-              if (live.status === 'waiting' || live.status === 'retrying') live.status = 'thinking';
+              if (live.status === "waiting" || live.status === "retrying") live.status = "thinking";
               batch.schedule();
             },
             onToolStart: (id, name) => {
               anyOutput = true;
-              live.status = 'tools';
+              live.status = "tools";
               live.tools.push({ id, name });
               batch.schedule();
             },
@@ -458,7 +533,7 @@ export const usePane = create<PaneStore>((set, get) => {
               batch.schedule();
             },
             onRetrying: (_attempt, delayMs, reason) => {
-              live.status = 'retrying';
+              live.status = "retrying";
               live.retry = { delayMs, reason };
               batch.schedule();
             },
@@ -470,7 +545,7 @@ export const usePane = create<PaneStore>((set, get) => {
           onAssistantTurn: async (content, turn) => {
             batch.flush();
             await add({
-              role: 'assistant',
+              role: "assistant",
               content: [...content, ...costBlock(turn)],
               profileId: profile.id,
               model: turn.model,
@@ -478,14 +553,14 @@ export const usePane = create<PaneStore>((set, get) => {
               outputTokens: turn.usage?.outputTokens,
             });
             // That round is on screen as stored now, and the next one starts clean.
-            live.text = '';
-            live.thinking = '';
+            live.text = "";
+            live.thinking = "";
             live.tools = [];
-            live.status = 'waiting';
+            live.status = "waiting";
             batch.flush();
           },
           onToolResults: async (results: ToolResultBlock[]) => {
-            await add({ role: 'user', content: results });
+            await add({ role: "user", content: results });
           },
         },
       );
@@ -495,7 +570,12 @@ export const usePane = create<PaneStore>((set, get) => {
       batch.flush();
       // The project may have changed underneath this, and then there is nothing to report.
       if (get().conversation?.id === conversationId) {
-        await failTurn(add, e, anyOutput || live.text.length > 0, options.onFailureBeforeOutput).catch(() => {});
+        await failTurn(
+          add,
+          e,
+          anyOutput || live.text.length > 0,
+          options.onFailureBeforeOutput,
+        ).catch(() => {});
       }
     } finally {
       if (current === run) current = null;
@@ -504,7 +584,12 @@ export const usePane = create<PaneStore>((set, get) => {
     }
   };
 
-  const finishTurn = async (remember: Remember, profile: AiProfile, result: AiResult, maxTokens: number | undefined) => {
+  const finishTurn = async (
+    remember: Remember,
+    profile: AiProfile,
+    result: AiResult,
+    maxTokens: number | undefined,
+  ) => {
     const base = {
       profileId: profile.id,
       model: result.model,
@@ -512,16 +597,16 @@ export const usePane = create<PaneStore>((set, get) => {
       outputTokens: result.usage?.outputTokens,
     };
     switch (result.stopReason) {
-      case 'refusal': {
+      case "refusal": {
         const message = refusalMessage(result);
         // What arrived before a refusal is discarded, never kept as if it were complete.
         await remember({
           ...base,
-          role: 'assistant',
+          role: "assistant",
           content: [
             {
-              type: 'status',
-              stopReason: 'refusal',
+              type: "status",
+              stopReason: "refusal",
               explanation: result.stopDetails?.explanation ?? undefined,
               category: result.stopDetails?.category ?? null,
               discarded: result.text || undefined,
@@ -529,19 +614,35 @@ export const usePane = create<PaneStore>((set, get) => {
             ...costBlock(result),
           ],
         });
-        set({ error: { code: 'REFUSAL', message, canRetry: true, suggestSwitch: true } });
+        set({ error: { code: "REFUSAL", message, canRetry: true, suggestSwitch: true } });
         return;
       }
-      case 'cancelled': {
+      case "cancelled": {
         if (result.content.length === 0) return;
-        await remember({ ...base, role: 'assistant', content: [...result.content, { type: 'status', stopReason: 'cancelled' }, ...costBlock(result)] });
+        await remember({
+          ...base,
+          role: "assistant",
+          content: [
+            ...result.content,
+            { type: "status", stopReason: "cancelled" },
+            ...costBlock(result),
+          ],
+        });
         return;
       }
-      case 'max_tokens': {
-        await remember({ ...base, role: 'assistant', content: [...result.content, { type: 'status', stopReason: 'max_tokens' }, ...costBlock(result)] });
+      case "max_tokens": {
+        await remember({
+          ...base,
+          role: "assistant",
+          content: [
+            ...result.content,
+            { type: "status", stopReason: "max_tokens" },
+            ...costBlock(result),
+          ],
+        });
         set({
           error: {
-            code: 'MAX_TOKENS',
+            code: "MAX_TOKENS",
             message: maxTokensMessage(),
             canRetry: true,
             suggestSwitch: false,
@@ -551,18 +652,30 @@ export const usePane = create<PaneStore>((set, get) => {
         return;
       }
       default:
-        await remember({ ...base, role: 'assistant', content: [...result.content, ...costBlock(result)] });
+        await remember({
+          ...base,
+          role: "assistant",
+          content: [...result.content, ...costBlock(result)],
+        });
     }
   };
 
-  const failTurn = async (remember: Remember, e: unknown, anyOutput: boolean, onFailureBeforeOutput?: () => Promise<void>) => {
-    const failure = e instanceof AiError ? e : new AiError('INTERNAL', errorMessage(e));
-    if (failure.code === 'DECLINED') {
+  const failTurn = async (
+    remember: Remember,
+    e: unknown,
+    anyOutput: boolean,
+    onFailureBeforeOutput?: () => Promise<void>,
+  ) => {
+    const failure = e instanceof AiError ? e : new AiError("INTERNAL", errorMessage(e));
+    if (failure.code === "DECLINED") {
       await onFailureBeforeOutput?.();
       return;
     }
     if (failure.partial.length > 0) {
-      await remember({ role: 'assistant', content: [...failure.partial, { type: 'status', stopReason: 'error' }] });
+      await remember({
+        role: "assistant",
+        content: [...failure.partial, { type: "status", stopReason: "error" }],
+      });
     } else if (!anyOutput) {
       await onFailureBeforeOutput?.();
     }
@@ -570,8 +683,16 @@ export const usePane = create<PaneStore>((set, get) => {
       error: {
         code: failure.code,
         message: failure.message,
-        canRetry: failure.code !== 'NO_KEY',
-        suggestSwitch: ['UNKNOWN_MODEL', 'SERVER_DOWN', 'BAD_KEY', 'NO_KEY', 'BILLING', 'CONTEXT_TOO_LONG', 'REFUSAL'].includes(failure.code),
+        canRetry: failure.code !== "NO_KEY",
+        suggestSwitch: [
+          "UNKNOWN_MODEL",
+          "SERVER_DOWN",
+          "BAD_KEY",
+          "NO_KEY",
+          "BILLING",
+          "CONTEXT_TOO_LONG",
+          "REFUSAL",
+        ].includes(failure.code),
       },
     });
   };
@@ -583,12 +704,12 @@ export const usePane = create<PaneStore>((set, get) => {
     tree: [],
     editing: null,
     live: null,
-    draft: '',
+    draft: "",
     chips: [],
     lastChips: [],
     busy: false,
     error: null,
-    view: 'chat',
+    view: "chat",
     pendingSettings: {},
 
     settings: () => get().conversation?.context ?? get().pendingSettings,
@@ -603,13 +724,30 @@ export const usePane = create<PaneStore>((set, get) => {
 
     newChat: () => {
       get().stop();
-      set({ conversation: null, messages: [], tree: [], editing: null, error: null, view: 'chat', pendingSettings: {}, lastChips: [] });
+      set({
+        conversation: null,
+        messages: [],
+        tree: [],
+        editing: null,
+        error: null,
+        view: "chat",
+        pendingSettings: {},
+        lastChips: [],
+      });
     },
 
     openConversation: async (id) => {
       get().stop();
       const { conversation, messages } = await api.conversations.get(id);
-      set({ conversation, tree: messages, messages: activePath(messages, conversation.leafId), editing: null, error: null, view: 'chat', lastChips: [] });
+      set({
+        conversation,
+        tree: messages,
+        messages: activePath(messages, conversation.leafId),
+        editing: null,
+        error: null,
+        view: "chat",
+        lastChips: [],
+      });
     },
 
     deleteConversation: async (id) => {
@@ -619,13 +757,16 @@ export const usePane = create<PaneStore>((set, get) => {
       if (get().conversation?.id === id) get().newChat();
       await get().refreshList();
       if (!saved) return;
-      const title = saved.conversation.title || t('Untitled');
-      toast(t('Deleted the chat "{title}".', { title }), 'info', {
-        label: t('Undo'),
+      const title = saved.conversation.title || t("Untitled");
+      toast(t('Deleted the chat "{title}".', { title }), "info", {
+        label: t("Undo"),
         run: () => {
           void restoreConversation(saved).then(
-            (restored) => get().openConversation(restored.id).then(() => get().refreshList()),
-            (e) => toast(errorMessage(e), 'error'),
+            (restored) =>
+              get()
+                .openConversation(restored.id)
+                .then(() => get().refreshList()),
+            (e) => toast(errorMessage(e), "error"),
           );
         },
       });
@@ -650,7 +791,7 @@ export const usePane = create<PaneStore>((set, get) => {
 
     attachSelection: (chip) => {
       nextChip += 1;
-      set((s) => ({ chips: [...s.chips, { ...chip, id: `chip${nextChip}` }], view: 'chat' }));
+      set((s) => ({ chips: [...s.chips, { ...chip, id: `chip${nextChip}` }], view: "chat" }));
       void useSettings.getState().update({ ai: { paneOpen: true } });
       // The pane cannot show in distraction-free mode, and the person just asked for it.
       if (useUi.getState().focusMode) useUi.getState().setFocusMode(false);
@@ -676,38 +817,56 @@ export const usePane = create<PaneStore>((set, get) => {
       const text = draft.trim();
       if (!text && chips.length === 0) return;
       rerun = null;
-      set({ busy: true, draft: '', chips: [], lastChips: chips, error: null, editing: null });
+      set({ busy: true, draft: "", chips: [], lastChips: chips, error: null, editing: null });
 
       const restoreDraft = () => set({ draft, chips, lastChips: [] });
       try {
         let conversation = get().conversation;
         if (!conversation) {
           const pending = get().pendingSettings;
-          const title = pending.character ? t('Talk to {name}', { name: pending.character.title }) : titleFrom(text, chips);
+          const title = pending.character
+            ? t("Talk to {name}", { name: pending.character.title })
+            : titleFrom(text, chips);
           conversation = await api.conversations.create(title, pending);
           set({ conversation, messages: [], tree: [], pendingSettings: {} });
         }
         const turn = await prepareTurn(text, chips, conversation.context, messages);
         const parentId = messages.length > 0 ? messages[messages.length - 1]!.id : null;
-        const stored = await remember(conversation.id, parentId, { role: 'user', content: turn.blocks });
-        const openId = conversation.id;
-        await runTurn(conversation, turn.profile, [...turn.history, { role: 'user', content: turn.blocks }], {
-          parentId: stored.id,
-          onFailureBeforeOutput: async () => {
-            // Nothing happened, so the message goes back to being a draft to try again.
-            await api.messages.removeFrom(stored.id).catch(() => {});
-            if (get().conversation?.id === openId) {
-              set((s) => ({ messages: s.messages.filter((m) => m.id !== stored.id), tree: s.tree.filter((m) => m.id !== stored.id) }));
-            }
-            restoreDraft();
-          },
+        const stored = await remember(conversation.id, parentId, {
+          role: "user",
+          content: turn.blocks,
         });
+        const openId = conversation.id;
+        await runTurn(
+          conversation,
+          turn.profile,
+          [...turn.history, { role: "user", content: turn.blocks }],
+          {
+            parentId: stored.id,
+            onFailureBeforeOutput: async () => {
+              // Nothing happened, so the message goes back to being a draft to try again.
+              await api.messages.removeFrom(stored.id).catch(() => {});
+              if (get().conversation?.id === openId) {
+                set((s) => ({
+                  messages: s.messages.filter((m) => m.id !== stored.id),
+                  tree: s.tree.filter((m) => m.id !== stored.id),
+                }));
+              }
+              restoreDraft();
+            },
+          },
+        );
       } catch (e) {
         restoreDraft();
         set({
           busy: false,
           live: null,
-          error: { code: 'INTERNAL', message: errorMessage(e), canRetry: true, suggestSwitch: false },
+          error: {
+            code: "INTERNAL",
+            message: errorMessage(e),
+            canRetry: true,
+            suggestSwitch: false,
+          },
         });
       }
     },
@@ -753,11 +912,16 @@ export const usePane = create<PaneStore>((set, get) => {
       if (!history) return;
       if (after) {
         await api.messages.removeFrom(after.id);
-        const { tree } = await api.conversations.get(conversation.id).then((got) => ({ tree: got.messages }));
+        const { tree } = await api.conversations
+          .get(conversation.id)
+          .then((got) => ({ tree: got.messages }));
         set({ tree });
       }
       set({ messages: kept });
-      await runTurn(conversation, profile, history, { parentId: kept[last]!.id, maxTokens: options.maxTokens });
+      await runTurn(conversation, profile, history, {
+        parentId: kept[last]!.id,
+        maxTokens: options.maxTokens,
+      });
     },
 
     startEdit: (messageId) => {
@@ -792,17 +956,34 @@ export const usePane = create<PaneStore>((set, get) => {
       try {
         // Asked like a new message: lore and the open document are gathered again for it.
         const turn = await prepareTurn(text, [], conversation.context, before);
-        const stored = await remember(conversation.id, parentId, { role: 'user', content: turn.blocks });
-        await runTurn(conversation, turn.profile, [...turn.history, { role: 'user', content: turn.blocks }], {
-          parentId: stored.id,
-          onFailureBeforeOutput: async () => {
-            await api.messages.removeFrom(stored.id).catch(() => {});
-            set((s) => ({ tree: s.tree.filter((m) => m.id !== stored.id) }));
-            await putBack();
+        const stored = await remember(conversation.id, parentId, {
+          role: "user",
+          content: turn.blocks,
+        });
+        await runTurn(
+          conversation,
+          turn.profile,
+          [...turn.history, { role: "user", content: turn.blocks }],
+          {
+            parentId: stored.id,
+            onFailureBeforeOutput: async () => {
+              await api.messages.removeFrom(stored.id).catch(() => {});
+              set((s) => ({ tree: s.tree.filter((m) => m.id !== stored.id) }));
+              await putBack();
+            },
+          },
+        );
+      } catch (e) {
+        set({
+          busy: false,
+          live: null,
+          error: {
+            code: "INTERNAL",
+            message: errorMessage(e),
+            canRetry: true,
+            suggestSwitch: false,
           },
         });
-      } catch (e) {
-        set({ busy: false, live: null, error: { code: 'INTERNAL', message: errorMessage(e), canRetry: true, suggestSwitch: false } });
         await putBack();
       }
     },
@@ -829,7 +1010,8 @@ export const usePane = create<PaneStore>((set, get) => {
       });
       // Stopped before anything came: the reply there was is still the one to show.
       const end = get().messages[get().messages.length - 1];
-      if (get().conversation?.id === conversation.id && end?.id === userMessageId) await showLeaf(conversation.id, oldLeaf);
+      if (get().conversation?.id === conversation.id && end?.id === userMessageId)
+        await showLeaf(conversation.id, oldLeaf);
     },
 
     showVersion: async (messageId, delta) => {
@@ -846,8 +1028,19 @@ export const usePane = create<PaneStore>((set, get) => {
     reset: () => {
       get().stop();
       set({
-        conversations: [], conversation: null, messages: [], tree: [], editing: null, live: null, draft: '', chips: [], lastChips: [],
-        busy: false, error: null, view: 'chat', pendingSettings: {},
+        conversations: [],
+        conversation: null,
+        messages: [],
+        tree: [],
+        editing: null,
+        live: null,
+        draft: "",
+        chips: [],
+        lastChips: [],
+        busy: false,
+        error: null,
+        view: "chat",
+        pendingSettings: {},
       });
     },
   };
@@ -871,33 +1064,45 @@ export function replaceSelectionWith(reply: string): void {
   }
   const entry = activeEditor();
   if (!entry) {
-    toast(t('Open a page or scene and select the text to replace.'));
+    toast(t("Open a page or scene and select the text to replace."));
     return;
   }
   const { from, to } = entry.selection;
   if (from >= to) {
-    toast(t('Select the text to replace first.'));
+    toast(t("Select the text to replace first."));
     return;
   }
   suggestOver(entry.editor, from, to, text);
 }
 
-function suggestOver(editor: Parameters<typeof untrack>[0], from: number, to: number, reply: string) {
+function suggestOver(
+  editor: Parameters<typeof untrack>[0],
+  from: number,
+  to: number,
+  reply: string,
+) {
   const doc = editor.state.doc;
   const plan = planRewrite(doc, from, to);
   if (!plan) {
-    toast(t('There is no text there to replace.'));
+    toast(t("There is no text there to replace."));
     return;
   }
   try {
     const hunks = computeHunks(doc, plan, reply);
     if (hunks.length === 0) {
-      toast(t('That is the same as what is there.'));
+      toast(t("That is the same as what is there."));
       return;
     }
-    addSuggestion(editor, { label: t('From the AI pane'), from: plan.from, to: plan.to, hunks, reply, instruction: '' });
+    addSuggestion(editor, {
+      label: t("From the AI pane"),
+      from: plan.from,
+      to: plan.to,
+      hunks,
+      reply,
+      instruction: "",
+    });
   } catch (e) {
-    toast(errorMessage(e), 'error');
+    toast(errorMessage(e), "error");
   }
 }
 
@@ -905,7 +1110,7 @@ function suggestOver(editor: Parameters<typeof untrack>[0], from: number, to: nu
 export function insertReply(reply: string): void {
   const entry = activeEditor();
   if (!entry) {
-    toast(t('Open a page or scene to insert this into.'));
+    toast(t("Open a page or scene to insert this into."));
     return;
   }
   const { editor } = entry;
@@ -914,9 +1119,16 @@ export function insertReply(reply: string): void {
   try {
     const hunks = computeInsertion(doc, position, cleanReply(reply));
     if (hunks.length === 0) return;
-    addSuggestion(editor, { label: t('From the AI pane'), from: hunks[0]!.from, to: hunks[0]!.to, hunks, reply, instruction: '' });
+    addSuggestion(editor, {
+      label: t("From the AI pane"),
+      from: hunks[0]!.from,
+      to: hunks[0]!.to,
+      hunks,
+      reply,
+      instruction: "",
+    });
   } catch (e) {
-    toast(errorMessage(e), 'error');
+    toast(errorMessage(e), "error");
   }
 }
 
@@ -924,7 +1136,10 @@ export function insertReply(reply: string): void {
 // Proposals from the model's tools. Nothing happens until the person chooses this.
 // ---------------------------------------------------------------------------
 
-function findText(doc: ReturnType<typeof activeDoc>, needle: string): { from: number; to: number } | null {
+function findText(
+  doc: ReturnType<typeof activeDoc>,
+  needle: string,
+): { from: number; to: number } | null {
   if (!doc) return null;
   let found: { from: number; to: number } | null = null;
   doc.descendants((node, pos) => {
@@ -938,10 +1153,12 @@ function findText(doc: ReturnType<typeof activeDoc>, needle: string): { from: nu
     let start = -1;
     let end = -1;
     node.forEach((child, childOffset) => {
-      const length = child.isText ? (child.text ?? '').length : 0;
+      const length = child.isText ? (child.text ?? "").length : 0;
       const childStart = pos + 1 + childOffset;
-      if (start < 0 && at >= offset && at <= offset + length && (length > 0 || at === offset)) start = childStart + (at - offset);
-      if (end < 0 && at + needle.length >= offset && at + needle.length <= offset + length) end = childStart + (at + needle.length - offset);
+      if (start < 0 && at >= offset && at <= offset + length && (length > 0 || at === offset))
+        start = childStart + (at - offset);
+      if (end < 0 && at + needle.length >= offset && at + needle.length <= offset + length)
+        end = childStart + (at + needle.length - offset);
       offset += length;
     });
     if (start >= 0 && end >= 0) found = { from: start, to: end };
@@ -955,65 +1172,78 @@ function activeDoc() {
 }
 
 /** Opens the page or scene, and shows the proposed edit as tracked changes. */
-export async function reviewProposedEdit(input: { kind: string; title: string; find: string; replace: string }): Promise<void> {
+export async function reviewProposedEdit(input: {
+  kind: string;
+  title: string;
+  find: string;
+  replace: string;
+}): Promise<void> {
   const go = useNav.getState().go;
-  let kind: 'page' | 'node';
+  let kind: "page" | "node";
   let id: string;
-  if (input.kind === 'page') {
+  if (input.kind === "page") {
     const page = await coreApi.pages.getByTitle(input.title);
     if (!page) {
-      toast(t('There is no page called "{title}" any more.', { title: input.title }), 'error');
+      toast(t('There is no page called "{title}" any more.', { title: input.title }), "error");
       return;
     }
-    kind = 'page';
+    kind = "page";
     id = page.id;
-    go({ view: 'page', id, tab: 'edit' });
+    go({ view: "page", id, tab: "edit" });
   } else {
     const key = titleKey(input.title);
     const books = await coreApi.books.list();
     let scene: { id: string; bookId: string } | undefined;
     for (const book of books) {
       const tree = await coreApi.nodes.tree(book.id);
-      scene = tree.find((n) => n.kind === 'scene' && titleKey(n.title) === key);
+      scene = tree.find((n) => n.kind === "scene" && titleKey(n.title) === key);
       if (scene) break;
     }
     if (!scene) {
-      toast(t('There is no scene called "{title}" any more.', { title: input.title }), 'error');
+      toast(t('There is no scene called "{title}" any more.', { title: input.title }), "error");
       return;
     }
-    kind = 'node';
+    kind = "node";
     id = scene.id;
-    go({ view: 'write', bookId: scene.bookId, nodeId: id });
+    go({ view: "write", bookId: scene.bookId, nodeId: id });
   }
   const entry = await waitForEditor(kind, id);
   if (!entry) {
-    toast(t('That document could not be opened for editing.'), 'error');
+    toast(t("That document could not be opened for editing."), "error");
     return;
   }
   const range = findText(entry.editor.state.doc, input.find);
   if (!range) {
-    toast(t('The text this would change is no longer there.'), 'error');
+    toast(t("The text this would change is no longer there."), "error");
     return;
   }
   suggestOver(entry.editor, range.from, range.to, input.replace);
 }
 
 /** Creates the page a proposal describes, if the person chooses to. */
-export async function createProposedPage(input: { title: string; type?: string; summary?: string; body?: string }): Promise<void> {
+export async function createProposedPage(input: {
+  title: string;
+  type?: string;
+  summary?: string;
+  body?: string;
+}): Promise<void> {
   try {
     // Only what the model wrote goes in: no media, since it has none to place.
-    const parsed = markdownToPm(input.body ?? '');
-    const content = { ...parsed, content: (parsed.content ?? []).filter((n) => n.type !== 'figure' && n.type !== 'image') };
+    const parsed = markdownToPm(input.body ?? "");
+    const content = {
+      ...parsed,
+      content: (parsed.content ?? []).filter((n) => n.type !== "figure" && n.type !== "image"),
+    };
     const page = await coreApi.pages.create({
       title: input.title,
       pageType: input.type,
       summary: input.summary,
-      status: 'draft',
+      status: "draft",
       content: content.content.length > 0 ? content : undefined,
     });
-    useNav.getState().go({ view: 'page', id: page.id });
-    toast(t('Created "{title}" as a draft.', { title: page.title }), 'success');
+    useNav.getState().go({ view: "page", id: page.id });
+    toast(t('Created "{title}" as a draft.', { title: page.title }), "success");
   } catch (e) {
-    toast(errorMessage(e), 'error');
+    toast(errorMessage(e), "error");
   }
 }

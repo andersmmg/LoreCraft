@@ -8,7 +8,10 @@ export const MAX_CONTINUE_VERSIONS = 3;
 
 /** A count from the box, kept between 1 and 3. */
 export function continueVersions(value: unknown): number {
-  const n = typeof value === 'number' && Number.isFinite(value) ? Math.round(value) : Number.parseInt(String(value), 10);
+  const n =
+    typeof value === "number" && Number.isFinite(value)
+      ? Math.round(value)
+      : Number.parseInt(String(value), 10);
   if (!Number.isFinite(n)) return MIN_CONTINUE_VERSIONS;
   return Math.min(MAX_CONTINUE_VERSIONS, Math.max(MIN_CONTINUE_VERSIONS, n));
 }
@@ -22,7 +25,7 @@ export function guidedInstruction(base: string, direction: string): string {
 
 /** What makes each version of a continuation differ. The ones for a rewrite compare with an original. */
 export const CONTINUE_ANGLES: readonly string[] = [
-  'Write the most natural next step from where the text stops.',
-  'Take the story in a less obvious direction, still true to what came before.',
-  'Be bolder: a surprising turn that still fits the characters and the lore.',
+  "Write the most natural next step from where the text stops.",
+  "Take the story in a less obvious direction, still true to what came before.",
+  "Be bolder: a surprising turn that still fits the characters and the lore.",
 ];

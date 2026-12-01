@@ -3,18 +3,25 @@
  * to leave one, such as the AI beta reader and the MCP server.
  */
 
-import type { Editor } from '@tiptap/core';
+import type { Editor } from "@tiptap/core";
 
-import { editorFor } from '../editor/ai/registry';
-import { findQuote, markQuoteInStored, markRangeInStored, quoteOf, unmarkInStored, type TextRange } from '../editor/comments/anchor';
-import { editorSaves, markComment, unmarkComment } from '../editor/comments/extension';
-import { flushAllEditors } from '../editor/saving';
-import * as api from '../lib/api';
-import { t } from '../lib/i18n';
-import { rpc } from '../lib/rpc';
-import type { PmNode } from '../lib/types';
+import { editorFor } from "../editor/ai/registry";
+import {
+  findQuote,
+  markQuoteInStored,
+  markRangeInStored,
+  quoteOf,
+  unmarkInStored,
+  type TextRange,
+} from "../editor/comments/anchor";
+import { editorSaves, markComment, unmarkComment } from "../editor/comments/extension";
+import { flushAllEditors } from "../editor/saving";
+import * as api from "../lib/api";
+import { t } from "../lib/i18n";
+import { rpc } from "../lib/rpc";
+import type { PmNode } from "../lib/types";
 
-export type CommentSourceKind = 'page' | 'node';
+export type CommentSourceKind = "page" | "node";
 
 export interface Comment {
   id: string;
@@ -47,11 +54,12 @@ export interface CommentPatch {
 
 export const comments = {
   /** Every comment in the project, newest first. */
-  all: () => rpc<Comment[]>('comments.list'),
+  all: () => rpc<Comment[]>("comments.list"),
   /** The comments of one document, oldest first. */
-  of: (sourceKind: CommentSourceKind, sourceId: string) => rpc<Comment[]>('comments.list', { sourceKind, sourceId }),
-  get: (id: string) => rpc<Comment>('comments.get', { id }),
-  update: (id: string, patch: CommentPatch) => rpc<Comment>('comments.update', { id, patch }),
+  of: (sourceKind: CommentSourceKind, sourceId: string) =>
+    rpc<Comment[]>("comments.list", { sourceKind, sourceId }),
+  get: (id: string) => rpc<Comment>("comments.get", { id }),
+  update: (id: string, patch: CommentPatch) => rpc<Comment>("comments.update", { id, patch }),
 };
 
 export interface NewComment {
@@ -72,16 +80,21 @@ function liveEditor(kind: CommentSourceKind, id: string) {
 }
 
 async function loadStored(kind: CommentSourceKind, id: string): Promise<PmNode> {
-  return kind === 'page' ? (await api.pages.get(id)).content : (await api.nodes.get(id)).content;
+  return kind === "page" ? (await api.pages.get(id)).content : (await api.nodes.get(id)).content;
 }
 
 async function writeStored(kind: CommentSourceKind, id: string, content: PmNode): Promise<void> {
-  if (kind === 'page') await api.pages.update(id, { content });
+  if (kind === "page") await api.pages.update(id, { content });
   else await api.nodes.update(id, { content });
 }
 
 /** Marks the first place these words appear. False if they are not in the document. */
-async function anchorQuote(kind: CommentSourceKind, id: string, commentId: string, quote: string): Promise<boolean> {
+async function anchorQuote(
+  kind: CommentSourceKind,
+  id: string,
+  commentId: string,
+  quote: string,
+): Promise<boolean> {
   const editor = liveEditor(kind, id);
   if (editor) {
     const range = findQuote(editor.state.doc, quote);
@@ -107,12 +120,12 @@ async function anchorQuote(kind: CommentSourceKind, id: string, commentId: strin
  * comment is attached there, and `anchored` in the result says whether it was.
  */
 export async function addComment(input: NewComment): Promise<Comment> {
-  const quote = input.quote?.trim() ?? '';
-  const comment = await rpc<Comment>('comments.add', {
+  const quote = input.quote?.trim() ?? "";
+  const comment = await rpc<Comment>("comments.add", {
     sourceKind: input.kind,
     sourceId: input.id,
     body: input.body,
-    author: input.author ?? 'you',
+    author: input.author ?? "you",
     isTodo: input.isTodo ?? false,
     quote,
   });
@@ -127,16 +140,16 @@ export async function addComment(input: NewComment): Promise<Comment> {
  */
 export async function addCommentAt(
   editor: Editor,
-  input: Omit<NewComment, 'quote'>,
+  input: Omit<NewComment, "quote">,
   range: () => TextRange | null,
 ): Promise<Comment> {
   const before = range();
-  const quote = before ? quoteOf(editor.state.doc, before.from, before.to) : '';
-  const comment = await rpc<Comment>('comments.add', {
+  const quote = before ? quoteOf(editor.state.doc, before.from, before.to) : "";
+  const comment = await rpc<Comment>("comments.add", {
     sourceKind: input.kind,
     sourceId: input.id,
     body: input.body,
-    author: input.author ?? 'you',
+    author: input.author ?? "you",
     isTodo: input.isTodo ?? false,
     quote,
   });
@@ -157,7 +170,9 @@ export async function addCommentAt(
 }
 
 /** Deletes a comment and takes its mark out of the text. */
-export async function deleteComment(comment: Pick<Comment, 'id' | 'sourceKind' | 'sourceId'>): Promise<void> {
+export async function deleteComment(
+  comment: Pick<Comment, "id" | "sourceKind" | "sourceId">,
+): Promise<void> {
   const { id, sourceKind, sourceId } = comment;
   const editor = liveEditor(sourceKind, sourceId);
   if (editor) {
@@ -167,17 +182,17 @@ export async function deleteComment(comment: Pick<Comment, 'id' | 'sourceKind' |
     const clean = unmarkInStored(await loadStored(sourceKind, sourceId), id);
     if (clean) await writeStored(sourceKind, sourceId, clean);
   }
-  await rpc<boolean>('comments.delete', { id });
+  await rpc<boolean>("comments.delete", { id });
 }
 
 /** A comment's author, as a person would say it. */
 export function authorLabel(author: string): string {
-  if (author === 'you') return t('You');
-  if (author === 'ai') return t('AI');
+  if (author === "you") return t("You");
+  if (author === "ai") return t("AI");
   return author;
 }
 
 /** Still something to do or to read. */
-export function isOpen(comment: Pick<Comment, 'resolved' | 'done' | 'isTodo'>): boolean {
+export function isOpen(comment: Pick<Comment, "resolved" | "done" | "isTodo">): boolean {
   return !comment.resolved && !(comment.isTodo && comment.done);
 }

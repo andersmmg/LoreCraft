@@ -8,7 +8,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
   type Ref,
-} from 'react';
+} from "react";
 
 /** Rows drawn beyond the visible area, so fast scrolling does not show blanks. */
 const OVERSCAN = 8;
@@ -16,7 +16,7 @@ const OVERSCAN = 8;
 const RANGE_STEP = 4;
 
 export interface WindowedListHandle {
-  scrollToIndex: (index: number, align?: 'start' | 'nearest') => void;
+  scrollToIndex: (index: number, align?: "start" | "nearest") => void;
   /** The row at the top of the visible area. */
   topIndex: () => number;
   /** The row under a point on screen. */
@@ -83,11 +83,11 @@ export function WindowedList(props: Props) {
   };
 
   const scrollToIndex = useCallback(
-    (index: number, align: 'start' | 'nearest' = 'start') => {
+    (index: number, align: "start" | "nearest" = "start") => {
       const el = scroller.current;
       if (!el) return;
       const top = index * rowPx.current;
-      if (align === 'start') {
+      if (align === "start") {
         el.scrollTop = top;
       } else if (top < el.scrollTop) {
         el.scrollTop = top;
@@ -135,7 +135,7 @@ export function WindowedList(props: Props) {
 
   const moveTo = (index: number) => {
     if (index < 0) return;
-    scrollToIndex(index, 'nearest');
+    scrollToIndex(index, "nearest");
     if (index === tabStop) {
       // Nothing changes, so no render would pick up a request to focus it later.
       focusRow(index);
@@ -150,22 +150,22 @@ export function WindowedList(props: Props) {
     const page = Math.max(1, Math.floor((scroller.current?.clientHeight ?? 0) / rowPx.current) - 1);
     let next: number | null = null;
     switch (e.key) {
-      case 'ArrowDown':
+      case "ArrowDown":
         next = firstFocusable(tabStop + 1, 1);
         break;
-      case 'ArrowUp':
+      case "ArrowUp":
         next = firstFocusable(tabStop - 1, -1);
         break;
-      case 'PageDown':
+      case "PageDown":
         next = firstFocusable(Math.min(count - 1, tabStop + page), 1);
         break;
-      case 'PageUp':
+      case "PageUp":
         next = firstFocusable(Math.max(0, tabStop - page), -1);
         break;
-      case 'Home':
+      case "Home":
         next = firstFocusable(0, 1);
         break;
-      case 'End':
+      case "End":
         next = firstFocusable(count - 1, -1);
         break;
       default:
@@ -189,13 +189,13 @@ export function WindowedList(props: Props) {
   return (
     <div
       ref={scroller}
-      className={`windowed-list${className ? ` ${className}` : ''}`}
+      className={`windowed-list${className ? ` ${className}` : ""}`}
       role="list"
       aria-label={label}
       onScroll={onScroll}
       onKeyDown={onKeyDown}
       onFocus={(e) => {
-        const row = (e.target as HTMLElement).closest<HTMLElement>('[data-row]');
+        const row = (e.target as HTMLElement).closest<HTMLElement>("[data-row]");
         if (row) setActive(Number(row.dataset.row));
       }}
     >

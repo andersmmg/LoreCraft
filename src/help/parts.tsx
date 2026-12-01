@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, type ReactNode } from "react";
 
 /**
  * A translated sentence with elements inside it, such as a key in a `<kbd>`. The sentence

@@ -1,6 +1,6 @@
 /** Reading a document for the rules: its text, its links, and the sentence around a spot. */
 
-import type { PmNode } from '../../lib/types';
+import type { PmNode } from "../../lib/types";
 
 export interface LinkInText {
   target: string;
@@ -17,20 +17,22 @@ export interface TextBlock {
 export function textBlocks(doc: PmNode | null | undefined): TextBlock[] {
   const blocks: TextBlock[] = [];
   const walk = (node: PmNode) => {
-    const inline = node.content?.some((child) => child.type === 'text' || child.type === 'hardBreak' || child.type === 'reference');
+    const inline = node.content?.some(
+      (child) => child.type === "text" || child.type === "hardBreak" || child.type === "reference",
+    );
     if (inline) {
-      let text = '';
+      let text = "";
       const links: LinkInText[] = [];
       for (const child of node.content ?? []) {
-        if (child.type === 'hardBreak') {
-          text += '\n';
+        if (child.type === "hardBreak") {
+          text += "\n";
           continue;
         }
-        if (child.type !== 'text') continue;
-        const piece = child.text ?? '';
+        if (child.type !== "text") continue;
+        const piece = child.text ?? "";
         for (const mark of child.marks ?? []) {
-          const target = mark.type === 'wikiLink' ? mark.attrs?.target : undefined;
-          if (typeof target !== 'string' || !target.trim()) continue;
+          const target = mark.type === "wikiLink" ? mark.attrs?.target : undefined;
+          if (typeof target !== "string" || !target.trim()) continue;
           // Marks split text into runs, so a link can continue over several of them.
           const last = links[links.length - 1];
           if (last && last.target === target && last.to === text.length) last.to += piece.length;

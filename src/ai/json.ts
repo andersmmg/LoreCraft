@@ -25,15 +25,15 @@ function scanBrackets(text: string): { closed: string[]; open: string | null } {
       const c = text[i];
       if (inString) {
         if (escaped) escaped = false;
-        else if (c === '\\') escaped = true;
+        else if (c === "\\") escaped = true;
         else if (c === '"') inString = false;
         continue;
       }
       if (c === '"') inString = true;
-      else if (c === '{' || c === '[') stack.push(c);
-      else if (c === '}' || c === ']') {
+      else if (c === "{" || c === "[") stack.push(c);
+      else if (c === "}" || c === "]") {
         const opener = stack.pop();
-        if ((c === '}' && opener !== '{') || (c === ']' && opener !== '[')) {
+        if ((c === "}" && opener !== "{") || (c === "]" && opener !== "[")) {
           broken = true;
           break;
         }
@@ -57,7 +57,7 @@ function scanBrackets(text: string): { closed: string[]; open: string | null } {
 
 /** Removes `//` and `/* *\/` comments and trailing commas, leaving strings alone. */
 function stripNoise(text: string): string {
-  let out = '';
+  let out = "";
   let inString = false;
   let escaped = false;
   for (let i = 0; i < text.length; i += 1) {
@@ -65,23 +65,23 @@ function stripNoise(text: string): string {
     if (inString) {
       out += c;
       if (escaped) escaped = false;
-      else if (c === '\\') escaped = true;
+      else if (c === "\\") escaped = true;
       else if (c === '"') inString = false;
       continue;
     }
     if (c === '"') {
       inString = true;
       out += c;
-    } else if (c === '/' && text[i + 1] === '/') {
-      while (i < text.length && text[i] !== '\n') i += 1;
-    } else if (c === '/' && text[i + 1] === '*') {
+    } else if (c === "/" && text[i + 1] === "/") {
+      while (i < text.length && text[i] !== "\n") i += 1;
+    } else if (c === "/" && text[i + 1] === "*") {
       i += 2;
-      while (i < text.length && !(text[i] === '*' && text[i + 1] === '/')) i += 1;
+      while (i < text.length && !(text[i] === "*" && text[i + 1] === "/")) i += 1;
       i += 1;
-    } else if (c === ',') {
+    } else if (c === ",") {
       let next = i + 1;
       while (next < text.length && /\s/.test(text[next]!)) next += 1;
-      if (text[next] !== '}' && text[next] !== ']') out += c;
+      if (text[next] !== "}" && text[next] !== "]") out += c;
     } else {
       out += c;
     }
@@ -112,19 +112,20 @@ function closeTruncated(text: string): string {
     const c = text[i];
     if (inString) {
       if (escaped) escaped = false;
-      else if (c === '\\') escaped = true;
+      else if (c === "\\") escaped = true;
       else if (c === '"') inString = false;
       continue;
     }
     if (c === '"') inString = true;
-    else if (c === '{' || c === '[') stack.push(c === '{' ? '}' : ']');
-    else if (c === '}' || c === ']') stack.pop();
-    if (c === ',') lastSafe = i;
+    else if (c === "{" || c === "[") stack.push(c === "{" ? "}" : "]");
+    else if (c === "}" || c === "]") stack.pop();
+    if (c === ",") lastSafe = i;
   }
   let body = text;
   if (inString) body += '"';
-  const tryClose = (candidate: string, open: string[]) => candidate.trimEnd() + [...open].reverse().join('');
-  const closed = tryClose(body.replace(/,\s*$/, '').replace(/:\s*$/, ': null'), stack);
+  const tryClose = (candidate: string, open: string[]) =>
+    candidate.trimEnd() + [...open].reverse().join("");
+  const closed = tryClose(body.replace(/,\s*$/, "").replace(/:\s*$/, ": null"), stack);
   try {
     JSON.parse(closed);
     return closed;
@@ -138,13 +139,13 @@ function closeTruncated(text: string): string {
       for (const c of inner) {
         if (string) {
           if (esc) esc = false;
-          else if (c === '\\') esc = true;
+          else if (c === "\\") esc = true;
           else if (c === '"') string = false;
           continue;
         }
         if (c === '"') string = true;
-        else if (c === '{' || c === '[') again.push(c === '{' ? '}' : ']');
-        else if (c === '}' || c === ']') again.pop();
+        else if (c === "{" || c === "[") again.push(c === "{" ? "}" : "]");
+        else if (c === "}" || c === "]") again.pop();
       }
       return tryClose(inner, again);
     }
@@ -168,7 +169,7 @@ export interface ExtractedJson {
 
 /** Finds JSON in a model's reply. Returns null if there is none to be found. */
 export function extractJson(reply: string): ExtractedJson | null {
-  const text = reply.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+  const text = reply.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
   const direct = tryParse(text);
   if (direct) return { value: direct.value, repaired: false };
 

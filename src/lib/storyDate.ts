@@ -18,8 +18,8 @@
  * is left out, and the names can be English or the interface language's.
  */
 
-import * as api from './api';
-import { currentLocale, t } from './i18n';
+import * as api from "./api";
+import { currentLocale, t } from "./i18n";
 
 export interface Era {
   /** As written in dates, for example "AE" or "Third Age". Case-insensitive. */
@@ -64,14 +64,24 @@ const calendarsOfEras = new WeakMap<Era[], Calendar>();
 
 const EVERYDAY_MONTHS: CalendarMonth[] = (
   [
-    ['January', 31], ['February', 29], ['March', 31], ['April', 30], ['May', 31], ['June', 30],
-    ['July', 31], ['August', 31], ['September', 30], ['October', 31], ['November', 30], ['December', 31],
+    ["January", 31],
+    ["February", 29],
+    ["March", 31],
+    ["April", 30],
+    ["May", 31],
+    ["June", 30],
+    ["July", 31],
+    ["August", 31],
+    ["September", 30],
+    ["October", 31],
+    ["November", 30],
+    ["December", 31],
   ] as const
 ).map(([name, days]) => ({ name, days }));
 
 /** Shortenings people write that `Intl` does not give. */
-const EXTRA_MONTH_NAMES: [string, number][] = [['sept', 8]];
-const EXTRA_WEEKDAY_NAMES = ['tues', 'weds', 'thur', 'thurs'];
+const EXTRA_MONTH_NAMES: [string, number][] = [["sept", 8]];
+const EXTRA_WEEKDAY_NAMES = ["tues", "weds", "thur", "thurs"];
 
 /** A name for a month, in lowercase, and which month it is, counting from 0. */
 interface MonthName {
@@ -87,19 +97,29 @@ interface MonthNames {
 }
 
 function tidyName(name: string): string {
-  return name.replace(/\.$/, '').trim().toLowerCase();
+  return name.replace(/\.$/, "").trim().toLowerCase();
 }
 
 /** The names `Intl` gives each month or weekday, long and short, in a language. */
-function intlNames(locale: string, kind: 'month' | 'weekday', count: number, dateOf: (i: number) => number): string[][] {
+function intlNames(
+  locale: string,
+  kind: "month" | "weekday",
+  count: number,
+  dateOf: (i: number) => number,
+): string[][] {
   const out: string[][] = Array.from({ length: count }, () => []);
   const styles: Intl.DateTimeFormatOptions[] =
-    kind === 'month'
-      ? [{ month: 'long' }, { month: 'short' }, { month: 'long', day: 'numeric' }, { month: 'short', day: 'numeric' }]
-      : [{ weekday: 'long' }, { weekday: 'short' }];
+    kind === "month"
+      ? [
+          { month: "long" },
+          { month: "short" },
+          { month: "long", day: "numeric" },
+          { month: "short", day: "numeric" },
+        ]
+      : [{ weekday: "long" }, { weekday: "short" }];
   try {
     for (const style of styles) {
-      const format = new Intl.DateTimeFormat(locale, { ...style, timeZone: 'UTC' });
+      const format = new Intl.DateTimeFormat(locale, { ...style, timeZone: "UTC" });
       for (let i = 0; i < count; i += 1) {
         const part = format.formatToParts(dateOf(i)).find((p) => p.type === kind)?.value;
         if (part && /\p{L}/u.test(part)) out[i]!.push(tidyName(part));
@@ -113,7 +133,7 @@ function intlNames(locale: string, kind: 'month' | 'weekday', count: number, dat
 
 function everydayLocales(): string[] {
   const locale = currentLocale();
-  return locale && !/^en\b/i.test(locale) ? ['en', locale] : ['en'];
+  return locale && !/^en\b/i.test(locale) ? ["en", locale] : ["en"];
 }
 
 interface EverydayNames {
@@ -126,7 +146,7 @@ const everydayCache = new Map<string, EverydayNames>();
 
 function everydayNames(): EverydayNames {
   const locales = everydayLocales();
-  const key = locales.join('|');
+  const key = locales.join("|");
   const cached = everydayCache.get(key);
   if (cached) return cached;
   const monthNames = new Map<string, number>();
@@ -134,16 +154,20 @@ function everydayNames(): EverydayNames {
   EVERYDAY_MONTHS.forEach((month, index) => monthNames.set(month.name.toLowerCase(), index));
   for (const [name, index] of EXTRA_MONTH_NAMES) monthNames.set(name, index);
   for (const locale of locales) {
-    intlNames(locale, 'month', 12, (i) => Date.UTC(2001, i, 15)).forEach((names, index) => {
+    intlNames(locale, "month", 12, (i) => Date.UTC(2001, i, 15)).forEach((names, index) => {
       for (const name of names) if (!monthNames.has(name)) monthNames.set(name, index);
     });
     // 7 January 2001 was a Sunday.
-    for (const names of intlNames(locale, 'weekday', 7, (i) => Date.UTC(2001, 0, 7 + i))) {
+    for (const names of intlNames(locale, "weekday", 7, (i) => Date.UTC(2001, 0, 7 + i))) {
       for (const name of names) weekdays.add(name);
     }
   }
   const result: EverydayNames = {
-    months: { months: EVERYDAY_MONTHS, names: [...monthNames].map(([name, index]) => ({ name, index })), everyday: true },
+    months: {
+      months: EVERYDAY_MONTHS,
+      names: [...monthNames].map(([name, index]) => ({ name, index })),
+      everyday: true,
+    },
     weekdays: [...weekdays].sort((a, b) => b.length - a.length),
   };
   everydayCache.set(key, result);
@@ -186,8 +210,10 @@ function splitEra(text: string, eras: Era[]): EraSplit {
   const lower = text.toLowerCase();
   for (const candidate of [...eras].sort((a, b) => b.name.length - a.name.length)) {
     const name = candidate.name.toLowerCase();
-    if (lower.startsWith(`${name} `)) return { era: candidate, rest: text.slice(name.length).trim() };
-    if (lower.endsWith(` ${name}`)) return { era: candidate, rest: text.slice(0, -name.length).trim() };
+    if (lower.startsWith(`${name} `))
+      return { era: candidate, rest: text.slice(name.length).trim() };
+    if (lower.endsWith(` ${name}`))
+      return { era: candidate, rest: text.slice(0, -name.length).trim() };
   }
   return { rest: text };
 }
@@ -198,7 +224,9 @@ function eraYear(year: number, era: Era | undefined): number {
 }
 
 function numericParts(text: string, era: Era | undefined): StoryDateParts | null {
-  const match = /^(-?\d+)(?:[-/.](\d{1,2})(?:[-/.](\d{1,2}))?)?$/.exec(text.replace(/^year\s+/i, ''));
+  const match = /^(-?\d+)(?:[-/.](\d{1,2})(?:[-/.](\d{1,2}))?)?$/.exec(
+    text.replace(/^year\s+/i, ""),
+  );
   if (!match) return null;
   return {
     year: eraYear(Number(match[1]), era),
@@ -225,7 +253,7 @@ function monthAtStart(lower: string, names: MonthName[]): MonthName | null {
 
 /** Reads "15 Frostmoot 312", "Frostmoot 312" and "Frostmoot 15, 312", with an era on the year. */
 function namedParts(text: string, eras: Era[], names: MonthNames): StoryDateParts | null {
-  const lower = text.replace(/\s+/g, ' ').trim().toLowerCase();
+  const lower = text.replace(/\s+/g, " ").trim().toLowerCase();
   const lead = DAY_FIRST.exec(lower);
   const afterDay = lead ? lower.slice(lead[0].length) : lower;
   const found = monthAtStart(afterDay, names.names);
@@ -233,7 +261,7 @@ function namedParts(text: string, eras: Era[], names: MonthNames): StoryDatePart
   const index = found.index;
   const month = names.months[index];
 
-  let rest = afterDay.slice(found.name.length).replace(/^[\s,.]+/, '');
+  let rest = afterDay.slice(found.name.length).replace(/^[\s,.]+/, "");
   let day = lead ? Number(lead[1]) : 0;
   if (!lead) {
     const trailing = DAY_AFTER_MONTH.exec(rest);
@@ -287,7 +315,11 @@ export function sortKeyOf(parts: StoryDateParts): number {
   return parts.year + parts.month / 100 + parts.day / 10000;
 }
 
-export function parseStoryDate(input: string, eras: Era[] = [], calendar?: Calendar | null): number | null {
+export function parseStoryDate(
+  input: string,
+  eras: Era[] = [],
+  calendar?: Calendar | null,
+): number | null {
   const parts = parseStoryDateParts(input, eras, calendar);
   return parts ? sortKeyOf(parts) : null;
 }
@@ -320,10 +352,17 @@ function fitsCalendar(parts: StoryDateParts, calendar: Calendar): boolean {
 }
 
 /** How far through its year a date falls, from 0 up to but not including 1. */
-function positionInYear(parts: StoryDateParts, useDay: boolean, calendar: Calendar | null, plain: boolean): number {
+function positionInYear(
+  parts: StoryDateParts,
+  useDay: boolean,
+  calendar: Calendar | null,
+  plain: boolean,
+): number {
   const day = useDay ? parts.day - 1 : 0;
   if (calendar) {
-    const before = calendar.months.slice(0, parts.month - 1).reduce((total, month) => total + month.days, 0);
+    const before = calendar.months
+      .slice(0, parts.month - 1)
+      .reduce((total, month) => total + month.days, 0);
     return (before + day) / yearLength(calendar);
   }
   if (plain) return (parts.month - 1 + day / PLAIN_DAYS) / PLAIN_MONTHS;
@@ -336,20 +375,29 @@ function positionInYear(parts: StoryDateParts, useDay: boolean, calendar: Calend
  * of the two dates, so a year alone on either side gives whole years, and it never rounds up
  * past a birthday: 21.99 is still 21 until the day itself.
  */
-export function yearsBetween(from: StoryDateParts, to: StoryDateParts, calendar?: Calendar | null): number {
+export function yearsBetween(
+  from: StoryDateParts,
+  to: StoryDateParts,
+  calendar?: Calendar | null,
+): number {
   const whole = to.year - from.year;
   if (from.month === 0 || to.month === 0) return whole;
   const useDay = from.day > 0 && to.day > 0;
-  const known = calendar?.months.length && fitsCalendar(from, calendar) && fitsCalendar(to, calendar) ? calendar : null;
+  const known =
+    calendar?.months.length && fitsCalendar(from, calendar) && fitsCalendar(to, calendar)
+      ? calendar
+      : null;
   const plain = [from, to].every((d) => d.month <= PLAIN_MONTHS && d.day <= PLAIN_DAYS);
-  return whole + positionInYear(to, useDay, known, plain) - positionInYear(from, useDay, known, plain);
+  return (
+    whole + positionInYear(to, useDay, known, plain) - positionInYear(from, useDay, known, plain)
+  );
 }
 
 // ---- Explaining and writing dates ---------------------------------------------------
 
 /** What is wrong with a date that seems to use a calendar month. Null if it does not seem to. */
 function explainMonthDate(text: string, eras: Era[], names: MonthNames): string | null {
-  const tidy = text.replace(/\s+/g, ' ');
+  const tidy = text.replace(/\s+/g, " ");
   const lower = tidy.toLowerCase();
   const lead = DAY_FIRST.exec(lower);
   const afterDay = lead ? lower.slice(lead[0].length) : lower;
@@ -360,7 +408,7 @@ function explainMonthDate(text: string, eras: Era[], names: MonthNames): string 
     const month = names.everyday
       ? { ...names.months[found.index], name: tidy.slice(start, start + found.name.length) }
       : names.months[found.index];
-    let rest = afterDay.slice(found.name.length).replace(/^[\s,.]+/, '');
+    let rest = afterDay.slice(found.name.length).replace(/^[\s,.]+/, "");
     let day = lead ? Number(lead[1]) : 0;
     const trailing = lead ? null : DAY_AFTER_MONTH.exec(rest);
     if (trailing) {
@@ -369,23 +417,33 @@ function explainMonthDate(text: string, eras: Era[], names: MonthNames): string 
     }
     if (day > month!.days! || ((lead || trailing) && day === 0)) {
       return month!.days === 1
-        ? t('{month} has 1 day, so it has no day {day}.', { month: month!.name, day })
-        : t('{month} has {days} days, so it has no day {day}.', { month: month!.name, days: month!.days!, day });
+        ? t("{month} has 1 day, so it has no day {day}.", { month: month!.name, day })
+        : t("{month} has {days} days, so it has no day {day}.", {
+            month: month!.name,
+            days: month!.days!,
+            day,
+          });
     }
-    if (!/\d/.test(splitEra(rest, eras).rest)) return t('Add a year, as in "{month} 312".', { month: month!.name });
+    if (!/\d/.test(splitEra(rest, eras).rest))
+      return t('Add a year, as in "{month} 312".', { month: month!.name });
     return null;
   }
   if (lead && !names.everyday) {
     const unknown = /^(\S.*?),?\s+(?:year\s+)?-?\d+$/i.exec(tidy.slice(lead[0].length));
-    if (unknown) return t('"{name}" is not a month in this project\'s calendar.', { name: unknown[1]! });
+    if (unknown)
+      return t('"{name}" is not a month in this project\'s calendar.', { name: unknown[1]! });
   }
   return null;
 }
 
 /** Says why a date cannot be ordered, in words that lead to a fix, in the interface language. */
-export function explainStoryDate(input: string, eras: Era[] = [], calendar?: Calendar | null): string {
+export function explainStoryDate(
+  input: string,
+  eras: Era[] = [],
+  calendar?: Calendar | null,
+): string {
   const trimmed = input.trim();
-  if (!trimmed) return t('No date is set.');
+  if (!trimmed) return t("No date is set.");
   const text = withoutWeekday(trimmed) ?? trimmed;
   const months = calendarFor(eras, calendar);
   const hasMonths = !!months?.months.length;
@@ -398,14 +456,21 @@ export function explainStoryDate(input: string, eras: Era[] = [], calendar?: Cal
     const known = eras.some((era) => era.name.toLowerCase() === candidate.toLowerCase());
     if (!known) {
       return hasMonths
-        ? t('"{name}" is not a known era or month. Add it in era settings, or change the date.', { name: candidate })
-        : t('"{name}" is not a known era. Add it in era settings, or change the date.', { name: candidate });
+        ? t('"{name}" is not a known era or month. Add it in era settings, or change the date.', {
+            name: candidate,
+          })
+        : t('"{name}" is not a known era. Add it in era settings, or change the date.', {
+            name: candidate,
+          });
     }
   }
   const named = months?.months[0]?.name;
   return named
-    ? t('Not a date that can be put in order. Use a year such as 312, 312-04-15 or 15 {month} 312.', { month: named })
-    : t('Not a date that can be put in order. Use a year such as 312 or 312-04-15.');
+    ? t(
+        "Not a date that can be put in order. Use a year such as 312, 312-04-15 or 15 {month} 312.",
+        { month: named },
+      )
+    : t("Not a date that can be put in order. Use a year such as 312 or 312-04-15.");
 }
 
 /** Short eras follow the year, as in "312 AE". Longer names lead, as in "Third Age 3". */
@@ -433,21 +498,25 @@ export function formatStoryYear(year: number, eras: Era[] = []): string {
 }
 
 function twoDigits(value: number): string {
-  return String(value).padStart(2, '0');
+  return String(value).padStart(2, "0");
 }
 
 /**
  * Writes a sort key as a date, using the project's month names where it can. What this
  * writes reads back to the same sort key.
  */
-export function formatStoryDate(sort: number, eras: Era[] = [], calendar?: Calendar | null): string {
+export function formatStoryDate(
+  sort: number,
+  eras: Era[] = [],
+  calendar?: Calendar | null,
+): string {
   const { year, month, day } = partsOfSort(sort);
   if (month === 0 && day === 0) return formatStoryYear(year, eras);
   const named = calendarFor(eras, calendar)?.months[month - 1];
   if (named && day <= named.days) {
-    return `${day > 0 ? `${day} ` : ''}${named.name} ${formatStoryYear(year, eras)}`;
+    return `${day > 0 ? `${day} ` : ""}${named.name} ${formatStoryYear(year, eras)}`;
   }
-  const within = `-${twoDigits(month)}${day > 0 ? `-${twoDigits(day)}` : ''}`;
+  const within = `-${twoDigits(month)}${day > 0 ? `-${twoDigits(day)}` : ""}`;
   const written = eraForYear(year, eras);
   return written ? withEraName(`${written.shown}${within}`, written.era) : `${year}${within}`;
 }
@@ -466,7 +535,7 @@ export function parseEras(json: string | null | undefined): Era[] {
   if (!Array.isArray(parsed)) return [];
   const eras: Era[] = [];
   for (const entry of parsed as Partial<Era>[]) {
-    if (!entry || typeof entry.name !== 'string' || !entry.name.trim()) continue;
+    if (!entry || typeof entry.name !== "string" || !entry.name.trim()) continue;
     const offset = Number(entry.offset ?? 0);
     if (!Number.isFinite(offset)) continue;
     const era: Era = { name: entry.name.trim(), offset };
@@ -492,16 +561,17 @@ export function parseCalendar(json: string | null | undefined): Calendar | null 
   if (!Array.isArray(entries) || entries.length === 0 || entries.length > MAX_MONTHS) return null;
   const months: CalendarMonth[] = [];
   for (const entry of entries as Partial<CalendarMonth>[]) {
-    const name = typeof entry?.name === 'string' ? entry.name.replace(/\s+/g, ' ').trim() : '';
+    const name = typeof entry?.name === "string" ? entry.name.replace(/\s+/g, " ").trim() : "";
     const days = Number(entry?.days);
-    if (!/\p{L}/u.test(name) || !Number.isInteger(days) || days < 1 || days > MAX_MONTH_DAYS) return null;
+    if (!/\p{L}/u.test(name) || !Number.isInteger(days) || days < 1 || days > MAX_MONTH_DAYS)
+      return null;
     months.push({ name, days });
   }
   return { months };
 }
 
-const ERAS_META_KEY = 'eras';
-const CALENDAR_META_KEY = 'calendar';
+const ERAS_META_KEY = "eras";
+const CALENDAR_META_KEY = "calendar";
 
 /** The project's eras. Pass them to `parseStoryDate` wherever dates are put in order. */
 export async function getEras(): Promise<Era[]> {

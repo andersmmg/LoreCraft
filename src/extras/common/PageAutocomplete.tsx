@@ -1,10 +1,10 @@
-import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { t } from '../../lib/i18n';
-import { titleKey } from '../../lib/text';
-import type { TitleEntry } from '../../lib/types';
-import { useLocale } from '../../state/language';
-import { useTitles } from '../../state/project';
+import { t } from "../../lib/i18n";
+import { titleKey } from "../../lib/text";
+import type { TitleEntry } from "../../lib/types";
+import { useLocale } from "../../state/language";
+import { useTitles } from "../../state/project";
 
 const MAX_OPTIONS = 8;
 
@@ -40,14 +40,18 @@ interface Props {
 /** A text box that offers page titles as you type. */
 export function PageAutocomplete(props: Props) {
   useLocale();
-  const { value, onChange, onPick, label, placeholder, autoFocus, excludeId, onEnter, onEscape } = props;
+  const { value, onChange, onPick, label, placeholder, autoFocus, excludeId, onEnter, onEscape } =
+    props;
   const entries = useTitles((s) => s.entries);
   const listId = useId();
   const input = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState(-1);
   const [box, setBox] = useState<{ left: number; top: number; width: number } | null>(null);
-  const options = useMemo(() => matchTitles(entries, value, excludeId), [entries, value, excludeId]);
+  const options = useMemo(
+    () => matchTitles(entries, value, excludeId),
+    [entries, value, excludeId],
+  );
   const showing = open && options.length > 0;
 
   // Fixed, because dialogs and map overlays would clip an absolute popup.
@@ -86,19 +90,19 @@ export function PageAutocomplete(props: Props) {
         }}
         onBlur={() => setOpen(false)}
         onKeyDown={(e) => {
-          if (e.key === 'ArrowDown' && options.length > 0) {
+          if (e.key === "ArrowDown" && options.length > 0) {
             e.preventDefault();
             setOpen(true);
             setHighlight((h) => (h + 1) % options.length);
-          } else if (e.key === 'ArrowUp' && options.length > 0) {
+          } else if (e.key === "ArrowUp" && options.length > 0) {
             e.preventDefault();
             setOpen(true);
             setHighlight((h) => (h <= 0 ? options.length - 1 : h - 1));
-          } else if (e.key === 'Enter') {
+          } else if (e.key === "Enter") {
             e.preventDefault();
             if (showing && highlight >= 0) pick(options[highlight]!);
             else onEnter?.(value);
-          } else if (e.key === 'Escape') {
+          } else if (e.key === "Escape") {
             if (showing) {
               // The first Escape closes the list and leaves any surrounding form open.
               e.stopPropagation();
@@ -114,7 +118,7 @@ export function PageAutocomplete(props: Props) {
         id={listId}
         className="autocomplete-popup"
         role="listbox"
-        aria-label={t('{label}: suggestions', { label })}
+        aria-label={t("{label}: suggestions", { label })}
         hidden={!showing}
         style={box ?? undefined}
       >
@@ -127,14 +131,16 @@ export function PageAutocomplete(props: Props) {
               tabIndex={-1}
               role="option"
               aria-selected={index === highlight}
-              className={`menu-item${index === highlight ? ' is-highlighted' : ''}`}
+              className={`menu-item${index === highlight ? " is-highlighted" : ""}`}
               // Keeps focus in the text box, so the list does not close before the click lands.
               onMouseDown={(e) => e.preventDefault()}
               onMouseEnter={() => setHighlight(index)}
               onClick={() => pick(entry)}
             >
               <span className="truncate">{entry.title}</span>
-              {entry.pageType !== 'article' && <span className="menu-shortcut">{entry.pageType}</span>}
+              {entry.pageType !== "article" && (
+                <span className="menu-shortcut">{entry.pageType}</span>
+              )}
             </button>
           ))}
       </div>

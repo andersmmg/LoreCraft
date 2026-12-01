@@ -9,16 +9,16 @@
  * timer after typing pauses, by parts of the screen that subscribe to them separately.
  */
 
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { TextSelection } from '@tiptap/pm/state';
-import type { Editor } from '@tiptap/react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { TextSelection } from "@tiptap/pm/state";
+import type { Editor } from "@tiptap/react";
 
-import { DetailsPanel } from './DetailsPanel';
-import { sceneKeys, scrollRoom, typewriterScroll } from './editorExtensions';
-import { nameHighlightExtension, setNameMatcher } from './nameHighlight';
-import { matcherFor, type NameMatcher } from './nameMatcher';
-import { sceneLabel, sceneSaverKey, useNodePatcher } from './shared';
-import { splitDocAt } from './splitDoc';
+import { DetailsPanel } from "./DetailsPanel";
+import { sceneKeys, scrollRoom, typewriterScroll } from "./editorExtensions";
+import { nameHighlightExtension, setNameMatcher } from "./nameHighlight";
+import { matcherFor, type NameMatcher } from "./nameMatcher";
+import { sceneLabel, sceneSaverKey, useNodePatcher } from "./shared";
+import { splitDocAt } from "./splitDoc";
 import {
   clearLiveCounts,
   forgetSceneWork,
@@ -42,32 +42,35 @@ import {
   trackFlush,
   useLive,
   useWrite,
-} from './store';
-import { displayTitle, neighborScene } from './tree';
-import { docWordCount, rangeWordCount } from './wordCount';
-import { wordsText } from './WriteStatus';
-import { RichEditor } from '../editor';
-import { isUnreadableEditor } from '../editor/RichEditor';
-import { hasUnwritten, unwrittenValue, useDocSaver } from '../editor/saving';
-import { ProsePanelHost, useProse } from '../prose';
-import { t } from '../lib/i18n';
-import { errorMessage } from '../lib/rpc';
-import { formatNumber } from '../lib/text';
-import type { Node, PmNode } from '../lib/types';
-import { toast } from '../shell/toasts';
-import { useDataVersion } from '../state/events';
-import { useLocale } from '../state/language';
-import { isFocusedPane, useIsFocusedPane, usePaneId } from '../state/nav';
-import { useTitles } from '../state/project';
-import { useSettings } from '../state/settings';
-import { useUi } from '../state/ui';
+} from "./store";
+import { displayTitle, neighborScene } from "./tree";
+import { docWordCount, rangeWordCount } from "./wordCount";
+import { wordsText } from "./WriteStatus";
+import { RichEditor } from "../editor";
+import { isUnreadableEditor } from "../editor/RichEditor";
+import { hasUnwritten, unwrittenValue, useDocSaver } from "../editor/saving";
+import { ProsePanelHost, useProse } from "../prose";
+import { t } from "../lib/i18n";
+import { errorMessage } from "../lib/rpc";
+import { formatNumber } from "../lib/text";
+import type { Node, PmNode } from "../lib/types";
+import { toast } from "../shell/toasts";
+import { useDataVersion } from "../state/events";
+import { useLocale } from "../state/language";
+import { isFocusedPane, useIsFocusedPane, usePaneId } from "../state/nav";
+import { useTitles } from "../state/project";
+import { useSettings } from "../state/settings";
+import { useUi } from "../state/ui";
 
 /** How long after a change the counts catch up. Short enough to feel live. */
 const COUNT_DELAY_MS = 120;
 
 function currentMatcher(): NameMatcher | null {
   // Names are always found, so hover cards work; the setting only hides the underline.
-  document.documentElement.classList.toggle('names-quiet', !useSettings.getState().settings.editor.highlightNames);
+  document.documentElement.classList.toggle(
+    "names-quiet",
+    !useSettings.getState().settings.editor.highlightNames,
+  );
   return matcherFor(useTitles.getState().entries);
 }
 
@@ -82,7 +85,7 @@ export function useNameHighlightSync(getEditor: () => Editor | null) {
   const enabled = useSettings((s) => s.settings.editor.highlightNames);
   useEffect(() => {
     const editor = getEditor();
-    document.documentElement.classList.toggle('names-quiet', !enabled);
+    document.documentElement.classList.toggle("names-quiet", !enabled);
     if (editor && !editor.isDestroyed) setNameMatcher(editor.view, matcherFor(entries));
   }, [entries, enabled, getEditor]);
 }
@@ -90,7 +93,7 @@ export function useNameHighlightSync(getEditor: () => Editor | null) {
 /** Puts focus in the editor, unless the person is busy in another field or dialog. */
 function focusUnlessBusy(editor: Editor) {
   const active = document.activeElement as HTMLElement | null;
-  if (active?.matches('input, textarea, select') || active?.closest('.dialog, .palette')) return;
+  if (active?.matches("input, textarea, select") || active?.closest(".dialog, .palette")) return;
   editor.view.focus();
 }
 
@@ -115,19 +118,23 @@ function restoreSelection(editor: Editor, anchor: number, head: number) {
 function neighborLabel(sceneId: string, direction: 1 | -1) {
   return (s: ReturnType<typeof useWrite.getState>) => {
     const node = neighborScene(s.index, sceneId, direction);
-    return node ? `${node.id}\n${displayTitle(node)}` : '';
+    return node ? `${node.id}\n${displayTitle(node)}` : "";
   };
 }
 
 /** The scenes before and after, under the text. It re-renders only if those change. */
 const SceneNav = memo(function SceneNav({ sceneId }: { sceneId: string }) {
   useLocale();
-  const [previousId, previousTitle] = useWrite(neighborLabel(sceneId, -1)).split('\n');
-  const [nextId, nextTitle] = useWrite(neighborLabel(sceneId, 1)).split('\n');
+  const [previousId, previousTitle] = useWrite(neighborLabel(sceneId, -1)).split("\n");
+  const [nextId, nextTitle] = useWrite(neighborLabel(sceneId, 1)).split("\n");
   return (
-    <nav className="scene-nav" aria-label={t('Scenes')}>
+    <nav className="scene-nav" aria-label={t("Scenes")}>
       {previousId ? (
-        <button type="button" className="link-button scene-nav-link" onClick={() => openScene(previousId)}>
+        <button
+          type="button"
+          className="link-button scene-nav-link"
+          onClick={() => openScene(previousId)}
+        >
           <span aria-hidden="true">←</span>
           <span className="truncate">{previousTitle}</span>
         </button>
@@ -135,13 +142,21 @@ const SceneNav = memo(function SceneNav({ sceneId }: { sceneId: string }) {
         <span />
       )}
       {nextId ? (
-        <button type="button" className="link-button scene-nav-link scene-nav-next" onClick={() => openScene(nextId)}>
+        <button
+          type="button"
+          className="link-button scene-nav-link scene-nav-next"
+          onClick={() => openScene(nextId)}
+        >
           <span className="truncate">{nextTitle}</span>
           <span aria-hidden="true">→</span>
         </button>
       ) : (
-        <button type="button" className="link-button scene-nav-link scene-nav-next" onClick={() => void newScene(sceneId)}>
-          <span>{t('New scene')}</span>
+        <button
+          type="button"
+          className="link-button scene-nav-link scene-nav-next"
+          onClick={() => void newScene(sceneId)}
+        >
+          <span>{t("New scene")}</span>
           <span aria-hidden="true">→</span>
         </button>
       )}
@@ -162,23 +177,27 @@ function FocusHud({ sceneId }: { sceneId: string }) {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => setVisible(false), 1800);
     };
-    window.addEventListener('mousemove', onMove, { passive: true });
+    window.addEventListener("mousemove", onMove, { passive: true });
     return () => {
-      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener("mousemove", onMove);
       window.clearTimeout(timer);
     };
   }, []);
   return (
-    <div className={`focus-hud${visible ? ' is-visible' : ''}`} data-testid="focus-hud">
+    <div className={`focus-hud${visible ? " is-visible" : ""}`} data-testid="focus-hud">
       <span>
         {selected === 1
-          ? t('{count} word selected', { count: formatNumber(selected) })
+          ? t("{count} word selected", { count: formatNumber(selected) })
           : selected > 0
-            ? t('{count} words selected', { count: formatNumber(selected) })
+            ? t("{count} words selected", { count: formatNumber(selected) })
             : wordsText(words)}
       </span>
-      <button type="button" className="link-button focus-hud-exit" onClick={() => useUi.getState().setFocusMode(false)}>
-        {t('Esc to exit')}
+      <button
+        type="button"
+        className="link-button focus-hud-exit"
+        onClick={() => useUi.getState().setFocusMode(false)}
+      >
+        {t("Esc to exit")}
       </button>
     </div>
   );
@@ -191,21 +210,21 @@ const SceneTitle = memo(function SceneTitle(props: {
   onLeave: () => void;
 }) {
   useLocale();
-  const title = useWrite((s) => s.index.byId.get(props.sceneId)?.title) ?? '';
+  const title = useWrite((s) => s.index.byId.get(props.sceneId)?.title) ?? "";
   return (
     <textarea
       ref={props.titleRef}
       className="scene-title"
-      aria-label={t('Scene title')}
-      placeholder={t('Untitled scene')}
+      aria-label={t("Scene title")}
+      placeholder={t("Untitled scene")}
       rows={1}
       spellCheck
       value={title}
-      onChange={(e) => props.patch({ title: e.target.value.replace(/\s*\n\s*/g, ' ') })}
+      onChange={(e) => props.patch({ title: e.target.value.replace(/\s*\n\s*/g, " ") })}
       onKeyDown={(e) => {
         const box = e.currentTarget;
         const atEnd = box.selectionStart === box.value.length;
-        if (e.key === 'Enter' || (e.key === 'ArrowDown' && atEnd)) {
+        if (e.key === "Enter" || (e.key === "ArrowDown" && atEnd)) {
           e.preventDefault();
           props.onLeave();
         }
@@ -238,7 +257,7 @@ function ChangedElsewhereWatcher(props: {
 }) {
   const { id, editorRef, onChanged } = props;
   const rowUpdatedAt = useWrite((s) => s.index.byId.get(id)?.updatedAt);
-  const pagesVersion = useDataVersion('pages');
+  const pagesVersion = useDataVersion("pages");
   const checkedPages = useRef(pagesVersion);
   useEffect(() => {
     // Renaming a page rewrites links in the text without touching the scene's date.
@@ -300,7 +319,11 @@ function LoadedScene(props: { node: Node; onChangedElsewhere: (node: Node) => vo
     const editor = editorRef.current;
     if (!editor || editor.isDestroyed) return;
     const { doc, selection } = editor.state;
-    setLiveCounts(id, docWordCount(doc), selection.empty ? 0 : rangeWordCount(doc, selection.from, selection.to));
+    setLiveCounts(
+      id,
+      docWordCount(doc),
+      selection.empty ? 0 : rangeWordCount(doc, selection.from, selection.to),
+    );
   }, [id]);
 
   const scheduleCounts = useCallback(() => {
@@ -334,7 +357,7 @@ function LoadedScene(props: { node: Node; onChangedElsewhere: (node: Node) => vo
       setNameMatcher(editor.view, currentMatcher());
       const place = scenePlace(id);
       if (place && place.anchor > 0) restoreSelection(editor, place.anchor, place.head);
-      editor.on('selectionUpdate', () => {
+      editor.on("selectionUpdate", () => {
         const { anchor, head } = editor.state.selection;
         rememberCursor(id, anchor, head);
         scheduleCounts();
@@ -356,7 +379,9 @@ function LoadedScene(props: { node: Node; onChangedElsewhere: (node: Node) => vo
         },
         // What shows of a scene this version cannot read is not the scene, so it never splits.
         partsAtCursor: () =>
-          isUnreadableEditor(editor) ? null : splitDocAt(editor.state.doc, editor.state.selection.from),
+          isUnreadableEditor(editor)
+            ? null
+            : splitDocAt(editor.state.doc, editor.state.selection.from),
         flush: () => Promise.all([flushRef.current(), flushPatchRef.current()]),
         reload: () => {
           loadScene(id).then(
@@ -365,7 +390,13 @@ function LoadedScene(props: { node: Node; onChangedElsewhere: (node: Node) => vo
               onChangedElsewhereRef.current(stored);
             },
             // It stays read-only, because what it shows is out of date.
-            (e) => toast(t('Could not show the new text of this scene: {reason}', { reason: errorMessage(e) }), 'error'),
+            (e) =>
+              toast(
+                t("Could not show the new text of this scene: {reason}", {
+                  reason: errorMessage(e),
+                }),
+                "error",
+              ),
           );
         },
       });
@@ -387,14 +418,18 @@ function LoadedScene(props: { node: Node; onChangedElsewhere: (node: Node) => vo
 
   useLayoutEffect(() => {
     const place = scenePlace(id);
-    if (place && place.scrollTop > 0 && scrollerRef.current) scrollerRef.current.scrollTop = place.scrollTop;
+    if (place && place.scrollTop > 0 && scrollerRef.current)
+      scrollerRef.current.scrollTop = place.scrollTop;
   }, [id]);
 
   useEffect(() => {
     rememberKnownUpdate(id, node.updatedAt);
     return () => {
       window.clearTimeout(countTimer.current);
-      trackFlush(id, Promise.all([flush(), flushPatch()]).finally(() => forgetSceneWork(id)));
+      trackFlush(
+        id,
+        Promise.all([flush(), flushPatch()]).finally(() => forgetSceneWork(id)),
+      );
       clearLiveCounts(id);
       registerEditorFocuser(paneId, null);
       registerOpenScene(paneId, null);
@@ -424,7 +459,10 @@ function LoadedScene(props: { node: Node; onChangedElsewhere: (node: Node) => vo
   }, [focusMode]);
 
   const toolbar = showBar && !focusMode;
-  const source = useMemo(() => ({ kind: 'node' as const, id, title: displayTitle(node) }), [id, node]);
+  const source = useMemo(
+    () => ({ kind: "node" as const, id, title: displayTitle(node) }),
+    [id, node],
+  );
   // Only what the editor really depends on can re-render it.
   const editor = useMemo(
     () => (
@@ -433,7 +471,7 @@ function LoadedScene(props: { node: Node; onChangedElsewhere: (node: Node) => vo
         content={node.content}
         editable
         variant="manuscript"
-        placeholder={t('Start writing this scene…')}
+        placeholder={t("Start writing this scene…")}
         toolbar={toolbar}
         source={source}
         extensions={extensions}
@@ -447,19 +485,24 @@ function LoadedScene(props: { node: Node; onChangedElsewhere: (node: Node) => vo
   const focusText = useCallback(() => editorRef.current?.view.focus(), []);
 
   return (
-    <div className={`scene-layout${focusMode ? ' is-focus' : ''}`}>
+    <div className={`scene-layout${focusMode ? " is-focus" : ""}`}>
       <ChangedElsewhereWatcher id={id} editorRef={editorRef} onChanged={onChangedElsewhere} />
       <div
-        className={`write-scroll${typewriter ? ' is-typewriter' : ''}`}
+        className={`write-scroll${typewriter ? " is-typewriter" : ""}`}
         ref={scrollerRef}
         onScroll={(e) => rememberScroll(id, e.currentTarget.scrollTop)}
         onMouseDown={(e) => {
           // The margins and the space under the text act like part of the page. The
           // scrollbar belongs to this element too, and has to be left alone.
           const scroller = e.currentTarget;
-          const onScrollbar = e.clientX >= scroller.getBoundingClientRect().left + scroller.clientWidth;
+          const onScrollbar =
+            e.clientX >= scroller.getBoundingClientRect().left + scroller.clientWidth;
           const target = e.target as HTMLElement;
-          if (!onScrollbar && editorRef.current && (target === scroller || target.classList.contains('write-page'))) {
+          if (
+            !onScrollbar &&
+            editorRef.current &&
+            (target === scroller || target.classList.contains("write-page"))
+          ) {
             e.preventDefault();
             focusNearest(editorRef.current, e.clientX, e.clientY);
           }
@@ -471,7 +514,9 @@ function LoadedScene(props: { node: Node; onChangedElsewhere: (node: Node) => vo
           {!focusMode && <SceneNav sceneId={id} />}
         </div>
       </div>
-      {detailsOpen && !proseOpen && !focusMode && <DetailsPanel node={node} notesRef={notesRef} patch={patch} />}
+      {detailsOpen && !proseOpen && !focusMode && (
+        <DetailsPanel node={node} notesRef={notesRef} patch={patch} />
+      )}
       <ProsePanelHost sceneId={id} />
       {focusMode && <FocusHud sceneId={id} />}
     </div>
@@ -479,7 +524,13 @@ function LoadedScene(props: { node: Node; onChangedElsewhere: (node: Node) => vo
 }
 
 /** Loads a scene. The old one stays on screen until the new one is ready, to avoid a flash. */
-export const SceneEditor = memo(function SceneEditor({ sceneId, bookId }: { sceneId: string; bookId: string }) {
+export const SceneEditor = memo(function SceneEditor({
+  sceneId,
+  bookId,
+}: {
+  sceneId: string;
+  bookId: string;
+}) {
   const [loaded, setLoaded] = useState<{ node: Node; revision: number } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -508,7 +559,9 @@ export const SceneEditor = memo(function SceneEditor({ sceneId, bookId }: { scen
   }, [sceneId, loaded?.node.id]);
 
   const onChangedElsewhere = useCallback((node: Node) => {
-    setLoaded((current) => (current?.node.id === node.id ? { node, revision: current.revision + 1 } : current));
+    setLoaded((current) =>
+      current?.node.id === node.id ? { node, revision: current.revision + 1 } : current,
+    );
   }, []);
 
   if (problem) {

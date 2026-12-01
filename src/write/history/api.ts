@@ -1,12 +1,12 @@
 /** Calls that make big changes to pages and scenes reversible. */
 
-import { flushAllEditors } from '../../editor/saving';
-import { t } from '../../lib/i18n';
-import { errorMessage, rpc } from '../../lib/rpc';
-import { toast } from '../../shell/toasts';
+import { flushAllEditors } from "../../editor/saving";
+import { t } from "../../lib/i18n";
+import { errorMessage, rpc } from "../../lib/rpc";
+import { toast } from "../../shell/toasts";
 
 /** The code `nodes.restore` fails with when a merged scene's text has changed in the other scene. */
-export const MERGED_TEXT_CHANGED = 'MERGED_TEXT_CHANGED';
+export const MERGED_TEXT_CHANGED = "MERGED_TEXT_CHANGED";
 
 export const sceneUndo = {
   /**
@@ -14,12 +14,12 @@ export const sceneUndo = {
    * text back out of that scene, so it is not there twice. `force` restores it even when that
    * text has changed since the merge, and leaves the other scene as it is.
    */
-  restore: (id: string, force = false) => rpc<boolean>('nodes.restore', { id, force }),
+  restore: (id: string, force = false) => rpc<boolean>("nodes.restore", { id, force }),
 };
 
 /** One document a project-wide replace or an import wrote, as its result lists it. */
 export interface BulkChange {
-  kind: 'page' | 'node';
+  kind: "page" | "node";
   id: string;
   revisionId: string | null;
   after: string | null;
@@ -27,7 +27,7 @@ export interface BulkChange {
 
 /** Something an import made or put in the trash. */
 export interface BulkItem {
-  kind: 'page' | 'node' | 'book';
+  kind: "page" | "node" | "book";
   id: string;
 }
 
@@ -42,14 +42,17 @@ export interface BulkUndone {
   restored: number;
   trashed: number;
   /** Edited since the change, so left as they are. */
-  kept: { kind: 'page' | 'node'; id: string; title: string }[];
+  kept: { kind: "page" | "node"; id: string; title: string }[];
 }
 
-export const undoBulk = (undo: BulkUndo) => rpc<BulkUndone>('revisions.undo', undo);
+export const undoBulk = (undo: BulkUndo) => rpc<BulkUndone>("revisions.undo", undo);
 
 /** True if undoing would do anything. */
 export function canUndo(undo: BulkUndo | undefined | null): undo is BulkUndo {
-  return !!undo && ((undo.changes?.length ?? 0) + (undo.created?.length ?? 0) + (undo.removed?.length ?? 0)) > 0;
+  return (
+    !!undo &&
+    (undo.changes?.length ?? 0) + (undo.created?.length ?? 0) + (undo.removed?.length ?? 0) > 0
+  );
 }
 
 /**
@@ -60,17 +63,27 @@ export async function undoBulkChange(undo: BulkUndo): Promise<boolean> {
   try {
     await flushAllEditors();
     const done = await undoBulk(undo);
-    const kept = done.kept.map((k) => `“${k.title}”`).join(', ');
+    const kept = done.kept.map((k) => `“${k.title}”`).join(", ");
     if (done.kept.length === 0) {
-      toast(t('Undone.'), 'success');
+      toast(t("Undone."), "success");
     } else if (done.kept.length === 1) {
-      toast(t('Undone, except for {titles}, which was edited since. Its History has the earlier text.', { titles: kept }));
+      toast(
+        t(
+          "Undone, except for {titles}, which was edited since. Its History has the earlier text.",
+          { titles: kept },
+        ),
+      );
     } else {
-      toast(t('Undone, except for {titles}, which were edited since. Their History has the earlier text.', { titles: kept }));
+      toast(
+        t(
+          "Undone, except for {titles}, which were edited since. Their History has the earlier text.",
+          { titles: kept },
+        ),
+      );
     }
     return true;
   } catch (e) {
-    toast(t('Could not undo it: {reason}', { reason: errorMessage(e) }), 'error');
+    toast(t("Could not undo it: {reason}", { reason: errorMessage(e) }), "error");
     return false;
   }
 }

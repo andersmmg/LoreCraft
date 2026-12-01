@@ -11,26 +11,36 @@ export interface WritingLanguage {
   /** As its own writers name it, which is how people look for it in a list. */
   nativeName: string;
   /** The script its dictionary covers. Words in other scripts are not checked. */
-  dictionaryScript?: 'latin' | 'cyrillic';
+  dictionaryScript?: "latin" | "cyrillic";
 }
 
-export const DEFAULT_WRITING_LANGUAGE = 'en-US';
+export const DEFAULT_WRITING_LANGUAGE = "en-US";
 
 export const WRITING_LANGUAGES: WritingLanguage[] = [
-  { code: 'en-US', name: 'American English', nativeName: 'English (United States)', dictionaryScript: 'latin' },
-  { code: 'en-GB', name: 'British English', nativeName: 'English (United Kingdom)', dictionaryScript: 'latin' },
-  { code: 'es', name: 'Spanish', nativeName: 'Español', dictionaryScript: 'latin' },
-  { code: 'fr', name: 'French', nativeName: 'Français', dictionaryScript: 'latin' },
-  { code: 'de', name: 'German', nativeName: 'Deutsch', dictionaryScript: 'latin' },
-  { code: 'pt', name: 'Portuguese', nativeName: 'Português', dictionaryScript: 'latin' },
-  { code: 'it', name: 'Italian', nativeName: 'Italiano', dictionaryScript: 'latin' },
-  { code: 'ru', name: 'Russian', nativeName: 'Русский', dictionaryScript: 'cyrillic' },
-  { code: 'zh', name: 'Chinese', nativeName: '中文' },
-  { code: 'ja', name: 'Japanese', nativeName: '日本語' },
-  { code: 'ko', name: 'Korean', nativeName: '한국어' },
-  { code: 'ar', name: 'Arabic', nativeName: 'العربية' },
-  { code: 'he', name: 'Hebrew', nativeName: 'עברית' },
-  { code: 'th', name: 'Thai', nativeName: 'ไทย' },
+  {
+    code: "en-US",
+    name: "American English",
+    nativeName: "English (United States)",
+    dictionaryScript: "latin",
+  },
+  {
+    code: "en-GB",
+    name: "British English",
+    nativeName: "English (United Kingdom)",
+    dictionaryScript: "latin",
+  },
+  { code: "es", name: "Spanish", nativeName: "Español", dictionaryScript: "latin" },
+  { code: "fr", name: "French", nativeName: "Français", dictionaryScript: "latin" },
+  { code: "de", name: "German", nativeName: "Deutsch", dictionaryScript: "latin" },
+  { code: "pt", name: "Portuguese", nativeName: "Português", dictionaryScript: "latin" },
+  { code: "it", name: "Italian", nativeName: "Italiano", dictionaryScript: "latin" },
+  { code: "ru", name: "Russian", nativeName: "Русский", dictionaryScript: "cyrillic" },
+  { code: "zh", name: "Chinese", nativeName: "中文" },
+  { code: "ja", name: "Japanese", nativeName: "日本語" },
+  { code: "ko", name: "Korean", nativeName: "한국어" },
+  { code: "ar", name: "Arabic", nativeName: "العربية" },
+  { code: "he", name: "Hebrew", nativeName: "עברית" },
+  { code: "th", name: "Thai", nativeName: "ไทย" },
 ];
 
 export function languageInfo(code: string): WritingLanguage | undefined {

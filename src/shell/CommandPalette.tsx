@@ -1,17 +1,17 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { allCommands, isEnabled } from './commands';
-import { useUi } from '../state/ui';
-import { useTitles } from '../state/project';
-import { useNav } from '../state/nav';
-import { titleKey } from '../lib/text';
-import { t } from '../lib/i18n';
-import { useLocale } from '../state/language';
-import { rpc } from '../lib/rpc';
-import { useDataVersion } from '../state/events';
+import { allCommands, isEnabled } from "./commands";
+import { useUi } from "../state/ui";
+import { useTitles } from "../state/project";
+import { useNav } from "../state/nav";
+import { titleKey } from "../lib/text";
+import { t } from "../lib/i18n";
+import { useLocale } from "../state/language";
+import { rpc } from "../lib/rpc";
+import { useDataVersion } from "../state/events";
 
 /** Every scene in reading order, labeled with its book and chapter. */
-const sceneOptions = () => rpc<{ id: string; label: string }[]>('pages.sceneOptions');
+const sceneOptions = () => rpc<{ id: string; label: string }[]>("pages.sceneOptions");
 
 interface Item {
   key: string;
@@ -34,9 +34,9 @@ export function CommandPalette() {
   const open = useUi((s) => s.paletteOpen);
   const setOpen = useUi((s) => s.setPaletteOpen);
   const titles = useTitles((s) => s.entries);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState("");
   const [scenes, setScenes] = useState<{ id: string; label: string }[]>([]);
-  const sceneVersion = useDataVersion('books', 'nodes');
+  const sceneVersion = useDataVersion("books", "nodes");
   const [index, setIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -50,8 +50,9 @@ export function CommandPalette() {
   useLayoutEffect(() => {
     if (open) {
       const active = document.activeElement;
-      returnFocus.current = active instanceof HTMLElement && active !== document.body ? active : null;
-      setQuery('');
+      returnFocus.current =
+        active instanceof HTMLElement && active !== document.body ? active : null;
+      setQuery("");
       setIndex(0);
       pointer.current = null;
       inputRef.current?.focus();
@@ -60,7 +61,8 @@ export function CommandPalette() {
       const back = returnFocus.current;
       returnFocus.current = null;
       const active = document.activeElement;
-      if (back?.isConnected && (!active || active === document.body)) back.focus({ preventScroll: true });
+      if (back?.isConnected && (!active || active === document.body))
+        back.focus({ preventScroll: true });
     }
   }, [open]);
 
@@ -88,7 +90,7 @@ export function CommandPalette() {
   const items = useMemo<Item[]>(() => {
     if (!open) return [];
     const pages: Item[] = titles
-      .filter((entry) => matches(query, `${entry.title} ${entry.aliases.join(' ')}`))
+      .filter((entry) => matches(query, `${entry.title} ${entry.aliases.join(" ")}`))
       .sort((a, b) => {
         // Titles that start with the query come first.
         const q = titleKey(query);
@@ -98,9 +100,9 @@ export function CommandPalette() {
       .map((entry) => ({
         key: `page:${entry.id}`,
         label: entry.title,
-        hint: entry.pageType === 'article' ? undefined : entry.pageType,
-        group: t('Pages'),
-        run: () => useNav.getState().go({ view: 'page', id: entry.id }),
+        hint: entry.pageType === "article" ? undefined : entry.pageType,
+        group: t("Pages"),
+        run: () => useNav.getState().go({ view: "page", id: entry.id }),
       }));
     // Scenes only once something is typed, since a whole series would bury the commands.
     const sceneItems: Item[] = !query.trim()
@@ -111,28 +113,30 @@ export function CommandPalette() {
           .map((scene) => ({
             key: `scene:${scene.id}`,
             label: scene.label,
-            group: t('Scenes'),
-            run: () => useNav.getState().go({ view: 'write', nodeId: scene.id }),
+            group: t("Scenes"),
+            run: () => useNav.getState().go({ view: "write", nodeId: scene.id }),
           }));
     const commands: Item[] = allCommands()
       .filter((c) => c.palette !== false && isEnabled(c))
-      .filter((c) => matches(query, `${c.title} ${c.keywords ?? ''} ${c.menu ?? ''}`))
+      .filter((c) => matches(query, `${c.title} ${c.keywords ?? ""} ${c.menu ?? ""}`))
       .slice(0, 30)
       .map((c) => ({
         key: `cmd:${c.id}`,
         label: c.title,
         hint: c.shortcut,
-        group: t('Commands'),
+        group: t("Commands"),
         run: () => void c.run(),
       }));
     // With no query, commands are the more useful starting list.
     return query.trim() ? [...pages, ...sceneItems, ...commands] : [...commands, ...pages];
+    // `t` and the command list read the language and the state without taking them as arguments.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, query, titles, scenes, locale]);
 
   useEffect(() => setIndex(0), [query]);
 
   useEffect(() => {
-    listRef.current?.querySelector('.is-selected')?.scrollIntoView({ block: 'nearest' });
+    listRef.current?.querySelector(".is-selected")?.scrollIntoView({ block: "nearest" });
   }, [index]);
 
   if (!open) return null;
@@ -145,42 +149,57 @@ export function CommandPalette() {
   };
 
   return (
-    <div className="dialog-backdrop palette-backdrop" onMouseDown={(e) => e.target === e.currentTarget && close()}>
-      <div className="palette" role="dialog" aria-modal="true" aria-label={t('Command palette')}>
+    <div
+      className="dialog-backdrop palette-backdrop"
+      onMouseDown={(e) => e.target === e.currentTarget && close()}
+    >
+      <div className="palette" role="dialog" aria-modal="true" aria-label={t("Command palette")}>
         <input
           role="combobox"
-          aria-label={t('Search pages and commands')}
+          aria-label={t("Search pages and commands")}
           aria-expanded={items.length > 0}
           aria-controls="palette-list"
           aria-autocomplete="list"
           aria-activedescendant={items[index] ? `palette-option-${index}` : undefined}
           ref={inputRef}
           className="palette-input"
-          placeholder={t('Search pages and commands…')}
+          placeholder={t("Search pages and commands…")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Escape') {
+            if (e.key === "Escape") {
               e.stopPropagation();
               close();
-            } else if (e.key === 'ArrowDown') {
+            } else if (e.key === "ArrowDown") {
               e.preventDefault();
               setIndex((i) => Math.min(items.length - 1, i + 1));
-            } else if (e.key === 'ArrowUp') {
+            } else if (e.key === "ArrowUp") {
               e.preventDefault();
               setIndex((i) => Math.max(0, i - 1));
-            } else if (e.key === 'Enter') {
+            } else if (e.key === "Enter") {
               e.preventDefault();
               runItem(items[index]);
             }
           }}
         />
-        <div className="palette-list" id="palette-list" ref={listRef} role="listbox" aria-label={t('Pages and commands')}>
-          {items.length === 0 && <div className="palette-empty" role="status">{t('Nothing matches.')}</div>}
+        <div
+          className="palette-list"
+          id="palette-list"
+          ref={listRef}
+          role="listbox"
+          aria-label={t("Pages and commands")}
+        >
+          {items.length === 0 && (
+            <div className="palette-empty" role="status">
+              {t("Nothing matches.")}
+            </div>
+          )}
           {items.map((item, i) => (
             <div key={item.key} role="presentation">
               {(i === 0 || items[i - 1]!.group !== item.group) && (
-                <div className="palette-group" role="presentation" aria-hidden="true">{item.group}</div>
+                <div className="palette-group" role="presentation" aria-hidden="true">
+                  {item.group}
+                </div>
               )}
               <button
                 type="button"
@@ -188,7 +207,7 @@ export function CommandPalette() {
                 tabIndex={-1}
                 role="option"
                 aria-selected={i === index}
-                className={`palette-item${i === index ? ' is-selected' : ''}`}
+                className={`palette-item${i === index ? " is-selected" : ""}`}
                 onMouseMove={(e) => pointerMoved(e, i)}
                 onClick={() => runItem(item)}
               >

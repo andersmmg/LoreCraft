@@ -4,21 +4,21 @@
  * one line to `KINDS`. See "Adding an MCP tool" in docs/MCP.md.
  */
 
-import type { ProposalKind } from './types';
-import { newPageKind } from './newPage';
-import { newChapterKind, newSceneKind } from './newScene';
-import { sceneDetailsKind } from './sceneDetails';
-import { styleGuideKind } from './styleGuide';
-import { STRUCTURE_KINDS } from './structure';
-import { editKind, insertKind, rewriteKind } from './text';
-import { WIKI_KINDS } from './wiki';
-import { stylesKinds } from './styles';
-import { promptsKinds } from './prompts';
-import { ideasKinds } from './ideas';
-import { commentsKinds } from './comments';
-import { canvasCreateKind, canvasEditKind, canvasRenameKind, canvasTrashKind } from './canvas';
-import { consistencyRunKind, findingStatusKind } from './checks';
-import { mediaLabelKind } from './media';
+import type { ProposalKind } from "./types";
+import { newPageKind } from "./newPage";
+import { newChapterKind, newSceneKind } from "./newScene";
+import { sceneDetailsKind } from "./sceneDetails";
+import { styleGuideKind } from "./styleGuide";
+import { STRUCTURE_KINDS } from "./structure";
+import { editKind, insertKind, rewriteKind } from "./text";
+import { WIKI_KINDS } from "./wiki";
+import { stylesKinds } from "./styles";
+import { promptsKinds } from "./prompts";
+import { ideasKinds } from "./ideas";
+import { commentsKinds } from "./comments";
+import { canvasCreateKind, canvasEditKind, canvasRenameKind, canvasTrashKind } from "./canvas";
+import { consistencyRunKind, findingStatusKind } from "./checks";
+import { mediaLabelKind } from "./media";
 
 export const KINDS: ProposalKind[] = [
   editKind,
@@ -51,5 +51,5 @@ export function kindFor(name: string): ProposalKind | undefined {
   return byName.get(name);
 }
 
-export type { ApplyResult, ProposalKind, UndoResult } from './types';
-export { defineKind } from './types';
+export type { ApplyResult, ProposalKind, UndoResult } from "./types";
+export { defineKind } from "./types";

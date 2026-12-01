@@ -1,11 +1,11 @@
 /** Takes the writer to the words a finding quotes. */
 
-import type { Node as PmDoc } from '@tiptap/pm/model';
+import type { Node as PmDoc } from "@tiptap/pm/model";
 
-import { waitForEditor, type EditorEntry } from '../editor/ai';
-import { useNav } from '../state/nav';
-import { cleanQuote, indexOfWhole, normalizeWithMap } from './quotes';
-import type { Evidence } from './types';
+import { waitForEditor, type EditorEntry } from "../editor/ai";
+import { useNav } from "../state/nav";
+import { cleanQuote, indexOfWhole, normalizeWithMap } from "./quotes";
+import type { Evidence } from "./types";
 
 export interface DocRange {
   from: number;
@@ -20,18 +20,18 @@ export function locateQuote(doc: PmDoc, quote: string): DocRange | null {
   doc.descendants((node, pos) => {
     if (found) return false;
     if (!node.isTextblock) return true;
-    let text = '';
+    let text = "";
     const positions: number[] = [];
     node.forEach((child, offset) => {
       const start = pos + 1 + offset;
       if (child.isText) {
-        const piece = child.text ?? '';
+        const piece = child.text ?? "";
         for (let i = 0; i < piece.length; i += 1) {
           text += piece[i];
           positions.push(start + i);
         }
       } else {
-        text += ' ';
+        text += " ";
         positions.push(start);
       }
     });
@@ -67,7 +67,7 @@ export async function showRange(entry: EditorEntry, range: DocRange): Promise<vo
   editor.commands.setTextSelection(range);
   const { node } = editor.view.domAtPos(range.from);
   const element = node instanceof Element ? node : node.parentElement;
-  element?.scrollIntoView({ block: 'center' });
+  element?.scrollIntoView({ block: "center" });
   if (editor.isEditable) editor.view.focus();
 }
 
@@ -75,20 +75,23 @@ export async function showRange(entry: EditorEntry, range: DocRange): Promise<vo
  * Opens a page or scene at a quote. A quote from an infobox or a scene's details is not in the
  * document's text, so that opens the document at its top, or at the infobox on a page.
  */
-export async function openEvidence(evidence: Evidence, options: { edit?: boolean } = {}): Promise<{ entry: EditorEntry | null; range: DocRange | null }> {
+export async function openEvidence(
+  evidence: Evidence,
+  options: { edit?: boolean } = {},
+): Promise<{ entry: EditorEntry | null; range: DocRange | null }> {
   const { go } = useNav.getState();
-  if (evidence.sourceKind === 'node') {
-    go({ view: 'write', nodeId: evidence.sourceId });
+  if (evidence.sourceKind === "node") {
+    go({ view: "write", nodeId: evidence.sourceId });
   } else {
-    go({ view: 'page', id: evidence.sourceId, tab: options.edit ? 'edit' : 'read' });
+    go({ view: "page", id: evidence.sourceId, tab: options.edit ? "edit" : "read" });
   }
   const entry = await waitForEditor(evidence.sourceKind, evidence.sourceId, 5000);
   if (!entry) return { entry: null, range: null };
   const range = locateQuote(entry.editor.state.doc, evidence.quote);
   if (range) await showRange(entry, range);
-  else if (evidence.sourceKind === 'page') {
+  else if (evidence.sourceKind === "page") {
     await nextFrames(2);
-    document.querySelector('.wiki-infobox')?.scrollIntoView({ block: 'center' });
+    document.querySelector(".wiki-infobox")?.scrollIntoView({ block: "center" });
   }
   return { entry, range };
 }

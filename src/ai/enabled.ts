@@ -1,7 +1,7 @@
 /** Whether AI features are on. */
 
-import type { Command } from '../shell/commands';
-import { useSettings } from '../state/settings';
+import type { Command } from "../shell/commands";
+import { useSettings } from "../state/settings";
 
 export function aiEnabled(): boolean {
   return useSettings.getState().settings.ai.enabled;

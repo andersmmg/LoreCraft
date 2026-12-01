@@ -3,11 +3,11 @@
  * an answer about text that has since changed is of no use to anyone.
  */
 
-import type { PmNode } from '../lib/types';
-import type { ProseReport } from './analyze';
-import { ProseEngine, type AnalyzeRequest } from './engine';
-import { WORKER_FAILED } from './messages';
-import type { FromWorker, ToWorker } from './protocol';
+import type { PmNode } from "../lib/types";
+import type { ProseReport } from "./analyze";
+import { ProseEngine, type AnalyzeRequest } from "./engine";
+import { WORKER_FAILED } from "./messages";
+import type { FromWorker, ToWorker } from "./protocol";
 
 class ProseClient {
   private worker: Worker | null = null;
@@ -15,13 +15,17 @@ class ProseClient {
   private local: ProseEngine | null = null;
   private versions = new Map<string, string>();
   private nextRequest = 1;
-  private waiting: { id: number; resolve: (report: ProseReport | null) => void; reject: (e: Error) => void } | null = null;
+  private waiting: {
+    id: number;
+    resolve: (report: ProseReport | null) => void;
+    reject: (e: Error) => void;
+  } | null = null;
 
   private start() {
     if (this.worker || this.local) return;
     try {
       // Vite finds and bundles the worker from this exact form.
-      const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+      const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
       worker.onmessage = (event: MessageEvent<FromWorker>) => this.receive(event.data);
       worker.onerror = (event) => this.fail(event.message || WORKER_FAILED);
       this.worker = worker;
@@ -44,7 +48,7 @@ class ProseClient {
     if (message.requestId !== this.waiting?.id) return;
     const { resolve, reject } = this.waiting;
     this.waiting = null;
-    if (message.type === 'report') resolve(message.report);
+    if (message.type === "report") resolve(message.report);
     else reject(new Error(message.message));
   }
 
@@ -61,14 +65,14 @@ class ProseClient {
     this.start();
     this.versions.set(id, version);
     if (this.local) this.local.setScene(id, doc);
-    else this.post({ type: 'scene', id, doc });
+    else this.post({ type: "scene", id, doc });
   }
 
   /** Lets go of everything, as when another project opens. */
   reset() {
     for (const id of this.versions.keys()) {
       if (this.local) this.local.forget(id);
-      else this.post({ type: 'forget', id });
+      else this.post({ type: "forget", id });
     }
     this.versions.clear();
   }
@@ -94,7 +98,7 @@ class ProseClient {
           }
         }, 0);
       } else {
-        this.post({ type: 'analyze', requestId: id, request });
+        this.post({ type: "analyze", requestId: id, request });
       }
     });
   }

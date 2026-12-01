@@ -4,10 +4,10 @@
  * there is nothing else, since "this page" means the article, not its Talk tab.
  */
 
-import type { Editor } from '@tiptap/core';
+import type { Editor } from "@tiptap/core";
 
-import type { EditorSource } from '../RichEditor';
-import { useNav } from '../../state/nav';
+import type { EditorSource } from "../RichEditor";
+import { useNav } from "../../state/nav";
 
 export interface EditorEntry {
   editor: Editor;
@@ -73,7 +73,7 @@ function isCopy(entry: EditorEntry): boolean {
 
 function inFocusedPane(entry: EditorEntry): boolean {
   const dom = entry.editor.view?.dom as HTMLElement | undefined;
-  const pane = dom?.closest?.('[data-pane-id]')?.getAttribute('data-pane-id');
+  const pane = dom?.closest?.("[data-pane-id]")?.getAttribute("data-pane-id");
   return pane === useNav.getState().focusedPaneId;
 }
 
@@ -86,7 +86,7 @@ export function activeEditor(): EditorEntry | null {
   let bestRank = -1;
   for (const entry of entries) {
     if (entry.editor.isDestroyed || isCopy(entry)) continue;
-    const rank = (inFocusedPane(entry) ? 2 : 0) + (entry.source.kind === 'notes' ? 0 : 1);
+    const rank = (inFocusedPane(entry) ? 2 : 0) + (entry.source.kind === "notes" ? 0 : 1);
     if (!best || rank > bestRank || (rank === bestRank && entry.lastUsed > best.lastUsed)) {
       best = entry;
       bestRank = rank;
@@ -95,9 +95,15 @@ export function activeEditor(): EditorEntry | null {
   return best;
 }
 
-export function editorFor(kind: EditorSource['kind'], id: string): EditorEntry | null {
+export function editorFor(kind: EditorSource["kind"], id: string): EditorEntry | null {
   for (const entry of entries) {
-    if (!entry.editor.isDestroyed && entry.source.kind === kind && entry.source.id === id && !isCopy(entry)) return entry;
+    if (
+      !entry.editor.isDestroyed &&
+      entry.source.kind === kind &&
+      entry.source.id === id &&
+      !isCopy(entry)
+    )
+      return entry;
   }
   return null;
 }
@@ -114,7 +120,11 @@ export function subscribeEditors(listener: () => void): () => void {
 }
 
 /** Waits for an editor to appear, as after navigating to the document it belongs to. */
-export function waitForEditor(kind: EditorSource['kind'], id: string, timeoutMs = 3000): Promise<EditorEntry | null> {
+export function waitForEditor(
+  kind: EditorSource["kind"],
+  id: string,
+  timeoutMs = 3000,
+): Promise<EditorEntry | null> {
   const now = editorFor(kind, id);
   if (now) return Promise.resolve(now);
   return new Promise((resolve) => {

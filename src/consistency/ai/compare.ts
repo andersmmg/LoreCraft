@@ -7,12 +7,18 @@
  * whether this catches invented contradictions is a promise of the plan.
  */
 
-import { estimateTokens } from '../../ai/context';
-import { pmToPlainText } from '../../editor/convert';
-import { allFieldValues, fieldValueAt, type StoryMoment } from '../../lib/facts';
-import { t } from '../../lib/i18n';
-import { titleKey } from '../../lib/text';
-import { indexOfWhole, normalizeForQuote, originalWords, quoteProblem, sentenceHolding } from '../quotes';
+import { estimateTokens } from "../../ai/context";
+import { pmToPlainText } from "../../editor/convert";
+import { allFieldValues, fieldValueAt, type StoryMoment } from "../../lib/facts";
+import { t } from "../../lib/i18n";
+import { titleKey } from "../../lib/text";
+import {
+  indexOfWhole,
+  normalizeForQuote,
+  originalWords,
+  quoteProblem,
+  sentenceHolding,
+} from "../quotes";
 import {
   momentOf,
   sceneDate,
@@ -23,14 +29,31 @@ import {
   type World,
   type WorldNode,
   type WorldPage,
-} from '../rules/world';
-import type { Evidence, FindingDraft, FindingSeverity } from '../types';
-import type { Claim } from './claims';
-import { contentHash, pagesForPage, pagesForScene, renderPage, subjectPage, usablePage, usableScene } from './lore';
-import { BETWEEN_SCHEMA, BETWEEN_SYSTEM, COMPARE_SCHEMA, COMPARE_SYSTEM, loreBlock, PAGE_COMPARE_SYSTEM, pageBlock, sceneBlock } from './prompts';
-import type { AiBackend, RunStats } from './types';
+} from "../rules/world";
+import type { Evidence, FindingDraft, FindingSeverity } from "../types";
+import type { Claim } from "./claims";
+import {
+  contentHash,
+  pagesForPage,
+  pagesForScene,
+  renderPage,
+  subjectPage,
+  usablePage,
+  usableScene,
+} from "./lore";
+import {
+  BETWEEN_SCHEMA,
+  BETWEEN_SYSTEM,
+  COMPARE_SCHEMA,
+  COMPARE_SYSTEM,
+  loreBlock,
+  PAGE_COMPARE_SYSTEM,
+  pageBlock,
+  sceneBlock,
+} from "./prompts";
+import type { AiBackend, RunStats } from "./types";
 
-type Confidence = 'high' | 'medium' | 'low';
+type Confidence = "high" | "medium" | "low";
 
 interface LoreContradiction {
   sceneQuote: string;
@@ -41,19 +64,21 @@ interface LoreContradiction {
 }
 
 function asConfidence(value: unknown): Confidence {
-  return value === 'high' || value === 'low' ? value : 'medium';
+  return value === "high" || value === "low" ? value : "medium";
 }
 
 function parseLoreAnswer(value: unknown): LoreContradiction[] {
-  const list = Array.isArray(value) ? value : (value as { contradictions?: unknown } | null)?.contradictions;
+  const list = Array.isArray(value)
+    ? value
+    : (value as { contradictions?: unknown } | null)?.contradictions;
   if (!Array.isArray(list)) throw new Error('Expected an object with a "contradictions" list.');
   return list.map((item) => {
     const entry = (item ?? {}) as Record<string, unknown>;
     return {
-      sceneQuote: String(entry.sceneQuote ?? ''),
-      pageTitle: String(entry.pageTitle ?? ''),
-      loreQuote: String(entry.loreQuote ?? ''),
-      explanation: String(entry.explanation ?? ''),
+      sceneQuote: String(entry.sceneQuote ?? ""),
+      pageTitle: String(entry.pageTitle ?? ""),
+      loreQuote: String(entry.loreQuote ?? ""),
+      explanation: String(entry.explanation ?? ""),
       confidence: asConfidence(entry.confidence),
     };
   });
@@ -78,16 +103,24 @@ function sameWords(left: string, right: string): boolean {
  * scene that is a value this field has at the scene's moment agrees with the wiki, even if
  * the other quote shows another of its values.
  */
-export function isKnownChange(world: World, page: WorldPage, left: { quote: string; moment: StoryMoment | null }, right: { quote: string; moment: StoryMoment | null }): boolean {
+export function isKnownChange(
+  world: World,
+  page: WorldPage,
+  left: { quote: string; moment: StoryMoment | null },
+  right: { quote: string; moment: StoryMoment | null },
+): boolean {
   const leftText = normalizeForQuote(left.quote);
   const rightText = normalizeForQuote(right.quote);
   for (const field of page.infobox?.fields ?? []) {
     if (!field.changes?.length) continue;
-    const values = allFieldValues(field).map((value) => normalizeForQuote(value)).filter(Boolean);
+    const values = allFieldValues(field)
+      .map((value) => normalizeForQuote(value))
+      .filter(Boolean);
     const inLeft = values.filter((value) => indexOfWhole(leftText, value) >= 0);
     const inRight = values.filter((value) => indexOfWhole(rightText, value) >= 0);
     if (inLeft.length === 0 || inRight.length === 0) continue;
-    const at = (moment: StoryMoment | null) => (moment ? normalizeForQuote(fieldValueAt(field, moment, world.resolver)) : null);
+    const at = (moment: StoryMoment | null) =>
+      moment ? normalizeForQuote(fieldValueAt(field, moment, world.resolver)) : null;
     const leftNow = at(left.moment);
     const rightNow = at(right.moment);
     const leftFits = leftNow === null || inLeft.includes(leftNow);
@@ -98,8 +131,8 @@ export function isKnownChange(world: World, page: WorldPage, left: { quote: stri
 }
 
 function severityFor(page: WorldPage, confidence: Confidence): FindingSeverity {
-  if (page.status !== 'canon') return 'info';
-  return confidence === 'high' ? 'error' : 'warning';
+  if (page.status !== "canon") return "info";
+  return confidence === "high" ? "error" : "warning";
 }
 
 /** One page as it goes to the model, and the words its quotes are checked against. */
@@ -139,9 +172,19 @@ export interface SceneComparison {
 }
 
 /** Everything the model will read for a scene, without asking it anything yet. */
-export function prepareComparison(world: World, node: WorldNode, claims: Claim[], cloud: boolean): SceneComparison {
+export function prepareComparison(
+  world: World,
+  node: WorldNode,
+  claims: Claim[],
+  cloud: boolean,
+): SceneComparison {
   const moment = momentOf(world, node);
-  const pages = pagesForScene(world, node, claims.map((claim) => claim.subject), cloud);
+  const pages = pagesForScene(
+    world,
+    node,
+    claims.map((claim) => claim.subject),
+    cloud,
+  );
   const blocks = pages.map((page) => {
     const text = renderPage(world, page, moment, cloud);
     return { page, text, block: pageBlock(page.title, page.status, text) };
@@ -149,25 +192,28 @@ export function prepareComparison(world: World, node: WorldNode, claims: Claim[]
   // Even the name of a local-only page stays here.
   const titleOf = (id: string | null | undefined) => {
     const page = id ? world.pageById.get(id) : undefined;
-    return page && usablePage(page, cloud) ? page.title : '';
+    return page && usablePage(page, cloud) ? page.title : "";
   };
   const sceneAttrs: Record<string, string> = {
     title: sceneTitle(node),
-    'story-date': sceneDate(world, node),
-    'point-of-view': titleOf(node.povPageId),
+    "story-date": sceneDate(world, node),
+    "point-of-view": titleOf(node.povPageId),
     location: titleOf(node.locationPageId),
-    cast: (node.castPageIds ?? []).map(titleOf).filter(Boolean).join(', '),
+    cast: (node.castPageIds ?? []).map(titleOf).filter(Boolean).join(", "),
   };
   const text = pmToPlainText(node.content);
-  const lorePrint = contentHash([JSON.stringify(sceneAttrs), ...blocks.map((b) => b.block)].join('\n'), COMPARE_SYSTEM);
+  const lorePrint = contentHash(
+    [JSON.stringify(sceneAttrs), ...blocks.map((b) => b.block)].join("\n"),
+    COMPARE_SYSTEM,
+  );
   return { lorePrint, pages, blocks, sceneAttrs, text, moment };
 }
 
 /** The claims already taken from this text, so that the model checks those first. */
 function claimsSection(claims: Claim[]): string {
-  if (claims.length === 0) return '';
+  if (claims.length === 0) return "";
   const lines = claims.slice(0, 60).map((claim) => `- ${claim.subject}: ${claim.claim}`);
-  return `\n\nClaims found in this text, to compare first:\n${lines.join('\n')}`;
+  return `\n\nClaims found in this text, to compare first:\n${lines.join("\n")}`;
 }
 
 /** What is being checked, whether a scene or a wiki page. */
@@ -197,16 +243,22 @@ async function compareWithLore(
   // Text longer than this is compared through its claims alone, since those were read in pieces.
   const claimsOnly = estimateTokens(source.text) > Math.floor(backend.contextTokens / 3);
   const body = claimsOnly
-    ? `This is long, so these are the exact statements taken from it:\n${claims.map((claim) => `"${claim.quote}"`).join('\n')}`
+    ? `This is long, so these are the exact statements taken from it:\n${claims.map((claim) => `"${claim.quote}"`).join("\n")}`
     : source.text;
   const block = request.block(body);
-  const room = Math.max(1000, backend.contextTokens - estimateTokens(block) - estimateTokens(request.system) - 1000);
+  const room = Math.max(
+    1000,
+    backend.contextTokens - estimateTokens(block) - estimateTokens(request.system) - 1000,
+  );
 
   const findings: FindingDraft[] = [];
   const seen = new Set<string>();
   for (const batch of batchPages(blocks, room)) {
     const prompt = `${request.intro}\n\n${loreBlock(batch.map((item) => item.block))}\n\n${block}${claimsSection(claims)}`;
-    const answer = await backend.json({ task: 'consistency', system: request.system, prompt, schema: COMPARE_SCHEMA, signal }, parseLoreAnswer);
+    const answer = await backend.json(
+      { task: "consistency", system: request.system, prompt, schema: COMPARE_SCHEMA, signal },
+      parseLoreAnswer,
+    );
     for (const item of answer) {
       stats.proposed += 1;
       const finding = checkLoreAnswer(world, source, item, batch, stats);
@@ -236,7 +288,7 @@ export function compareSceneToLore(
     text: prepared.text,
     moment: prepared.moment,
     evidence: (quote) => sceneEvidence(node, quote),
-    rule: (page) => (page.status === 'canon' ? 'contradicts-lore' : 'contradicts-draft'),
+    rule: (page) => (page.status === "canon" ? "contradicts-lore" : "contradicts-draft"),
     severity: severityFor,
   };
   return compareWithLore(
@@ -245,7 +297,7 @@ export function compareSceneToLore(
     prepared.blocks,
     {
       system: COMPARE_SYSTEM,
-      intro: 'Check this scene against these wiki pages.',
+      intro: "Check this scene against these wiki pages.",
       block: (body) => sceneBlock(prepared.sceneAttrs, body),
     },
     claims,
@@ -256,14 +308,28 @@ export function compareSceneToLore(
 }
 
 /** The canon pages a wiki page should agree with, and a fingerprint of what will be read. */
-export function preparePageComparison(world: World, page: WorldPage, claims: Claim[], cloud: boolean): { lorePrint: string; blocks: LoreBlock[]; text: string } {
+export function preparePageComparison(
+  world: World,
+  page: WorldPage,
+  claims: Claim[],
+  cloud: boolean,
+): { lorePrint: string; blocks: LoreBlock[]; text: string } {
   const text = renderPage(world, page, null, cloud);
-  const others = pagesForPage(world, page, claims.map((claim) => claim.subject), cloud);
+  const others = pagesForPage(
+    world,
+    page,
+    claims.map((claim) => claim.subject),
+    cloud,
+  );
   const blocks = others.map((other) => {
     const otherText = renderPage(world, other, null, cloud);
     return { page: other, text: otherText, block: pageBlock(other.title, other.status, otherText) };
   });
-  return { lorePrint: contentHash(blocks.map((b) => b.block).join('\n'), PAGE_COMPARE_SYSTEM), blocks, text };
+  return {
+    lorePrint: contentHash(blocks.map((b) => b.block).join("\n"), PAGE_COMPARE_SYSTEM),
+    blocks,
+    text,
+  };
 }
 
 /** Compares a wiki page with the canon pages it mentions. */
@@ -282,9 +348,10 @@ export function comparePageToLore(
     text: prepared.text,
     moment: null,
     evidence: (quote) => pageEvidence(page, quote),
-    rule: () => 'page-vs-canon',
+    rule: () => "page-vs-canon",
     // Two canon pages that disagree are an error. A draft may simply not be settled yet.
-    severity: (_other, confidence) => (page.status === 'canon' && confidence === 'high' ? 'error' : 'warning'),
+    severity: (_other, confidence) =>
+      page.status === "canon" && confidence === "high" ? "error" : "warning",
   };
   return compareWithLore(
     world,
@@ -292,7 +359,7 @@ export function comparePageToLore(
     prepared.blocks,
     {
       system: PAGE_COMPARE_SYSTEM,
-      intro: 'Check this wiki page against these other pages.',
+      intro: "Check this wiki page against these other pages.",
       block: (body) => pageBlock(page.title, page.status, body),
     },
     claims,
@@ -309,7 +376,7 @@ function checkLoreAnswer(
   batch: LoreBlock[],
   stats: RunStats,
 ): FindingDraft | null {
-  if (item.confidence === 'low' || SAYS_NO_CONFLICT.test(item.explanation)) {
+  if (item.confidence === "low" || SAYS_NO_CONFLICT.test(item.explanation)) {
     stats.discardedWeak += 1;
     return null;
   }
@@ -328,10 +395,11 @@ function checkLoreAnswer(
 
   // The model gets the title wrong more often than the words, so the words decide.
   const holder =
-    batch.find((block) => block.page.id === named?.id && !quoteProblem(item.loreQuote, block.text)) ??
-    batch.find((block) => !quoteProblem(item.loreQuote, block.text));
+    batch.find(
+      (block) => block.page.id === named?.id && !quoteProblem(item.loreQuote, block.text),
+    ) ?? batch.find((block) => !quoteProblem(item.loreQuote, block.text));
   if (!holder) {
-    noteDiscard(stats, `Not in ${item.pageTitle || 'the wiki'}: "${item.loreQuote}"`);
+    noteDiscard(stats, `Not in ${item.pageTitle || "the wiki"}: "${item.loreQuote}"`);
     return null;
   }
 
@@ -340,7 +408,14 @@ function checkLoreAnswer(
     return null;
   }
   const { moment } = source;
-  if (isKnownChange(world, holder.page, { quote: item.sceneQuote, moment }, { quote: item.loreQuote, moment })) {
+  if (
+    isKnownChange(
+      world,
+      holder.page,
+      { quote: item.sceneQuote, moment },
+      { quote: item.loreQuote, moment },
+    )
+  ) {
     stats.discardedChanges += 1;
     return null;
   }
@@ -348,10 +423,10 @@ function checkLoreAnswer(
   const page = holder.page;
   const rule = source.rule(page);
   return {
-    source: 'ai',
+    source: "ai",
     rule,
     severity: source.severity(page, item.confidence),
-    title: t('{source} contradicts {page}', { source: source.title, page: page.title }),
+    title: t("{source} contradicts {page}", { source: source.title, page: page.title }),
     detail: item.explanation.trim(),
     evidence: [
       source.evidence(originalWords(item.sceneQuote, source.text)),
@@ -382,8 +457,12 @@ export function groupBySubject(world: World, claims: SceneClaim[]): Group[] {
     const page = subjectPage(world, claim.subject);
     // An idea or a retconned page is still a subject, but it is not a known fact.
     const key = page ? `page:${page.id}` : `name:${titleKey(claim.subject)}`;
-    if (!key || key === 'name:') continue;
-    const group = groups.get(key) ?? { subject: page?.title ?? claim.subject, page: page ?? null, items: [] };
+    if (!key || key === "name:") continue;
+    const group = groups.get(key) ?? {
+      subject: page?.title ?? claim.subject,
+      page: page ?? null,
+      items: [],
+    };
     group.items.push(claim);
     groups.set(key, group);
   }
@@ -394,7 +473,11 @@ export function groupBySubject(world: World, claims: SceneClaim[]): Group[] {
 }
 
 /** The claims of every subject that at least one of these scenes says something about. */
-export function claimsTouching(world: World, claims: SceneClaim[], sceneIds: Set<string>): SceneClaim[] {
+export function claimsTouching(
+  world: World,
+  claims: SceneClaim[],
+  sceneIds: Set<string>,
+): SceneClaim[] {
   return groupBySubject(world, claims)
     .filter((group) => group.items.some((item) => sceneIds.has(item.node.id)))
     .flatMap((group) => group.items);
@@ -408,27 +491,36 @@ interface BetweenContradiction {
 }
 
 function parseBetweenAnswer(value: unknown): BetweenContradiction[] {
-  const list = Array.isArray(value) ? value : (value as { contradictions?: unknown } | null)?.contradictions;
+  const list = Array.isArray(value)
+    ? value
+    : (value as { contradictions?: unknown } | null)?.contradictions;
   if (!Array.isArray(list)) throw new Error('Expected an object with a "contradictions" list.');
   return list.map((item) => {
     const entry = (item ?? {}) as Record<string, unknown>;
-    return { a: Number(entry.a), b: Number(entry.b), explanation: String(entry.explanation ?? ''), confidence: asConfidence(entry.confidence) };
+    return {
+      a: Number(entry.a),
+      b: Number(entry.b),
+      explanation: String(entry.explanation ?? ""),
+      confidence: asConfidence(entry.confidence),
+    };
   });
 }
 
 function changesNote(world: World, page: WorldPage | null, cloud: boolean): string {
-  if (page && !usablePage(page, cloud)) return '';
+  if (page && !usablePage(page, cloud)) return "";
   const lines: string[] = [];
   for (const field of page?.infobox?.fields ?? []) {
     if (!field.changes?.length) continue;
     const steps = field.changes.map((change) => {
       const node = change.nodeId ? world.nodeById.get(change.nodeId) : undefined;
-      const scene = node && usableScene(world, node, cloud) ? node.title : '';
-      return `${change.value.trim() || 'nothing'}${change.date ? ` from ${change.date}` : ''}${scene ? ` from the scene "${scene}"` : ''}`;
+      const scene = node && usableScene(world, node, cloud) ? node.title : "";
+      return `${change.value.trim() || "nothing"}${change.date ? ` from ${change.date}` : ""}${scene ? ` from the scene "${scene}"` : ""}`;
     });
-    lines.push(`${field.label} is known to change: first ${field.value.trim() || 'nothing'}, then ${steps.join(', then ')}.`);
+    lines.push(
+      `${field.label} is known to change: first ${field.value.trim() || "nothing"}, then ${steps.join(", then ")}.`,
+    );
   }
-  return lines.join(' ');
+  return lines.join(" ");
 }
 
 /** A bound on how many statements go in one request, however large the model's context. */
@@ -456,8 +548,14 @@ export async function compareBetweenScenes(
   let used = 0;
   let statements = 0;
   for (const group of groups) {
-    const tokens = group.items.reduce((sum, item) => sum + estimateTokens(item.quote) + estimateTokens(item.claim) + 12, 20);
-    if (current.length > 0 && (used + tokens > room || statements + group.items.length > MAX_STATEMENTS)) {
+    const tokens = group.items.reduce(
+      (sum, item) => sum + estimateTokens(item.quote) + estimateTokens(item.claim) + 12,
+      20,
+    );
+    if (
+      current.length > 0 &&
+      (used + tokens > room || statements + group.items.length > MAX_STATEMENTS)
+    ) {
       requests.push(current);
       current = [];
       used = 0;
@@ -478,13 +576,16 @@ export async function compareBetweenScenes(
       const lines = group.items.map((item) => {
         numbered.push({ item, group });
         const date = sceneDate(world, item.node);
-        return `[${numbered.length}] Scene "${sceneTitle(item.node)}"${date ? `, story date ${date}` : ''}: "${item.quote}"`;
+        return `[${numbered.length}] Scene "${sceneTitle(item.node)}"${date ? `, story date ${date}` : ""}: "${item.quote}"`;
       });
       const note = changesNote(world, group.page, backend.cloud);
-      return sceneBlock({ about: group.subject }, `${note ? `${note}\n` : ''}${lines.join('\n')}`);
+      return sceneBlock({ about: group.subject }, `${note ? `${note}\n` : ""}${lines.join("\n")}`);
     });
-    const prompt = `Find statements that contradict each other.\n\n${sections.join('\n\n')}`;
-    const answer = await backend.json({ task: 'consistency', system: BETWEEN_SYSTEM, prompt, schema: BETWEEN_SCHEMA, signal }, parseBetweenAnswer);
+    const prompt = `Find statements that contradict each other.\n\n${sections.join("\n\n")}`;
+    const answer = await backend.json(
+      { task: "consistency", system: BETWEEN_SYSTEM, prompt, schema: BETWEEN_SCHEMA, signal },
+      parseBetweenAnswer,
+    );
 
     for (const pair of answer) {
       stats.proposed += 1;
@@ -495,7 +596,7 @@ export async function compareBetweenScenes(
         noteDiscard(stats, `Statements ${pair.a} and ${pair.b} are not two scenes from the list.`);
         continue;
       }
-      if (pair.confidence === 'low' || SAYS_NO_CONFLICT.test(pair.explanation)) {
+      if (pair.confidence === "low" || SAYS_NO_CONFLICT.test(pair.explanation)) {
         stats.discardedWeak += 1;
         continue;
       }
@@ -510,22 +611,39 @@ export async function compareBetweenScenes(
         continue;
       }
       const page = left.group.page ?? right.group.page;
-      if (page && isKnownChange(world, page, { quote: left.item.quote, moment: momentOf(world, left.item.node) }, { quote: right.item.quote, moment: momentOf(world, right.item.node) })) {
+      if (
+        page &&
+        isKnownChange(
+          world,
+          page,
+          { quote: left.item.quote, moment: momentOf(world, left.item.node) },
+          { quote: right.item.quote, moment: momentOf(world, right.item.node) },
+        )
+      ) {
         stats.discardedChanges += 1;
         continue;
       }
-      const [first, second] = [left, right].sort((x, y) => (x.item.node.id < y.item.node.id ? -1 : 1));
+      const [first, second] = [left, right].sort((x, y) =>
+        x.item.node.id < y.item.node.id ? -1 : 1,
+      );
       const fingerprint = `ai:scene-vs-scene:${first!.item.node.id}:${second!.item.node.id}:${contentHash(sentenceHolding(first!.item.quote, pmToPlainText(first!.item.node.content)))}:${contentHash(sentenceHolding(second!.item.quote, pmToPlainText(second!.item.node.content)))}`;
       if (seen.has(fingerprint)) continue;
       seen.add(fingerprint);
       stats.kept += 1;
       findings.push({
-        source: 'ai',
-        rule: 'scene-vs-scene',
-        severity: pair.confidence === 'high' ? 'error' : 'warning',
-        title: t('{first} and {second} disagree about {subject}', { first: sceneTitle(left.item.node), second: sceneTitle(right.item.node), subject: left.group.subject }),
+        source: "ai",
+        rule: "scene-vs-scene",
+        severity: pair.confidence === "high" ? "error" : "warning",
+        title: t("{first} and {second} disagree about {subject}", {
+          first: sceneTitle(left.item.node),
+          second: sceneTitle(right.item.node),
+          subject: left.group.subject,
+        }),
         detail: pair.explanation.trim(),
-        evidence: [sceneEvidence(left.item.node, left.item.quote), sceneEvidence(right.item.node, right.item.quote)],
+        evidence: [
+          sceneEvidence(left.item.node, left.item.quote),
+          sceneEvidence(right.item.node, right.item.quote),
+        ],
         fingerprint,
       });
     }
@@ -537,7 +655,12 @@ export async function compareBetweenScenes(
 export function betweenPrint(world: World, claims: SceneClaim[]): string {
   const groups = groupBySubject(world, claims);
   return contentHash(
-    groups.map((group) => `${group.subject}\n${changesNote(world, group.page, false)}\n${group.items.map((item) => `${item.node.id}:${sceneDate(world, item.node)}:${item.quote}`).join('\n')}`).join('\n\n'),
+    groups
+      .map(
+        (group) =>
+          `${group.subject}\n${changesNote(world, group.page, false)}\n${group.items.map((item) => `${item.node.id}:${sceneDate(world, item.node)}:${item.quote}`).join("\n")}`,
+      )
+      .join("\n\n"),
     BETWEEN_SYSTEM,
   );
 }

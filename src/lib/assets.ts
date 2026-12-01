@@ -4,14 +4,14 @@
  * docs/ARCHITECTURE.md, "Media".
  */
 
-import { convertFileSrc, invoke } from '@tauri-apps/api/core';
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 
-import { hashFile } from '../media/hash';
-import { measureFile, measureUrl, type Measure } from '../media/measure';
-import { FIGURE_KINDS, refusalFor, sniffMedia, SNIFF_BYTES, type MediaKind } from '../media/sniff';
-import { RpcError, rpc } from './rpc';
+import { hashFile } from "../media/hash";
+import { measureFile, measureUrl, type Measure } from "../media/measure";
+import { FIGURE_KINDS, refusalFor, sniffMedia, SNIFF_BYTES, type MediaKind } from "../media/sniff";
+import { RpcError, rpc } from "./rpc";
 
-const SCHEME = 'lbasset';
+const SCHEME = "lbasset";
 
 /** What the native side knows about an asset. */
 export interface AssetInfo {
@@ -42,7 +42,7 @@ export interface UploadedAsset extends AssetInfo {
 
 export interface UploadOptions {
   /** Called with 0 to 1 as chunks are stored, and with `verifying` once they all are. */
-  onProgress?: (fraction: number, phase: 'uploading' | 'verifying') => void;
+  onProgress?: (fraction: number, phase: "uploading" | "verifying") => void;
   signal?: AbortSignal;
   /** What may be stored. Pages take pictures and videos, which is the default. */
   kinds?: readonly MediaKind[];
@@ -50,7 +50,9 @@ export interface UploadOptions {
 
 function asRpcError(e: unknown): unknown {
   const err = e as { code?: string; message?: string };
-  return typeof err === 'object' && err?.code ? new RpcError(err.code, err.message ?? 'Something went wrong.') : e;
+  return typeof err === "object" && err?.code
+    ? new RpcError(err.code, err.message ?? "Something went wrong.")
+    : e;
 }
 
 /**
@@ -71,7 +73,7 @@ export function assetUrlNow(id: string): string {
 /** Says an asset now holds other bytes, so everything showing it fetches them again. */
 export function noteAssetChanged(id: string) {
   revisions.set(id, (revisions.get(id) ?? 0) + 1);
-  for (const listener of [...changeListeners]) listener(id);
+  for (const listener of Array.from(changeListeners)) listener(id);
 }
 
 /** Calls `listener` with an id whenever that asset's bytes change. Returns a way to stop. */
@@ -89,7 +91,7 @@ export function assetUrl(id: string): Promise<string> {
 export function clearAssetCache() {}
 
 export function assetInfo(id: string): Promise<AssetInfo> {
-  return rpc<AssetInfo>('media.get', { id });
+  return rpc<AssetInfo>("media.get", { id });
 }
 
 async function withUpload<T>(
@@ -103,7 +105,7 @@ async function withUpload<T>(
     return await run(id, chunkSize, options.signal);
   } catch (e) {
     // The native side may already have dropped it, which is fine.
-    await rpc('media.uploadCancel', { id }).catch(() => {});
+    await rpc("media.uploadCancel", { id }).catch(() => {});
     throw e;
   }
 }
@@ -119,17 +121,21 @@ export async function uploadAsset(file: File, options: UploadOptions = {}): Prom
     .arrayBuffer()
     .then((buffer) => new Uint8Array(buffer))
     .catch(() => {
-      throw new RpcError('IO', `${file.name} could not be read. It may be a folder, or in use by another program.`);
+      throw new RpcError(
+        "IO",
+        `${file.name} could not be read. It may be a folder, or in use by another program.`,
+      );
     });
   const refusal = refusalFor(file.name, file.type, head, options.kinds ?? FIGURE_KINDS);
   const found = sniffMedia(head);
-  if (refusal || !found) throw new RpcError('UNSUPPORTED_MEDIA', refusal ?? `${file.name} is not supported.`);
+  if (refusal || !found)
+    throw new RpcError("UNSUPPORTED_MEDIA", refusal ?? `${file.name} is not supported.`);
   const measured: Measure = await measureFile(file, found.kind);
 
   const hash = hashFile(file);
   try {
     return await withUpload(
-      () => rpc('media.uploadBegin', { name: file.name, mime: file.type, size: file.size }),
+      () => rpc("media.uploadBegin", { name: file.name, mime: file.type, size: file.size }),
       options,
       async (id, chunkSize, signal) => {
         let index = 0;
@@ -137,18 +143,18 @@ export async function uploadAsset(file: File, options: UploadOptions = {}): Prom
           signal?.throwIfAborted();
           const bytes = await file.slice(offset, offset + chunkSize).arrayBuffer();
           try {
-            await invoke('media_upload_chunk', bytes, {
-              headers: { 'x-asset-id': id, 'x-chunk-index': String(index) },
+            await invoke("media_upload_chunk", bytes, {
+              headers: { "x-asset-id": id, "x-chunk-index": String(index) },
             });
           } catch (e) {
             throw asRpcError(e);
           }
-          options.onProgress?.(Math.min(1, (offset + chunkSize) / file.size), 'uploading');
+          options.onProgress?.(Math.min(1, (offset + chunkSize) / file.size), "uploading");
         }
-        options.onProgress?.(1, 'verifying');
+        options.onProgress?.(1, "verifying");
         const sha256 = await hash.done;
         signal?.throwIfAborted();
-        return rpc<UploadedAsset>('media.uploadFinish', { id, sha256, ...measured });
+        return rpc<UploadedAsset>("media.uploadFinish", { id, sha256, ...measured });
       },
     );
   } finally {
@@ -157,26 +163,38 @@ export async function uploadAsset(file: File, options: UploadOptions = {}): Prom
 }
 
 /** The same as `uploadAsset`, for a file chosen in a dialog. The bytes never enter the web view. */
-export async function uploadPath(path: string, options: UploadOptions = {}): Promise<UploadedAsset> {
+export async function uploadPath(
+  path: string,
+  options: UploadOptions = {},
+): Promise<UploadedAsset> {
   const inspected = await rpc<{ name: string; size: number; mime: string; kind: MediaKind }>(
-    'media.inspectPath',
+    "media.inspectPath",
     { path },
   );
   if (!(options.kinds ?? FIGURE_KINDS).includes(inspected.kind)) {
-    throw new RpcError('UNSUPPORTED_MEDIA', refusalFor(inspected.name, inspected.mime, new Uint8Array(), options.kinds ?? FIGURE_KINDS) ?? `${inspected.name} is not supported.`);
+    throw new RpcError(
+      "UNSUPPORTED_MEDIA",
+      refusalFor(inspected.name, inspected.mime, new Uint8Array(), options.kinds ?? FIGURE_KINDS) ??
+        `${inspected.name} is not supported.`,
+    );
   }
   const asset = await withUpload(
-    () => rpc('media.uploadBegin', { name: inspected.name, mime: inspected.mime, size: inspected.size }),
+    () =>
+      rpc("media.uploadBegin", {
+        name: inspected.name,
+        mime: inspected.mime,
+        size: inspected.size,
+      }),
     options,
     async (id, chunkSize, signal) => {
       const count = Math.ceil(inspected.size / chunkSize);
       for (let index = 0; index < count; index += 1) {
         signal?.throwIfAborted();
-        await rpc('media.uploadChunkFromPath', { id, index, path });
-        options.onProgress?.((index + 1) / count, 'uploading');
+        await rpc("media.uploadChunkFromPath", { id, index, path });
+        options.onProgress?.((index + 1) / count, "uploading");
       }
-      options.onProgress?.(1, 'verifying');
-      return rpc<UploadedAsset>('media.uploadFinish', { id, sourcePath: path });
+      options.onProgress?.(1, "verifying");
+      return rpc<UploadedAsset>("media.uploadFinish", { id, sourcePath: path });
     },
   );
   return fillMeasure(asset);
@@ -184,12 +202,12 @@ export async function uploadPath(path: string, options: UploadOptions = {}): Pro
 
 /** Links a video where it is on disk, so the project stays small. The path comes from a dialog. */
 export async function linkVideo(path: string): Promise<AssetInfo> {
-  return fillMeasure(await rpc<AssetInfo>('media.link', { path }));
+  return fillMeasure(await rpc<AssetInfo>("media.link", { path }));
 }
 
 /** Points a linked video at a new file. The path comes from a dialog. */
 export function relinkVideo(id: string, path: string): Promise<AssetInfo> {
-  return rpc<AssetInfo>('media.relink', { id, path });
+  return rpc<AssetInfo>("media.relink", { id, path });
 }
 
 /** Without a `File` in hand, size and length have to come from the stored copy. */
@@ -197,7 +215,7 @@ async function fillMeasure<T extends AssetInfo>(asset: T): Promise<T> {
   if (asset.width || asset.duration) return asset;
   const measured = await measureUrl(await assetUrl(asset.id), asset.kind);
   if (measured.width === undefined && measured.duration === undefined) return asset;
-  await rpc('media.setMeasure', { id: asset.id, ...measured }).catch(() => {});
+  await rpc("media.setMeasure", { id: asset.id, ...measured }).catch(() => {});
   return {
     ...asset,
     width: measured.width ?? asset.width,
@@ -214,9 +232,13 @@ export async function addAsset(file: File): Promise<string> {
 const READ_PIECE_BYTES = 4 * 1024 * 1024;
 
 /** Reads up to `length` bytes of an asset as raw bytes, with no base64 on the way. */
-export async function readAssetRange(id: string, offset: number, length: number): Promise<Uint8Array> {
+export async function readAssetRange(
+  id: string,
+  offset: number,
+  length: number,
+): Promise<Uint8Array> {
   try {
-    return new Uint8Array(await invoke<ArrayBuffer>('media_read', { id, offset, length }));
+    return new Uint8Array(await invoke<ArrayBuffer>("media_read", { id, offset, length }));
   } catch (e) {
     throw asRpcError(e);
   }
@@ -251,14 +273,15 @@ function bytesToBase64(bytes: Uint8Array): string {
   for (let at = 0; at < bytes.length; at += 0x8000) {
     batches.push(String.fromCharCode(...bytes.subarray(at, at + 0x8000)));
   }
-  return btoa(batches.join(''));
+  return btoa(batches.join(""));
 }
 
 /** A whole asset as base64. For pictures and other small files only. */
 export async function readAssetBase64(id: string): Promise<string> {
   const pieces: string[] = [];
-  for await (const piece of readAssetChunks(id, BASE64_PIECE_BYTES)) pieces.push(bytesToBase64(piece));
-  return pieces.join('');
+  for await (const piece of readAssetChunks(id, BASE64_PIECE_BYTES))
+    pieces.push(bytesToBase64(piece));
+  return pieces.join("");
 }
 
 /** Reads a whole asset into memory. For pictures and other small files only. */

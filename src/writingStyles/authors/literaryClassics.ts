@@ -1,11 +1,11 @@
-import type { AuthorData } from '../types';
+import type { AuthorData } from "../types";
 
 export const LITERARY_CLASSICS: AuthorData[] = [
   {
-    id: 'j-d-salinger',
-    name: 'J.D. Salinger',
-    genres: ['literary', 'classics'],
-    knownFor: ['The Catcher in the Rye', 'Franny and Zooey', 'Nine Stories'],
+    id: "j-d-salinger",
+    name: "J.D. Salinger",
+    genres: ["literary", "classics"],
+    knownFor: ["The Catcher in the Rye", "Franny and Zooey", "Nine Stories"],
     summary:
       "Salinger writes in the rhythms of spoken American talk, so a page feels overheard rather than composed. His narrators are bright, wounded and allergic to falseness, circling a grief they will not name directly. Small encounters with children, taxi drivers and old teachers carry the weight, and the humor is a defense that keeps slipping.",
     traits: {
@@ -28,10 +28,10 @@ export const LITERARY_CLASSICS: AuthorData[] = [
     },
   },
   {
-    id: 'jack-kerouac',
-    name: 'Jack Kerouac',
-    genres: ['literary', 'classics'],
-    knownFor: ['On the Road', 'The Dharma Bums', 'Big Sur'],
+    id: "jack-kerouac",
+    name: "Jack Kerouac",
+    genres: ["literary", "classics"],
+    knownFor: ["On the Road", "The Dharma Bums", "Big Sur"],
     summary:
       "Kerouac writes autobiographical road novels in long, breathless bursts modeled on jazz improvisation, chasing the feeling of a moment before it fades. The narrator is an admiring, restless follower, drunk on American place names and the people he meets along the way. Joy and exhaustion alternate, and the comedown is as much the subject as the high.",
     traits: {
@@ -54,10 +54,14 @@ export const LITERARY_CLASSICS: AuthorData[] = [
     },
   },
   {
-    id: 'gabriel-garcia-marquez',
-    name: 'Gabriel García Márquez',
-    genres: ['literary', 'classics'],
-    knownFor: ['One Hundred Years of Solitude', 'Love in the Time of Cholera', 'Chronicle of a Death Foretold'],
+    id: "gabriel-garcia-marquez",
+    name: "Gabriel García Márquez",
+    genres: ["literary", "classics"],
+    knownFor: [
+      "One Hundred Years of Solitude",
+      "Love in the Time of Cholera",
+      "Chronicle of a Death Foretold",
+    ],
     summary:
       "García Márquez narrates impossible events in the unblinking tone of a grandmother reporting town news, so that miracles and bureaucracy sit side by side. Long, looping sentences compress years and generations, and the narrator knows what will happen to everyone long before it does. Time circles back, families repeat themselves, and a matter-of-fact exactness makes the marvelous credible. As read in English translation, the music stays in the long paragraphs.",
     traits: {
@@ -80,10 +84,10 @@ export const LITERARY_CLASSICS: AuthorData[] = [
     },
   },
   {
-    id: 'vladimir-nabokov',
-    name: 'Vladimir Nabokov',
-    genres: ['literary', 'classics'],
-    knownFor: ['Lolita', 'Pale Fire', 'Speak, Memory'],
+    id: "vladimir-nabokov",
+    name: "Vladimir Nabokov",
+    genres: ["literary", "classics"],
+    knownFor: ["Lolita", "Pale Fire", "Speak, Memory"],
     summary:
       "Nabokov writes dazzling, playful English in which the surface of the prose is itself the event: alliteration, puns across languages, and images of microscopic exactness. His narrators are vain, brilliant and unreliable, seducing the reader with style while the facts betray them. The book works as a game between author and reader, with clues planted for the attentive.",
     traits: {
@@ -106,10 +110,10 @@ export const LITERARY_CLASSICS: AuthorData[] = [
     },
   },
   {
-    id: 'kazuo-ishiguro',
-    name: 'Kazuo Ishiguro',
-    genres: ['literary'],
-    knownFor: ['The Remains of the Day', 'Never Let Me Go', 'An Artist of the Floating World'],
+    id: "kazuo-ishiguro",
+    name: "Kazuo Ishiguro",
+    genres: ["literary"],
+    knownFor: ["The Remains of the Day", "Never Let Me Go", "An Artist of the Floating World"],
     summary:
       "Ishiguro writes restrained first-person narrators whose politeness hides the ruin of their lives. They circle a memory, correct themselves and insist nothing much was wrong, and the reader slowly understands what they cannot admit. Calm, gray, courteous prose makes the eventual emotional blow enormous, even when nothing dramatic happens on the page.",
     traits: {
@@ -132,10 +136,10 @@ export const LITERARY_CLASSICS: AuthorData[] = [
     },
   },
   {
-    id: 'leo-tolstoy',
-    name: 'Leo Tolstoy',
-    genres: ['literary', 'classics', 'historical'],
-    knownFor: ['War and Peace', 'Anna Karenina', 'The Death of Ivan Ilyich'],
+    id: "leo-tolstoy",
+    name: "Leo Tolstoy",
+    genres: ["literary", "classics", "historical"],
+    knownFor: ["War and Peace", "Anna Karenina", "The Death of Ivan Ilyich"],
     summary:
       "Tolstoy writes in a clear, unhurried omniscient voice that moves effortlessly between private thought and public history. He notices the small physical gesture that betrays a person's real feeling, and treats a battlefield and a dinner party with equal attention. Long passages test what people claim to believe against what they actually do, and the narrator will stop the story to argue a point.",
     traits: {
@@ -158,10 +162,10 @@ export const LITERARY_CLASSICS: AuthorData[] = [
     },
   },
   {
-    id: 'fyodor-dostoevsky',
-    name: 'Fyodor Dostoevsky',
-    genres: ['literary', 'classics', 'crime'],
-    knownFor: ['Crime and Punishment', 'The Brothers Karamazov', 'Notes from Underground'],
+    id: "fyodor-dostoevsky",
+    name: "Fyodor Dostoevsky",
+    genres: ["literary", "classics", "crime"],
+    knownFor: ["Crime and Punishment", "The Brothers Karamazov", "Notes from Underground"],
     summary:
       "Dostoevsky writes feverish novels of ideas in which people argue about God, guilt and freedom as if their lives depended on it, because they do. Characters burst into crowded rooms, confess, faint and contradict themselves in long, agitated speeches. Crime and scandal drive the plot, while the real action takes place inside a mind arguing against itself at the edge of breakdown.",
     traits: {
@@ -184,10 +188,10 @@ export const LITERARY_CLASSICS: AuthorData[] = [
     },
   },
   {
-    id: 'herman-melville',
-    name: 'Herman Melville',
-    genres: ['literary', 'classics'],
-    knownFor: ['Moby-Dick', 'Billy Budd', 'Bartleby, the Scrivener'],
+    id: "herman-melville",
+    name: "Herman Melville",
+    genres: ["literary", "classics"],
+    knownFor: ["Moby-Dick", "Billy Budd", "Bartleby, the Scrivener"],
     summary:
       "Melville writes huge, restless, encyclopedic prose that swings between a sailor's comedy and Shakespearean thunder. A voyage becomes an excuse for digressions on every aspect of a trade, each one turning into metaphysics. Chapters change form freely, into stage scenes, sermons and catalogues, and the narrator's wandering, sociable curiosity plays against a monomaniac's fixed purpose.",
     traits: {
@@ -210,10 +214,14 @@ export const LITERARY_CLASSICS: AuthorData[] = [
     },
   },
   {
-    id: 'mark-twain',
-    name: 'Mark Twain',
-    genres: ['literary', 'classics', 'humor'],
-    knownFor: ['Adventures of Huckleberry Finn', 'The Adventures of Tom Sawyer', 'A Connecticut Yankee in King Arthur\'s Court'],
+    id: "mark-twain",
+    name: "Mark Twain",
+    genres: ["literary", "classics", "humor"],
+    knownFor: [
+      "Adventures of Huckleberry Finn",
+      "The Adventures of Tom Sawyer",
+      "A Connecticut Yankee in King Arthur's Court",
+    ],
     summary:
       "Twain writes American vernacular storytelling, in which an untutored voice sees through the hypocrisy of respectable people without quite realizing it. The humor comes from deadpan tall tales and a straight face. Regional dialects are carefully distinguished, and the river towns are full of frauds, feuds and small-town vanity, with real moral seriousness under the jokes.",
     traits: {
@@ -236,10 +244,10 @@ export const LITERARY_CLASSICS: AuthorData[] = [
     },
   },
   {
-    id: 'harper-lee',
-    name: 'Harper Lee',
-    genres: ['literary', 'classics'],
-    knownFor: ['To Kill a Mockingbird', 'Go Set a Watchman'],
+    id: "harper-lee",
+    name: "Harper Lee",
+    genres: ["literary", "classics"],
+    knownFor: ["To Kill a Mockingbird", "Go Set a Watchman"],
     summary:
       "Lee tells a story of racial injustice through a grown woman's warm, witty memory of her tomboy childhood in a small Southern town. The double perspective lets the adult's irony sit inside the child's limited understanding. Neighbors, front porches and family manners are drawn with affectionate comedy, so that when the courtroom scenes arrive the whole community stands accused.",
     traits: {
@@ -262,10 +270,10 @@ export const LITERARY_CLASSICS: AuthorData[] = [
     },
   },
   {
-    id: 'david-foster-wallace',
-    name: 'David Foster Wallace',
-    genres: ['literary', 'humor'],
-    knownFor: ['Infinite Jest', 'The Pale King', 'Brief Interviews with Hideous Men'],
+    id: "david-foster-wallace",
+    name: "David Foster Wallace",
+    genres: ["literary", "humor"],
+    knownFor: ["Infinite Jest", "The Pale King", "Brief Interviews with Hideous Men"],
     summary:
       "Wallace writes maximalist, hyperarticulate fiction whose sentences try to account for everything a mind notices, including its noticing. Endnotes and footnotes branch away from the main text, and slang, jargon and bureaucratic language share one long breath. The comic excess serves a sincere concern with loneliness, addiction and the difficulty of paying real attention.",
     traits: {
@@ -288,10 +296,10 @@ export const LITERARY_CLASSICS: AuthorData[] = [
     },
   },
   {
-    id: 'donna-tartt',
-    name: 'Donna Tartt',
-    genres: ['literary', 'thriller', 'mystery'],
-    knownFor: ['The Secret History', 'The Little Friend', 'The Goldfinch'],
+    id: "donna-tartt",
+    name: "Donna Tartt",
+    genres: ["literary", "thriller", "mystery"],
+    knownFor: ["The Secret History", "The Little Friend", "The Goldfinch"],
     summary:
       "Tartt writes long, immersive novels narrated by an outsider in thrall to a beautiful, doomed world, often revealing the central crime or catastrophe at the outset. The prose is rich, cultivated and patient, thick with objects, weather, drugs, drink and art. Tension comes from dread and intimacy rather than surprise, and a grand classical or Dickensian scale is applied to modern lives.",
     traits: {
@@ -314,10 +322,10 @@ export const LITERARY_CLASSICS: AuthorData[] = [
     },
   },
   {
-    id: 'james-joyce',
-    name: 'James Joyce',
-    genres: ['literary', 'classics'],
-    knownFor: ['Ulysses', 'Dubliners', 'A Portrait of the Artist as a Young Man'],
+    id: "james-joyce",
+    name: "James Joyce",
+    genres: ["literary", "classics"],
+    knownFor: ["Ulysses", "Dubliners", "A Portrait of the Artist as a Young Man"],
     summary:
       "Joyce follows ordinary people through ordinary hours and rebuilds the language around how their minds actually move. Narration bends toward each character's own vocabulary, thoughts arrive as unpunctuated fragments, and whole episodes imitate other styles of writing. The early stories are scrupulously plain and end on a quiet realization, while the later work turns every page into a performance of sound, puns and allusion.",
     traits: {
@@ -340,10 +348,10 @@ export const LITERARY_CLASSICS: AuthorData[] = [
     },
   },
   {
-    id: 'franz-kafka',
-    name: 'Franz Kafka',
-    genres: ['literary', 'classics'],
-    knownFor: ['The Trial', 'The Metamorphosis', 'The Castle'],
+    id: "franz-kafka",
+    name: "Franz Kafka",
+    genres: ["literary", "classics"],
+    knownFor: ["The Trial", "The Metamorphosis", "The Castle"],
     summary:
       "Kafka reports nightmares in the sober prose of an insurance clerk. An unexplained accusation or transformation is accepted almost at once, and the protagonist spends the rest of the story pleading with officials, landlords and relatives who operate by rules nobody can state. Clear, careful, legalistic sentences make the absurd feel inescapable, and the comedy and the dread are impossible to separate.",
     traits: {
@@ -366,10 +374,14 @@ export const LITERARY_CLASSICS: AuthorData[] = [
     },
   },
   {
-    id: 'oscar-wilde',
-    name: 'Oscar Wilde',
-    genres: ['literary', 'classics', 'humor', 'gothic'],
-    knownFor: ['The Picture of Dorian Gray', 'The Importance of Being Earnest', 'The Happy Prince and Other Tales'],
+    id: "oscar-wilde",
+    name: "Oscar Wilde",
+    genres: ["literary", "classics", "humor", "gothic"],
+    knownFor: [
+      "The Picture of Dorian Gray",
+      "The Importance of Being Earnest",
+      "The Happy Prince and Other Tales",
+    ],
     summary:
       "Wilde writes scintillating epigrams spoken by people who treat seriousness as bad manners. Polite society is turned upside down through inversions, in which a truism is flipped and comes out truer. His prose is ornate, perfumed and aesthetic, and his comedies run on elegant nonsense, while his tales and his one novel carry a real moral chill beneath the sparkle.",
     traits: {
@@ -392,10 +404,10 @@ export const LITERARY_CLASSICS: AuthorData[] = [
     },
   },
   {
-    id: 'p-g-wodehouse',
-    name: 'P.G. Wodehouse',
-    genres: ['humor', 'classics'],
-    knownFor: ['Right Ho, Jeeves', 'The Code of the Woosters', 'Leave It to Psmith'],
+    id: "p-g-wodehouse",
+    name: "P.G. Wodehouse",
+    genres: ["humor", "classics"],
+    knownFor: ["Right Ho, Jeeves", "The Code of the Woosters", "Leave It to Psmith"],
     summary:
       "Wodehouse writes perfectly engineered farce in a sunlit England where the worst thing that can happen is an engagement or an aunt. The comic narrators, amiable idle young men in many of the books, mix racetrack slang, misremembered poetry and school jokes in one breath. Plots are intricate clockwork of stolen objects and false identities, and the similes are elaborate jokes in their own right.",
     traits: {
@@ -418,10 +430,10 @@ export const LITERARY_CLASSICS: AuthorData[] = [
     },
   },
   {
-    id: 'jorge-luis-borges',
-    name: 'Jorge Luis Borges',
-    genres: ['literary', 'classics', 'fantasy'],
-    knownFor: ['Ficciones', 'The Aleph', 'Labyrinths'],
+    id: "jorge-luis-borges",
+    name: "Jorge Luis Borges",
+    genres: ["literary", "classics", "fantasy"],
+    knownFor: ["Ficciones", "The Aleph", "Labyrinths"],
     summary:
       "Borges writes very short fictions disguised as scholarly essays, reviews and encyclopedia notes on books and places that do not exist. A single metaphysical paradox about infinity, identity, time or mirrors is explored with cool erudition. As read in English translation, the prose is exact, dry and classically spare, and footnotes, false citations and a narrator named after the author himself blur the line between fact and invention.",
     traits: {
@@ -444,10 +456,14 @@ export const LITERARY_CLASSICS: AuthorData[] = [
     },
   },
   {
-    id: 'raymond-carver',
-    name: 'Raymond Carver',
-    genres: ['literary'],
-    knownFor: ["What We Talk About When We Talk About Love", 'Cathedral', "Will You Please Be Quiet, Please?"],
+    id: "raymond-carver",
+    name: "Raymond Carver",
+    genres: ["literary"],
+    knownFor: [
+      "What We Talk About When We Talk About Love",
+      "Cathedral",
+      "Will You Please Be Quiet, Please?",
+    ],
     summary:
       "Carver writes short stories about working-class American lives in trouble, in prose stripped to almost nothing. Unemployment, drinking and failing marriages are shown through small events in kitchens and living rooms, and the crisis usually stays beneath the talk. The endings stop short, leaving the reader with a charged moment instead of a resolution.",
     traits: {
@@ -470,10 +486,10 @@ export const LITERARY_CLASSICS: AuthorData[] = [
     },
   },
   {
-    id: 'joseph-heller',
-    name: 'Joseph Heller',
-    genres: ['literary', 'humor', 'classics'],
-    knownFor: ['Catch-22', 'Something Happened', 'Good as Gold'],
+    id: "joseph-heller",
+    name: "Joseph Heller",
+    genres: ["literary", "humor", "classics"],
+    knownFor: ["Catch-22", "Something Happened", "Good as Gold"],
     summary:
       "Heller writes war as black comedy, in which military bureaucracy runs on circular logic that leaves victims with no way out. Time loops: a single horrifying event is approached again and again, in greater detail, while the jokes get more desperate. Absurd dialogue spirals into its own contradiction, and the comedy slowly reveals the atrocity that it has been circling.",
     traits: {
@@ -496,10 +512,10 @@ export const LITERARY_CLASSICS: AuthorData[] = [
     },
   },
   {
-    id: 'sally-rooney',
-    name: 'Sally Rooney',
-    genres: ['literary', 'romance'],
-    knownFor: ['Normal People', 'Conversations with Friends', 'Beautiful World, Where Are You'],
+    id: "sally-rooney",
+    name: "Sally Rooney",
+    genres: ["literary", "romance"],
+    knownFor: ["Normal People", "Conversations with Friends", "Beautiful World, Where Are You"],
     summary:
       "Rooney writes cool, clean, closely observed novels about young Irish adults whose intimacy is complicated by class, money and power. Dialogue runs without quotation marks, and sharp analysis of tiny social signals replaces lyrical description. Her narrators are hyperaware and detached, and the flatness of the style makes a moment of feeling arrive with surprising force.",
     traits: {
@@ -522,10 +538,10 @@ export const LITERARY_CLASSICS: AuthorData[] = [
     },
   },
   {
-    id: 'george-eliot',
-    name: 'George Eliot',
-    genres: ['classics', 'literary', 'historical'],
-    knownFor: ['Middlemarch', 'The Mill on the Floss', 'Silas Marner'],
+    id: "george-eliot",
+    name: "George Eliot",
+    genres: ["classics", "literary", "historical"],
+    knownFor: ["Middlemarch", "The Mill on the Floss", "Silas Marner"],
     summary:
       "Eliot writes long, morally searching novels of English provincial life through a wise, compassionate narrator who stops to think aloud about what she has just shown. A whole town's marriages, money and reputations are woven together, and no one is merely a villain. The narrator reasons from one small act to a general truth about people, then asks the reader for sympathy.",
     traits: {
@@ -548,10 +564,10 @@ export const LITERARY_CLASSICS: AuthorData[] = [
     },
   },
   {
-    id: 'alexandre-dumas',
-    name: 'Alexandre Dumas',
-    genres: ['classics', 'historical'],
-    knownFor: ['The Three Musketeers', 'The Count of Monte Cristo', 'Twenty Years After'],
+    id: "alexandre-dumas",
+    name: "Alexandre Dumas",
+    genres: ["classics", "historical"],
+    knownFor: ["The Three Musketeers", "The Count of Monte Cristo", "Twenty Years After"],
     summary:
       "Dumas writes swaggering serial adventures, in which swordfights, disguises and court intrigue race along on floods of witty dialogue. Written for newspaper installments, each chapter ends on a hook. Real history supplies kings and cardinals, while invented heroes with outsized appetites and loyalties do everything that matters. The narrator's enjoyment of it all is infectious.",
     traits: {
@@ -574,10 +590,10 @@ export const LITERARY_CLASSICS: AuthorData[] = [
     },
   },
   {
-    id: 'salman-rushdie',
-    name: 'Salman Rushdie',
-    genres: ['literary', 'fantasy', 'historical'],
-    knownFor: ["Midnight's Children", 'The Moor\'s Last Sigh', 'Haroun and the Sea of Stories'],
+    id: "salman-rushdie",
+    name: "Salman Rushdie",
+    genres: ["literary", "fantasy", "historical"],
+    knownFor: ["Midnight's Children", "The Moor's Last Sigh", "Haroun and the Sea of Stories"],
     summary:
       "Rushdie writes exuberant, digressive novels in which private lives and national history become entangled through magical conceits. His narrators are garrulous and self-interrupting, in an English bent and enriched by Indian speech, puns and pop culture. Long comic sentences tumble along, stories branch into more stories, and the narrator admits his own errors of fact as he goes.",
     traits: {
@@ -600,10 +616,10 @@ export const LITERARY_CLASSICS: AuthorData[] = [
     },
   },
   {
-    id: 'thomas-pynchon',
-    name: 'Thomas Pynchon',
-    genres: ['literary', 'historical', 'humor'],
-    knownFor: ["Gravity's Rainbow", 'V.', 'The Crying of Lot 49'],
+    id: "thomas-pynchon",
+    name: "Thomas Pynchon",
+    genres: ["literary", "historical", "humor"],
+    knownFor: ["Gravity's Rainbow", "V.", "The Crying of Lot 49"],
     summary:
       "Pynchon writes huge, paranoid comic novels where every plot might be connected to a vast conspiracy, or to nothing. Encyclopedic learning in rocketry, statistics and forgotten history sits beside slapstick, silly songs and absurd names. Perspective lurches from high lyricism to vaudeville within a paragraph, and the reader, like the heroes, is left trying to decide whether the pattern is real.",
     traits: {
@@ -626,10 +642,10 @@ export const LITERARY_CLASSICS: AuthorData[] = [
     },
   },
   {
-    id: 'chuck-palahniuk',
-    name: 'Chuck Palahniuk',
-    genres: ['literary', 'thriller', 'humor'],
-    knownFor: ['Fight Club', 'Choke', 'Survivor'],
+    id: "chuck-palahniuk",
+    name: "Chuck Palahniuk",
+    genres: ["literary", "thriller", "humor"],
+    knownFor: ["Fight Club", "Choke", "Survivor"],
     summary:
       "Palahniuk writes transgressive satire in a flat, deadpan first person, built like a chant from short repeated phrases he calls choruses. Narrators are damaged men and women obsessed with trivia and bodies, reporting appalling events in a clinical tone. A how-to detail or a bit of medical fact recurs until it becomes rhythm, and the plot usually turns on a shocking revelation of identity.",
     traits: {
@@ -652,10 +668,10 @@ export const LITERARY_CLASSICS: AuthorData[] = [
     },
   },
   {
-    id: 'annie-proulx',
-    name: 'Annie Proulx',
-    genres: ['literary', 'western'],
-    knownFor: ['The Shipping News', 'Brokeback Mountain', 'Accordion Crimes'],
+    id: "annie-proulx",
+    name: "Annie Proulx",
+    genres: ["literary", "western"],
+    knownFor: ["The Shipping News", "Brokeback Mountain", "Accordion Crimes"],
     summary:
       "Proulx writes tough, compressed fiction about working people at the mercy of hard land, with a thick vocabulary of tools, weather and regional speech. Sentences are jammed with active verbs, sometimes without a subject, and they move like telegrams. Whole lives are summarized in a paragraph, disasters arrive sidelong, and a black comic streak runs through the grim details.",
     traits: {

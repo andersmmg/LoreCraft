@@ -3,9 +3,17 @@
  * replies are read, and what Create will make.
  */
 
-import type { Beat } from './templates';
+import type { Beat } from "./templates";
 
-export const STEPS = ['braindump', 'synopsis', 'characters', 'world', 'structure', 'outline', 'review'] as const;
+export const STEPS = [
+  "braindump",
+  "synopsis",
+  "characters",
+  "world",
+  "structure",
+  "outline",
+  "review",
+] as const;
 export type StepId = (typeof STEPS)[number];
 
 /** A character, place, group or thing the story needs. */
@@ -39,7 +47,7 @@ export interface PlanChapter {
   scenes: PlanScene[];
 }
 
-export type PlanTarget = { kind: 'new'; title: string } | { kind: 'existing'; bookId: string };
+export type PlanTarget = { kind: "new"; title: string } | { kind: "existing"; bookId: string };
 
 export interface PlanState {
   version: 1;
@@ -60,16 +68,16 @@ export interface PlanState {
 export function emptyPlan(): PlanState {
   return {
     version: 1,
-    step: 'braindump',
+    step: "braindump",
     useAi: true,
-    braindump: '',
-    synopsis: '',
+    braindump: "",
+    synopsis: "",
     characters: [],
     world: [],
     structureId: null,
     chapters: [],
     asked: [],
-    target: { kind: 'new', title: '' },
+    target: { kind: "new", title: "" },
   };
 }
 
@@ -80,10 +88,15 @@ export function newKey(): string {
   return `k${Date.now().toString(36)}${counter.toString(36)}`;
 }
 
-const str = (value: unknown, max = 4000): string => (typeof value === 'string' ? value : typeof value === 'number' ? String(value) : '').trim().slice(0, max);
+const str = (value: unknown, max = 4000): string =>
+  (typeof value === "string" ? value : typeof value === "number" ? String(value) : "")
+    .trim()
+    .slice(0, max);
 
 const record = (value: unknown): Record<string, unknown> =>
-  value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+  value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
 
 /** Reads stored progress, keeping whatever is usable from an older or damaged copy. */
 export function parseStored(text: string | null): PlanState | null {
@@ -118,14 +131,17 @@ export function parseStored(text: string | null): PlanState | null {
     useAi: value.useAi !== false,
     braindump: str(value.braindump, 100_000),
     synopsis: str(value.synopsis, 100_000),
-    characters: entities(value.characters, 'character'),
-    world: entities(value.world, 'place'),
+    characters: entities(value.characters, "character"),
+    world: entities(value.world, "place"),
     structureId: str(value.structureId) || null,
     chapters: parseChapterList(value.chapters, true),
-    asked: (Array.isArray(value.asked) ? value.asked : []).filter((s): s is StepId => STEPS.includes(s as StepId)),
-    target: target.kind === 'existing' && str(target.bookId)
-      ? { kind: 'existing', bookId: str(target.bookId) }
-      : { kind: 'new', title: str(target.title, 200) },
+    asked: (Array.isArray(value.asked) ? value.asked : []).filter((s): s is StepId =>
+      STEPS.includes(s as StepId),
+    ),
+    target:
+      target.kind === "existing" && str(target.bookId)
+        ? { kind: "existing", bookId: str(target.bookId) }
+        : { kind: "new", title: str(target.title, 200) },
   };
 }
 
@@ -145,8 +161,13 @@ function firstArray(value: unknown, preferred: string[]): unknown[] {
 const nameOf = (r: Record<string, unknown>) => str(r.name, 200) || str(r.title, 200);
 
 const listOfNames = (value: unknown): string[] => {
-  if (Array.isArray(value)) return value.map((v) => (typeof v === 'string' ? v.trim() : nameOf(record(v)))).filter(Boolean);
-  if (typeof value === 'string') return value.split(/[,;]/).map((s) => s.trim()).filter(Boolean);
+  if (Array.isArray(value))
+    return value.map((v) => (typeof v === "string" ? v.trim() : nameOf(record(v)))).filter(Boolean);
+  if (typeof value === "string")
+    return value
+      .split(/[,;]/)
+      .map((s) => s.trim())
+      .filter(Boolean);
   return [];
 };
 
@@ -154,12 +175,16 @@ const listOfNames = (value: unknown): string[] => {
  * Characters or world items from a reply. `allowedTypes` are the page types a model may use;
  * anything else becomes `fallbackType`. Throws if there is nothing usable, which asks again.
  */
-export function parseEntities(value: unknown, allowedTypes: string[], fallbackType: string): PlanEntity[] {
-  const items = firstArray(value, ['characters', 'items', 'world', 'places', 'entries']);
+export function parseEntities(
+  value: unknown,
+  allowedTypes: string[],
+  fallbackType: string,
+): PlanEntity[] {
+  const items = firstArray(value, ["characters", "items", "world", "places", "entries"]);
   const out: PlanEntity[] = [];
   const seen = new Set<string>();
   for (const item of items) {
-    const r = typeof item === 'string' ? { name: item } : record(item);
+    const r = typeof item === "string" ? { name: item } : record(item);
     const name = nameOf(r);
     if (!name || seen.has(name.toLowerCase())) continue;
     seen.add(name.toLowerCase());
@@ -172,15 +197,18 @@ export function parseEntities(value: unknown, allowedTypes: string[], fallbackTy
       description: str(r.description) || str(r.summary),
     });
   }
-  if (out.length === 0) throw new Error('Give a JSON object with a list of items, each with "name", "role" and "description".');
+  if (out.length === 0)
+    throw new Error(
+      'Give a JSON object with a list of items, each with "name", "role" and "description".',
+    );
   return out;
 }
 
 function parseChapterList(value: unknown, keepKeys: boolean): PlanChapter[] {
   return (Array.isArray(value) ? value : []).map((item, i) => {
-    const r = typeof item === 'string' ? { title: item } : record(item);
-    const scenes = firstArray(r.scenes ?? [], ['scenes']).map((s, j) => {
-      const sr = typeof s === 'string' ? { synopsis: s } : record(s);
+    const r = typeof item === "string" ? { title: item } : record(item);
+    const scenes = firstArray(r.scenes ?? [], ["scenes"]).map((s, j) => {
+      const sr = typeof s === "string" ? { synopsis: s } : record(s);
       return {
         key: (keepKeys && str(sr.key)) || newKey(),
         title: str(sr.title, 200) || str(sr.name, 200) || `${j + 1}`,
@@ -218,9 +246,11 @@ export function mergeSuggestions(current: PlanEntity[], suggested: PlanEntity[])
 
 /** Chapters with their scenes from a reply. Throws if there are none, which asks again. */
 export function parseOutline(value: unknown): PlanChapter[] {
-  const chapters = parseChapterList(firstArray(value, ['chapters', 'outline']), false);
+  const chapters = parseChapterList(firstArray(value, ["chapters", "outline"]), false);
   if (chapters.length === 0) {
-    throw new Error('Give a JSON object {"chapters": [...]}, each chapter with "title", "synopsis" and "scenes".');
+    throw new Error(
+      'Give a JSON object {"chapters": [...]}, each chapter with "title", "synopsis" and "scenes".',
+    );
   }
   return chapters;
 }
@@ -236,13 +266,16 @@ export interface ExistingPage {
   pageType: string;
 }
 
-export const nameKey = (name: string) => name.trim().toLowerCase().replace(/\s+/g, ' ');
+export const nameKey = (name: string) => name.trim().toLowerCase().replace(/\s+/g, " ");
 
 /** The existing page a name means, by title or alias. */
 export function findExisting(name: string, pages: ExistingPage[]): ExistingPage | undefined {
   const key = nameKey(name);
   if (!key) return undefined;
-  return pages.find((p) => nameKey(p.title) === key) ?? pages.find((p) => p.aliases.some((a) => nameKey(a) === key));
+  return (
+    pages.find((p) => nameKey(p.title) === key) ??
+    pages.find((p) => p.aliases.some((a) => nameKey(a) === key))
+  );
 }
 
 export interface PlannedPage {
@@ -290,12 +323,19 @@ export function buildCreationPlan(state: PlanState, existing: ExistingPage[]): C
     const key = nameKey(name);
     if (!key || seen.has(key)) continue;
     seen.add(key);
-    const found = (entity.existingId && existing.find((p) => p.id === entity.existingId)) || findExisting(name, existing);
+    const found =
+      (entity.existingId && existing.find((p) => p.id === entity.existingId)) ||
+      findExisting(name, existing);
     if (found) {
       linked.push({ name: found.title, pageId: found.id });
       continue;
     }
-    pages.push({ name, pageType: entity.pageType, summary: entity.role.trim(), description: entity.description.trim() });
+    pages.push({
+      name,
+      pageType: entity.pageType,
+      summary: entity.role.trim(),
+      description: entity.description.trim(),
+    });
   }
   const chapters = state.chapters
     .map((c) => ({
@@ -316,11 +356,15 @@ export function buildCreationPlan(state: PlanState, existing: ExistingPage[]): C
 
 /** True if Create would make nothing at all. */
 export function isEmptyPlan(plan: CreationPlan): boolean {
-  return plan.pages.length === 0 && plan.chapters.length === 0 && plan.target.kind === 'existing';
+  return plan.pages.length === 0 && plan.chapters.length === 0 && plan.target.kind === "existing";
 }
 
 /** Page ids by name: the pages just made, then the wiki's. */
-export function resolveName(name: string, made: Map<string, string>, existing: ExistingPage[]): string | undefined {
+export function resolveName(
+  name: string,
+  made: Map<string, string>,
+  existing: ExistingPage[],
+): string | undefined {
   const key = nameKey(name);
   if (!key) return undefined;
   return made.get(key) ?? findExisting(name, existing)?.id;
@@ -336,7 +380,7 @@ export function chaptersFromBeats(beats: Beat[]): PlanChapter[] {
     key: newKey(),
     title: b.name,
     synopsis: b.guidance,
-    scenes: [{ key: newKey(), title: '1', synopsis: '', pov: '', cast: [] }],
+    scenes: [{ key: newKey(), title: "1", synopsis: "", pov: "", cast: [] }],
   }));
 }
 

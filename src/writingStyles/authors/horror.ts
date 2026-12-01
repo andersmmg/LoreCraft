@@ -1,11 +1,11 @@
-import type { AuthorData } from '../types';
+import type { AuthorData } from "../types";
 
 export const HORROR: AuthorData[] = [
   {
-    id: 'stephen-king',
-    name: 'Stephen King',
-    genres: ['horror', 'thriller'],
-    knownFor: ['The Shining', 'It', 'Misery'],
+    id: "stephen-king",
+    name: "Stephen King",
+    genres: ["horror", "thriller"],
+    knownFor: ["The Shining", "It", "Misery"],
     summary:
       "King writes horror from inside ordinary American lives: working people with brand-name cupboards, bad habits and town histories. A loose, colloquial voice spends hundreds of pages making you love a small community before something tears it apart. Fear grows from character and domestic detail, and interior thoughts break into the narration in parentheses, like a second voice the person can't shut up.",
     traits: {
@@ -28,10 +28,10 @@ export const HORROR: AuthorData[] = [
     },
   },
   {
-    id: 'h-p-lovecraft',
-    name: 'H.P. Lovecraft',
-    genres: ['horror', 'gothic', 'classics'],
-    knownFor: ['The Call of Cthulhu', 'At the Mountains of Madness', 'The Shadow over Innsmouth'],
+    id: "h-p-lovecraft",
+    name: "H.P. Lovecraft",
+    genres: ["horror", "gothic", "classics"],
+    knownFor: ["The Call of Cthulhu", "At the Mountains of Madness", "The Shadow over Innsmouth"],
     summary:
       "Lovecraft writes cosmic horror as a scholar's confession: an educated narrator pieces together documents and rumors until he grasps something that makes human life meaningless. The prose is archaic, adjective-heavy and deliberately excessive, and it refuses to fully describe what it fears. Terror comes from scale, deep time and the failure of reason itself.",
     traits: {
@@ -54,10 +54,14 @@ export const HORROR: AuthorData[] = [
     },
   },
   {
-    id: 'edgar-allan-poe',
-    name: 'Edgar Allan Poe',
-    genres: ['horror', 'gothic', 'classics', 'mystery'],
-    knownFor: ['The Tell-Tale Heart', 'The Fall of the House of Usher', 'The Murders in the Rue Morgue'],
+    id: "edgar-allan-poe",
+    name: "Edgar Allan Poe",
+    genres: ["horror", "gothic", "classics", "mystery"],
+    knownFor: [
+      "The Tell-Tale Heart",
+      "The Fall of the House of Usher",
+      "The Murders in the Rue Morgue",
+    ],
     summary:
       "Poe writes short, feverish tales through narrators who insist they are sane while proving the opposite. Each story is designed for a single overwhelming effect, and every detail serves that mood. The language is formal, musical and obsessive, full of repetition and exclamation, so that the prose feels like the racing of a disordered mind.",
     traits: {
@@ -80,10 +84,10 @@ export const HORROR: AuthorData[] = [
     },
   },
   {
-    id: 'shirley-jackson',
-    name: 'Shirley Jackson',
-    genres: ['horror', 'gothic', 'literary'],
-    knownFor: ['The Haunting of Hill House', 'We Have Always Lived in the Castle', 'The Lottery'],
+    id: "shirley-jackson",
+    name: "Shirley Jackson",
+    genres: ["horror", "gothic", "literary"],
+    knownFor: ["The Haunting of Hill House", "We Have Always Lived in the Castle", "The Lottery"],
     summary:
       "Jackson writes quiet, unnerving domestic horror in cool, precise, slightly comic prose. Her fragile women inhabit houses and small towns that seem to want something from them, and you can't tell whether the threat is outside or in the mind. Politeness and social rituals become the instruments of cruelty, and the story often ends on a calm that is worse than a scream.",
     traits: {
@@ -106,10 +110,10 @@ export const HORROR: AuthorData[] = [
     },
   },
   {
-    id: 'clive-barker',
-    name: 'Clive Barker',
-    genres: ['horror', 'fantasy'],
-    knownFor: ['Books of Blood', 'The Hellbound Heart', 'Weaveworld'],
+    id: "clive-barker",
+    name: "Clive Barker",
+    genres: ["horror", "fantasy"],
+    knownFor: ["Books of Blood", "The Hellbound Heart", "Weaveworld"],
     summary:
       "Barker writes visceral, visionary horror in which flesh, pleasure and pain are intertwined, and in which monsters can be more alluring than the ordinary people fleeing them. His sensual, literary prose takes a painter's delight in transformation. Hidden worlds lie beneath dull English streets, and desire pulls people through the door.",
     traits: {
@@ -132,10 +136,10 @@ export const HORROR: AuthorData[] = [
     },
   },
   {
-    id: 'anne-rice',
-    name: 'Anne Rice',
-    genres: ['horror', 'gothic', 'fantasy'],
-    knownFor: ['Interview with the Vampire', 'The Vampire Lestat', 'The Witching Hour'],
+    id: "anne-rice",
+    name: "Anne Rice",
+    genres: ["horror", "gothic", "fantasy"],
+    knownFor: ["Interview with the Vampire", "The Vampire Lestat", "The Witching Hour"],
     summary:
       "Rice writes lush, sensual gothic novels from the point of view of the monsters themselves: eloquent, anguished immortals who narrate centuries of beauty and guilt. New Orleans and old Europe are rendered with an obsessive, velvet richness. The horror is less about fear than about longing, and the prose swoons along with its characters.",
     traits: {
@@ -158,10 +162,10 @@ export const HORROR: AuthorData[] = [
     },
   },
   {
-    id: 'mary-shelley',
-    name: 'Mary Shelley',
-    genres: ['gothic', 'horror', 'classics', 'classic-sf'],
-    knownFor: ['Frankenstein', 'The Last Man', 'Mathilda'],
+    id: "mary-shelley",
+    name: "Mary Shelley",
+    genres: ["gothic", "horror", "classics", "classic-sf"],
+    knownFor: ["Frankenstein", "The Last Man", "Mathilda"],
     summary:
       "Shelley writes grand, philosophical Romantic gothic, in nested first-person accounts that pass from letter-writer to scientist to the creature he has abandoned. Scientific ambition is shadowed by guilt, and sublime mountain and arctic landscapes reflect the soul's torment. Characters explain their anguish at length in eloquent, formal speeches, each giving the reader cause to reconsider the last.",
     traits: {
@@ -184,10 +188,10 @@ export const HORROR: AuthorData[] = [
     },
   },
   {
-    id: 'bram-stoker',
-    name: 'Bram Stoker',
-    genres: ['gothic', 'horror', 'classics'],
-    knownFor: ['Dracula', 'The Lair of the White Worm', 'The Jewel of Seven Stars'],
+    id: "bram-stoker",
+    name: "Bram Stoker",
+    genres: ["gothic", "horror", "classics"],
+    knownFor: ["Dracula", "The Lair of the White Worm", "The Jewel of Seven Stars"],
     summary:
       "Stoker tells his great vampire story entirely through documents: journals, letters, ship's logs, telegrams and newspaper clippings assembled by the victims themselves. Modern Victorian technologies such as shorthand and the phonograph race an ancient evil across Europe. The effect is a slow, plausible dread, in which each writer knows less than the reader.",
     traits: {
@@ -210,10 +214,10 @@ export const HORROR: AuthorData[] = [
     },
   },
   {
-    id: 'daphne-du-maurier',
-    name: 'Daphne du Maurier',
-    genres: ['gothic', 'romance', 'thriller'],
-    knownFor: ['Rebecca', 'Jamaica Inn', 'My Cousin Rachel'],
+    id: "daphne-du-maurier",
+    name: "Daphne du Maurier",
+    genres: ["gothic", "romance", "thriller"],
+    knownFor: ["Rebecca", "Jamaica Inn", "My Cousin Rachel"],
     summary:
       "Du Maurier writes romantic suspense with a poisonous undertow, in which an insecure narrator's jealousy and imagination do as much damage as any crime. A great house or the Cornish coast looms over the characters and shapes their fate. Her narrators are retrospective and haunted, and the love story turns slowly into something closer to a trap.",
     traits: {
@@ -236,10 +240,14 @@ export const HORROR: AuthorData[] = [
     },
   },
   {
-    id: 'm-r-james',
-    name: 'M.R. James',
-    genres: ['horror', 'gothic', 'classics'],
-    knownFor: ['Ghost Stories of an Antiquary', 'Oh, Whistle, and I\'ll Come to You, My Lad', 'Casting the Runes'],
+    id: "m-r-james",
+    name: "M.R. James",
+    genres: ["horror", "gothic", "classics"],
+    knownFor: [
+      "Ghost Stories of an Antiquary",
+      "Oh, Whistle, and I'll Come to You, My Lad",
+      "Casting the Runes",
+    ],
     summary:
       "James writes short, scholarly English ghost stories in a dry, donnish voice. A bookish gentleman finds an old manuscript or object in a cathedral library or a country inn, and a small act of curiosity lets something in. Most of the story is genial antiquarian detail, so that the brief, tactile glimpse of the thing, when it arrives, is deeply unpleasant.",
     traits: {
@@ -262,10 +270,10 @@ export const HORROR: AuthorData[] = [
     },
   },
   {
-    id: 'charlotte-bronte',
-    name: 'Charlotte Brontë',
-    genres: ['gothic', 'romance', 'classics', 'literary'],
-    knownFor: ['Jane Eyre', 'Villette', 'Shirley'],
+    id: "charlotte-bronte",
+    name: "Charlotte Brontë",
+    genres: ["gothic", "romance", "classics", "literary"],
+    knownFor: ["Jane Eyre", "Villette", "Shirley"],
     summary:
       "Brontë writes passionate first-person novels in which a plain, poor, intensely self-respecting woman tells her own story and addresses the reader directly. Gothic secrets and locked rooms are set against a fierce moral intelligence that refuses to be pitied. The prose moves between strict Victorian self-command and sudden storms of feeling, often mirrored in weather and landscape.",
     traits: {
@@ -288,10 +296,10 @@ export const HORROR: AuthorData[] = [
     },
   },
   {
-    id: 'emily-bronte',
-    name: 'Emily Brontë',
-    genres: ['gothic', 'romance', 'classics', 'literary'],
-    knownFor: ['Wuthering Heights', 'Poems by Currer, Ellis, and Acton Bell'],
+    id: "emily-bronte",
+    name: "Emily Brontë",
+    genres: ["gothic", "romance", "classics", "literary"],
+    knownFor: ["Wuthering Heights", "Poems by Currer, Ellis, and Acton Bell"],
     summary:
       "Brontë's single novel tells a savage, elemental love story through two nested narrators, a baffled visitor and a shrewd, biased servant. Two houses and two generations are bound by obsession and revenge across wild moorland. No one in it is comfortably good, the narrative offers no moral guidance, and the violence of feeling has the force of weather.",
     traits: {
@@ -314,10 +322,10 @@ export const HORROR: AuthorData[] = [
     },
   },
   {
-    id: 'ira-levin',
-    name: 'Ira Levin',
-    genres: ['horror', 'thriller'],
-    knownFor: ["Rosemary's Baby", 'The Stepford Wives', 'A Kiss Before Dying'],
+    id: "ira-levin",
+    name: "Ira Levin",
+    genres: ["horror", "thriller"],
+    knownFor: ["Rosemary's Baby", "The Stepford Wives", "A Kiss Before Dying"],
     summary:
       "Levin writes lean, sly suspense in which something monstrous hides inside the ordinary comforts of modern life, such as a nice apartment, friendly neighbors or a good suburb. The clean, almost breezy prose stays close to one sensible woman who slowly suspects what everyone says is nonsense. The horror comes from social pressure and gaslighting, and it closes with a quiet, chilling irony.",
     traits: {

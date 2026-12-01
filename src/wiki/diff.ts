@@ -4,14 +4,14 @@
  * from turning into confetti.
  */
 
-import { diffArrays, diffWordsWithSpace } from 'diff';
+import { diffArrays, diffWordsWithSpace } from "diff";
 
-import { infoboxLines, normalizeInfobox } from './infobox';
-import { pmToMarkdown, pmToPlainText } from '../editor/convert';
-import { wordCount } from '../lib/text';
-import type { PmNode } from '../lib/types';
+import { infoboxLines, normalizeInfobox } from "./infobox";
+import { pmToMarkdown, pmToPlainText } from "../editor/convert";
+import { wordCount } from "../lib/text";
+import type { PmNode } from "../lib/types";
 
-export type RunKind = 'same' | 'ins' | 'del';
+export type RunKind = "same" | "ins" | "del";
 
 export interface DiffRun {
   kind: RunKind;
@@ -19,13 +19,13 @@ export interface DiffRun {
 }
 
 export interface DiffLine {
-  kind: 'same' | 'changed';
+  kind: "same" | "changed";
   runs: DiffRun[];
 }
 
 /** A stretch of unchanged lines, which the UI can fold away. */
 export interface DiffSkip {
-  kind: 'skip';
+  kind: "skip";
   lines: DiffLine[];
 }
 
@@ -34,29 +34,29 @@ const WORD_DIFF_TIMEOUT_MS = 300;
 const MIN_SHARED = 0.3;
 
 function splitLines(text: string): string[] {
-  return text.split(/\n+/).filter((line) => line.trim() !== '');
+  return text.split(/\n+/).filter((line) => line.trim() !== "");
 }
 
 function wholeLine(kind: RunKind, text: string): DiffLine {
-  return { kind: kind === 'same' ? 'same' : 'changed', runs: [{ kind, text }] };
+  return { kind: kind === "same" ? "same" : "changed", runs: [{ kind, text }] };
 }
 
 /** One old line against the new line that replaced it. */
 function compareLine(older: string, newer: string): DiffLine[] {
   const changes = diffWordsWithSpace(older, newer, { timeout: WORD_DIFF_TIMEOUT_MS });
-  if (!changes) return [wholeLine('del', older), wholeLine('ins', newer)];
+  if (!changes) return [wholeLine("del", older), wholeLine("ins", newer)];
   let shared = 0;
   for (const change of changes) {
     if (!change.added && !change.removed && change.value.trim()) shared += change.value.length;
   }
   if (shared < MIN_SHARED * Math.max(older.length, newer.length)) {
-    return [wholeLine('del', older), wholeLine('ins', newer)];
+    return [wholeLine("del", older), wholeLine("ins", newer)];
   }
   const runs: DiffRun[] = changes.map((change) => ({
-    kind: change.added ? 'ins' : change.removed ? 'del' : 'same',
+    kind: change.added ? "ins" : change.removed ? "del" : "same",
     text: change.value,
   }));
-  return [{ kind: 'changed', runs }];
+  return [{ kind: "changed", runs }];
 }
 
 export function compareTexts(older: string, newer: string): DiffLine[] {
@@ -65,20 +65,21 @@ export function compareTexts(older: string, newer: string): DiffLine[] {
   for (let i = 0; i < changes.length; i += 1) {
     const change = changes[i];
     if (!change!.added && !change!.removed) {
-      for (const line of change!.value) lines.push(wholeLine('same', line));
+      for (const line of change!.value) lines.push(wholeLine("same", line));
       continue;
     }
     const next = changes[i + 1];
     if (change!.removed && next?.added) {
       // Lines replaced in place are compared with each other, in order.
       const shared = Math.min(change!.value.length, next.value.length);
-      for (let j = 0; j < shared; j += 1) lines.push(...compareLine(change!.value[j]!, next.value[j]!));
-      for (const line of change!.value.slice(shared)) lines.push(wholeLine('del', line));
-      for (const line of next.value.slice(shared)) lines.push(wholeLine('ins', line));
+      for (let j = 0; j < shared; j += 1)
+        lines.push(...compareLine(change!.value[j]!, next.value[j]!));
+      for (const line of change!.value.slice(shared)) lines.push(wholeLine("del", line));
+      for (const line of next.value.slice(shared)) lines.push(wholeLine("ins", line));
       i += 1;
       continue;
     }
-    for (const line of change!.value) lines.push(wholeLine(change!.added ? 'ins' : 'del', line));
+    for (const line of change!.value) lines.push(wholeLine(change!.added ? "ins" : "del", line));
   }
   return lines;
 }
@@ -88,19 +89,19 @@ export function foldUnchanged(lines: DiffLine[], context = 1): (DiffLine | DiffS
   const out: (DiffLine | DiffSkip)[] = [];
   let i = 0;
   while (i < lines.length) {
-    if (lines[i]!.kind !== 'same') {
+    if (lines[i]!.kind !== "same") {
       out.push(lines[i]!);
       i += 1;
       continue;
     }
     let end = i;
-    while (end < lines.length && lines[end]!.kind === 'same') end += 1;
+    while (end < lines.length && lines[end]!.kind === "same") end += 1;
     const keepStart = i === 0 ? 0 : context;
     const keepEnd = end === lines.length ? 0 : context;
     const count = end - i;
     if (count > keepStart + keepEnd + 1) {
       out.push(...lines.slice(i, i + keepStart));
-      out.push({ kind: 'skip', lines: lines.slice(i + keepStart, end - keepEnd) });
+      out.push({ kind: "skip", lines: lines.slice(i + keepStart, end - keepEnd) });
       out.push(...lines.slice(end - keepEnd, end));
     } else {
       out.push(...lines.slice(i, end));
@@ -114,8 +115,8 @@ export function countChanges(lines: DiffLine[]): { inserted: number; deleted: nu
   const counts = { inserted: 0, deleted: 0 };
   for (const line of lines) {
     for (const run of line.runs) {
-      if (run.kind === 'ins') counts.inserted += wordCount(run.text);
-      if (run.kind === 'del') counts.deleted += wordCount(run.text);
+      if (run.kind === "ins") counts.inserted += wordCount(run.text);
+      if (run.kind === "del") counts.deleted += wordCount(run.text);
     }
   }
   return counts;
@@ -138,5 +139,5 @@ export function versionText(version: VersionParts, markup: boolean, withExtras: 
   const lines: string[] = [];
   if (version.summary) lines.push(`Summary: ${version.summary}`);
   lines.push(...infoboxLines(normalizeInfobox(version.infobox)));
-  return [...lines, body].join('\n');
+  return [...lines, body].join("\n");
 }

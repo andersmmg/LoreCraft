@@ -3,12 +3,12 @@
  * document, mark it as edited or enter the undo history.
  */
 
-import { Extension, type Editor } from '@tiptap/core';
-import type { Node as ProseNode } from '@tiptap/pm/model';
-import { Plugin, PluginKey, type Transaction } from '@tiptap/pm/state';
-import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import { Extension, type Editor } from "@tiptap/core";
+import type { Node as ProseNode } from "@tiptap/pm/model";
+import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
-import type { CheckId, ProseMatch } from './analyze';
+import type { CheckId, ProseMatch } from "./analyze";
 
 export interface ProseRange {
   from: number;
@@ -25,13 +25,13 @@ interface HighlightState {
   decorations: DecorationSet;
 }
 
-type Change = Partial<Pick<HighlightState, 'matches' | 'enabled' | 'current' | 'reading'>>;
+type Change = Partial<Pick<HighlightState, "matches" | "enabled" | "current" | "reading">>;
 
-export const proseKey = new PluginKey<HighlightState>('proseHighlights');
+export const proseKey = new PluginKey<HighlightState>("proseHighlights");
 
 const NOTHING: ReadonlySet<CheckId> = new Set();
 
-function build(doc: ProseNode, state: Omit<HighlightState, 'decorations'>): DecorationSet {
+function build(doc: ProseNode, state: Omit<HighlightState, "decorations">): DecorationSet {
   const { matches, enabled, current, reading } = state;
   const size = doc.content.size;
   const fits = (range: ProseRange) => range.from < range.to && range.to <= size;
@@ -48,8 +48,10 @@ function build(doc: ProseNode, state: Omit<HighlightState, 'decorations'>): Deco
       );
     }
   }
-  if (current && fits(current)) decorations.push(Decoration.inline(current.from, current.to, { class: 'prose-current' }));
-  if (reading && fits(reading)) decorations.push(Decoration.inline(reading.from, reading.to, { class: 'prose-reading' }));
+  if (current && fits(current))
+    decorations.push(Decoration.inline(current.from, current.to, { class: "prose-current" }));
+  if (reading && fits(reading))
+    decorations.push(Decoration.inline(reading.from, reading.to, { class: "prose-reading" }));
   return decorations.length > 0 ? DecorationSet.create(doc, decorations) : DecorationSet.empty;
 }
 
@@ -58,13 +60,19 @@ function mapRange<T extends ProseRange>(range: T, tr: Transaction): T {
 }
 
 export const ProseHighlights = Extension.create({
-  name: 'proseHighlights',
+  name: "proseHighlights",
   addProseMirrorPlugins() {
     return [
       new Plugin<HighlightState>({
         key: proseKey,
         state: {
-          init: () => ({ matches: [], enabled: NOTHING, current: null, reading: null, decorations: DecorationSet.empty }),
+          init: () => ({
+            matches: [],
+            enabled: NOTHING,
+            current: null,
+            reading: null,
+            decorations: DecorationSet.empty,
+          }),
           apply: (tr, value) => {
             const change = tr.getMeta(proseKey) as Change | undefined;
             let next = value;
@@ -93,11 +101,15 @@ export const ProseHighlights = Extension.create({
 
 function change(editor: Editor, value: Change) {
   if (editor.isDestroyed || !proseKey.getState(editor.state)) return;
-  editor.view.dispatch(editor.state.tr.setMeta(proseKey, value).setMeta('addToHistory', false));
+  editor.view.dispatch(editor.state.tr.setMeta(proseKey, value).setMeta("addToHistory", false));
 }
 
 /** Shows these matches for the checks that are switched on. */
-export function setProseHighlights(editor: Editor, matches: readonly ProseMatch[], enabled: ReadonlySet<CheckId>) {
+export function setProseHighlights(
+  editor: Editor,
+  matches: readonly ProseMatch[],
+  enabled: ReadonlySet<CheckId>,
+) {
   change(editor, { matches, enabled });
 }
 

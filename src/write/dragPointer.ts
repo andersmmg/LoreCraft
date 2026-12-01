@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef } from "react";
 
-import { t } from '../lib/i18n';
+import { t } from "../lib/i18n";
 
 /**
  * Where the pointer really is during a drag. dnd-kit's own delta is adjusted for
@@ -19,11 +19,11 @@ export function useDragPointer(active: boolean, onMove: () => void) {
       pointer.current = { x: e.clientX, y: e.clientY };
       onMoveRef.current();
     };
-    window.addEventListener('pointermove', move, { capture: true, passive: true });
-    document.documentElement.classList.add('write-dragging');
+    window.addEventListener("pointermove", move, { capture: true, passive: true });
+    document.documentElement.classList.add("write-dragging");
     return () => {
-      window.removeEventListener('pointermove', move, { capture: true });
-      document.documentElement.classList.remove('write-dragging', 'write-drag-refused');
+      window.removeEventListener("pointermove", move, { capture: true });
+      document.documentElement.classList.remove("write-dragging", "write-drag-refused");
     };
   }, [active]);
 
@@ -31,7 +31,7 @@ export function useDragPointer(active: boolean, onMove: () => void) {
 }
 
 export function setDragRefused(refused: boolean) {
-  document.documentElement.classList.toggle('write-drag-refused', refused);
+  document.documentElement.classList.toggle("write-drag-refused", refused);
 }
 
 /** The pointer position a drag started from. */
@@ -44,9 +44,12 @@ export function pointerFromEvent(event: Event | null): { x: number; y: number } 
 export function dragAnnouncements(nameOf: (id: string) => string) {
   const name = (id: unknown) => nameOf(String(id));
   return {
-    onDragStart: ({ active }: { active: { id: unknown } }) => t('Picked up {name}.', { name: name(active.id) }),
+    onDragStart: ({ active }: { active: { id: unknown } }) =>
+      t("Picked up {name}.", { name: name(active.id) }),
     onDragOver: () => undefined,
-    onDragEnd: ({ active }: { active: { id: unknown } }) => t('Dropped {name}.', { name: name(active.id) }),
-    onDragCancel: ({ active }: { active: { id: unknown } }) => t('Put {name} back.', { name: name(active.id) }),
+    onDragEnd: ({ active }: { active: { id: unknown } }) =>
+      t("Dropped {name}.", { name: name(active.id) }),
+    onDragCancel: ({ active }: { active: { id: unknown } }) =>
+      t("Put {name} back.", { name: name(active.id) }),
   };
 }

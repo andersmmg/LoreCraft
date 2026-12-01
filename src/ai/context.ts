@@ -10,25 +10,35 @@
  * numbered `[Figure 2: label (description)]` line. The `content_text` column has no numbers.
  */
 
-import * as coreApi from '../lib/api';
-import { languageInfo, languageInstruction } from '../lib/languages';
-import { isUnspacedScript, titleKey } from '../lib/text';
-import { writingLanguage } from '../state/language';
-import { describeFigures, figureToLine, pmToPlainText } from '../editor/convert';
-import { factLines, promptMoment, wholeStoryMoment, type PromptMoment } from '../facts/prompt';
-import { buildStoryIndex, sceneCount, type StoryIndex } from '../facts/storyIndex';
-import { getDateContext, type DateContext } from '../lib/storyDate';
-import { searchForAi } from '../meaning/lore';
-import { useTitles } from '../state/project';
-import { resolveStyleInstructions } from '../writingStyles/store';
-import type { AiProfile } from '../lib/settings';
-import type { Backlinks, Book, Node, NodeMeta, Page, PageStatus, PmNode, SearchHit, TitleEntry } from '../lib/types';
-import { loadBookVoice, type BookVoice } from '../write/bookVoice';
-import { attr, fence, narrationInstruction } from './prompts';
-import { getStorySoFar, type StoryParams, type StorySoFar } from './summaries/api';
-import { storyForContext } from './summaries/contextBlock';
-import type { TextBlock } from './types';
-import { t } from '../lib/i18n';
+import * as coreApi from "../lib/api";
+import { languageInfo, languageInstruction } from "../lib/languages";
+import { isUnspacedScript, titleKey } from "../lib/text";
+import { writingLanguage } from "../state/language";
+import { describeFigures, figureToLine, pmToPlainText } from "../editor/convert";
+import { factLines, promptMoment, wholeStoryMoment, type PromptMoment } from "../facts/prompt";
+import { buildStoryIndex, sceneCount, type StoryIndex } from "../facts/storyIndex";
+import { getDateContext, type DateContext } from "../lib/storyDate";
+import { searchForAi } from "../meaning/lore";
+import { useTitles } from "../state/project";
+import { resolveStyleInstructions } from "../writingStyles/store";
+import type { AiProfile } from "../lib/settings";
+import type {
+  Backlinks,
+  Book,
+  Node,
+  NodeMeta,
+  Page,
+  PageStatus,
+  PmNode,
+  SearchHit,
+  TitleEntry,
+} from "../lib/types";
+import { loadBookVoice, type BookVoice } from "../write/bookVoice";
+import { attr, fence, narrationInstruction } from "./prompts";
+import { getStorySoFar, type StoryParams, type StorySoFar } from "./summaries/api";
+import { storyForContext } from "./summaries/contextBlock";
+import type { TextBlock } from "./types";
+import { t } from "../lib/i18n";
 
 // ---------------------------------------------------------------------------
 // Sizes
@@ -67,7 +77,7 @@ function shorten(text: string, tokens: number, note: string): string {
   const maxChars = Math.max(0, tokens * 4 - note.length);
   if (text.length <= maxChars) return text;
   const cut = text.slice(0, maxChars);
-  const lastBreak = Math.max(cut.lastIndexOf('\n\n'), cut.lastIndexOf('. '));
+  const lastBreak = Math.max(cut.lastIndexOf("\n\n"), cut.lastIndexOf(". "));
   return `${lastBreak > maxChars * 0.5 ? cut.slice(0, lastBreak + 1) : cut}\n${note}`;
 }
 
@@ -121,27 +131,39 @@ export interface SpoilerLimit {
  * itself, as a chat limited to it would. Wiki pages and notes have no place in the story.
  */
 export function asOfSource(source: { kind: string; id: string } | null | undefined): string | null {
-  return source?.kind === 'node' ? source.id : null;
+  return source?.kind === "node" ? source.id : null;
 }
 
-export function spoilerLimit(order: ReadingOrder, asOfNodeId: string | null | undefined): SpoilerLimit | null {
+export function spoilerLimit(
+  order: ReadingOrder,
+  asOfNodeId: string | null | undefined,
+): SpoilerLimit | null {
   if (!asOfNodeId) return null;
   const cutoff = order.lastWithin.get(asOfNodeId) ?? order.index.get(asOfNodeId);
   return cutoff === undefined ? null : { cutoff, order };
 }
 
-export function isNodeHidden(limit: SpoilerLimit | null, nodeId: string | null | undefined): boolean {
+export function isNodeHidden(
+  limit: SpoilerLimit | null,
+  nodeId: string | null | undefined,
+): boolean {
   if (!limit || !nodeId) return false;
   const at = limit.order.index.get(nodeId);
   return at !== undefined && at > limit.cutoff;
 }
 
 /** The scene from which a page is known: the writer's choice, or else its first appearance. */
-export function revealPoint(page: { id?: string; revealNodeId: string | null }, order?: ReadingOrder | null): string | null {
+export function revealPoint(
+  page: { id?: string; revealNodeId: string | null },
+  order?: ReadingOrder | null,
+): string | null {
   return page.revealNodeId || (page.id ? order?.firstAppearances?.get(page.id) : null) || null;
 }
 
-export function isPageHidden(limit: SpoilerLimit | null, page: { id?: string; revealNodeId: string | null }): boolean {
+export function isPageHidden(
+  limit: SpoilerLimit | null,
+  page: { id?: string; revealNodeId: string | null },
+): boolean {
   return isNodeHidden(limit, revealPoint(page, limit?.order));
 }
 
@@ -155,7 +177,7 @@ export interface LoreSource {
   page(id: string): Promise<Page | null>;
   pageByTitle(title: string): Promise<Page | null>;
   backlinks(id: string): Promise<Backlinks>;
-  search(query: string, limit: number, kind?: 'page' | 'node'): Promise<SearchHit[]>;
+  search(query: string, limit: number, kind?: "page" | "node"): Promise<SearchHit[]>;
   /** Optional, so a fake without it simply has no story to tell. */
   storySoFar?(params: StoryParams): Promise<StorySoFar>;
   node(id: string): Promise<Node | null>;
@@ -196,18 +218,22 @@ export async function narrationFor(
   source: { kind: string; id: string } | null | undefined,
   lore: LoreSource = defaultLore(),
 ): Promise<string> {
-  if (!source || source.kind !== 'node' || !lore.bookVoice) return '';
+  if (!source || source.kind !== "node" || !lore.bookVoice) return "";
   const node = await lore.node(source.id);
-  if (!node) return '';
+  if (!node) return "";
   const voice = await lore.bookVoice(node.bookId);
-  const pov = node.povPageId ? lore.titles().find((entry) => entry.id === node.povPageId)?.title : undefined;
+  const pov = node.povPageId
+    ? lore.titles().find((entry) => entry.id === node.povPageId)?.title
+    : undefined;
   return narrationInstruction(voice, pov);
 }
 
 export async function loadReadingOrder(lore: LoreSource): Promise<ReadingOrder> {
   const books = await lore.books();
   const sorted = [...books].sort((a, b) => a.position - b.position);
-  const trees = await Promise.all(sorted.map(async (book) => ({ nodes: await lore.tree(book.id) })));
+  const trees = await Promise.all(
+    sorted.map(async (book) => ({ nodes: await lore.tree(book.id) })),
+  );
   const order = buildReadingOrder(trees);
   const first = await lore.firstAppearances?.().catch(() => null);
   if (first) order.firstAppearances = new Map(Object.entries(first));
@@ -215,7 +241,10 @@ export async function loadReadingOrder(lore: LoreSource): Promise<ReadingOrder> 
 }
 
 /** An outline of every book: chapters and scenes with their synopses, for `{{book}}`. */
-export async function bookOutline(lore: LoreSource = defaultLore(), forCloud = false): Promise<string> {
+export async function bookOutline(
+  lore: LoreSource = defaultLore(),
+  forCloud = false,
+): Promise<string> {
   const books = [...(await lore.books())].sort((a, b) => a.position - b.position);
   const parts: string[] = [];
   for (const book of books) {
@@ -225,12 +254,13 @@ export async function bookOutline(lore: LoreSource = defaultLore(), forCloud = f
       .filter((node) => !(forCloud && node.localOnly))
       .sort((a, b) => (index.get(a.id) ?? 0) - (index.get(b.id) ?? 0))
       .map((node) => {
-        const indent = node.kind === 'scene' ? '    ' : node.kind === 'chapter' && node.parentId ? '  ' : '';
-        return `${indent}${node.title}${node.synopsis ? `: ${node.synopsis}` : ''}`;
+        const indent =
+          node.kind === "scene" ? "    " : node.kind === "chapter" && node.parentId ? "  " : "";
+        return `${indent}${node.title}${node.synopsis ? `: ${node.synopsis}` : ""}`;
       });
-    parts.push([book.title, ...lines].join('\n'));
+    parts.push([book.title, ...lines].join("\n"));
   }
-  return parts.join('\n\n');
+  return parts.join("\n\n");
 }
 
 // ---------------------------------------------------------------------------
@@ -244,7 +274,10 @@ function isWordChar(c: string | undefined): boolean {
 /** A name can stop here, as in `MentionMatcher`. Scripts without spaces have no word edges. */
 function isNameEdge(inner: string, outer: string | undefined): boolean {
   if (!isWordChar(outer)) return true;
-  return isUnspacedScript(inner.codePointAt(0) as number) || isUnspacedScript((outer as string).codePointAt(0) as number);
+  return (
+    isUnspacedScript(inner.codePointAt(0) as number) ||
+    isUnspacedScript((outer as string).codePointAt(0) as number)
+  );
 }
 
 /** True if the name appears in the text as whole words, where its script has them. */
@@ -255,7 +288,11 @@ function containsName(lowerText: string, name: string): boolean {
   for (;;) {
     const at = lowerText.indexOf(needle, from);
     if (at < 0) return false;
-    if (isNameEdge(needle[0]!, lowerText[at - 1]) && isNameEdge(needle[needle.length - 1]!, lowerText[at + needle.length])) return true;
+    if (
+      isNameEdge(needle[0]!, lowerText[at - 1]) &&
+      isNameEdge(needle[needle.length - 1]!, lowerText[at + needle.length])
+    )
+      return true;
     from = at + 1;
   }
 }
@@ -264,13 +301,16 @@ function containsName(lowerText: string, name: string): boolean {
 export function pagesNamedIn(text: string, titles: TitleEntry[]): TitleEntry[] {
   const lower = text.toLowerCase();
   if (!lower.trim()) return [];
-  return titles.filter((entry) => [entry.title, ...entry.aliases].some((name) => containsName(lower, name)));
+  return titles.filter((entry) =>
+    [entry.title, ...entry.aliases].some((name) => containsName(lower, name)),
+  );
 }
 
 /** Wiki-link targets written in Markdown, as in `[[Target|Label]]`. */
 export function linkTargetsInMarkdown(text: string): string[] {
   const out: string[] = [];
-  for (const match of text.matchAll(/\[\[([^\]|\n]+)(?:\|[^\]\n]*)?\]\]/g)) out.push(match[1]!.trim());
+  for (const match of text.matchAll(/\[\[([^\]|\n]+)(?:\|[^\]\n]*)?\]\]/g))
+    out.push(match[1]!.trim());
   return out;
 }
 
@@ -278,7 +318,7 @@ export function linkTargetsInDoc(doc: PmNode | null | undefined): string[] {
   const out: string[] = [];
   const walk = (node: PmNode) => {
     for (const mark of node.marks ?? []) {
-      if (mark.type === 'wikiLink' && mark.attrs?.target) out.push(String(mark.attrs.target));
+      if (mark.type === "wikiLink" && mark.attrs?.target) out.push(String(mark.attrs.target));
     }
     node.content?.forEach(walk);
   };
@@ -291,10 +331,10 @@ export function linkTargetsInDoc(doc: PmNode | null | undefined): string[] {
 // ---------------------------------------------------------------------------
 
 const STATUS_MEANING: Record<PageStatus, string> = {
-  canon: 'canon: established fact',
-  draft: 'draft: tentative, may change',
-  idea: 'idea: not established, use only if asked',
-  retconned: 'retconned: no longer true',
+  canon: "canon: established fact",
+  draft: "draft: tentative, may change",
+  idea: "idea: not established, use only if asked",
+  retconned: "retconned: no longer true",
 };
 
 export function statusTag(status: PageStatus): string {
@@ -305,8 +345,13 @@ export function statusTag(status: PageStatus): string {
 function storyLoader(lore: LoreSource): () => Promise<StoryIndex> {
   let story: Promise<StoryIndex> | null = null;
   const load = async () => {
-    const [books, dates] = await Promise.all([lore.books(), lore.dates?.() ?? { eras: [], calendar: null }]);
-    const trees = new Map(await Promise.all(books.map(async (book) => [book.id, await lore.tree(book.id)] as const)));
+    const [books, dates] = await Promise.all([
+      lore.books(),
+      lore.dates?.() ?? { eras: [], calendar: null },
+    ]);
+    const trees = new Map(
+      await Promise.all(books.map(async (book) => [book.id, await lore.tree(book.id)] as const)),
+    );
     return buildStoryIndex(books, (id) => trees.get(id) ?? [], dates);
   };
   return () => (story ??= load());
@@ -326,20 +371,29 @@ export type MomentForPage = (page: Page) => Promise<PromptMoment | null>;
  * past the spoiler limit, and otherwise the whole story. A page with nothing that depends on
  * this gets null, so that its text stays the same from scene to scene and the story is not read.
  */
-export function factsMoments(lore: LoreSource, sceneId: string | null, limit: SpoilerLimit | null, storyIndex = storyLoader(lore)): MomentForPage {
+export function factsMoments(
+  lore: LoreSource,
+  sceneId: string | null,
+  limit: SpoilerLimit | null,
+  storyIndex = storyLoader(lore),
+): MomentForPage {
   const limitNode = nodeAtLimit(limit);
   const atPoint = !!sceneId || !!limitNode;
   return async (page) => {
     const fields = page.infobox?.fields ?? [];
     const matters =
       fields.some((f) => (f.changes?.length ?? 0) > 0) ||
-      (atPoint && fields.some((f) => (f.key === 'born' || f.key === 'died') && f.value.trim() !== ''));
+      (atPoint &&
+        fields.some((f) => (f.key === "born" || f.key === "died") && f.value.trim() !== ""));
     if (!matters) return null;
     try {
       const index = await storyIndex();
-      const scene = sceneId && index.order.has(sceneId) && !isNodeHidden(limit, sceneId) ? sceneId : null;
+      const scene =
+        sceneId && index.order.has(sceneId) && !isNodeHidden(limit, sceneId) ? sceneId : null;
       const at = scene ?? limitNode;
-      return at && index.nodes.has(at) ? promptMoment(index, at, { omitLater: !!limit }) : wholeStoryMoment(index);
+      return at && index.nodes.has(at)
+        ? promptMoment(index, at, { omitLater: !!limit })
+        : wholeStoryMoment(index);
     } catch {
       return null;
     }
@@ -348,24 +402,32 @@ export function factsMoments(lore: LoreSource, sceneId: string | null, limit: Sp
 
 function pageBody(page: Page, moment?: PromptMoment | null): string {
   const lines: string[] = [];
-  if (page.aliases.length > 0) lines.push(`Also known as: ${page.aliases.join(', ')}`);
-  if (page.categories.length > 0) lines.push(`Categories: ${page.categories.join(', ')}`);
+  if (page.aliases.length > 0) lines.push(`Also known as: ${page.aliases.join(", ")}`);
+  if (page.categories.length > 0) lines.push(`Categories: ${page.categories.join(", ")}`);
   if (page.summary) lines.push(`Summary: ${page.summary}`);
   lines.push(...factLines(page, moment));
   const body = pmToPlainText(page.content);
   if (body) lines.push(body);
-  return lines.join('\n');
+  return lines.join("\n");
 }
 
 /** A page as the model sees it. Tagged with its status, and fenced as data. */
-export function formatPage(page: Page, maxTokens?: number, moment?: PromptMoment | null): { text: string; shortened: boolean } {
+export function formatPage(
+  page: Page,
+  maxTokens?: number,
+  moment?: PromptMoment | null,
+): { text: string; shortened: boolean } {
   const open = `<page title="${attr(page.title)}" status="${attr(statusTag(page.status))}" type="${attr(page.pageType)}">`;
   let body = pageBody(page, moment);
   let shortened = false;
   if (maxTokens !== undefined) {
     const room = maxTokens - estimateTokens(open) - 4;
     if (estimateTokens(body) > room) {
-      body = shorten(body, Math.max(room, 40), '[Shortened to fit. Use get_page to read all of it.]');
+      body = shorten(
+        body,
+        Math.max(room, 40),
+        "[Shortened to fit. Use get_page to read all of it.]",
+      );
       shortened = true;
     }
   }
@@ -375,11 +437,15 @@ export function formatPage(page: Page, maxTokens?: number, moment?: PromptMoment
 /** A figure line for each figure in a document, for when its text had to be cut. */
 function figureList(doc: PmNode): string {
   const lines = describeFigures(doc).map(figureToLine);
-  return lines.length > 0 ? `Figures in this document:\n${lines.join('\n')}` : '';
+  return lines.length > 0 ? `Figures in this document:\n${lines.join("\n")}` : "";
 }
 
 /** Up to `tokens` of the document, centered on the selection if there is one. */
-function excerpt(doc: PmNode, tokens: number, selectionText: string): { text: string; shortened: boolean } {
+function excerpt(
+  doc: PmNode,
+  tokens: number,
+  selectionText: string,
+): { text: string; shortened: boolean } {
   const full = pmToPlainText(doc);
   if (estimateTokens(full) <= tokens) return { text: full, shortened: false };
   const figures = figureList(doc);
@@ -389,18 +455,18 @@ function excerpt(doc: PmNode, tokens: number, selectionText: string): { text: st
   const center = at >= 0 ? at + Math.min(selectionText.length, room) / 2 : full.length;
   const start = Math.max(0, Math.round(center - room / 2));
   const end = Math.min(full.length, start + room);
-  const before = start > 0 ? '[Earlier text not shown.]\n' : '';
-  const after = end < full.length ? '\n[Later text not shown.]' : '';
+  const before = start > 0 ? "[Earlier text not shown.]\n" : "";
+  const after = end < full.length ? "\n[Later text not shown.]" : "";
   const parts = [`${before}${full.slice(start, end)}${after}`];
   if (figures) parts.push(figures);
-  return { text: parts.join('\n\n'), shortened: true };
+  return { text: parts.join("\n\n"), shortened: true };
 }
 
 // ---------------------------------------------------------------------------
 // Assembly
 // ---------------------------------------------------------------------------
 
-export type ItemKind = 'language' | 'selection' | 'document' | 'page' | 'story' | 'style';
+export type ItemKind = "language" | "selection" | "document" | "page" | "story" | "style";
 
 /**
  * `included` goes in this request. `already` is in the conversation from an earlier turn.
@@ -408,9 +474,25 @@ export type ItemKind = 'language' | 'selection' | 'document' | 'page' | 'story' 
  * because an idea page was not asked about (`idea`), for lack of room (`budget`), or
  * because it is marked local only and this goes to a cloud profile (`localOnly`).
  */
-export type ItemState = 'included' | 'already' | 'excluded' | 'spoiler' | 'idea' | 'budget' | 'localOnly';
+export type ItemState =
+  | "included"
+  | "already"
+  | "excluded"
+  | "spoiler"
+  | "idea"
+  | "budget"
+  | "localOnly";
 
-export type ItemReason = 'language' | 'selection' | 'document' | 'pinned' | 'named' | 'linked' | 'related' | 'story' | 'style';
+export type ItemReason =
+  | "language"
+  | "selection"
+  | "document"
+  | "pinned"
+  | "named"
+  | "linked"
+  | "related"
+  | "story"
+  | "style";
 
 /** One thing that could be sent, as shown in the context view. */
 export interface ContextItem {
@@ -436,7 +518,7 @@ export interface ContextRequest {
   /** Tokens already spoken for: system prompt, tools, history and the request itself. */
   reservedTokens?: number;
   /** The document in front of the person, including edits not yet saved. */
-  source?: { kind: 'page' | 'node' | 'notes'; id: string; title: string } | null;
+  source?: { kind: "page" | "node" | "notes"; id: string; title: string } | null;
   doc?: PmNode | null;
   /** The request already quotes the document, so it need not be sent as well. */
   skipDocument?: boolean;
@@ -485,9 +567,15 @@ function languageItem(code: string, alreadySent: Map<string, string>): ContextIt
   const text = `<language>${instruction}</language>`;
   const hash = hashText(text);
   return {
-    id: 'language', kind: 'language', title: languageInfo(code)?.name ?? code, reason: 'language',
-    state: alreadySent.get('language') === hash ? 'already' : 'included',
-    text, tokens: estimateTokens(text), shortened: false, hash,
+    id: "language",
+    kind: "language",
+    title: languageInfo(code)?.name ?? code,
+    reason: "language",
+    state: alreadySent.get("language") === hash ? "already" : "included",
+    text,
+    tokens: estimateTokens(text),
+    shortened: false,
+    hash,
   };
 }
 
@@ -508,12 +596,12 @@ async function documentItem(
   storyIndex: () => Promise<StoryIndex>,
 ): Promise<{ item: ContextItem; povPageId?: string; localOnly: boolean } | null> {
   const { source, doc } = request;
-  if (!source || !doc || source.kind === 'notes') return null;
+  if (!source || !doc || source.kind === "notes") return null;
   const header: string[] = [];
   let povPageId: string | undefined;
   let attrs = `title="${attr(source.title)}"`;
   let localOnly = false;
-  if (source.kind === 'page') {
+  if (source.kind === "page") {
     const page = await lore.page(source.id);
     if (page) {
       localOnly = !!page.localOnly;
@@ -530,7 +618,9 @@ async function documentItem(
       localOnly = !!node.localOnly;
       if (node.synopsis) header.push(`Synopsis: ${node.synopsis}`);
       if (node.storyDate) header.push(`Story date: ${node.storyDate}`);
-      const place = await storyIndex().then((index) => sceneCount(index, source.id)).catch(() => null);
+      const place = await storyIndex()
+        .then((index) => sceneCount(index, source.id))
+        .catch(() => null);
       if (place) header.push(`Reading order: scene ${place.scene} of ${place.of}`);
       povPageId = node.povPageId ?? undefined;
       const pov = povPageId ? lore.titles().find((t) => t.id === povPageId) : undefined;
@@ -538,19 +628,22 @@ async function documentItem(
     }
   }
   // Labeled, so that nothing here gets written into the text as if it had been there.
-  const headerText = header.length > 0 ? `Stored with this document, not part of its text:\n${header.join('\n')}\n\nIts text:\n` : '';
+  const headerText =
+    header.length > 0
+      ? `Stored with this document, not part of its text:\n${header.join("\n")}\n\nIts text:\n`
+      : "";
   const room = Math.max(120, roomTokens - estimateTokens(headerText) - 30);
   const body = excerpt(doc, room, selectionText);
-  const text = `<document ${attrs}>\n${fence(headerText + (body.text || '[No text yet.]'))}\n</document>`;
+  const text = `<document ${attrs}>\n${fence(headerText + (body.text || "[No text yet.]"))}\n</document>`;
   return {
     povPageId,
     localOnly,
     item: {
       id: `doc:${source.id}`,
-      kind: 'document',
+      kind: "document",
       title: source.title,
-      reason: 'document',
-      state: 'included',
+      reason: "document",
+      state: "included",
       text,
       tokens: estimateTokens(text),
       shortened: body.shortened,
@@ -560,7 +653,10 @@ async function documentItem(
 }
 
 /** Gathers the context for one request. Reads as little as the budget needs. */
-export async function assembleContext(request: ContextRequest, lore: LoreSource = defaultLore()): Promise<AssembledContext> {
+export async function assembleContext(
+  request: ContextRequest,
+  lore: LoreSource = defaultLore(),
+): Promise<AssembledContext> {
   const warnings: string[] = [];
   const budget = request.budgetTokens;
   const reserved = request.reservedTokens ?? 0;
@@ -571,8 +667,8 @@ export async function assembleContext(request: ContextRequest, lore: LoreSource 
 
   const language = languageItem(request.language ?? writingLanguage(), alreadySent);
   if (language) items.push(language);
-  const languageBlock = language?.state === 'included' ? language.text : '';
-  const languageTokens = languageBlock ? language?.tokens ?? 0 : 0;
+  const languageBlock = language?.state === "included" ? language.text : "";
+  const languageTokens = languageBlock ? (language?.tokens ?? 0) : 0;
 
   const order = request.asOfNodeId ? await loadReadingOrder(lore) : null;
   const limit = order ? spoilerLimit(order, request.asOfNodeId) : null;
@@ -585,25 +681,40 @@ export async function assembleContext(request: ContextRequest, lore: LoreSource 
   const selections = (request.selections ?? []).filter((s) => !isWithheld(s));
   for (const selection of (request.selections ?? []).filter(isWithheld)) {
     items.push({
-      id: selection.id, kind: 'selection', title: selection.title, reason: 'selection',
-      state: 'localOnly', text: '', tokens: 0, shortened: false, hash: '',
+      id: selection.id,
+      kind: "selection",
+      title: selection.title,
+      reason: "selection",
+      state: "localOnly",
+      text: "",
+      tokens: 0,
+      shortened: false,
+      hash: "",
     });
   }
-  const selectionText = selections.map((s) => s.text).join('\n\n');
+  const selectionText = selections.map((s) => s.text).join("\n\n");
   for (const selection of selections) {
     const text = `<selection from="${attr(selection.title)}">\n${fence(selection.text)}\n</selection>`;
     const tokens = estimateTokens(text);
     selectionTokens += tokens;
     selectionBlocks.push(text);
     items.push({
-      id: selection.id, kind: 'selection', title: selection.title, reason: 'selection',
-      state: 'included', text, tokens, shortened: false, hash: hashText(text), localOnly: selection.localOnly,
+      id: selection.id,
+      kind: "selection",
+      title: selection.title,
+      reason: "selection",
+      state: "included",
+      text,
+      tokens,
+      shortened: false,
+      hash: hashText(text),
+      localOnly: selection.localOnly,
     });
   }
   if (selectionTokens + reserved > budget) {
     warnings.push(
       t(
-        'The selected text is about {count} tokens, which with the rest of this request is more than this profile\'s context size of {budget}. It will be sent in full, and the model may refuse it if it is too long.',
+        "The selected text is about {count} tokens, which with the rest of this request is more than this profile's context size of {budget}. It will be sent in full, and the model may refuse it if it is too long.",
         { count: selectionTokens.toLocaleString(), budget: budget.toLocaleString() },
       ),
     );
@@ -611,47 +722,71 @@ export async function assembleContext(request: ContextRequest, lore: LoreSource 
 
   // The writer's own rules for how the book should read go with every request.
   const style = await resolveStyleInstructions({
-    nodeId: request.source?.kind === 'node' ? request.source.id : undefined,
+    nodeId: request.source?.kind === "node" ? request.source.id : undefined,
     styleId: request.styleId,
   }).catch(() => null);
   // The book's point of view and tense travel with the style, as the author's own rules.
-  const narration = await narrationFor(request.source, lore).catch(() => '');
-  const styleText = [style?.text, narration].filter(Boolean).join('\n\n');
-  let styleBlock = '';
+  const narration = await narrationFor(request.source, lore).catch(() => "");
+  const styleText = [style?.text, narration].filter(Boolean).join("\n\n");
+  let styleBlock = "";
   if (styleText) {
-    const text = `<writing_style>\n${styleText.replace(/<(\/?)writing_style\b/gi, '< $1writing_style')}\n</writing_style>`;
+    const text = `<writing_style>\n${styleText.replace(/<(\/?)writing_style\b/gi, "< $1writing_style")}\n</writing_style>`;
     const hash = hashText(text);
-    const already = alreadySent.get('style') === hash;
+    const already = alreadySent.get("style") === hash;
     if (!already) styleBlock = text;
     const title = style?.styleName
-      ? t('Writing style: {name}', { name: style.styleName })
-      : style?.text ? t('Style guide') : t('Point of view and tense');
+      ? t("Writing style: {name}", { name: style.styleName })
+      : style?.text
+        ? t("Style guide")
+        : t("Point of view and tense");
     items.push({
-      id: 'style', kind: 'style', title, reason: 'style',
-      state: already ? 'already' : 'included', text: already ? '' : text, tokens: already ? 0 : estimateTokens(text), shortened: false, hash,
+      id: "style",
+      kind: "style",
+      title,
+      reason: "style",
+      state: already ? "already" : "included",
+      text: already ? "" : text,
+      tokens: already ? 0 : estimateTokens(text),
+      shortened: false,
+      hash,
     });
   }
   const styleTokens = styleBlock ? estimateTokens(styleBlock) : 0;
 
   let room = Math.max(0, budget - reserved - selectionTokens - styleTokens - languageTokens);
-  let documentBlock = '';
+  let documentBlock = "";
   let documentTokens = 0;
   const storyIndex = storyLoader(lore);
-  const momentFor = factsMoments(lore, request.source?.kind === 'node' ? request.source.id : null, limit, storyIndex);
-  const made = request.skipDocument ? null : await documentItem(request, Math.floor(room * 0.5), lore, selectionText, momentFor, storyIndex);
+  const momentFor = factsMoments(
+    lore,
+    request.source?.kind === "node" ? request.source.id : null,
+    limit,
+    storyIndex,
+  );
+  const made = request.skipDocument
+    ? null
+    : await documentItem(
+        request,
+        Math.floor(room * 0.5),
+        lore,
+        selectionText,
+        momentFor,
+        storyIndex,
+      );
   // A scene past the limit is a spoiler even when it happens to be the one open.
   const documentWithheld = !!made && isWithheld(made);
-  const documentHidden = documentWithheld || (request.source?.kind === 'node' && isNodeHidden(limit, request.source.id));
+  const documentHidden =
+    documentWithheld || (request.source?.kind === "node" && isNodeHidden(limit, request.source.id));
   if (made) {
     const { item } = made;
     item.localOnly = made.localOnly;
     if (documentHidden) {
-      item.state = documentWithheld ? 'localOnly' : 'spoiler';
-      item.text = '';
+      item.state = documentWithheld ? "localOnly" : "spoiler";
+      item.text = "";
       item.tokens = 0;
     } else if (alreadySent.get(item.id) === item.hash) {
-      item.state = 'already';
-      item.text = '';
+      item.state = "already";
+      item.text = "";
     } else {
       documentBlock = item.text;
       documentTokens = item.tokens;
@@ -663,12 +798,16 @@ export async function assembleContext(request: ContextRequest, lore: LoreSource 
   // ---- Which pages, in order of how much they matter --------------------------------
   const titles = lore.titles();
   const byId = new Map(titles.map((t) => [t.id, t]));
-  const currentPageId = request.source?.kind === 'page' ? request.source.id : null;
+  const currentPageId = request.source?.kind === "page" ? request.source.id : null;
   const resolve = (target: string) => {
     const key = titleKey(target);
-    return titles.find((t) => titleKey(t.title) === key) ?? titles.find((t) => t.aliases.some((a) => titleKey(a) === key));
+    return (
+      titles.find((t) => titleKey(t.title) === key) ??
+      titles.find((t) => t.aliases.some((a) => titleKey(a) === key))
+    );
   };
-  const addable = (entry: TitleEntry | undefined): entry is TitleEntry => !!entry && entry.id !== currentPageId;
+  const addable = (entry: TitleEntry | undefined): entry is TitleEntry =>
+    !!entry && entry.id !== currentPageId;
 
   const seen = new Set<string>();
   const queue: { entry: TitleEntry; reason: ItemReason; asked: boolean }[] = [];
@@ -681,18 +820,18 @@ export async function assembleContext(request: ContextRequest, lore: LoreSource 
     }
   };
 
-  enqueue([...pinned].map((id) => byId.get(id)).filter(addable), 'pinned', true);
+  enqueue([...pinned].map((id) => byId.get(id)).filter(addable), "pinned", true);
 
   const selectionLinks = selections.flatMap((s) => linkTargetsInMarkdown(s.text));
-  enqueue(selectionLinks.map(resolve).filter(addable), 'linked', true);
-  const askedText = `${selectionText}\n${request.instruction ?? ''}`;
-  enqueue(pagesNamedIn(askedText, titles).filter(addable), 'named', true);
+  enqueue(selectionLinks.map(resolve).filter(addable), "linked", true);
+  const askedText = `${selectionText}\n${request.instruction ?? ""}`;
+  enqueue(pagesNamedIn(askedText, titles).filter(addable), "named", true);
 
   if (request.doc && !documentHidden) {
     const docEntries = linkTargetsInDoc(request.doc).map(resolve).filter(addable);
     const pov = made?.povPageId ? byId.get(made.povPageId) : undefined;
-    enqueue(addable(pov) ? [pov, ...docEntries] : docEntries, 'linked', false);
-    enqueue(pagesNamedIn(pmToPlainText(request.doc), titles).filter(addable), 'named', false);
+    enqueue(addable(pov) ? [pov, ...docEntries] : docEntries, "linked", false);
+    enqueue(pagesNamedIn(pmToPlainText(request.doc), titles).filter(addable), "named", false);
   }
 
   // ---- Fill the budget --------------------------------------------------------------
@@ -700,54 +839,74 @@ export async function assembleContext(request: ContextRequest, lore: LoreSource 
   const story = await storyForContext(request, lore, room);
   if (story) {
     items.push(...story.items);
-    const delivered = story.items.find((item) => item.state === 'included');
+    const delivered = story.items.find((item) => item.state === "included");
     if (delivered && alreadySent.get(delivered.id) === delivered.hash) {
-      delivered.state = 'already';
+      delivered.state = "already";
     } else if (story.text) {
-      blocks.push({ title: 'The story so far', text: story.text });
+      blocks.push({ title: "The story so far", text: story.text });
       room = Math.max(0, room - story.tokens);
     }
   }
   const perPage = Math.max(300, Math.floor(room / 3));
-  const place = async (entry: TitleEntry, reason: ItemReason, asked: boolean): Promise<Page | null> => {
+  const place = async (
+    entry: TitleEntry,
+    reason: ItemReason,
+    asked: boolean,
+  ): Promise<Page | null> => {
     const base = {
-      id: `page:${entry.id}`, kind: 'page' as const, title: entry.title, status: entry.status,
-      pageId: entry.id, reason, text: '', tokens: 0, shortened: false, hash: '',
+      id: `page:${entry.id}`,
+      kind: "page" as const,
+      title: entry.title,
+      status: entry.status,
+      pageId: entry.id,
+      reason,
+      text: "",
+      tokens: 0,
+      shortened: false,
+      hash: "",
     };
     if (excluded.has(entry.id)) {
-      items.push({ ...base, state: 'excluded' });
+      items.push({ ...base, state: "excluded" });
       return null;
     }
-    if (entry.status === 'idea' && !asked) {
-      items.push({ ...base, state: 'idea' });
+    if (entry.status === "idea" && !asked) {
+      items.push({ ...base, state: "idea" });
       return null;
     }
     const page = await lore.page(entry.id);
     if (!page) return null;
     if (isPageHidden(limit, page)) {
-      items.push({ ...base, state: 'spoiler' });
+      items.push({ ...base, state: "spoiler" });
       return null;
     }
     if (isWithheld(page)) {
-      items.push({ ...base, state: 'localOnly' });
+      items.push({ ...base, state: "localOnly" });
       return null;
     }
     const moment = await momentFor(page);
     const whole = formatPage(page, undefined, moment);
     const hash = hashText(whole.text);
     if (alreadySent.get(base.id) === hash) {
-      items.push({ ...base, state: 'already', hash });
+      items.push({ ...base, state: "already", hash });
       return page;
     }
     if (room < 80) {
-      items.push({ ...base, state: 'budget', tokens: estimateTokens(whole.text), hash });
+      items.push({ ...base, state: "budget", tokens: estimateTokens(whole.text), hash });
       return page;
     }
     const fitted = formatPage(page, Math.min(perPage, room), moment);
     const tokens = estimateTokens(fitted.text);
     room = Math.max(0, room - tokens);
     blocks.push({ title: entry.title, text: fitted.text });
-    items.push({ ...base, state: 'included', text: fitted.text, tokens, shortened: fitted.shortened, hash, localOnly: page.localOnly });
+    items.push({
+      ...base,
+      state: "included",
+      text: fitted.text,
+      tokens,
+      shortened: fitted.shortened,
+      hash,
+      localOnly: page.localOnly,
+    });
     return page;
   };
 
@@ -762,13 +921,18 @@ export async function assembleContext(request: ContextRequest, lore: LoreSource 
   if (room >= 80) {
     const related = new Map<string, TitleEntry>();
     const consider = (entry: TitleEntry | undefined) => {
-      if (addable(entry) && !seen.has(entry.id) && entry.status !== 'idea' && entry.status !== 'retconned') {
+      if (
+        addable(entry) &&
+        !seen.has(entry.id) &&
+        entry.status !== "idea" &&
+        entry.status !== "retconned"
+      ) {
         related.set(entry.id, entry);
       }
     };
     // What the rest of the wiki says about the open page. On a new page with only a title,
     // that is all there is to go on.
-    const openPage = request.source?.kind === 'page' && !documentWithheld ? request.source : null;
+    const openPage = request.source?.kind === "page" && !documentWithheld ? request.source : null;
     if (openPage) {
       const back = await lore.backlinks(openPage.id).catch(() => null);
       back?.pages.forEach((p) => consider(byId.get(p.id)));
@@ -780,16 +944,30 @@ export async function assembleContext(request: ContextRequest, lore: LoreSource 
     }
     // Capitalized words in the selection are likely names, and a search finds pages that
     // mention them, or the open page, without being titled after them.
-    const names = [...new Set(selectionText.match(/[\p{Lu}][\p{L}\p{N}'’-]{3,}/gu) ?? [])].slice(0, 4);
+    const names = [...new Set(selectionText.match(/[\p{Lu}][\p{L}\p{N}'’-]{3,}/gu) ?? [])].slice(
+      0,
+      4,
+    );
     const searches = openPage ? [openPage.title, ...names] : names;
-    const hits = await Promise.all(searches.map((query) => lore.search(query, 5, 'page').catch(() => [] as SearchHit[])));
+    const hits = await Promise.all(
+      searches.map((query) => lore.search(query, 5, "page").catch(() => [] as SearchHit[])),
+    );
     hits.flat().forEach((hit) => consider(byId.get(hit.id)));
-    enqueue([...related.values()].slice(0, 20), 'related', false);
-    for (const { entry, reason, asked } of queue.filter((q) => q.reason === 'related')) {
+    enqueue([...related.values()].slice(0, 20), "related", false);
+    for (const { entry, reason, asked } of queue.filter((q) => q.reason === "related")) {
       if (room < 80) {
         items.push({
-          id: `page:${entry.id}`, kind: 'page', title: entry.title, status: entry.status, pageId: entry.id,
-          reason, state: 'budget', text: '', tokens: 0, shortened: false, hash: '',
+          id: `page:${entry.id}`,
+          kind: "page",
+          title: entry.title,
+          status: entry.status,
+          pageId: entry.id,
+          reason,
+          state: "budget",
+          text: "",
+          tokens: 0,
+          shortened: false,
+          hash: "",
         });
         continue;
       }
@@ -797,14 +975,25 @@ export async function assembleContext(request: ContextRequest, lore: LoreSource 
     }
   }
 
-  const loreBlock = blocks.length > 0 ? `<lore>\n${blocks.map((b) => b.text).join('\n')}\n</lore>` : '';
-  const addedTokens = languageTokens + styleTokens + selectionTokens + documentTokens + (loreBlock ? estimateTokens(loreBlock) : 0);
-  const leftOut = items.filter((i) => i.state === 'budget').length;
+  const loreBlock =
+    blocks.length > 0 ? `<lore>\n${blocks.map((b) => b.text).join("\n")}\n</lore>` : "";
+  const addedTokens =
+    languageTokens +
+    styleTokens +
+    selectionTokens +
+    documentTokens +
+    (loreBlock ? estimateTokens(loreBlock) : 0);
+  const leftOut = items.filter((i) => i.state === "budget").length;
   if (leftOut > 0) {
     warnings.push(
       leftOut === 1
-        ? t('1 related page was left out for lack of room. Raise the context size in Settings > AI to include more, or pin the ones that matter.')
-        : t('{count} related pages were left out for lack of room. Raise the context size in Settings > AI to include more, or pin the ones that matter.', { count: leftOut }),
+        ? t(
+            "1 related page was left out for lack of room. Raise the context size in Settings > AI to include more, or pin the ones that matter.",
+          )
+        : t(
+            "{count} related pages were left out for lack of room. Raise the context size in Settings > AI to include more, or pin the ones that matter.",
+            { count: leftOut },
+          ),
     );
   }
 
@@ -825,13 +1014,13 @@ export async function assembleContext(request: ContextRequest, lore: LoreSource 
 
 /** What the lore block is called where people see it. */
 function loreLabel(count: number, story: boolean): string {
-  if (count === 0 && story) return t('The story so far');
+  if (count === 0 && story) return t("The story so far");
   if (story) {
     return count === 1
-      ? t('Lore: 1 page and the story so far')
-      : t('Lore: {count} pages and the story so far', { count });
+      ? t("Lore: 1 page and the story so far")
+      : t("Lore: {count} pages and the story so far", { count });
   }
-  return count === 1 ? t('Lore: 1 page') : t('Lore: {count} pages', { count });
+  return count === 1 ? t("Lore: 1 page") : t("Lore: {count} pages", { count });
 }
 
 /**
@@ -842,46 +1031,64 @@ export function contextToBlocks(context: AssembledContext): TextBlock[] {
   const blocks: TextBlock[] = [];
   const delivered = (kind: ItemKind) =>
     context.items
-      .filter((item) => item.kind === kind && item.state === 'included')
+      .filter((item) => item.kind === kind && item.state === "included")
       .map((item) => ({ id: item.id, hash: item.hash }));
   const holdsLocalOnly = (...kinds: ItemKind[]) =>
-    context.items.some((item) => kinds.includes(item.kind) && item.state === 'included' && item.localOnly);
+    context.items.some(
+      (item) => kinds.includes(item.kind) && item.state === "included" && item.localOnly,
+    );
   if (context.languageBlock) {
     blocks.push({
-      type: 'text', text: context.languageBlock, hidden: true,
-      label: t('Language'), contextItems: delivered('language'),
+      type: "text",
+      text: context.languageBlock,
+      hidden: true,
+      label: t("Language"),
+      contextItems: delivered("language"),
     });
   }
   if (context.styleBlock) {
-    const item = context.items.find((i) => i.kind === 'style');
+    const item = context.items.find((i) => i.kind === "style");
     blocks.push({
-      type: 'text', text: context.styleBlock, hidden: true,
-      label: item?.title ?? t('Writing style'), contextItems: delivered('style'),
+      type: "text",
+      text: context.styleBlock,
+      hidden: true,
+      label: item?.title ?? t("Writing style"),
+      contextItems: delivered("style"),
     });
   }
   if (context.loreBlock) {
-    const count = delivered('page').length;
-    const story = delivered('story').length > 0;
+    const count = delivered("page").length;
+    const story = delivered("story").length > 0;
     blocks.push({
-      type: 'text', text: context.loreBlock, hidden: true, cache: true,
+      type: "text",
+      text: context.loreBlock,
+      hidden: true,
+      cache: true,
       label: loreLabel(count, story),
-      contextItems: [...delivered('page'), ...delivered('story')],
-      ...(holdsLocalOnly('page', 'story') ? { localOnly: true } : {}),
+      contextItems: [...delivered("page"), ...delivered("story")],
+      ...(holdsLocalOnly("page", "story") ? { localOnly: true } : {}),
     });
   }
   if (context.documentBlock) {
-    const item = context.items.find((i) => i.kind === 'document');
+    const item = context.items.find((i) => i.kind === "document");
     blocks.push({
-      type: 'text', text: context.documentBlock, hidden: true,
-      label: item ? t('Open: {title}', { title: item.title }) : t('Open document'), contextItems: delivered('document'),
-      ...(holdsLocalOnly('document') ? { localOnly: true } : {}),
+      type: "text",
+      text: context.documentBlock,
+      hidden: true,
+      label: item ? t("Open: {title}", { title: item.title }) : t("Open document"),
+      contextItems: delivered("document"),
+      ...(holdsLocalOnly("document") ? { localOnly: true } : {}),
     });
   }
-  const selections = context.items.filter((i) => i.kind === 'selection' && i.state === 'included');
+  const selections = context.items.filter((i) => i.kind === "selection" && i.state === "included");
   context.selectionBlocks.forEach((text, index) => {
     blocks.push({
-      type: 'text', text, hidden: true,
-      label: selections[index] ? t('Selected from {title}', { title: selections[index].title }) : t('Selected from the document'),
+      type: "text",
+      text,
+      hidden: true,
+      label: selections[index]
+        ? t("Selected from {title}", { title: selections[index].title })
+        : t("Selected from the document"),
       ...(selections[index]?.localOnly ? { localOnly: true } : {}),
     });
   });
@@ -889,7 +1096,9 @@ export function contextToBlocks(context: AssembledContext): TextBlock[] {
 }
 
 /** What earlier turns of a conversation delivered, so it need not go again. */
-export function sentItems(messages: { content: { type: string; contextItems?: { id: string; hash: string }[] }[] }[]): Map<string, string> {
+export function sentItems(
+  messages: { content: { type: string; contextItems?: { id: string; hash: string }[] }[] }[],
+): Map<string, string> {
   const sent = new Map<string, string>();
   for (const message of messages) {
     for (const block of message.content) {

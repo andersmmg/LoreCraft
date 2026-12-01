@@ -4,8 +4,8 @@
  * with a way to stop them.
  */
 
-import type { Editor } from '@tiptap/core';
-import { create } from 'zustand';
+import type { Editor } from "@tiptap/core";
+import { create } from "zustand";
 
 export interface RunningAction {
   id: number;
@@ -19,14 +19,21 @@ export const useRunningActions = create<{ actions: RunningAction[] }>(() => ({ a
 let nextId = 0;
 
 /** Lists an action for as long as `work` takes. */
-export async function whileRunning<T>(editor: Editor, label: string, stop: () => void, work: () => Promise<T>): Promise<T> {
+export async function whileRunning<T>(
+  editor: Editor,
+  label: string,
+  stop: () => void,
+  work: () => Promise<T>,
+): Promise<T> {
   nextId += 1;
   const action: RunningAction = { id: nextId, editor, label, stop };
   useRunningActions.setState((state) => ({ actions: [...state.actions, action] }));
   try {
     return await work();
   } finally {
-    useRunningActions.setState((state) => ({ actions: state.actions.filter((other) => other !== action) }));
+    useRunningActions.setState((state) => ({
+      actions: state.actions.filter((other) => other !== action),
+    }));
   }
 }
 

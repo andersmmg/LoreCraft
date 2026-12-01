@@ -4,10 +4,10 @@
  * like "from Chapter 10".
  */
 
-import * as api from '../lib/api';
-import { dateResolver, type MomentResolver, type StoryMoment } from '../lib/facts';
-import { getDateContext, parseStoryDate, type DateContext } from '../lib/storyDate';
-import type { Book, NodeMeta } from '../lib/types';
+import * as api from "../lib/api";
+import { dateResolver, type MomentResolver, type StoryMoment } from "../lib/facts";
+import { getDateContext, parseStoryDate, type DateContext } from "../lib/storyDate";
+import type { Book, NodeMeta } from "../lib/types";
 
 export interface StoryIndex {
   nodes: Map<string, NodeMeta>;
@@ -24,7 +24,7 @@ export interface StoryIndex {
 }
 
 export function buildStoryIndex(
-  books: Pick<Book, 'id' | 'title' | 'position'>[],
+  books: Pick<Book, "id" | "title" | "position">[],
   treeOf: (bookId: string) => NodeMeta[],
   dates: DateContext,
 ): StoryIndex {
@@ -50,8 +50,8 @@ export function buildStoryIndex(
       for (const node of children.get(parent) ?? []) {
         order.set(node.id, next);
         next += 1;
-        if (node.kind === 'chapter') chapters.push(node);
-        if (node.kind === 'scene') scenes.push(node);
+        if (node.kind === "chapter") chapters.push(node);
+        if (node.kind === "scene") scenes.push(node);
         walk(node.id);
         lastWithin.set(node.id, next - 1);
       }
@@ -73,7 +73,9 @@ export function buildStoryIndex(
 
 export async function loadStoryIndex(): Promise<StoryIndex> {
   const [books, dates] = await Promise.all([api.books.list(), getDateContext()]);
-  const trees = await Promise.all(books.map(async (book) => [book.id, await api.nodes.tree(book.id)] as const));
+  const trees = await Promise.all(
+    books.map(async (book) => [book.id, await api.nodes.tree(book.id)] as const),
+  );
   const byBook = new Map(trees);
   return buildStoryIndex(books, (id) => byBook.get(id) ?? [], dates);
 }
@@ -93,9 +95,15 @@ function latestDateBy(index: StoryIndex, at: number): number | null {
   return latest;
 }
 
-function momentWithoutOwnDate(index: StoryIndex, nodeOrder: number | null, from: number | null): StoryMoment {
+function momentWithoutOwnDate(
+  index: StoryIndex,
+  nodeOrder: number | null,
+  from: number | null,
+): StoryMoment {
   const latest = from === null ? null : latestDateBy(index, from);
-  return latest === null ? { nodeOrder, dateSort: null } : { nodeOrder, dateSort: latest, dateInferred: true };
+  return latest === null
+    ? { nodeOrder, dateSort: null }
+    : { nodeOrder, dateSort: latest, dateInferred: true };
 }
 
 /**
@@ -103,9 +111,11 @@ function momentWithoutOwnDate(index: StoryIndex, nodeOrder: number | null, from:
  * has at least reached the latest date before it, which is enough to see earlier changes.
  */
 export function sceneMoment(index: StoryIndex, sceneId: string, storyDate?: string): StoryMoment {
-  const own = sortOfDate(index, storyDate ?? index.nodes.get(sceneId)?.storyDate ?? '');
+  const own = sortOfDate(index, storyDate ?? index.nodes.get(sceneId)?.storyDate ?? "");
   const nodeOrder = index.order.get(sceneId) ?? null;
-  return own !== null ? { nodeOrder, dateSort: own } : momentWithoutOwnDate(index, nodeOrder, nodeOrder);
+  return own !== null
+    ? { nodeOrder, dateSort: own }
+    : momentWithoutOwnDate(index, nodeOrder, nodeOrder);
 }
 
 /**
@@ -128,11 +138,16 @@ export function chapterEndMoment(index: StoryIndex, nodeId: string): StoryMoment
 
 /** A node's moment: a scene's own, or the end of anything larger. */
 export function momentOf(index: StoryIndex, nodeId: string): StoryMoment {
-  return index.nodes.get(nodeId)?.kind === 'scene' ? sceneMoment(index, nodeId) : chapterEndMoment(index, nodeId);
+  return index.nodes.get(nodeId)?.kind === "scene"
+    ? sceneMoment(index, nodeId)
+    : chapterEndMoment(index, nodeId);
 }
 
 /** How many scenes have been read by the end of a node, and how many there are. */
-export function sceneCount(index: StoryIndex, nodeId: string): { scene: number; of: number } | null {
+export function sceneCount(
+  index: StoryIndex,
+  nodeId: string,
+): { scene: number; of: number } | null {
   const through = index.lastWithin.get(nodeId);
   if (through === undefined) return null;
   const scene = index.scenes.filter((s) => (index.order.get(s.id) ?? Infinity) <= through).length;
@@ -152,13 +167,13 @@ export function nodeLabel(index: StoryIndex, nodeId: string): string | null {
   const node = index.nodes.get(nodeId);
   if (!node) return null;
   const parts: string[] = [];
-  if (index.bookTitles.size > 1) parts.push(index.bookTitles.get(node.bookId) ?? '');
+  if (index.bookTitles.size > 1) parts.push(index.bookTitles.get(node.bookId) ?? "");
   const parent = node.parentId ? index.nodes.get(node.parentId) : undefined;
-  if (node.kind === 'scene' && parent) {
-    parts.push(parent.title || 'Untitled chapter');
-    if (firstSceneOf(index, parent.id) !== node.id) parts.push(node.title || 'Untitled scene');
+  if (node.kind === "scene" && parent) {
+    parts.push(parent.title || "Untitled chapter");
+    if (firstSceneOf(index, parent.id) !== node.id) parts.push(node.title || "Untitled scene");
   } else {
-    parts.push(node.title || (node.kind === 'scene' ? 'Untitled scene' : `Untitled ${node.kind}`));
+    parts.push(node.title || (node.kind === "scene" ? "Untitled scene" : `Untitled ${node.kind}`));
   }
-  return parts.filter(Boolean).join(', ');
+  return parts.filter(Boolean).join(", ");
 }

@@ -1,12 +1,12 @@
 /** The wizard's progress, saved in the project so it can be left and picked up again. */
 
-import { listen } from '@tauri-apps/api/event';
-import { create } from 'zustand';
+import { listen } from "@tauri-apps/api/event";
+import { create } from "zustand";
 
-import * as api from '../lib/api';
-import { emptyPlan, parseStored, type PlanState } from './plan';
+import * as api from "../lib/api";
+import { emptyPlan, parseStored, type PlanState } from "./plan";
 
-export const PLAN_META_KEY = 'planWizard';
+export const PLAN_META_KEY = "planWizard";
 
 interface PlanStore {
   plan: PlanState;
@@ -33,7 +33,9 @@ export function loadPlan(): Promise<void> {
 
 /** Changes the plan and saves it soon after. */
 export function updatePlan(change: Partial<PlanState> | ((plan: PlanState) => Partial<PlanState>)) {
-  usePlan.setState((s) => ({ plan: { ...s.plan, ...(typeof change === 'function' ? change(s.plan) : change) } }));
+  usePlan.setState((s) => ({
+    plan: { ...s.plan, ...(typeof change === "function" ? change(s.plan) : change) },
+  }));
   window.clearTimeout(saveTimer);
   saveTimer = window.setTimeout(() => void savePlanNow(), 500);
 }
@@ -54,8 +56,8 @@ export async function startOver(): Promise<void> {
 }
 
 export function registerPlanStore() {
-  void listen<{ entity: string }>('data://changed', (event) => {
-    if (event.payload.entity !== 'all') return;
+  void listen<{ entity: string }>("data://changed", (event) => {
+    if (event.payload.entity !== "all") return;
     // Another project: what was on screen belongs to the old one.
     window.clearTimeout(saveTimer);
     saveTimer = undefined;

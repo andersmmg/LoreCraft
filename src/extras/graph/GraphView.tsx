@@ -1,17 +1,17 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import * as extras from '../api';
-import { TypeMark, typeStyle } from '../common/pageTypes';
-import { WindowedList } from '../common/WindowedList';
-import { t } from '../../lib/i18n';
-import { errorMessage } from '../../lib/rpc';
-import { formatNumber } from '../../lib/text';
-import { runCommand } from '../../shell/commands';
-import { useDataVersion, useLoad } from '../../state/events';
-import { useLocale } from '../../state/language';
-import { useNav } from '../../state/nav';
-import { useTitles } from '../../state/project';
-import { GraphEngine } from './engine';
+import * as extras from "../api";
+import { TypeMark, typeStyle } from "../common/pageTypes";
+import { WindowedList } from "../common/WindowedList";
+import { t } from "../../lib/i18n";
+import { errorMessage } from "../../lib/rpc";
+import { formatNumber } from "../../lib/text";
+import { runCommand } from "../../shell/commands";
+import { useDataVersion, useLoad } from "../../state/events";
+import { useLocale } from "../../state/language";
+import { useNav } from "../../state/nav";
+import { useTitles } from "../../state/project";
+import { GraphEngine } from "./engine";
 import {
   buildGraph,
   graphCategories,
@@ -19,10 +19,10 @@ import {
   matchNodes,
   type GraphNodeView,
   type GraphViewData,
-} from './graphData';
-import { kindLabel } from './relationKinds';
-import { deleteRelationship, editRelationship, openRelationshipDialog } from './relationships';
-import { useGraphUi } from './ui';
+} from "./graphData";
+import { kindLabel } from "./relationKinds";
+import { deleteRelationship, editRelationship, openRelationshipDialog } from "./relationships";
+import { useGraphUi } from "./ui";
 
 const LIST_ROW_REM = 2.5;
 const REL_ROW_REM = 2.5;
@@ -32,11 +32,11 @@ const BUTTON_ZOOM_FACTOR = 1.4;
 const MENU_MARGIN_PX = 8;
 
 function pagesText(count: number): string {
-  return count === 1 ? t('1 page') : t('{count} pages', { count: formatNumber(count) });
+  return count === 1 ? t("1 page") : t("{count} pages", { count: formatNumber(count) });
 }
 
 function connectionsCount(count: number): string {
-  return count === 1 ? t('1 connection') : t('{count} connections', { count: formatNumber(count) });
+  return count === 1 ? t("1 connection") : t("{count} connections", { count: formatNumber(count) });
 }
 
 function aliasesOf(id: string): string[] {
@@ -68,7 +68,7 @@ const GraphCanvas = memo(function GraphCanvas(props: CanvasProps) {
   useEffect(() => {
     if (!canvas.current) return undefined;
     const created = new GraphEngine(canvas.current, {
-      onOpen: (id) => go({ view: 'page', id }),
+      onOpen: (id) => go({ view: "page", id }),
       onHover: (id) => callbacks.current.onHover(id),
       onContextMenu: (id, x, y) => callbacks.current.onMenu(id, x, y),
     });
@@ -101,9 +101,25 @@ const GraphCanvas = memo(function GraphCanvas(props: CanvasProps) {
         data-testid="graph-canvas"
       />
       <div className="graph-camera">
-        <button type="button" className="btn btn-sm" aria-label={t('Zoom out')} onClick={() => engine.current?.zoomBy(1 / BUTTON_ZOOM_FACTOR)}>−</button>
-        <button type="button" className="btn btn-sm" aria-label={t('Zoom in')} onClick={() => engine.current?.zoomBy(BUTTON_ZOOM_FACTOR)}>+</button>
-        <button type="button" className="btn btn-sm" onClick={() => engine.current?.fit()}>{t('Fit')}</button>
+        <button
+          type="button"
+          className="btn btn-sm"
+          aria-label={t("Zoom out")}
+          onClick={() => engine.current?.zoomBy(1 / BUTTON_ZOOM_FACTOR)}
+        >
+          −
+        </button>
+        <button
+          type="button"
+          className="btn btn-sm"
+          aria-label={t("Zoom in")}
+          onClick={() => engine.current?.zoomBy(BUTTON_ZOOM_FACTOR)}
+        >
+          +
+        </button>
+        <button type="button" className="btn btn-sm" onClick={() => engine.current?.fit()}>
+          {t("Fit")}
+        </button>
       </div>
     </div>
   );
@@ -133,14 +149,18 @@ function connectionsText(
   titles: Map<string, string>,
 ): string {
   const all = index.get(id) ?? [];
-  if (all.length === 0) return t('No connections');
+  if (all.length === 0) return t("No connections");
   // Named relationships say more than bare links, so they come first.
   const named = [...all]
     .sort((a, b) => b.kinds.length - a.kinds.length)
     .slice(0, MAX_CONNECTIONS_SHOWN)
-    .map(({ other, kinds }) => (kinds.length ? `${titles.get(other)} (${kinds.join(', ')})` : titles.get(other)));
+    .map(({ other, kinds }) =>
+      kinds.length ? `${titles.get(other)} (${kinds.join(", ")})` : titles.get(other),
+    );
   const more = all.length - named.length;
-  return more > 0 ? t('{list}, and {count} more', { list: named.join(', '), count: formatNumber(more) }) : named.join(', ');
+  return more > 0
+    ? t("{list}, and {count} more", { list: named.join(", "), count: formatNumber(more) })
+    : named.join(", ");
 }
 
 function PageList({ view, search }: { view: GraphViewData; search: string }) {
@@ -156,7 +176,11 @@ function PageList({ view, search }: { view: GraphViewData; search: string }) {
   }, [view, search]);
 
   if (rows.length === 0) {
-    return <div className="empty-state atlas-empty"><p>{t('No pages match.')}</p></div>;
+    return (
+      <div className="empty-state atlas-empty">
+        <p>{t("No pages match.")}</p>
+      </div>
+    );
   }
   const renderRow = (index: number, tabIndex: 0 | -1) => {
     const node: GraphNodeView = rows[index]!;
@@ -170,30 +194,32 @@ function PageList({ view, search }: { view: GraphViewData; search: string }) {
           data-row-focus
           tabIndex={tabIndex}
           data-wiki-target={node.title}
-          onClick={() => go({ view: 'page', id: node.id })}
+          onClick={() => go({ view: "page", id: node.id })}
         >
           {node.title}
         </button>
         <span className="graph-list-count">{connectionsCount(node.linkCount)}</span>
-        <span className="graph-list-connections truncate" title={connected}>{connected}</span>
+        <span className="graph-list-connections truncate" title={connected}>
+          {connected}
+        </span>
         <button
           type="button"
           className="btn btn-sm"
           tabIndex={tabIndex}
-          aria-label={t('Show {title} in the graph', { title: node.title })}
+          aria-label={t("Show {title} in the graph", { title: node.title })}
           onClick={() => {
-            useGraphUi.getState().patch({ mode: 'graph' });
-            go({ view: 'graph', pageId: node.id });
+            useGraphUi.getState().patch({ mode: "graph" });
+            go({ view: "graph", pageId: node.id });
           }}
         >
-          {t('Center')}
+          {t("Center")}
         </button>
       </div>
     );
   };
   return (
     <WindowedList
-      label={t('Pages and their connections')}
+      label={t("Pages and their connections")}
       className="graph-list"
       count={rows.length}
       rowRem={LIST_ROW_REM}
@@ -225,15 +251,17 @@ function RelationshipList({ view, search }: { view: GraphViewData; search: strin
       <div className="empty-state atlas-empty">
         <p>
           {search.trim()
-            ? t('No relationships match.')
-            : t('No relationships yet. Links in your text appear on the graph by themselves. A relationship says what the connection is, such as ally or parent of.')}
+            ? t("No relationships match.")
+            : t(
+                "No relationships yet. Links in your text appear on the graph by themselves. A relationship says what the connection is, such as ally or parent of.",
+              )}
         </p>
       </div>
     );
   }
   return (
     <WindowedList
-      label={t('Relationships')}
+      label={t("Relationships")}
       className="graph-list"
       count={rows.length}
       rowRem={REL_ROW_REM}
@@ -241,14 +269,17 @@ function RelationshipList({ view, search }: { view: GraphViewData; search: strin
       renderRow={(index, tabIndex) => {
         const rel = rows[index];
         return (
-          <div className="rel-row" data-relationship={`${rel!.fromTitle} ${rel!.kind} ${rel!.toTitle}`}>
+          <div
+            className="rel-row"
+            data-relationship={`${rel!.fromTitle} ${rel!.kind} ${rel!.toTitle}`}
+          >
             <button
               type="button"
               className="link-button truncate"
               data-row-focus
               tabIndex={tabIndex}
               data-wiki-target={rel!.fromTitle}
-              onClick={() => go({ view: 'page', id: rel!.fromPageId })}
+              onClick={() => go({ view: "page", id: rel!.fromPageId })}
             >
               {rel!.fromTitle}
             </button>
@@ -258,16 +289,38 @@ function RelationshipList({ view, search }: { view: GraphViewData; search: strin
               className="link-button truncate"
               tabIndex={tabIndex}
               data-wiki-target={rel!.toTitle}
-              onClick={() => go({ view: 'page', id: rel!.toPageId })}
+              onClick={() => go({ view: "page", id: rel!.toPageId })}
             >
               {rel!.toTitle}
             </button>
-            <span className="rel-note truncate" title={rel!.note}>{rel!.note}</span>
-            <button type="button" className="btn btn-sm" tabIndex={tabIndex} aria-label={t('Edit {from} {kind} {to}', { from: rel!.fromTitle, kind: kindLabel(rel!.kind), to: rel!.toTitle })} onClick={() => void editRelationship(rel!)}>
-              {t('Edit')}
+            <span className="rel-note truncate" title={rel!.note}>
+              {rel!.note}
+            </span>
+            <button
+              type="button"
+              className="btn btn-sm"
+              tabIndex={tabIndex}
+              aria-label={t("Edit {from} {kind} {to}", {
+                from: rel!.fromTitle,
+                kind: kindLabel(rel!.kind),
+                to: rel!.toTitle,
+              })}
+              onClick={() => void editRelationship(rel!)}
+            >
+              {t("Edit")}
             </button>
-            <button type="button" className="btn btn-sm" tabIndex={tabIndex} aria-label={t('Delete {from} {kind} {to}', { from: rel!.fromTitle, kind: kindLabel(rel!.kind), to: rel!.toTitle })} onClick={() => void deleteRelationship(rel!)}>
-              {t('Delete')}
+            <button
+              type="button"
+              className="btn btn-sm"
+              tabIndex={tabIndex}
+              aria-label={t("Delete {from} {kind} {to}", {
+                from: rel!.fromTitle,
+                kind: kindLabel(rel!.kind),
+                to: rel!.toTitle,
+              })}
+              onClick={() => void deleteRelationship(rel!)}
+            >
+              {t("Delete")}
             </button>
           </div>
         );
@@ -295,18 +348,18 @@ function NodeMenu(props: { x: number; y: number; id: string; title: string; onCl
   }, [x, y]);
 
   useEffect(() => {
-    box.current?.querySelector<HTMLElement>('button')?.focus();
+    box.current?.querySelector<HTMLElement>("button")?.focus();
     const onDown = (e: MouseEvent) => {
       if (!box.current?.contains(e.target as Node)) onClose();
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === "Escape") onClose();
     };
-    window.addEventListener('mousedown', onDown);
-    window.addEventListener('keydown', onKey);
+    window.addEventListener("mousedown", onDown);
+    window.addEventListener("keydown", onKey);
     return () => {
-      window.removeEventListener('mousedown', onDown);
-      window.removeEventListener('keydown', onKey);
+      window.removeEventListener("mousedown", onDown);
+      window.removeEventListener("keydown", onKey);
     };
   }, [onClose]);
 
@@ -315,13 +368,29 @@ function NodeMenu(props: { x: number; y: number; id: string; title: string; onCl
     action();
   };
   return (
-    <div ref={box} className="menu-popup atlas-context-menu" role="menu" aria-label={title} style={place}>
+    <div
+      ref={box}
+      className="menu-popup atlas-context-menu"
+      role="menu"
+      aria-label={title}
+      style={place}
+    >
       <div className="menu-label truncate">{title}</div>
-      <button type="button" className="menu-item" role="menuitem" onClick={run(() => go({ view: 'page', id }))}>
-        {t('Open page')}
+      <button
+        type="button"
+        className="menu-item"
+        role="menuitem"
+        onClick={run(() => go({ view: "page", id }))}
+      >
+        {t("Open page")}
       </button>
-      <button type="button" className="menu-item" role="menuitem" onClick={run(() => go({ view: 'graph', pageId: id }))}>
-        {t('Show its neighborhood')}
+      <button
+        type="button"
+        className="menu-item"
+        role="menuitem"
+        onClick={run(() => go({ view: "graph", pageId: id }))}
+      >
+        {t("Show its neighborhood")}
       </button>
       <button
         type="button"
@@ -329,7 +398,7 @@ function NodeMenu(props: { x: number; y: number; id: string; title: string; onCl
         role="menuitem"
         onClick={run(() => void openRelationshipDialog({ from: { id, title } }))}
       >
-        {t('Add relationship from here…')}
+        {t("Add relationship from here…")}
       </button>
     </div>
   );
@@ -337,7 +406,7 @@ function NodeMenu(props: { x: number; y: number; id: string; title: string; onCl
 
 function GraphScreen({ pageId }: { pageId?: string }) {
   useLocale();
-  const version = useDataVersion('pages', 'pageContent', 'extras');
+  const version = useDataVersion("pages", "pageContent", "extras");
   const go = useNav((s) => s.go);
   const { hiddenTypes, category, mode, search, patch } = useGraphUi();
   const [hops, setHops] = useState<0 | 1 | 2>(pageId ? 1 : 0);
@@ -366,23 +435,28 @@ function GraphScreen({ pageId }: { pageId?: string }) {
   if (error) {
     return (
       <div className="view-pad">
-        <h1 className="view-title">{t('Relationship graph')}</h1>
-        <p className="error-detail">{t('Could not load the graph: {error}', { error: errorMessage(error) })}</p>
+        <h1 className="view-title">{t("Relationship graph")}</h1>
+        <p className="error-detail">
+          {t("Could not load the graph: {error}", { error: errorMessage(error) })}
+        </p>
       </div>
     );
   }
   if (!data || !view) return <div className="atlas-view" />;
 
   const pagesInWorld = data.nodes.filter((node) => !node.isHome).length;
-  const summary = t('Relationship graph of {pages} and {connections}. The list view gives the same information as text.', {
-    pages: pagesText(view.nodes.length),
-    connections: connectionsCount(view.edges.length),
-  });
+  const summary = t(
+    "Relationship graph of {pages} and {connections}. The list view gives the same information as text.",
+    {
+      pages: pagesText(view.nodes.length),
+      connections: connectionsCount(view.edges.length),
+    },
+  );
 
   return (
     <div className="atlas-view" data-testid="graph-view">
       <header className="atlas-header">
-        <h1 className="atlas-title">{t('Relationship graph')}</h1>
+        <h1 className="atlas-title">{t("Relationship graph")}</h1>
         {pagesInWorld > 0 && (
           <p className="atlas-summary" role="status">
             {pagesText(view.nodes.length)}, {connectionsCount(view.edges.length)}
@@ -390,16 +464,18 @@ function GraphScreen({ pageId }: { pageId?: string }) {
         )}
         <span className="atlas-toolbar-spacer" />
         {pagesInWorld > 1 && (
-          <div className="segmented" role="group" aria-label={t('View as')}>
-            {([
-              ['graph', t('Graph')],
-              ['list', t('List')],
-              ['relationships', t('Relationships')],
-            ] as const).map(([value, label]) => (
+          <div className="segmented" role="group" aria-label={t("View as")}>
+            {(
+              [
+                ["graph", t("Graph")],
+                ["list", t("List")],
+                ["relationships", t("Relationships")],
+              ] as const
+            ).map(([value, label]) => (
               <button
                 key={value}
                 type="button"
-                className={`btn btn-sm${mode === value ? ' btn-primary' : ''}`}
+                className={`btn btn-sm${mode === value ? " btn-primary" : ""}`}
                 aria-pressed={mode === value}
                 onClick={() => patch({ mode: value })}
               >
@@ -409,49 +485,59 @@ function GraphScreen({ pageId }: { pageId?: string }) {
           </div>
         )}
         {pagesInWorld > 1 && (
-          <button type="button" className="btn btn-sm" onClick={() => void openRelationshipDialog()}>
-            {t('Add relationship')}
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => void openRelationshipDialog()}
+          >
+            {t("Add relationship")}
           </button>
         )}
       </header>
 
       {pagesInWorld === 0 ? (
         <div className="empty-state atlas-empty">
-          <h2 className="atlas-empty-title">{t('Nothing to connect yet')}</h2>
+          <h2 className="atlas-empty-title">{t("Nothing to connect yet")}</h2>
           <p>
-            {t('Every page becomes a point here, and every wiki link between pages becomes a line. Create a few pages and link them with [[double brackets]] to see your world take shape.')}
+            {t(
+              "Every page becomes a point here, and every wiki link between pages becomes a line. Create a few pages and link them with [[double brackets]] to see your world take shape.",
+            )}
           </p>
           <div className="atlas-empty-actions">
-            <button type="button" className="btn btn-primary" onClick={() => void runCommand('wiki.newPage')}>
-              {t('New page')}
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => void runCommand("wiki.newPage")}
+            >
+              {t("New page")}
             </button>
           </div>
         </div>
       ) : (
         <>
-          <div className="atlas-toolbar" role="group" aria-label={t('Graph filters')}>
+          <div className="atlas-toolbar" role="group" aria-label={t("Graph filters")}>
             <input
               className="input graph-search"
               type="search"
-              aria-label={t('Search pages in the graph')}
-              placeholder={t('Search pages')}
+              aria-label={t("Search pages in the graph")}
+              placeholder={t("Search pages")}
               value={search}
               onChange={(e) => patch({ search: e.target.value })}
               onKeyDown={(e) => {
-                if (e.key === 'Escape' && search) {
+                if (e.key === "Escape" && search) {
                   e.stopPropagation();
-                  patch({ search: '' });
+                  patch({ search: "" });
                 }
               }}
             />
-            <div className="atlas-chips" role="group" aria-label={t('Page types to show')}>
+            <div className="atlas-chips" role="group" aria-label={t("Page types to show")}>
               {types.map(({ type, count }) => {
                 const showing = !hiddenTypes.has(type);
                 return (
                   <button
                     key={type}
                     type="button"
-                    className={`chip${showing ? ' is-on' : ''}`}
+                    className={`chip${showing ? " is-on" : ""}`}
                     aria-pressed={showing}
                     onClick={() => {
                       const next = new Set(hiddenTypes);
@@ -461,7 +547,8 @@ function GraphScreen({ pageId }: { pageId?: string }) {
                     }}
                   >
                     <TypeMark pageType={type} />
-                    {typeStyle(type).label} <span className="chip-count">{formatNumber(count)}</span>
+                    {typeStyle(type).label}{" "}
+                    <span className="chip-count">{formatNumber(count)}</span>
                   </button>
                 );
               })}
@@ -469,13 +556,15 @@ function GraphScreen({ pageId }: { pageId?: string }) {
             {categories.length > 0 && (
               <select
                 className="select"
-                aria-label={t('Category')}
+                aria-label={t("Category")}
                 value={category}
                 onChange={(e) => patch({ category: e.target.value })}
               >
-                <option value="">{t('All categories')}</option>
+                <option value="">{t("All categories")}</option>
                 {categories.map((name) => (
-                  <option key={name} value={name}>{name}</option>
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
                 ))}
               </select>
             )}
@@ -485,28 +574,28 @@ function GraphScreen({ pageId }: { pageId?: string }) {
                   className="select"
                   aria-label={
                     centerPage
-                      ? t('How much to show around {title}', { title: centerPage.title })
-                      : t('How much to show around this page')
+                      ? t("How much to show around {title}", { title: centerPage.title })
+                      : t("How much to show around this page")
                   }
                   value={hops}
                   onChange={(e) => setHops(Number(e.target.value) as 0 | 1 | 2)}
                 >
-                  <option value={1}>{t('One step away')}</option>
-                  <option value={2}>{t('Two steps away')}</option>
-                  <option value={0}>{t('Whole graph')}</option>
+                  <option value={1}>{t("One step away")}</option>
+                  <option value={2}>{t("Two steps away")}</option>
+                  <option value={0}>{t("Whole graph")}</option>
                 </select>
                 <button
                   type="button"
                   className="chip is-on"
                   aria-label={
                     centerPage
-                      ? t('Stop centering on {title}', { title: centerPage.title })
-                      : t('Stop centering on this page')
+                      ? t("Stop centering on {title}", { title: centerPage.title })
+                      : t("Stop centering on this page")
                   }
-                  title={t('Stop centering on this page')}
-                  onClick={() => go({ view: 'graph' })}
+                  title={t("Stop centering on this page")}
+                  onClick={() => go({ view: "graph" })}
                 >
-                  {centerPage?.title ?? t('This page')} <span aria-hidden="true">×</span>
+                  {centerPage?.title ?? t("This page")} <span aria-hidden="true">×</span>
                 </button>
               </>
             )}
@@ -514,20 +603,22 @@ function GraphScreen({ pageId }: { pageId?: string }) {
 
           {view.nodes.length === 0 ? (
             <div className="empty-state atlas-empty">
-              <p>{t('No pages match these filters.')}</p>
+              <p>{t("No pages match these filters.")}</p>
               <div className="atlas-empty-actions">
                 <button
                   type="button"
                   className="btn"
-                  onClick={() => patch({ hiddenTypes: new Set(['home']), category: '', search: '' })}
+                  onClick={() =>
+                    patch({ hiddenTypes: new Set(["home"]), category: "", search: "" })
+                  }
                 >
-                  {t('Clear filters')}
+                  {t("Clear filters")}
                 </button>
               </div>
             </div>
-          ) : mode === 'list' ? (
+          ) : mode === "list" ? (
             <PageList view={view} search={search} />
-          ) : mode === 'relationships' ? (
+          ) : mode === "relationships" ? (
             <RelationshipList view={view} search={search} />
           ) : (
             <>
@@ -541,30 +632,38 @@ function GraphScreen({ pageId }: { pageId?: string }) {
               />
               <p id="graph-help" className="graph-status" role="status">
                 {hovered
-                  ? t('{title} ({type}): {connections}. Click to open, right-click for more.', {
+                  ? t("{title} ({type}): {connections}. Click to open, right-click for more.", {
                       title: hovered.title,
                       type: hovered.pageType,
                       connections: connectionsCount(hovered.linkCount),
                     })
                   : matches
                     ? matches.length === 1
-                      ? t('1 page found.')
-                      : t('{count} pages found.', { count: formatNumber(matches.length) })
+                      ? t("1 page found.")
+                      : t("{count} pages found.", { count: formatNumber(matches.length) })
                     : view.edges.length === 0
-                      ? t('No links yet. Link pages from their text, or add a relationship.')
-                      : t('Drag to move around, scroll to zoom, drag a page to pull it, click to open. With the graph focused, arrow keys move, plus and minus zoom, and 0 fits.')}
+                      ? t("No links yet. Link pages from their text, or add a relationship.")
+                      : t(
+                          "Drag to move around, scroll to zoom, drag a page to pull it, click to open. With the graph focused, arrow keys move, plus and minus zoom, and 0 fits.",
+                        )}
               </p>
             </>
           )}
         </>
       )}
       {menu && nodeById.get(menu.id) && (
-        <NodeMenu x={menu.x} y={menu.y} id={menu.id} title={nodeById.get(menu.id)?.title ?? ''} onClose={closeMenu} />
+        <NodeMenu
+          x={menu.x}
+          y={menu.y}
+          id={menu.id}
+          title={nodeById.get(menu.id)?.title ?? ""}
+          onClose={closeMenu}
+        />
       )}
     </div>
   );
 }
 
 export function GraphView({ pageId }: { pageId?: string }) {
-  return <GraphScreen key={pageId ?? 'whole'} pageId={pageId} />;
+  return <GraphScreen key={pageId ?? "whole"} pageId={pageId} />;
 }

@@ -5,13 +5,13 @@
  * changed silently, and it shows under Applied by outside AI with Undo.
  */
 
-import { t } from '../lib/i18n';
-import { subscribeDataChanges } from '../state/events';
-import { useProject } from '../state/project';
-import { toast } from '../shell/toasts';
-import { aiEnabled } from '../ai/enabled';
-import { applyDirectly } from './actions';
-import { mcp, type AnyProposal } from './api';
+import { t } from "../lib/i18n";
+import { subscribeDataChanges } from "../state/events";
+import { useProject } from "../state/project";
+import { toast } from "../shell/toasts";
+import { aiEnabled } from "../ai/enabled";
+import { applyDirectly } from "./actions";
+import { mcp, type AnyProposal } from "./api";
 
 /** Fallback, in case a change was announced while the window was busy. */
 const POLL_MS = 3000;
@@ -21,14 +21,19 @@ let again = false;
 
 /** Picks up the change: false if another window or the server's timeout got there first. */
 async function claim(proposal: AnyProposal): Promise<boolean> {
-  return (await mcp.resolve(proposal.id, 'applying')).changed;
+  return (await mcp.resolve(proposal.id, "applying")).changed;
 }
 
 export async function applyOne(proposal: AnyProposal): Promise<boolean> {
   if (!(await claim(proposal))) return false;
   const result = await applyDirectly(proposal);
   if (result.ok) {
-    toast(t('{client} changed {title}. You can undo it under Outside suggestions.', { client: proposal.client, title: proposal.title || t('Untitled') }));
+    toast(
+      t("{client} changed {title}. You can undo it under Outside suggestions.", {
+        client: proposal.client,
+        title: proposal.title || t("Untitled"),
+      }),
+    );
   }
   return result.ok;
 }
@@ -45,7 +50,7 @@ export async function applyWaiting(): Promise<void> {
     do {
       again = false;
       if (!useProject.getState().status.open) return;
-      const waiting = await mcp.proposals('auto');
+      const waiting = await mcp.proposals("auto");
       for (const proposal of waiting) await applyOne(proposal);
     } while (again);
   } catch {

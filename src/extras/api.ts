@@ -1,7 +1,7 @@
 /** Typed wrappers over the `extras` RPC namespace. See src-tauri/src/rpc/extras.rs. */
 
-import { rpc } from '../lib/rpc';
-import type { InfoboxField, PageStatus } from '../lib/types';
+import { rpc } from "../lib/rpc";
+import type { InfoboxField, PageStatus } from "../lib/types";
 
 // ---- Timeline --------------------------------------------------------------
 
@@ -37,9 +37,9 @@ export interface TimelineScope {
   sceneIds: string[];
 }
 
-export const timelineData = () => rpc<TimelineSources>('extras.timelineData');
+export const timelineData = () => rpc<TimelineSources>("extras.timelineData");
 export const timelineScope = (scope: { pageId: string } | { bookId: string }) =>
-  rpc<TimelineScope>('extras.timelineScope', scope);
+  rpc<TimelineScope>("extras.timelineScope", scope);
 
 // ---- Graph and relationships -----------------------------------------------
 
@@ -85,18 +85,18 @@ export interface RelationshipInput {
   note?: string;
 }
 
-export const graphData = () => rpc<GraphData>('extras.graphData');
+export const graphData = () => rpc<GraphData>("extras.graphData");
 export const relationshipList = (pageId?: string) =>
-  rpc<Relationship[]>('extras.relationshipList', pageId ? { pageId } : {});
+  rpc<Relationship[]>("extras.relationshipList", pageId ? { pageId } : {});
 export const relationshipAdd = (input: RelationshipInput) =>
-  rpc<Relationship>('extras.relationshipAdd', input);
+  rpc<Relationship>("extras.relationshipAdd", input);
 export const relationshipUpdate = (id: string, patch: Partial<RelationshipInput>) =>
-  rpc<Relationship>('extras.relationshipUpdate', { id, ...patch });
-export const relationshipDelete = (id: string) => rpc<boolean>('extras.relationshipDelete', { id });
-export const relationKinds = () => rpc<RelationKind[]>('extras.relationKinds');
+  rpc<Relationship>("extras.relationshipUpdate", { id, ...patch });
+export const relationshipDelete = (id: string) => rpc<boolean>("extras.relationshipDelete", { id });
+export const relationKinds = () => rpc<RelationKind[]>("extras.relationKinds");
 /** Declares the other side of a custom kind. An empty `inverse` forgets it. */
 export const relationKindSet = (kind: string, inverse: string) =>
-  rpc<boolean>('extras.relationKindSet', { kind, inverse });
+  rpc<boolean>("extras.relationKindSet", { kind, inverse });
 
 // ---- Families --------------------------------------------------------------
 
@@ -120,7 +120,7 @@ export interface FamilyData {
   spouses: { a: string; b: string }[];
 }
 
-export const familyData = () => rpc<FamilyData>('extras.familyData');
+export const familyData = () => rpc<FamilyData>("extras.familyData");
 
 // ---- Maps ------------------------------------------------------------------
 
@@ -160,22 +160,27 @@ export interface PinPlace {
   y: number;
 }
 
-export const mapList = (deleted = false) => rpc<MapInfo[]>('extras.mapList', { deleted });
-export const mapGet = (id: string) => rpc<MapWithPins>('extras.mapGet', { id });
+export const mapList = (deleted = false) => rpc<MapInfo[]>("extras.mapList", { deleted });
+export const mapGet = (id: string) => rpc<MapWithPins>("extras.mapGet", { id });
 export const mapCreate = (title: string, assetId: string) =>
-  rpc<MapInfo>('extras.mapCreate', { title, assetId });
+  rpc<MapInfo>("extras.mapCreate", { title, assetId });
 export const mapRename = (id: string, title: string) =>
-  rpc<boolean>('extras.mapRename', { id, title });
-export const mapDelete = (id: string) => rpc<boolean>('extras.mapDelete', { id });
-export const mapRestore = (id: string) => rpc<boolean>('extras.mapRestore', { id });
-export const mapPurge = (id: string) => rpc<boolean>('extras.mapPurge', { id });
-export const pinAdd = (input: { mapId: string; pageId?: string; label?: string; x: number; y: number }) =>
-  rpc<MapPin>('extras.pinAdd', input);
+  rpc<boolean>("extras.mapRename", { id, title });
+export const mapDelete = (id: string) => rpc<boolean>("extras.mapDelete", { id });
+export const mapRestore = (id: string) => rpc<boolean>("extras.mapRestore", { id });
+export const mapPurge = (id: string) => rpc<boolean>("extras.mapPurge", { id });
+export const pinAdd = (input: {
+  mapId: string;
+  pageId?: string;
+  label?: string;
+  x: number;
+  y: number;
+}) => rpc<MapPin>("extras.pinAdd", input);
 /** An empty `pageId` turns the pin into a free label. */
 export const pinUpdate = (
   id: string,
   patch: { pageId?: string; label?: string; x?: number; y?: number },
-) => rpc<MapPin>('extras.pinUpdate', { id, ...patch });
-export const pinDelete = (id: string) => rpc<boolean>('extras.pinDelete', { id });
+) => rpc<MapPin>("extras.pinUpdate", { id, ...patch });
+export const pinDelete = (id: string) => rpc<boolean>("extras.pinDelete", { id });
 /** The maps a page has a pin on. */
-export const pageMaps = (pageId: string) => rpc<PinPlace[]>('extras.pageMaps', { pageId });
+export const pageMaps = (pageId: string) => rpc<PinPlace[]>("extras.pageMaps", { pageId });

@@ -7,10 +7,10 @@
  * either side of one is a separate stretch, so a quote cannot reach across it.
  */
 
-import { getSchema } from '@tiptap/core';
-import { Mark, Node as ProseNode, type Schema } from '@tiptap/pm/model';
-import { Transform } from '@tiptap/pm/transform';
-import { diffChars, diffWordsWithSpace } from 'diff';
+import { getSchema } from "@tiptap/core";
+import { Mark, Node as ProseNode, type Schema } from "@tiptap/pm/model";
+import { Transform } from "@tiptap/pm/transform";
+import { diffChars, diffWordsWithSpace } from "diff";
 
 import {
   applyHunks,
@@ -22,12 +22,12 @@ import {
   planRewrite,
   planToMarkdown,
   type Hunk,
-} from '../editor/ai/hunks';
-import { markdownToPm, pmToPlainText } from '../editor/convert';
-import { documentExtensions } from '../editor/schema';
-import { t } from '../lib/i18n';
-import type { PmNode } from '../lib/types';
-import type { InsertPayload, TextProposal } from './api';
+} from "../editor/ai/hunks";
+import { markdownToPm, pmToPlainText } from "../editor/convert";
+import { documentExtensions } from "../editor/schema";
+import { t } from "../lib/i18n";
+import type { PmNode } from "../lib/types";
+import type { InsertPayload, TextProposal } from "./api";
 
 let cached: Schema | null = null;
 function schema(): Schema {
@@ -35,29 +35,29 @@ function schema(): Schema {
   return cached;
 }
 
-const SENTINEL = '​';
+const SENTINEL = "​";
 const WORD_DIFF_TIMEOUT_MS = 800;
 /** Marks that say what a word is, so typing next to one does not extend it. */
-const NOT_INHERITED = new Set(['link', 'wikiLink', 'code']);
+const NOT_INHERITED = new Set(["link", "wikiLink", "code"]);
 const BLOCK_SYNTAX = /^\s*(?:#{1,6}\s|[-*+]\s|\d+[.)]\s|>|```|\|)/;
 
 function straighten(c: string): string {
-  if (c === '‘' || c === '’') return "'";
-  if (c === '“' || c === '”') return '"';
+  if (c === "‘" || c === "’") return "'";
+  if (c === "“" || c === "”") return '"';
   return c;
 }
 
-const INVISIBLE = new Set(['​', '‌', '‍', '⁠', '﻿']);
-const DASHES = new Set(['-', '‐', '‑', '‒', '–', '—', '―', '−']);
+const INVISIBLE = new Set(["​", "‌", "‍", "⁠", "﻿"]);
+const DASHES = new Set(["-", "‐", "‑", "‒", "–", "—", "―", "−"]);
 
 /** Rust's `char::is_whitespace`, which also counts U+0085. */
 function isSpace(c: string): boolean {
-  return c === '\u0085' || /^\s$/u.test(c);
+  return c === "\u0085" || /^\s$/u.test(c);
 }
 
 /** What one character reads as, apart from spaces and dashes. */
 function plainChars(c: string): string {
-  return c === '…' ? '...' : straighten(c);
+  return c === "…" ? "..." : straighten(c);
 }
 
 /**
@@ -68,7 +68,7 @@ function plainChars(c: string): string {
  * invisible characters not at all, and any run of spaces as one.
  */
 export function normalizeQuote(text: string): string {
-  let out = '';
+  let out = "";
   let space = false;
   for (const raw of text) {
     if (INVISIBLE.has(raw)) continue;
@@ -78,10 +78,10 @@ export function normalizeQuote(text: string): string {
     }
     if (DASHES.has(raw)) {
       space = false;
-      if (!out.endsWith('-')) out += '-';
+      if (!out.endsWith("-")) out += "-";
       continue;
     }
-    if (space && out && !out.endsWith('-')) out += ' ';
+    if (space && out && !out.endsWith("-")) out += " ";
     space = false;
     out += plainChars(raw);
   }
@@ -92,9 +92,9 @@ export function normalizeQuote(text: string): string {
 export function needleFor(quote: string, haystack: string): string {
   let needle = normalizeQuote(quote);
   let stripped = false;
-  for (const mark of ['*', '_']) {
+  for (const mark of ["*", "_"]) {
     if (needle.includes(mark) && !haystack.includes(mark)) {
-      needle = needle.split(mark).join('');
+      needle = needle.split(mark).join("");
       stripped = true;
     }
   }
@@ -109,7 +109,7 @@ interface Stretch {
 }
 
 function newStretch(): Stretch {
-  return { text: '', from: [], to: [] };
+  return { text: "", from: [], to: [] };
 }
 
 /** Adds one character as `normalizeQuote` would read it. */
@@ -121,16 +121,16 @@ function pushChar(stretch: Stretch, c: string, from: number, to: number): void {
     stretch.to.push(to);
   };
   if (isSpace(c)) {
-    if (stretch.text === '' || stretch.text.endsWith(' ') || stretch.text.endsWith('-')) return;
-    add(' ');
+    if (stretch.text === "" || stretch.text.endsWith(" ") || stretch.text.endsWith("-")) return;
+    add(" ");
   } else if (DASHES.has(c)) {
-    if (stretch.text.endsWith(' ')) {
+    if (stretch.text.endsWith(" ")) {
       stretch.text = stretch.text.slice(0, -1);
       stretch.from.pop();
       stretch.to.pop();
     }
-    if (stretch.text.endsWith('-')) stretch.to[stretch.to.length - 1] = to;
-    else add('-');
+    if (stretch.text.endsWith("-")) stretch.to[stretch.to.length - 1] = to;
+    else add("-");
   } else {
     for (const ch of plainChars(c)) add(ch);
   }
@@ -147,15 +147,15 @@ function collectStretches(doc: ProseNode): Stretch[] {
     node.forEach((child, offset) => {
       const at = pos + 1 + offset;
       if (child.isText) {
-        const text = child.text ?? '';
+        const text = child.text ?? "";
         for (let i = 0; i < text.length; i += 1) pushChar(current, text[i]!, at + i, at + i + 1);
-      } else if (child.type.name === 'hardBreak') {
-        pushChar(current, ' ', at, at + child.nodeSize);
+      } else if (child.type.name === "hardBreak") {
+        pushChar(current, " ", at, at + child.nodeSize);
       }
     });
     // The break between two blocks reads as a space.
     const end = pos + node.nodeSize - 1;
-    pushChar(current, ' ', end, end);
+    pushChar(current, " ", end, end);
   };
   const walk = (parent: ProseNode, parentPos: number, inProtected: boolean) => {
     parent.forEach((node, offset) => {
@@ -181,12 +181,12 @@ function collectStretches(doc: ProseNode): Stretch[] {
   return done;
 }
 
-export type QuoteMatch = { from: number; to: number } | { problem: 'missing' | 'repeated' };
+export type QuoteMatch = { from: number; to: number } | { problem: "missing" | "repeated" };
 
 /** Every place a quote is in a document, in document positions and reading order. */
 export function findAllQuotes(doc: ProseNode, quote: string): { from: number; to: number }[] {
   const stretches = collectStretches(doc);
-  const needle = needleFor(quote, stretches.map((s) => s.text).join('\n'));
+  const needle = needleFor(quote, stretches.map((s) => s.text).join("\n"));
   if (!needle) return [];
   const found: { from: number; to: number }[] = [];
   for (const stretch of stretches) {
@@ -202,8 +202,8 @@ export function findAllQuotes(doc: ProseNode, quote: string): { from: number; to
 /** Where a quote is in a document, in document positions. */
 export function findQuote(doc: ProseNode, quote: string): QuoteMatch {
   const found = findAllQuotes(doc, quote);
-  if (found.length > 1) return { problem: 'repeated' };
-  return found[0] ?? { problem: 'missing' };
+  if (found.length > 1) return { problem: "repeated" };
+  return found[0] ?? { problem: "missing" };
 }
 
 /**
@@ -212,10 +212,10 @@ export function findQuote(doc: ProseNode, quote: string): QuoteMatch {
  */
 export function findRange(doc: ProseNode, fromQuote: string, toQuote: string): QuoteMatch {
   const start = findQuote(doc, fromQuote);
-  if ('problem' in start) return start;
+  if ("problem" in start) return start;
   const ends = findAllQuotes(doc, toQuote).filter((m) => m.from >= start.from && m.to >= start.to);
-  if (ends.length > 1) return { problem: 'repeated' };
-  return ends.length === 1 ? { from: start.from, to: ends[0]!.to } : { problem: 'missing' };
+  if (ends.length > 1) return { problem: "repeated" };
+  return ends.length === 1 ? { from: start.from, to: ends[0]!.to } : { problem: "missing" };
 }
 
 interface OldChar {
@@ -232,13 +232,13 @@ function oldChars(block: ProseNode, blockPos: number, from: number, to: number):
     const at = blockPos + 1 + offset;
     if (at + child.nodeSize <= from || at >= to) return;
     if (child.isText) {
-      const text = child.text ?? '';
+      const text = child.text ?? "";
       for (let i = 0; i < text.length; i += 1) {
         const pos = at + i;
         if (pos >= from && pos < to) chars.push({ c: text[i]!, pos, size: 1, marks: child.marks });
       }
-    } else if (child.type.name === 'hardBreak') {
-      chars.push({ c: '\n', pos: at, size: child.nodeSize, marks: child.marks });
+    } else if (child.type.name === "hardBreak") {
+      chars.push({ c: "\n", pos: at, size: child.nodeSize, marks: child.marks });
     }
   });
   return chars;
@@ -255,18 +255,18 @@ interface NewChar {
  */
 function parseInline(paragraph: string): NewChar[] {
   const out: NewChar[] = [];
-  const lines = paragraph.split('\n');
+  const lines = paragraph.split("\n");
   lines.forEach((line, index) => {
-    if (index > 0) out.push({ c: '\n', marks: [] });
+    if (index > 0) out.push({ c: "\n", marks: [] });
     const parsed = markdownToPm(SENTINEL + line.trim());
     const block = parsed.content?.[0];
-    const nodes = block?.type === 'paragraph' ? (block.content ?? []) : [];
+    const nodes = block?.type === "paragraph" ? (block.content ?? []) : [];
     for (const node of nodes) {
       // A model cannot place media or anything else that holds more than words.
-      if (node.type !== 'text') continue;
+      if (node.type !== "text") continue;
       const inline = ProseNode.fromJSON(schema(), node);
       // By UTF-16 unit, like document positions and the comparison.
-      const value = inline.text ?? '';
+      const value = inline.text ?? "";
       for (let i = 0; i < value.length; i += 1) {
         if (value[i] !== SENTINEL) out.push({ c: value[i]!, marks: inline.marks });
       }
@@ -277,7 +277,7 @@ function parseInline(paragraph: string): NewChar[] {
 
 /** Text as compared: curly marks and spaces do not count as a difference on their own. */
 function comparable(chars: { c: string }[]): string {
-  return chars.map((ch) => (/^\s$/u.test(ch.c) ? ' ' : straighten(ch.c))).join('');
+  return chars.map((ch) => (/^\s$/u.test(ch.c) ? " " : straighten(ch.c))).join("");
 }
 
 interface Change {
@@ -332,14 +332,14 @@ function withMarks(base: readonly Mark[], extra: readonly Mark[]): readonly Mark
 function buildNodes(chars: NewChar[], inherited: readonly Mark[]): ProseNode[] {
   const s = schema();
   const nodes: ProseNode[] = [];
-  let text = '';
+  let text = "";
   let marks: readonly Mark[] = [];
   const flush = () => {
     if (text) nodes.push(s.text(text, marks));
-    text = '';
+    text = "";
   };
   for (const ch of chars) {
-    if (ch.c === '\n') {
+    if (ch.c === "\n") {
       flush();
       nodes.push(s.nodes.hardBreak!.create());
       continue;
@@ -367,7 +367,8 @@ function applyToBlock(tr: Transform, olds: OldChar[], news: NewChar[], rangeFrom
     for (let i = 0; i < count; i += 1) {
       const older = olds[oldIndex + i];
       for (const mark of news[newIndex + i]!.marks) {
-        if (older!.size === 1 && !mark.isInSet(older!.marks)) tr.addMark(older!.pos, older!.pos + 1, mark);
+        if (older!.size === 1 && !mark.isInSet(older!.marks))
+          tr.addMark(older!.pos, older!.pos + 1, mark);
       }
     }
   };
@@ -381,7 +382,11 @@ function applyToBlock(tr: Transform, olds: OldChar[], news: NewChar[], rangeFrom
   for (const change of [...changes].reverse()) {
     const removed = change.oldEnd > change.oldStart;
     const before = change.oldStart > 0 ? olds[change.oldStart - 1] : null;
-    const from = removed ? olds[change.oldStart]!.pos : before ? before.pos + before.size : rangeFrom;
+    const from = removed
+      ? olds[change.oldStart]!.pos
+      : before
+        ? before.pos + before.size
+        : rangeFrom;
     const to = removed ? olds[change.oldEnd - 1]!.pos + olds[change.oldEnd - 1]!.size : from;
     const inherited = removed
       ? olds[change.oldStart]!.marks
@@ -391,7 +396,11 @@ function applyToBlock(tr: Transform, olds: OldChar[], news: NewChar[], rangeFrom
 }
 
 /** The stretch of each text block a range covers, in order. */
-function blocksIn(doc: ProseNode, from: number, to: number): { node: ProseNode; pos: number; from: number; to: number }[] {
+function blocksIn(
+  doc: ProseNode,
+  from: number,
+  to: number,
+): { node: ProseNode; pos: number; from: number; to: number }[] {
   const blocks: { node: ProseNode; pos: number; from: number; to: number }[] = [];
   doc.nodesBetween(from, to, (node, pos) => {
     if (!node.isTextblock) return true;
@@ -405,9 +414,13 @@ function blocksIn(doc: ProseNode, from: number, to: number): { node: ProseNode; 
 
 export type EditResult = { doc: PmNode } | { stale: string };
 
-const staleMissing = () => t('The quoted text is no longer there, because the document has changed since this was suggested.');
-const staleRepeated = () => t('The quoted text now appears more than once, so it is not clear which to change.');
-const cannotApply = () => t('This change cannot be applied to the document as it stands.');
+const staleMissing = () =>
+  t(
+    "The quoted text is no longer there, because the document has changed since this was suggested.",
+  );
+const staleRepeated = () =>
+  t("The quoted text now appears more than once, so it is not clear which to change.");
+const cannotApply = () => t("This change cannot be applied to the document as it stands.");
 
 /**
  * Applies an edit to a stored document. Returns the new document, or says why not. The
@@ -416,19 +429,26 @@ const cannotApply = () => t('This change cannot be applied to the document as it
 export function applyEdit(content: PmNode, quote: string, replacement: string): EditResult {
   const doc = ProseNode.fromJSON(schema(), content);
   const found = findQuote(doc, quote);
-  if ('problem' in found) return { stale: found.problem === 'repeated' ? staleRepeated() : staleMissing() };
+  if ("problem" in found)
+    return { stale: found.problem === "repeated" ? staleRepeated() : staleMissing() };
   try {
-    const paragraphs = replacement.trim() ? replacement.trim().split(/\n\s*\n/) : [''];
+    const paragraphs = replacement.trim() ? replacement.trim().split(/\n\s*\n/) : [""];
     const blocks = blocksIn(doc, found.from, found.to);
     const wordsOnly =
-      paragraphs.length === blocks.length && (blocks.length === 1 || !paragraphs.some((p) => BLOCK_SYNTAX.test(p)));
+      paragraphs.length === blocks.length &&
+      (blocks.length === 1 || !paragraphs.some((p) => BLOCK_SYNTAX.test(p)));
     let after: ProseNode;
     if (wordsOnly) {
       const tr = new Transform(doc);
       // Last block first, so positions earlier in the document still hold.
       for (let i = blocks.length - 1; i >= 0; i -= 1) {
         const block = blocks[i];
-        applyToBlock(tr, oldChars(block!.node, block!.pos, block!.from, block!.to), parseInline(paragraphs[i]!), block!.from);
+        applyToBlock(
+          tr,
+          oldChars(block!.node, block!.pos, block!.from, block!.to),
+          parseInline(paragraphs[i]!),
+          block!.from,
+        );
       }
       after = tr.doc;
     } else {
@@ -439,7 +459,8 @@ export function applyEdit(content: PmNode, quote: string, replacement: string): 
       after = applyHunks(doc, computeHunks(doc, plan, replacement)).doc;
     }
     after.check();
-    if (!keptNodesIntact(doc, after, true) && !keptNodesIntact(doc, after)) return { stale: cannotApply() };
+    if (!keptNodesIntact(doc, after, true) && !keptNodesIntact(doc, after))
+      return { stale: cannotApply() };
     return { doc: after.toJSON() as PmNode };
   } catch (error) {
     if (error instanceof FigureSafetyError) return { stale: error.message };
@@ -455,16 +476,26 @@ export function applyEdit(content: PmNode, quote: string, replacement: string): 
 export type PlannedChanges = { from: number; to: number; hunks: Hunk[] } | { stale: string };
 
 const staleChanged = () =>
-  t('The text has changed since this was suggested, so accepting it would undo your edits. Review it in the scene to choose the parts to keep.');
-const staleAnchors = () => t('The start or end of the passage is no longer there, because the document has changed since this was suggested.');
-const nothingChanges = () => t('This suggestion would not change anything now.');
+  t(
+    "The text has changed since this was suggested, so accepting it would undo your edits. Review it in the scene to choose the parts to keep.",
+  );
+const staleAnchors = () =>
+  t(
+    "The start or end of the passage is no longer there, because the document has changed since this was suggested.",
+  );
+const nothingChanges = () => t("This suggestion would not change anything now.");
 
-function staleFor(problem: 'missing' | 'repeated', missing: () => string): { stale: string } {
-  return { stale: problem === 'repeated' ? staleRepeated() : missing() };
+function staleFor(problem: "missing" | "repeated", missing: () => string): { stale: string } {
+  return { stale: problem === "repeated" ? staleRepeated() : missing() };
 }
 
 /** Rewrites `from..to` into `replacement`, word by word and paragraph by paragraph. */
-function rewriteRange(doc: ProseNode, from: number, to: number, replacement: string): PlannedChanges {
+function rewriteRange(
+  doc: ProseNode,
+  from: number,
+  to: number,
+  replacement: string,
+): PlannedChanges {
   const plan = planRewrite(doc, from, to);
   if (!plan) return { stale: cannotApply() };
   const hunks = computeHunks(doc, plan, replacement);
@@ -475,20 +506,23 @@ function planInsert(doc: ProseNode, payload: InsertPayload): PlannedChanges {
   const text = payload.text.trim();
   const insertAt = (position: number): PlannedChanges => {
     const hunks = computeInsertion(doc, position, text);
-    return hunks.length ? { from: hunks[0]!.from, to: hunks[0]!.to, hunks } : { stale: nothingChanges() };
+    return hunks.length
+      ? { from: hunks[0]!.from, to: hunks[0]!.to, hunks }
+      : { stale: nothingChanges() };
   };
-  if (payload.at === 'start' || payload.at === 'end') {
-    const block = payload.at === 'start' ? doc.firstChild : doc.lastChild;
+  if (payload.at === "start" || payload.at === "end") {
+    const block = payload.at === "start" ? doc.firstChild : doc.lastChild;
     // An empty first or last paragraph is filled rather than left beside the new text.
     const empty = !!block && block.isTextblock && block.content.size === 0;
-    if (payload.at === 'start') return insertAt(empty ? 1 : 0);
+    if (payload.at === "start") return insertAt(empty ? 1 : 0);
     return insertAt(empty ? doc.content.size - 1 : doc.content.size);
   }
-  const found = findQuote(doc, payload.quote ?? '');
-  if ('problem' in found) return staleFor(found.problem, staleMissing);
-  const after = payload.at === 'after';
+  const found = findQuote(doc, payload.quote ?? "");
+  if ("problem" in found) return staleFor(found.problem, staleMissing);
+  const after = payload.at === "after";
   const $pos = doc.resolve(after ? found.to : found.from);
-  if ($pos.parent.isTextblock && after && $pos.parentOffset === $pos.parent.content.size) return insertAt(found.to);
+  if ($pos.parent.isTextblock && after && $pos.parentOffset === $pos.parent.content.size)
+    return insertAt(found.to);
   if ($pos.parent.isTextblock && !after && $pos.parentOffset === 0) return insertAt($pos.before());
   // Inside a paragraph, the words go in beside the quote, with a space between.
   const plan = planRewrite(doc, found.from, found.to);
@@ -502,23 +536,28 @@ function planInsert(doc: ProseNode, payload: InsertPayload): PlannedChanges {
  * `strict` refuses a whole rewrite of text that has changed since, since accepting it in
  * one go would lose the writer's edits. Reviewed in the scene, each change is shown.
  */
-export function planTextProposal(doc: ProseNode, proposal: TextProposal, strict: boolean): PlannedChanges {
+export function planTextProposal(
+  doc: ProseNode,
+  proposal: TextProposal,
+  strict: boolean,
+): PlannedChanges {
   try {
-    if (proposal.kind === 'insert') return planInsert(doc, proposal.payload);
-    if (proposal.kind === 'edit') {
+    if (proposal.kind === "insert") return planInsert(doc, proposal.payload);
+    if (proposal.kind === "edit") {
       const found = findQuote(doc, proposal.payload.quote);
-      if ('problem' in found) return staleFor(found.problem, staleMissing);
+      if ("problem" in found) return staleFor(found.problem, staleMissing);
       return rewriteRange(doc, found.from, found.to, proposal.payload.replacement);
     }
     const { payload } = proposal;
-    if (payload.mode === 'whole') {
+    if (payload.mode === "whole") {
       const now = normalizeQuote(pmToPlainText(doc.toJSON() as PmNode));
-      if (strict && payload.original !== undefined && now !== normalizeQuote(payload.original)) return { stale: staleChanged() };
-      if (now === '') return planInsert(doc, { at: 'start', text: payload.replacement });
+      if (strict && payload.original !== undefined && now !== normalizeQuote(payload.original))
+        return { stale: staleChanged() };
+      if (now === "") return planInsert(doc, { at: "start", text: payload.replacement });
       return rewriteRange(doc, 0, doc.content.size, payload.replacement);
     }
-    const found = findRange(doc, payload.fromQuote ?? '', payload.toQuote ?? '');
-    if ('problem' in found) return staleFor(found.problem, staleAnchors);
+    const found = findRange(doc, payload.fromQuote ?? "", payload.toQuote ?? "");
+    if ("problem" in found) return staleFor(found.problem, staleAnchors);
     return rewriteRange(doc, found.from, found.to, payload.replacement);
   } catch (error) {
     if (error instanceof FigureSafetyError) return { stale: error.message };
@@ -532,10 +571,11 @@ export function planTextProposal(doc: ProseNode, proposal: TextProposal, strict:
  * would review in the scene.
  */
 export function applyTextProposal(content: PmNode, proposal: TextProposal): EditResult {
-  if (proposal.kind === 'edit') return applyEdit(content, proposal.payload.quote, proposal.payload.replacement);
+  if (proposal.kind === "edit")
+    return applyEdit(content, proposal.payload.quote, proposal.payload.replacement);
   const doc = ProseNode.fromJSON(schema(), content);
   const planned = planTextProposal(doc, proposal, true);
-  if ('stale' in planned) return planned;
+  if ("stale" in planned) return planned;
   try {
     const after = applyHunks(doc, planned.hunks).doc;
     after.check();

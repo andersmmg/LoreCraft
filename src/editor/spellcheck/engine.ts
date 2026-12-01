@@ -4,7 +4,7 @@
  * makes them cheap to replace whenever a page is added or renamed.
  */
 
-import { hyphenParts, normalizeWord, tokenize, wordsInName, type SpellScript } from './tokenize';
+import { hyphenParts, normalizeWord, tokenize, wordsInName, type SpellScript } from "./tokenize";
 
 /** What this needs from a dictionary. See `hunspell.ts`. */
 export interface SpellBackend {
@@ -17,13 +17,50 @@ export type SpellRange = [number, number];
 
 /** Words that stand with a leading apostrophe, which the tokenizer leaves off. */
 const ELISIONS = new Set([
-  'tis', 'twas', 'twere', 'twill', 'til', 'em', 'cause', 'neath', 'gainst', 'tween', 'twixt', 'bout', 'round',
+  "tis",
+  "twas",
+  "twere",
+  "twill",
+  "til",
+  "em",
+  "cause",
+  "neath",
+  "gainst",
+  "tween",
+  "twixt",
+  "bout",
+  "round",
 ]);
 
 /** Fine at the front of a hyphenated word, though not all are words alone. */
 const HYPHEN_PREFIXES = new Set([
-  're', 'un', 'non', 'pre', 'post', 'anti', 'semi', 'co', 'ex', 'mid', 'sub', 'multi', 'pro', 'neo', 'proto',
-  'quasi', 'demi', 'pseudo', 'inter', 'intra', 'micro', 'macro', 'mis', 'over', 'under', 'self', 'half',
+  "re",
+  "un",
+  "non",
+  "pre",
+  "post",
+  "anti",
+  "semi",
+  "co",
+  "ex",
+  "mid",
+  "sub",
+  "multi",
+  "pro",
+  "neo",
+  "proto",
+  "quasi",
+  "demi",
+  "pseudo",
+  "inter",
+  "intra",
+  "micro",
+  "macro",
+  "mis",
+  "over",
+  "under",
+  "self",
+  "half",
 ]);
 
 /** Short all-capital words are almost always acronyms or Roman numerals. */
@@ -33,7 +70,9 @@ const MAX_SUGGESTIONS = 6;
 const LORE_DISTANCE_BY_LENGTH = (length: number) => (length <= 4 ? 1 : 2);
 
 function isAcronym(word: string): boolean {
-  return word.length <= MAX_ACRONYM_LETTERS && word === word.toUpperCase() && word !== word.toLowerCase();
+  return (
+    word.length <= MAX_ACRONYM_LETTERS && word === word.toUpperCase() && word !== word.toLowerCase()
+  );
 }
 
 /**
@@ -76,7 +115,7 @@ export class SpellEngine {
   private cache = new Map<string, boolean>();
   private script: SpellScript;
 
-  constructor(backend: SpellBackend, script: SpellScript = 'latin') {
+  constructor(backend: SpellBackend, script: SpellScript = "latin") {
     this.backend = backend;
     this.script = script;
   }
@@ -118,8 +157,8 @@ export class SpellEngine {
     if (this.custom.has(lower) || this.ignored.has(lower)) return true;
     if (lower.endsWith("'s") && this.known(word.slice(0, -2))) return true;
     // The dictionary has its own plural rules. Lore names need these.
-    if (lower.endsWith('s') && this.custom.has(lower.slice(0, -1))) return true;
-    if (lower.endsWith('es') && this.custom.has(lower.slice(0, -2))) return true;
+    if (lower.endsWith("s") && this.custom.has(lower.slice(0, -1))) return true;
+    if (lower.endsWith("es") && this.custom.has(lower.slice(0, -2))) return true;
     return this.backend.correct(word);
   }
 
@@ -131,7 +170,7 @@ export class SpellEngine {
       const word = normalizeWord(token.word);
       if (isAcronym(word) || this.known(word)) continue;
       const before = text[token.from - 1];
-      if ((before === "'" || before === '’') && ELISIONS.has(word.toLowerCase())) continue;
+      if ((before === "'" || before === "’") && ELISIONS.has(word.toLowerCase())) continue;
       const parts = hyphenParts(token);
       if (parts.length === 1) {
         ranges.push([token.from, token.to]);

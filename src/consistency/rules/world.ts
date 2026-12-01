@@ -3,15 +3,15 @@
  * here is pure, so the rules can be tested with a plain object.
  */
 
-import { fieldValueAt, type MomentResolver, type StoryMoment } from '../../lib/facts';
-import { t } from '../../lib/i18n';
-import { parseStoryDate, type Era } from '../../lib/storyDate';
-import { titleKey } from '../../lib/text';
-import type { Infobox, InfoboxField, NodeMeta, PageStatus, PmNode } from '../../lib/types';
-import type { Evidence } from '../types';
+import { fieldValueAt, type MomentResolver, type StoryMoment } from "../../lib/facts";
+import { t } from "../../lib/i18n";
+import { parseStoryDate, type Era } from "../../lib/storyDate";
+import { titleKey } from "../../lib/text";
+import type { Infobox, InfoboxField, NodeMeta, PageStatus, PmNode } from "../../lib/types";
+import type { Evidence } from "../types";
 
 /** Being added to the snapshot by other modules, so each may be absent. */
-export interface WorldNode extends Omit<NodeMeta, 'locationPageId' | 'localOnly'> {
+export interface WorldNode extends Omit<NodeMeta, "locationPageId" | "localOnly"> {
   content: PmNode;
   notes?: string;
   locationPageId?: string | null;
@@ -63,7 +63,10 @@ function readingOrder(input: WorldInput): Map<string, number> {
   let next = 0;
   const books = [...input.books].sort((a, b) => a.position - b.position);
   const known = new Set(books.map((book) => book.id));
-  const bookIds = [...books.map((book) => book.id), ...new Set(input.nodes.map((n) => n.bookId).filter((id) => !known.has(id)))];
+  const bookIds = [
+    ...books.map((book) => book.id),
+    ...new Set(input.nodes.map((n) => n.bookId).filter((id) => !known.has(id))),
+  ];
   for (const bookId of bookIds) {
     const children = new Map<string | null, WorldNode[]>();
     for (const node of input.nodes) {
@@ -96,7 +99,7 @@ export function buildWorld(input: WorldInput, eras: Era[] = []): World {
   const nodeById = new Map(input.nodes.map((node) => [node.id, node]));
   const orderOf = readingOrder(input);
   const scenes = input.nodes
-    .filter((node) => node.kind === 'scene')
+    .filter((node) => node.kind === "scene")
     .sort((a, b) => (orderOf.get(a.id) ?? 0) - (orderOf.get(b.id) ?? 0));
 
   return {
@@ -124,7 +127,7 @@ export function sceneDate(world: World, node: WorldNode): string {
     if (at.storyDate?.trim()) return at.storyDate.trim();
     at = at.parentId ? world.nodeById.get(at.parentId) : undefined;
   }
-  return '';
+  return "";
 }
 
 /** A scene's sort key, or null if it has no date that can be put in order. */
@@ -152,19 +155,19 @@ export function fieldAtScene(world: World, field: InfoboxField, node: WorldNode)
 
 /** Canon and draft pages state things. An idea is not fact, and a retcon no longer is. */
 export function statesFacts(page: WorldPage): boolean {
-  return page.status === 'canon' || page.status === 'draft';
+  return page.status === "canon" || page.status === "draft";
 }
 
 export function sceneTitle(node: WorldNode): string {
-  return node.title?.trim() || t('Untitled scene');
+  return node.title?.trim() || t("Untitled scene");
 }
 
 export function pageEvidence(page: WorldPage, quote: string): Evidence {
-  return { sourceKind: 'page', sourceId: page.id, title: page.title, quote, status: page.status };
+  return { sourceKind: "page", sourceId: page.id, title: page.title, quote, status: page.status };
 }
 
 export function sceneEvidence(node: WorldNode, quote: string): Evidence {
-  return { sourceKind: 'node', sourceId: node.id, title: sceneTitle(node), quote };
+  return { sourceKind: "node", sourceId: node.id, title: sceneTitle(node), quote };
 }
 
 /** True if a chapter or part a scene sits in, or the scene itself, is local only. */

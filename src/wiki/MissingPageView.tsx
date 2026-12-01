@@ -4,24 +4,24 @@
  * shows when the name is reached another way, such as Back, or after that Undo.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from "react";
 
-import { createFromTemplate, primePage, requestBodyFocus, restoreFromTrash } from './actions';
-import { wikiPages } from './api';
-import { PageLink, RouteLink } from './links';
-import { usePageTypes } from './pageTypes';
-import { DEFAULT_TYPE } from './templates';
-import { flushAllEditors } from '../editor/saving';
-import { toast } from '../shell/toasts';
-import { useDataVersion, useLoad } from '../state/events';
-import { useNav, type Route } from '../state/nav';
-import { useTitles } from '../state/project';
-import * as api from '../lib/api';
-import { errorMessage } from '../lib/rpc';
-import { t } from '../lib/i18n';
-import { titleKey } from '../lib/text';
-import type { Page } from '../lib/types';
-import { useLocale } from '../state/language';
+import { createFromTemplate, primePage, requestBodyFocus, restoreFromTrash } from "./actions";
+import { wikiPages } from "./api";
+import { PageLink, RouteLink } from "./links";
+import { usePageTypes } from "./pageTypes";
+import { DEFAULT_TYPE } from "./templates";
+import { flushAllEditors } from "../editor/saving";
+import { toast } from "../shell/toasts";
+import { useDataVersion, useLoad } from "../state/events";
+import { useNav, type Route } from "../state/nav";
+import { useTitles } from "../state/project";
+import * as api from "../lib/api";
+import { errorMessage } from "../lib/rpc";
+import { t } from "../lib/i18n";
+import { titleKey } from "../lib/text";
+import type { Page } from "../lib/types";
+import { useLocale } from "../state/language";
 
 /** How long after a click on a red link arriving here still counts as following it. */
 const CLICK_WINDOW_MS = 3000;
@@ -36,13 +36,13 @@ const creating = new Set<string>();
  */
 export function watchRedLinkClicks() {
   const note = (e: Event) => {
-    if (e instanceof MouseEvent && e.type === 'mousedown' && e.button > 1) return;
-    if (e instanceof KeyboardEvent && e.key !== 'Enter') return;
-    const link = (e.target as Element | null)?.closest?.('[data-wiki-target]');
-    const target = link?.getAttribute('data-wiki-target');
+    if (e instanceof MouseEvent && e.type === "mousedown" && e.button > 1) return;
+    if (e instanceof KeyboardEvent && e.key !== "Enter") return;
+    const link = (e.target as Element | null)?.closest?.("[data-wiki-target]");
+    const target = link?.getAttribute("data-wiki-target");
     if (target && !useTitles.getState().resolve(target)) clicked.set(titleKey(target), Date.now());
   };
-  for (const type of ['mousedown', 'keydown', 'click']) document.addEventListener(type, note, true);
+  for (const type of ["mousedown", "keydown", "click"]) document.addEventListener(type, note, true);
 }
 
 function followedRedLink(title: string): boolean {
@@ -64,19 +64,24 @@ async function undoCreate(page: Page) {
     // The list of titles must not still hold the page, or this screen would go straight back.
     await useTitles.getState().refresh();
     const nav = useNav.getState();
-    if (nav.route.view === 'page' && nav.route.id === page.id) nav.replace({ view: 'missing', title: page.title });
+    if (nav.route.view === "page" && nav.route.id === page.id)
+      nav.replace({ view: "missing", title: page.title });
     toast(
       untouched
-        ? t('Removed “{title}”.', { title: page.title })
-        : t('Moved “{title}” to the trash, because it had changes.', { title: page.title }),
+        ? t("Removed “{title}”.", { title: page.title })
+        : t("Moved “{title}” to the trash, because it had changes.", { title: page.title }),
     );
   } catch (e) {
-    toast(errorMessage(e), 'error');
+    toast(errorMessage(e), "error");
   }
 }
 
 /** Creates the page, opens it for writing in place of this screen, and offers Undo. */
-async function createAndOpen(title: string, type: string, replace: (route: Route) => void): Promise<boolean> {
+async function createAndOpen(
+  title: string,
+  type: string,
+  replace: (route: Route) => void,
+): Promise<boolean> {
   const key = titleKey(title);
   if (creating.has(key)) return true;
   creating.add(key);
@@ -85,11 +90,14 @@ async function createAndOpen(title: string, type: string, replace: (route: Route
     const page = await createFromTemplate(title, type);
     primePage(page);
     requestBodyFocus(page.id);
-    replace({ view: 'page', id: page.id, tab: 'edit' });
-    toast(t('Created “{title}”.', { title: page.title }), 'success', { label: t('Undo'), run: () => void undoCreate(page) });
+    replace({ view: "page", id: page.id, tab: "edit" });
+    toast(t("Created “{title}”.", { title: page.title }), "success", {
+      label: t("Undo"),
+      run: () => void undoCreate(page),
+    });
     return true;
   } catch (e) {
-    toast(errorMessage(e), 'error');
+    toast(errorMessage(e), "error");
     return false;
   } finally {
     creating.delete(key);
@@ -98,7 +106,7 @@ async function createAndOpen(title: string, type: string, replace: (route: Route
 
 export function MissingPageView({ title }: { title: string }) {
   useLocale();
-  const version = useDataVersion('pages', 'pageContent', 'nodeContent');
+  const version = useDataVersion("pages", "pageContent", "nodeContent");
   const { data: links } = useLoad(() => wikiPages.linksTo(title), [title, version]);
   const exists = useTitles((s) => s.resolve(title));
   const types = usePageTypes((s) => s.types);
@@ -110,7 +118,7 @@ export function MissingPageView({ title }: { title: string }) {
 
   // The page may appear while this is open, or the link may be followed after it exists.
   useEffect(() => {
-    if (exists && !busy) replace({ view: 'page', id: exists.id });
+    if (exists && !busy) replace({ view: "page", id: exists.id });
   }, [exists, busy, replace]);
 
   const create = async (pageType: string) => {
@@ -125,7 +133,9 @@ export function MissingPageView({ title }: { title: string }) {
   }, [auto]);
 
   const pages = links?.pages ?? [];
-  const [noPageBefore, noPageAfter] = t('This project has no page called {title} yet.').split('{title}');
+  const [noPageBefore, noPageAfter] = t("This project has no page called {title} yet.").split(
+    "{title}",
+  );
   const scenes = links?.scenes ?? [];
 
   if (auto && busy) {
@@ -134,7 +144,7 @@ export function MissingPageView({ title }: { title: string }) {
         <header className="wiki-head">
           <h1 className="wiki-title">{title}</h1>
         </header>
-        <p className="muted">{t('Creating the page…')}</p>
+        <p className="muted">{t("Creating the page…")}</p>
       </article>
     );
   }
@@ -146,11 +156,18 @@ export function MissingPageView({ title }: { title: string }) {
       </header>
       <div className="wiki-article">
         <div className="wiki-missing-notice">
-          <p>{noPageBefore}<b>{title}</b>{noPageAfter}</p>
+          <p>
+            {noPageBefore}
+            <b>{title}</b>
+            {noPageAfter}
+          </p>
           <fieldset className="wiki-type-picker">
-            <legend className="field-label">{t('Create it as')}</legend>
+            <legend className="field-label">{t("Create it as")}</legend>
             {types.map((template) => (
-              <label key={template.type} className={`wiki-type-chip${type === template.type ? ' is-selected' : ''}`}>
+              <label
+                key={template.type}
+                className={`wiki-type-chip${type === template.type ? " is-selected" : ""}`}
+              >
                 <input
                   type="radio"
                   name="missing-page-type"
@@ -169,29 +186,35 @@ export function MissingPageView({ title }: { title: string }) {
             disabled={busy}
             onClick={() => void create(type)}
           >
-            {t('Create this page')}
+            {t("Create this page")}
           </button>
           {links?.trashedId && (
             <p className="small">
-              {t('A page with this name is in the trash.')}{' '}
+              {t("A page with this name is in the trash.")}{" "}
               <button
                 type="button"
                 className="link-button"
                 onClick={() => void restoreFromTrash(links.trashedId!, title)}
               >
-                {t('Restore it instead')}
+                {t("Restore it instead")}
               </button>
             </p>
           )}
         </div>
         <section aria-labelledby="wiki-links-there">
-          <h2 id="wiki-links-there" className="wiki-section-title">{t('What links here')}</h2>
+          <h2 id="wiki-links-there" className="wiki-section-title">
+            {t("What links here")}
+          </h2>
           {links && pages.length + scenes.length === 0 && (
-            <p className="muted">{t('Nothing links to this name yet.')}</p>
+            <p className="muted">{t("Nothing links to this name yet.")}</p>
           )}
           {pages.length > 0 && (
             <>
-              <p className="muted small">{pages.length === 1 ? t('1 page') : t('{count} pages', { count: pages.length.toLocaleString() })}</p>
+              <p className="muted small">
+                {pages.length === 1
+                  ? t("1 page")
+                  : t("{count} pages", { count: pages.length.toLocaleString() })}
+              </p>
               <ul className="wiki-footer-list">
                 {pages.map((page) => (
                   <li key={page.id}>
@@ -203,12 +226,16 @@ export function MissingPageView({ title }: { title: string }) {
           )}
           {scenes.length > 0 && (
             <>
-              <p className="muted small">{scenes.length === 1 ? t('1 scene') : t('{count} scenes', { count: scenes.length.toLocaleString() })}</p>
+              <p className="muted small">
+                {scenes.length === 1
+                  ? t("1 scene")
+                  : t("{count} scenes", { count: scenes.length.toLocaleString() })}
+              </p>
               <ul className="wiki-footer-list">
                 {scenes.map((scene) => (
                   <li key={scene.id}>
-                    <RouteLink route={{ view: 'write', bookId: scene.bookId, nodeId: scene.id }}>
-                      {scene.title || t('Untitled scene')}
+                    <RouteLink route={{ view: "write", bookId: scene.bookId, nodeId: scene.id }}>
+                      {scene.title || t("Untitled scene")}
                     </RouteLink>
                   </li>
                 ))}

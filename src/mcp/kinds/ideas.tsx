@@ -5,17 +5,17 @@
  * the idea's text (`src/inbox/ideaToPage.ts`). Undo refuses if the idea has changed since.
  */
 
-import * as api from '../../lib/api';
-import { t } from '../../lib/i18n';
-import { errorMessage } from '../../lib/rpc';
-import { useLocale } from '../../state/language';
-import { compareTexts } from '../../wiki/diff';
-import { templateBody, templateFor, templateInfobox } from '../../wiki/templates';
-import { ideas, type Idea, type IdeaStatus } from '../../inbox/api';
-import { bodyFromIdea } from '../../inbox/ideaToPage';
-import type { AnyProposal } from '../api';
-import { changedSince, DiffView, goneSince, undoCreated, type CreatedUndo } from './shared';
-import { defineKind, type ApplyResult, type ProposalKind, type UndoResult } from './types';
+import * as api from "../../lib/api";
+import { t } from "../../lib/i18n";
+import { errorMessage } from "../../lib/rpc";
+import { useLocale } from "../../state/language";
+import { compareTexts } from "../../wiki/diff";
+import { templateBody, templateFor, templateInfobox } from "../../wiki/templates";
+import { ideas, type Idea, type IdeaStatus } from "../../inbox/api";
+import { bodyFromIdea } from "../../inbox/ideaToPage";
+import type { AnyProposal } from "../api";
+import { changedSince, DiffView, goneSince, undoCreated, type CreatedUndo } from "./shared";
+import { defineKind, type ApplyResult, type ProposalKind, type UndoResult } from "./types";
 
 export interface AddIdeaPayload {
   text: string;
@@ -56,9 +56,12 @@ async function findIdea(id: string): Promise<Idea | undefined> {
 function IdeaText({ text }: { text: string }) {
   return (
     <div className="mcp-new-page">
-      {text.split(/\n+/).filter(Boolean).map((line, index) => (
-        <p key={index}>{line}</p>
-      ))}
+      {text
+        .split(/\n+/)
+        .filter(Boolean)
+        .map((line, index) => (
+          <p key={index}>{line}</p>
+        ))}
     </div>
   );
 }
@@ -67,7 +70,7 @@ function AddIdeaCard({ proposal }: { proposal: AnyProposal<AddIdeaPayload> }) {
   useLocale();
   return (
     <>
-      <p className="mcp-proposal-title">{t('A new idea for the inbox')}</p>
+      <p className="mcp-proposal-title">{t("A new idea for the inbox")}</p>
       <IdeaText text={proposal.payload.text} />
     </>
   );
@@ -77,7 +80,7 @@ function UpdateIdeaCard({ proposal }: { proposal: AnyProposal<UpdateIdeaPayload>
   useLocale();
   return (
     <>
-      <p className="mcp-proposal-title">{t('Change to an idea')}</p>
+      <p className="mcp-proposal-title">{t("Change to an idea")}</p>
       <DiffView lines={compareTexts(proposal.payload.before, proposal.payload.text)} />
     </>
   );
@@ -87,7 +90,7 @@ function ResolveIdeaCard({ proposal }: { proposal: AnyProposal<ResolveIdeaPayloa
   useLocale();
   return (
     <p className="mcp-proposal-title">
-      {proposal.payload.status === 'done' ? t('Mark an idea as done') : t('Open an idea again')}
+      {proposal.payload.status === "done" ? t("Mark an idea as done") : t("Open an idea again")}
     </p>
   );
 }
@@ -96,7 +99,9 @@ function IdeaToPageCard({ proposal }: { proposal: AnyProposal<IdeaToPagePayload>
   useLocale();
   return (
     <>
-      <p className="mcp-proposal-title">{t('Turn an idea into the page {title}', { title: proposal.payload.title })}</p>
+      <p className="mcp-proposal-title">
+        {t("Turn an idea into the page {title}", { title: proposal.payload.title })}
+      </p>
       <IdeaText text={proposal.payload.text} />
     </>
   );
@@ -125,7 +130,8 @@ async function undoAdd(p: AnyProposal<AddIdeaPayload>, undo: unknown): Promise<U
   try {
     const idea = info?.id ? await findIdea(info.id) : undefined;
     if (!idea) return { ok: false, reason: goneSince() };
-    if (idea.text !== p.payload.text || idea.status !== 'open') return { ok: false, reason: changedSince() };
+    if (idea.text !== p.payload.text || idea.status !== "open")
+      return { ok: false, reason: changedSince() };
     await ideas.remove(idea.id);
   } catch (error) {
     return { ok: false, reason: errorMessage(error) };
@@ -135,9 +141,10 @@ async function undoAdd(p: AnyProposal<AddIdeaPayload>, undo: unknown): Promise<U
 
 async function applyUpdate(p: AnyProposal<UpdateIdeaPayload>): Promise<ApplyResult> {
   try {
-    const idea = await findIdea(p.targetId ?? '');
+    const idea = await findIdea(p.targetId ?? "");
     if (!idea) return { ok: false, reason: goneSince() };
-    if (idea.text !== p.payload.before) return { ok: false, reason: t('The idea has changed since this was suggested.') };
+    if (idea.text !== p.payload.before)
+      return { ok: false, reason: t("The idea has changed since this was suggested.") };
     const after = await ideas.update(idea.id, { text: p.payload.text });
     const undo: IdeaUndo = { id: idea.id, updatedAt: after.updatedAt };
     return { ok: true, undo };
@@ -148,7 +155,7 @@ async function applyUpdate(p: AnyProposal<UpdateIdeaPayload>): Promise<ApplyResu
 
 async function undoUpdate(p: AnyProposal<UpdateIdeaPayload>): Promise<UndoResult> {
   try {
-    const idea = await findIdea(p.targetId ?? '');
+    const idea = await findIdea(p.targetId ?? "");
     if (!idea) return { ok: false, reason: goneSince() };
     if (idea.text !== p.payload.text) return { ok: false, reason: changedSince() };
     await ideas.update(idea.id, { text: p.payload.before });
@@ -160,9 +167,10 @@ async function undoUpdate(p: AnyProposal<UpdateIdeaPayload>): Promise<UndoResult
 
 async function applyResolve(p: AnyProposal<ResolveIdeaPayload>): Promise<ApplyResult> {
   try {
-    const idea = await findIdea(p.targetId ?? '');
+    const idea = await findIdea(p.targetId ?? "");
     if (!idea) return { ok: false, reason: goneSince() };
-    if (idea.status === p.payload.status) return { ok: false, reason: t('The idea is already like that.') };
+    if (idea.status === p.payload.status)
+      return { ok: false, reason: t("The idea is already like that.") };
     const after = await ideas.update(idea.id, { status: p.payload.status });
     const undo: IdeaUndo = { id: idea.id, updatedAt: after.updatedAt };
     return { ok: true, undo };
@@ -173,7 +181,7 @@ async function applyResolve(p: AnyProposal<ResolveIdeaPayload>): Promise<ApplyRe
 
 async function undoResolve(p: AnyProposal<ResolveIdeaPayload>): Promise<UndoResult> {
   try {
-    const idea = await findIdea(p.targetId ?? '');
+    const idea = await findIdea(p.targetId ?? "");
     if (!idea) return { ok: false, reason: goneSince() };
     if (idea.status !== p.payload.status) return { ok: false, reason: changedSince() };
     await ideas.update(idea.id, { status: p.payload.before });
@@ -187,20 +195,20 @@ async function undoResolve(p: AnyProposal<ResolveIdeaPayload>): Promise<UndoResu
 async function applyToPage(p: AnyProposal<IdeaToPagePayload>): Promise<ApplyResult> {
   const { title, pageType } = p.payload;
   try {
-    const idea = await findIdea(p.targetId ?? '');
+    const idea = await findIdea(p.targetId ?? "");
     if (!idea) return { ok: false, reason: goneSince() };
     const template = templateFor(pageType);
     const page = await api.pages.create({
       title,
       pageType,
-      status: 'idea',
+      status: "idea",
       content: bodyFromIdea(templateBody(template), idea.text, title),
       infobox: templateInfobox(template),
     });
-    const after = await ideas.update(idea.id, { status: 'done' });
+    const after = await ideas.update(idea.id, { status: "done" });
     const undo: IdeaToPageUndo = {
       idea: { id: idea.id, updatedAt: after.updatedAt },
-      page: { kind: 'page', id: page.id, updatedAt: (await api.pages.get(page.id)).updatedAt },
+      page: { kind: "page", id: page.id, updatedAt: (await api.pages.get(page.id)).updatedAt },
     };
     return { ok: true, undo };
   } catch (error) {
@@ -216,7 +224,7 @@ async function undoToPage(p: AnyProposal<IdeaToPagePayload>, undo: unknown): Pro
   if (!result.ok) return result;
   try {
     const idea = await findIdea(info.idea.id);
-    if (idea && idea.status === 'done' && idea.updatedAt === info.idea.updatedAt) {
+    if (idea && idea.status === "done" && idea.updatedAt === info.idea.updatedAt) {
       await ideas.update(idea.id, { status: p.payload.before });
     }
   } catch (error) {
@@ -226,35 +234,40 @@ async function undoToPage(p: AnyProposal<IdeaToPagePayload>, undo: unknown): Pro
 }
 
 export const addIdeaKind = defineKind<AddIdeaPayload>({
-  kind: 'addIdea',
+  kind: "addIdea",
   Card: AddIdeaCard,
   apply: applyAdd,
   undo: undoAdd,
-  accepted: () => t('Idea added to the inbox.'),
+  accepted: () => t("Idea added to the inbox."),
 });
 
 export const updateIdeaKind = defineKind<UpdateIdeaPayload>({
-  kind: 'updateIdea',
+  kind: "updateIdea",
   Card: UpdateIdeaCard,
   apply: applyUpdate,
   undo: undoUpdate,
-  accepted: () => t('Idea changed.'),
+  accepted: () => t("Idea changed."),
 });
 
 export const resolveIdeaKind = defineKind<ResolveIdeaPayload>({
-  kind: 'resolveIdea',
+  kind: "resolveIdea",
   Card: ResolveIdeaCard,
   apply: applyResolve,
   undo: undoResolve,
-  accepted: () => t('Idea changed.'),
+  accepted: () => t("Idea changed."),
 });
 
 export const ideaToPageKind = defineKind<IdeaToPagePayload>({
-  kind: 'ideaToPage',
+  kind: "ideaToPage",
   Card: IdeaToPageCard,
   apply: applyToPage,
   undo: undoToPage,
-  accepted: () => t('Page created from the idea.'),
+  accepted: () => t("Page created from the idea."),
 });
 
-export const ideasKinds: ProposalKind[] = [addIdeaKind, updateIdeaKind, resolveIdeaKind, ideaToPageKind];
+export const ideasKinds: ProposalKind[] = [
+  addIdeaKind,
+  updateIdeaKind,
+  resolveIdeaKind,
+  ideaToPageKind,
+];

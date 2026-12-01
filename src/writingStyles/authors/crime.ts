@@ -1,11 +1,15 @@
-import type { AuthorData } from '../types';
+import type { AuthorData } from "../types";
 
 export const CRIME: AuthorData[] = [
   {
-    id: 'agatha-christie',
-    name: 'Agatha Christie',
-    genres: ['mystery', 'crime', 'classics'],
-    knownFor: ['Murder on the Orient Express', 'And Then There Were None', 'The Murder of Roger Ackroyd'],
+    id: "agatha-christie",
+    name: "Agatha Christie",
+    genres: ["mystery", "crime", "classics"],
+    knownFor: [
+      "Murder on the Orient Express",
+      "And Then There Were None",
+      "The Murder of Roger Ackroyd",
+    ],
     summary:
       "Christie writes clean, quick, deceptively simple puzzles with a closed circle of suspects, all of whom have something to hide. The plain prose hides clues in plain sight, and much of the fun is misdirection: the reader is told the crucial fact and looks the other way. Character is sketched in quick social types, and the solution lands in a formal gathering where everything is rearranged.",
     traits: {
@@ -28,10 +32,10 @@ export const CRIME: AuthorData[] = [
     },
   },
   {
-    id: 'raymond-chandler',
-    name: 'Raymond Chandler',
-    genres: ['crime', 'mystery', 'classics'],
-    knownFor: ['The Big Sleep', 'Farewell, My Lovely', 'The Long Goodbye'],
+    id: "raymond-chandler",
+    name: "Raymond Chandler",
+    genres: ["crime", "mystery", "classics"],
+    knownFor: ["The Big Sleep", "Farewell, My Lovely", "The Long Goodbye"],
     summary:
       "Chandler writes hardboiled crime as a kind of city poetry: a tired, honorable private eye narrates Los Angeles in wisecracks and startling similes. The plots are tangled, and the real interest is the voice, the corruption and the way wealth rots everyone. Each room and each client is sized up in a line, and a lonely decency runs under the sarcasm.",
     traits: {
@@ -54,10 +58,10 @@ export const CRIME: AuthorData[] = [
     },
   },
   {
-    id: 'dashiell-hammett',
-    name: 'Dashiell Hammett',
-    genres: ['crime', 'mystery', 'classics'],
-    knownFor: ['The Maltese Falcon', 'Red Harvest', 'The Thin Man'],
+    id: "dashiell-hammett",
+    name: "Dashiell Hammett",
+    genres: ["crime", "mystery", "classics"],
+    knownFor: ["The Maltese Falcon", "Red Harvest", "The Thin Man"],
     summary:
       "Hammett writes the original objective hardboiled style: hard, fast, external narration with almost no access to feelings. The detective is a working professional, as violent and devious as those he hunts, and the world is corrupt from top to bottom. Motives must be inferred from gestures, because the prose is a camera that refuses to comment.",
     traits: {
@@ -80,10 +84,14 @@ export const CRIME: AuthorData[] = [
     },
   },
   {
-    id: 'arthur-conan-doyle',
-    name: 'Arthur Conan Doyle',
-    genres: ['mystery', 'crime', 'classics'],
-    knownFor: ['A Study in Scarlet', 'The Hound of the Baskervilles', 'The Adventures of Sherlock Holmes'],
+    id: "arthur-conan-doyle",
+    name: "Arthur Conan Doyle",
+    genres: ["mystery", "crime", "classics"],
+    knownFor: [
+      "A Study in Scarlet",
+      "The Hound of the Baskervilles",
+      "The Adventures of Sherlock Holmes",
+    ],
     summary:
       "Conan Doyle tells his detective stories through a loyal, admiring, less brilliant friend who writes them up as case records. Each story moves from a client's strange tale to a lightning deduction drawn from small physical traces, with a dramatic reveal and a calm explanation at the end. The clubbable Victorian voice brings gaslit London and lonely moors to life.",
     traits: {
@@ -106,10 +114,10 @@ export const CRIME: AuthorData[] = [
     },
   },
   {
-    id: 'michael-connelly',
-    name: 'Michael Connelly',
-    genres: ['crime', 'mystery', 'thriller'],
-    knownFor: ['The Black Echo', 'The Lincoln Lawyer', 'The Poet'],
+    id: "michael-connelly",
+    name: "Michael Connelly",
+    genres: ["crime", "mystery", "thriller"],
+    knownFor: ["The Black Echo", "The Lincoln Lawyer", "The Poet"],
     summary:
       "Connelly writes modern police procedurals with a reporter's accuracy: real streets, case-file routines, interdepartmental politics. A dogged, solitary investigator follows the paperwork of old murders, driven by a moral insistence that every victim counts. The prose is clean and unshowy, and its momentum comes from one lead turning into the next while bureaucracy pushes back.",
     traits: {
@@ -132,10 +140,10 @@ export const CRIME: AuthorData[] = [
     },
   },
   {
-    id: 'ian-rankin',
-    name: 'Ian Rankin',
-    genres: ['crime', 'mystery'],
-    knownFor: ['Knots and Crosses', 'Black and Blue', 'Exit Music'],
+    id: "ian-rankin",
+    name: "Ian Rankin",
+    genres: ["crime", "mystery"],
+    knownFor: ["Knots and Crosses", "Black and Blue", "Exit Music"],
     summary:
       "Rankin writes Scottish police novels with Edinburgh as a split-personality character, a tourist city above and a hard one below. His middle-aged detective is stubborn, drinks too much, plays old rock records and clashes with his superiors. Dry Scots humor runs under the procedure, and the crimes spread into politics, money and the past.",
     traits: {
@@ -158,10 +166,10 @@ export const CRIME: AuthorData[] = [
     },
   },
   {
-    id: 'tana-french',
-    name: 'Tana French',
-    genres: ['crime', 'mystery', 'literary'],
-    knownFor: ['In the Woods', 'The Likeness', 'Faithful Place'],
+    id: "tana-french",
+    name: "Tana French",
+    genres: ["crime", "mystery", "literary"],
+    knownFor: ["In the Woods", "The Likeness", "Faithful Place"],
     summary:
       "French writes long, atmospheric, psychologically dense crime novels in the first person, narrated by a member of a Dublin murder squad who has an unhealed connection to the case. The solution matters less than what it costs the narrator. Lush, confiding prose, Irish speech and intense interrogations build toward an ending that often leaves part of the mystery open and the narrator damaged.",
     traits: {
@@ -184,10 +192,10 @@ export const CRIME: AuthorData[] = [
     },
   },
   {
-    id: 'elmore-leonard',
-    name: 'Elmore Leonard',
-    genres: ['crime', 'thriller', 'western'],
-    knownFor: ['Get Shorty', 'Out of Sight', 'Rum Punch'],
+    id: "elmore-leonard",
+    name: "Elmore Leonard",
+    genres: ["crime", "thriller", "western"],
+    knownFor: ["Get Shorty", "Out of Sight", "Rum Punch"],
     summary:
       "Leonard writes crime stories almost entirely through the way people talk: cool, funny, foolish criminals and marshals whose schemes collide. The narration disappears into each character's voice, so that a paragraph reads the way that person thinks. Plots grow from character rather than design, and the writing cuts anything a reader would skip.",
     traits: {
@@ -210,10 +218,10 @@ export const CRIME: AuthorData[] = [
     },
   },
   {
-    id: 'james-ellroy',
-    name: 'James Ellroy',
-    genres: ['crime', 'historical'],
-    knownFor: ['The Black Dahlia', 'L.A. Confidential', 'American Tabloid'],
+    id: "james-ellroy",
+    name: "James Ellroy",
+    genres: ["crime", "historical"],
+    knownFor: ["The Black Dahlia", "L.A. Confidential", "American Tabloid"],
     summary:
       "Ellroy writes crime fiction in a telegraphic, hyperkinetic style of fragments, alliteration and period slang, as if the prose itself were on amphetamines. Police, fixers and gossip sheets tangle in postwar corruption, with real history running behind invented sins. Interior monologue, faked documents and pulp headlines pile up into an obsessive, feverish secret history.",
     traits: {
@@ -236,9 +244,9 @@ export const CRIME: AuthorData[] = [
     },
   },
   {
-    id: 'sue-grafton',
-    name: 'Sue Grafton',
-    genres: ['mystery', 'crime'],
+    id: "sue-grafton",
+    name: "Sue Grafton",
+    genres: ["mystery", "crime"],
     knownFor: ['"A" Is for Alibi', '"B" Is for Burglar', '"K" Is for Killer'],
     summary:
       "Grafton's alphabet series is told by a twice-divorced California private investigator who writes up each case as a report: self-deprecating, curious and fond of her own routines. The pleasures are the voice, the small-town 1980s setting and an accumulating everyday detail. Investigation proceeds by knocking on doors and reading records, with a dry feminist humor running through it.",
@@ -262,10 +270,10 @@ export const CRIME: AuthorData[] = [
     },
   },
   {
-    id: 'janet-evanovich',
-    name: 'Janet Evanovich',
-    genres: ['mystery', 'crime', 'humor', 'romance'],
-    knownFor: ['One for the Money', 'Two for the Dough', 'Three to Get Deadly'],
+    id: "janet-evanovich",
+    name: "Janet Evanovich",
+    genres: ["mystery", "crime", "humor", "romance"],
+    knownFor: ["One for the Money", "Two for the Dough", "Three to Get Deadly"],
     summary:
       "Evanovich writes screwball crime comedy through a bumbling but game bail enforcement agent from working-class New Jersey. The narrator's cars keep getting blown up, her family is loudly intrusive, and two attractive men complicate everything. Plots are light and quick, and the point is the comic voice, the neighborhood color and the running gags that readers return for.",
     traits: {
@@ -288,10 +296,10 @@ export const CRIME: AuthorData[] = [
     },
   },
   {
-    id: 'dorothy-l-sayers',
-    name: 'Dorothy L. Sayers',
-    genres: ['mystery', 'crime', 'classics'],
-    knownFor: ['Whose Body?', 'Gaudy Night', 'The Nine Tailors'],
+    id: "dorothy-l-sayers",
+    name: "Dorothy L. Sayers",
+    genres: ["mystery", "crime", "classics"],
+    knownFor: ["Whose Body?", "Gaudy Night", "The Nine Tailors"],
     summary:
       "Sayers writes intelligent golden-age detective novels with a learned, witty aristocrat at their center and a real interest in the world each crime takes place in. A whole subject, such as bell ringing, advertising or academic life, is researched and made part of the plot. Later books grow into serious novels of manners about work, conscience and an equal marriage of minds.",
     traits: {
@@ -314,10 +322,10 @@ export const CRIME: AuthorData[] = [
     },
   },
   {
-    id: 'walter-mosley',
-    name: 'Walter Mosley',
-    genres: ['crime', 'mystery', 'historical', 'literary'],
-    knownFor: ['Devil in a Blue Dress', 'A Red Death', 'Little Scarlet'],
+    id: "walter-mosley",
+    name: "Walter Mosley",
+    genres: ["crime", "mystery", "historical", "literary"],
+    knownFor: ["Devil in a Blue Dress", "A Red Death", "Little Scarlet"],
     summary:
       "Mosley writes hardboiled mysteries set in Black Los Angeles from the postwar years onward, through a homeowner and reluctant investigator who has to navigate white police and his own community. The plain, musical voice observes race and class in every room. A dangerous friend, debts of honor and the changing city carry as much weight as the crime itself.",
     traits: {
@@ -340,10 +348,10 @@ export const CRIME: AuthorData[] = [
     },
   },
   {
-    id: 'louise-penny',
-    name: 'Louise Penny',
-    genres: ['mystery', 'crime'],
-    knownFor: ['Still Life', 'A Fatal Grace', 'The Beautiful Mystery'],
+    id: "louise-penny",
+    name: "Louise Penny",
+    genres: ["mystery", "crime"],
+    knownFor: ["Still Life", "A Fatal Grace", "The Beautiful Mystery"],
     summary:
       "Penny writes warm, humane Quebec village mysteries in which a thoughtful chief inspector solves murders by listening and caring about people. The narration moves freely among many heads in a scene, in short sentences and even shorter fragments set off as paragraphs. Good food, an eccentric group of villagers and long-buried pain matter more than forensics.",
     traits: {
@@ -366,10 +374,10 @@ export const CRIME: AuthorData[] = [
     },
   },
   {
-    id: 'richard-osman',
-    name: 'Richard Osman',
-    genres: ['mystery', 'crime', 'humor'],
-    knownFor: ['The Thursday Murder Club', 'The Man Who Died Twice', 'The Bullet That Missed'],
+    id: "richard-osman",
+    name: "Richard Osman",
+    genres: ["mystery", "crime", "humor"],
+    knownFor: ["The Thursday Murder Club", "The Man Who Died Twice", "The Bullet That Missed"],
     summary:
       "Osman writes cheerful modern cozy mysteries about pensioners in a retirement village who solve murders with experience and shameless nerve. Very short chapters hop across a large cast, broken up by one character's chatty first-person diary. The comedy is gentle, the plot truly intricate, and a seam of honest feeling about age, love and loss runs beneath the jokes.",
     traits: {

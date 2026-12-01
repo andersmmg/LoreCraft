@@ -1,4 +1,4 @@
-export { CommentMargin } from './CommentMargin';
+export { CommentMargin } from "./CommentMargin";
 export {
   Comments,
   commentKey,
@@ -9,5 +9,5 @@ export {
   showComment,
   startComment,
   unmarkComment,
-} from './extension';
-export { commentRanges, findQuote, quoteOf } from './anchor';
+} from "./extension";
+export { commentRanges, findQuote, quoteOf } from "./anchor";

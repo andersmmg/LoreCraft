@@ -1,16 +1,18 @@
 /** Word counts and the daily goal in the status bar. Renders nothing itself. */
 
-import { useEffect } from 'react';
+import { useEffect } from "react";
 
-import { useLive, useWrite } from './store';
-import { t } from '../lib/i18n';
-import { formatNumber } from '../lib/text';
-import { useLocale } from '../state/language';
-import { useSettings } from '../state/settings';
-import { useUi } from '../state/ui';
+import { useLive, useWrite } from "./store";
+import { t } from "../lib/i18n";
+import { formatNumber } from "../lib/text";
+import { useLocale } from "../state/language";
+import { useSettings } from "../state/settings";
+import { useUi } from "../state/ui";
 
 export function wordsText(words: number): string {
-  return words === 1 ? t('{count} word', { count: formatNumber(words) }) : t('{count} words', { count: formatNumber(words) });
+  return words === 1
+    ? t("{count} word", { count: formatNumber(words) })
+    : t("{count} words", { count: formatNumber(words) });
 }
 
 export function WriteStatus() {
@@ -27,33 +29,45 @@ export function WriteStatus() {
   useEffect(() => {
     let text: string | null = null;
     if (selected > 0) {
-      text = selected === 1
-        ? t('{count} word selected', { count: formatNumber(selected) })
-        : t('{count} words selected', { count: formatNumber(selected) });
+      text =
+        selected === 1
+          ? t("{count} word selected", { count: formatNumber(selected) })
+          : t("{count} words selected", { count: formatNumber(selected) });
     } else if (sceneId) {
-      text = sceneWords === 1
-        ? t('{count} word in scene · {book} in book', { count: formatNumber(sceneWords), book: formatNumber(bookWords) })
-        : t('{count} words in scene · {book} in book', { count: formatNumber(sceneWords), book: formatNumber(bookWords) });
+      text =
+        sceneWords === 1
+          ? t("{count} word in scene · {book} in book", {
+              count: formatNumber(sceneWords),
+              book: formatNumber(bookWords),
+            })
+          : t("{count} words in scene · {book} in book", {
+              count: formatNumber(sceneWords),
+              book: formatNumber(bookWords),
+            });
     } else if (ready) {
-      text = bookWords === 1
-        ? t('{count} word in book', { count: formatNumber(bookWords) })
-        : t('{count} words in book', { count: formatNumber(bookWords) });
+      text =
+        bookWords === 1
+          ? t("{count} word in book", { count: formatNumber(bookWords) })
+          : t("{count} words in book", { count: formatNumber(bookWords) });
     }
-    setStatusItem('write.words', text);
+    setStatusItem("write.words", text);
   }, [selected, sceneId, sceneWords, bookWords, ready, setStatusItem, locale]);
 
   useEffect(() => {
     const text =
       goal > 0 && written !== null
-        ? t('Today {written} of {goal} words', { written: formatNumber(written), goal: formatNumber(goal) })
+        ? t("Today {written} of {goal} words", {
+            written: formatNumber(written),
+            goal: formatNumber(goal),
+          })
         : null;
-    setStatusItem('write.goal', text);
+    setStatusItem("write.goal", text);
   }, [written, goal, setStatusItem, locale]);
 
   useEffect(
     () => () => {
-      setStatusItem('write.words', null);
-      setStatusItem('write.goal', null);
+      setStatusItem("write.words", null);
+      setStatusItem("write.goal", null);
     },
     [setStatusItem],
   );

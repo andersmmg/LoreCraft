@@ -1,8 +1,8 @@
-import { currentLocale, t } from './i18n';
+import { currentLocale, t } from "./i18n";
 
 /** Must match `title_key` in `src-tauri/src/content.rs`. */
 export function titleKey(title: string): string {
-  return title.replace(/_/g, ' ').trim().split(/\s+/).join(' ').toLowerCase();
+  return title.replace(/_/g, " ").trim().split(/\s+/).join(" ").toLowerCase();
 }
 
 const enum CharKind {
@@ -75,7 +75,9 @@ function isUnspacedDigit(c: number): boolean {
 
 /** Whether a character is in the Thai, Lao, Burmese or Khmer blocks. */
 function isInUnspacedBlock(c: number): boolean {
-  return (c >= 0x0e00 && c <= 0x0eff) || (c >= 0x1000 && c <= 0x109f) || (c >= 0x1780 && c <= 0x17ff);
+  return (
+    (c >= 0x0e00 && c <= 0x0eff) || (c >= 0x1000 && c <= 0x109f) || (c >= 0x1780 && c <= 0x17ff)
+  );
 }
 
 /**
@@ -169,19 +171,19 @@ export function formatNumber(n: number): string {
 export function relativeTime(iso: string, now: Date = new Date()): string {
   const then = new Date(iso);
   const seconds = Math.round((now.getTime() - then.getTime()) / 1000);
-  if (Number.isNaN(seconds)) return '';
-  if (seconds < 45) return t('just now');
+  if (Number.isNaN(seconds)) return "";
+  if (seconds < 45) return t("just now");
   const locale = currentLocale();
   const ago = new Intl.RelativeTimeFormat(locale);
   const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return ago.format(-minutes, 'minute');
+  if (minutes < 60) return ago.format(-minutes, "minute");
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return ago.format(-hours, 'hour');
+  if (hours < 24) return ago.format(-hours, "hour");
   const days = Math.round(hours / 24);
-  if (days < 7) return ago.format(-days, 'day');
+  if (days < 7) return ago.format(-days, "day");
   // English keeps the computer's own date order, as Britain and America differ.
-  const dateLocale = locale === 'en' ? undefined : locale;
-  return then.toLocaleDateString(dateLocale, { year: 'numeric', month: 'short', day: 'numeric' });
+  const dateLocale = locale === "en" ? undefined : locale;
+  return then.toLocaleDateString(dateLocale, { year: "numeric", month: "short", day: "numeric" });
 }
 
 /** Splits a search snippet into plain and matched runs, without parsing any HTML. */
@@ -189,13 +191,13 @@ export function snippetParts(snippet: string): { text: string; match: boolean }[
   const parts: { text: string; match: boolean }[] = [];
   let rest = snippet;
   while (rest.length > 0) {
-    const start = rest.indexOf('\u0002');
+    const start = rest.indexOf("\u0002");
     if (start < 0) {
       parts.push({ text: rest, match: false });
       break;
     }
     if (start > 0) parts.push({ text: rest.slice(0, start), match: false });
-    const end = rest.indexOf('\u0003', start);
+    const end = rest.indexOf("\u0003", start);
     if (end < 0) {
       parts.push({ text: rest.slice(start + 1), match: true });
       break;

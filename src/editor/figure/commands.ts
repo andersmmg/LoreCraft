@@ -3,17 +3,17 @@
  * without a window. See the Figures part of "Document format" in docs/ARCHITECTURE.md.
  */
 
-import type { Node as ProseNode, ResolvedPos, Schema } from '@tiptap/pm/model';
+import type { Node as ProseNode, ResolvedPos, Schema } from "@tiptap/pm/model";
 import {
   NodeSelection,
   TextSelection,
   type Command,
   type EditorState,
   type Transaction,
-} from '@tiptap/pm/state';
+} from "@tiptap/pm/state";
 
-import { t } from '../../lib/i18n';
-import type { FigureAlign, FigureKind } from '../schema';
+import { t } from "../../lib/i18n";
+import type { FigureAlign, FigureKind } from "../schema";
 
 /** Below this a label wraps a word at a time and a picture is too small to make out. */
 export const MIN_FIGURE_WIDTH = 15;
@@ -22,14 +22,14 @@ export const MAX_FIGURE_WIDTH = 100;
 /** What the writer is asked to label. */
 export function labelHint(kind: string, aiOn: boolean): string {
   switch (kind) {
-    case 'picture':
-      return aiOn ? t('Label this picture so the AI knows what it shows') : t('Label this picture');
-    case 'table':
-      return aiOn ? t('Label this table so the AI knows what it shows') : t('Label this table');
-    case 'video':
-      return aiOn ? t('Label this video so the AI knows what it shows') : t('Label this video');
+    case "picture":
+      return aiOn ? t("Label this picture so the AI knows what it shows") : t("Label this picture");
+    case "table":
+      return aiOn ? t("Label this table so the AI knows what it shows") : t("Label this table");
+    case "video":
+      return aiOn ? t("Label this video so the AI knows what it shows") : t("Label this video");
     default:
-      return aiOn ? t('Label this figure so the AI knows what it shows') : t('Label this figure');
+      return aiOn ? t("Label this figure so the AI knows what it shows") : t("Label this figure");
   }
 }
 
@@ -43,7 +43,7 @@ export interface FigureAt {
 export function figureAround($pos: ResolvedPos): FigureAt | null {
   for (let depth = $pos.depth; depth > 0; depth -= 1) {
     const node = $pos.node(depth);
-    if (node.type.name === 'figure') return { node, pos: $pos.before(depth) };
+    if (node.type.name === "figure") return { node, pos: $pos.before(depth) };
   }
   return null;
 }
@@ -51,7 +51,7 @@ export function figureAround($pos: ResolvedPos): FigureAt | null {
 /** The figure the selection is on or in. */
 export function selectedFigure(state: EditorState): FigureAt | null {
   const { selection } = state;
-  if (selection instanceof NodeSelection && selection.node.type.name === 'figure') {
+  if (selection instanceof NodeSelection && selection.node.type.name === "figure") {
     return { node: selection.node, pos: selection.from };
   }
   return figureAround(selection.$from);
@@ -62,7 +62,7 @@ export function captionStart(figure: ProseNode, pos: number): number {
   let at = pos + 1;
   let found = at;
   figure.forEach((child, offset) => {
-    if (child.type.name === 'figcaption') found = at + offset + 1;
+    if (child.type.name === "figcaption") found = at + offset + 1;
   });
   return found;
 }
@@ -109,7 +109,7 @@ export function nearestFigurePos(doc: ProseNode, pos: number): number {
 }
 
 export interface FigureMedia {
-  type: 'image' | 'video' | 'table';
+  type: "image" | "video" | "table";
   attrs?: Record<string, unknown>;
   /** A table to wrap, rather than a new node. */
   node?: ProseNode;
@@ -132,9 +132,9 @@ export function createFigure(schema: Schema, spec: NewFigure): ProseNode {
   return schema.nodes.figure!.create(
     {
       kind: spec.kind,
-      align: spec.align ?? 'right',
+      align: spec.align ?? "right",
       width: spec.width ?? null,
-      description: spec.description ?? '',
+      description: spec.description ?? "",
     },
     [media, caption],
   );
@@ -142,18 +142,26 @@ export function createFigure(schema: Schema, spec: NewFigure): ProseNode {
 
 /** A new table, with a header row. */
 export function createTable(schema: Schema, rows = 3, columns = 3): ProseNode {
-  const cell = (type: 'tableCell' | 'tableHeader') =>
+  const cell = (type: "tableCell" | "tableHeader") =>
     schema.nodes[type]!.create(null, schema.nodes.paragraph!.create());
-  const row = (type: 'tableCell' | 'tableHeader') =>
-    schema.nodes.tableRow!.create(null, Array.from({ length: columns }, () => cell(type)));
+  const row = (type: "tableCell" | "tableHeader") =>
+    schema.nodes.tableRow!.create(
+      null,
+      Array.from({ length: columns }, () => cell(type)),
+    );
   return schema.nodes.table!.create(null, [
-    row('tableHeader'),
-    ...Array.from({ length: Math.max(0, rows - 1) }, () => row('tableCell')),
+    row("tableHeader"),
+    ...Array.from({ length: Math.max(0, rows - 1) }, () => row("tableCell")),
   ]);
 }
 
 /** Inserts a figure at `pos`, which must be a block boundary, and starts labeling it. */
-export function insertFigureTr(tr: Transaction, pos: number, figure: ProseNode, focusLabel: boolean): Transaction {
+export function insertFigureTr(
+  tr: Transaction,
+  pos: number,
+  figure: ProseNode,
+  focusLabel: boolean,
+): Transaction {
   tr.insert(pos, figure);
   if (focusLabel) {
     tr.setSelection(TextSelection.create(tr.doc, captionEnd(figure, pos))).scrollIntoView();
@@ -162,10 +170,14 @@ export function insertFigureTr(tr: Transaction, pos: number, figure: ProseNode, 
 }
 
 /** Changes a figure's attributes. Width is kept within its limits and dropped for full width. */
-export function setFigureAttrs(tr: Transaction, pos: number, attrs: Record<string, unknown>): Transaction {
+export function setFigureAttrs(
+  tr: Transaction,
+  pos: number,
+  attrs: Record<string, unknown>,
+): Transaction {
   const next: Record<string, unknown> = { ...attrs };
-  if (typeof next.width === 'number') next.width = clampWidth(next.width);
-  if (next.align === 'full') next.width = null;
+  if (typeof next.width === "number") next.width = clampWidth(next.width);
+  if (next.align === "full") next.width = null;
   for (const [key, value] of Object.entries(next)) tr.setNodeAttribute(pos, key, value);
   return tr;
 }
@@ -180,7 +192,7 @@ export function deleteFigureTr(tr: Transaction, pos: number): Transaction {
 }
 
 function inCaption(state: EditorState): boolean {
-  return state.selection.$from.parent.type.name === 'figcaption';
+  return state.selection.$from.parent.type.name === "figcaption";
 }
 
 /** Enter in a label goes to the paragraph after the figure, making one if needed. */
@@ -193,7 +205,7 @@ export const leaveCaption: Command = (state, dispatch) => {
     const after = figure.pos + figure.node.nodeSize;
     const $after = tr.doc.resolve(after);
     const next = $after.nodeAfter;
-    if (next?.type.name === 'paragraph') {
+    if (next?.type.name === "paragraph") {
       tr.setSelection(TextSelection.create(tr.doc, after + 1));
     } else {
       const index = $after.index();
@@ -219,7 +231,11 @@ export const guardCaptionBackspace: Command = (state) => {
 /** Delete at the end of a label likewise. */
 export const guardCaptionDelete: Command = (state) => {
   const { selection } = state;
-  return selection.empty && inCaption(state) && selection.$from.parentOffset === selection.$from.parent.content.size;
+  return (
+    selection.empty &&
+    inCaption(state) &&
+    selection.$from.parentOffset === selection.$from.parent.content.size
+  );
 };
 
 /** Escape in a label selects the figure, which is how to reach it by keyboard. */
@@ -234,7 +250,7 @@ export const selectFigureFromCaption: Command = (state, dispatch) => {
 /** Enter on a selected figure goes into its label. */
 export const enterCaption: Command = (state, dispatch) => {
   const { selection } = state;
-  if (!(selection instanceof NodeSelection) || selection.node.type.name !== 'figure') return false;
+  if (!(selection instanceof NodeSelection) || selection.node.type.name !== "figure") return false;
   if (dispatch) {
     dispatch(
       state.tr
@@ -248,26 +264,31 @@ export const enterCaption: Command = (state, dispatch) => {
 /** Typing on a selected figure labels it, where a stray key would otherwise replace it. */
 export function typeIntoCaption(state: EditorState, text: string): Transaction | null {
   const { selection } = state;
-  if (!(selection instanceof NodeSelection) || selection.node.type.name !== 'figure') return null;
+  if (!(selection instanceof NodeSelection) || selection.node.type.name !== "figure") return null;
   const at = captionEnd(selection.node, selection.from);
-  return state.tr.setSelection(TextSelection.create(state.doc, at)).insertText(text).scrollIntoView();
+  return state.tr
+    .setSelection(TextSelection.create(state.doc, at))
+    .insertText(text)
+    .scrollIntoView();
 }
 
-const BARE_MEDIA = new Set(['table', 'image', 'video']);
+const BARE_MEDIA = new Set(["table", "image", "video"]);
 
 /** The table, picture or video around the selection, if it has no label yet. */
 function bareMediaAt(state: EditorState): FigureAt | null {
   const { selection } = state;
   if (selection instanceof NodeSelection && BARE_MEDIA.has(selection.node.type.name)) {
-    return selection.$from.parent.type.name === 'figure' ? null : { node: selection.node, pos: selection.from };
+    return selection.$from.parent.type.name === "figure"
+      ? null
+      : { node: selection.node, pos: selection.from };
   }
   const { $from } = selection;
   for (let depth = $from.depth; depth > 0; depth -= 1) {
     const node = $from.node(depth);
-    if (node.type.name === 'figure') return null;
-    if (node.type.name === 'table') {
+    if (node.type.name === "figure") return null;
+    if (node.type.name === "table") {
       const outer = $from.node(depth - 1);
-      return outer.type.name === 'figure' ? null : { node, pos: $from.before(depth) };
+      return outer.type.name === "figure" ? null : { node, pos: $from.before(depth) };
     }
   }
   return null;
@@ -278,11 +299,12 @@ export const addLabel: Command = (state, dispatch) => {
   const target = bareMediaAt(state);
   if (!target) return false;
   const { node, pos } = target;
-  const kind: FigureKind = node.type.name === 'table' ? 'table' : node.type.name === 'video' ? 'video' : 'picture';
+  const kind: FigureKind =
+    node.type.name === "table" ? "table" : node.type.name === "video" ? "video" : "picture";
   const figure = createFigure(state.schema, {
-    media: { type: node.type.name as FigureMedia['type'], node },
+    media: { type: node.type.name as FigureMedia["type"], node },
     kind,
-    align: node.type.name === 'table' ? 'full' : 'right',
+    align: node.type.name === "table" ? "full" : "right",
   });
   const $pos = state.doc.resolve(pos);
   const index = $pos.index();
@@ -299,7 +321,7 @@ export const addLabel: Command = (state, dispatch) => {
 export const removeLabel: Command = (state, dispatch) => {
   const figure = selectedFigure(state);
   const media = figure?.node.firstChild;
-  if (!figure || media?.type.name !== 'table') return false;
+  if (!figure || media?.type.name !== "table") return false;
   if (dispatch) {
     const tr = state.tr.replaceWith(figure.pos, figure.pos + figure.node.nodeSize, media);
     tr.setSelection(TextSelection.near(tr.doc.resolve(figure.pos + 1), 1));
@@ -313,11 +335,11 @@ function hollowFigures(doc: ProseNode): FigureAt[] {
   const out: FigureAt[] = [];
   doc.descendants((node, pos) => {
     if (node.isTextblock) return false;
-    if (node.type.name !== 'figure') return true;
+    if (node.type.name !== "figure") return true;
     const media = node.firstChild;
     const empty =
-      (media?.type.name === 'image' && !media.attrs.assetId && !media.attrs.src) ||
-      (media?.type.name === 'video' && !media.attrs.assetId && !media.attrs.url);
+      (media?.type.name === "image" && !media.attrs.assetId && !media.attrs.src) ||
+      (media?.type.name === "video" && !media.attrs.assetId && !media.attrs.url);
     if (empty) out.push({ node, pos });
     return true;
   });
@@ -329,7 +351,10 @@ function hollowFigures(doc: ProseNode): FigureAt[] {
  * empty image, since a figure must hold something. Nothing useful remains, so it goes.
  * A hollow figure that was already there, from an import say, is not this edit's doing.
  */
-export function removeHollowFiguresTr(state: EditorState, previous: EditorState): Transaction | null {
+export function removeHollowFiguresTr(
+  state: EditorState,
+  previous: EditorState,
+): Transaction | null {
   const hollow = hollowFigures(state.doc);
   if (hollow.length === 0 || hollow.length <= hollowFigures(previous.doc).length) return null;
   const tr = state.tr;
@@ -344,9 +369,9 @@ export function removeHollowFiguresTr(state: EditorState, previous: EditorState)
 export function figureInsteadOfMediaTr(state: EditorState): Transaction | null {
   const { selection } = state;
   if (!(selection instanceof NodeSelection)) return null;
-  if (selection.node.type.name !== 'image' && selection.node.type.name !== 'video') return null;
-  if (selection.$from.parent.type.name !== 'figure') return null;
+  if (selection.node.type.name !== "image" && selection.node.type.name !== "video") return null;
+  if (selection.$from.parent.type.name !== "figure") return null;
   return state.tr
     .setSelection(NodeSelection.create(state.doc, selection.$from.before()))
-    .setMeta('addToHistory', false);
+    .setMeta("addToHistory", false);
 }

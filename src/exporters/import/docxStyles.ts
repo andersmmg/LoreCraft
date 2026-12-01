@@ -7,6 +7,6 @@ export const MAMMOTH_STYLE_MAP = [
   "p[style-name='Caption'] => p.doc-caption:fresh",
   "p[style-name='Quote'] => blockquote > p:fresh",
   "p[style-name='Code Block'] => pre:separator('\\n')",
-  'u => u',
-  'strike => s',
+  "u => u",
+  "strike => s",
 ];

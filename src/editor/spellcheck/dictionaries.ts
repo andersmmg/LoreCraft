@@ -8,7 +8,7 @@
  * `spellcheck.test.ts` checks that.
  */
 
-import { rpc } from '../../lib/rpc';
+import { rpc } from "../../lib/rpc";
 
 export interface DictionaryFiles {
   aff: string;
@@ -16,16 +16,29 @@ export interface DictionaryFiles {
 }
 
 /** Each has a folder of that name under `dictionaries/`. See `bundle.resources` in tauri.conf.json. */
-export const DICTIONARY_LANGUAGES: readonly string[] = ['en-US', 'en-GB', 'es', 'fr', 'de', 'pt', 'it', 'ru'];
+export const DICTIONARY_LANGUAGES: readonly string[] = [
+  "en-US",
+  "en-GB",
+  "es",
+  "fr",
+  "de",
+  "pt",
+  "it",
+  "ru",
+];
 
 async function readResource(name: string): Promise<string> {
-  const { text } = await rpc<{ text: string }>('files.readResource', { name });
+  const { text } = await rpc<{ text: string }>("files.readResource", { name });
   return text;
 }
 
 export async function loadDictionary(language: string): Promise<DictionaryFiles> {
-  if (!DICTIONARY_LANGUAGES.includes(language)) throw new Error(`There is no dictionary for ${language}.`);
+  if (!DICTIONARY_LANGUAGES.includes(language))
+    throw new Error(`There is no dictionary for ${language}.`);
   const folder = `dictionaries/${language}`;
-  const [aff, dic] = await Promise.all([readResource(`${folder}/index.aff`), readResource(`${folder}/index.dic`)]);
+  const [aff, dic] = await Promise.all([
+    readResource(`${folder}/index.aff`),
+    readResource(`${folder}/index.dic`),
+  ]);
   return { aff, dic };
 }

@@ -1,7 +1,7 @@
 /** Turns the project's links and relationships into what the graph and its list show. */
 
-import { titleKey } from '../../lib/text';
-import type { GraphData, GraphPage, Relationship } from '../api';
+import { titleKey } from "../../lib/text";
+import type { GraphData, GraphPage, Relationship } from "../api";
 
 export interface GraphFilter {
   hiddenTypes: ReadonlySet<string>;
@@ -55,7 +55,8 @@ function mergeEdges(data: GraphData): Map<string, GraphEdgeView> {
     edgeFor(link.from, link.to).linked = true;
   }
   for (const rel of data.relationships) {
-    if (rel.fromPageId === rel.toPageId || !known.has(rel.fromPageId) || !known.has(rel.toPageId)) continue;
+    if (rel.fromPageId === rel.toPageId || !known.has(rel.fromPageId) || !known.has(rel.toPageId))
+      continue;
     edgeFor(rel.fromPageId, rel.toPageId).relationships.push(rel);
   }
   return edges;

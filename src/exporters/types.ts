@@ -1,7 +1,7 @@
 /** Shapes shared by the exporters. An exporter is a pure function of `ExportInput`. */
 
-import type { Book, BookPublishing, Snapshot } from '../lib/types';
-import type { BookMatter } from './novel/matter';
+import type { Book, BookPublishing, Snapshot } from "../lib/types";
+import type { BookMatter } from "./novel/matter";
 
 export interface AssetMeta {
   id: string;
@@ -64,7 +64,10 @@ export interface PromptInfo {
   position: number;
 }
 
-export type SnapshotBook = Pick<Book, 'id' | 'title' | 'subtitle' | 'author' | 'position' | 'targetWords'> & {
+export type SnapshotBook = Pick<
+  Book,
+  "id" | "title" | "subtitle" | "author" | "position" | "targetWords"
+> & {
   createdAt?: string;
   updatedAt?: string;
   publishing?: BookPublishing;
@@ -81,7 +84,7 @@ export interface SnapshotRelationship {
 }
 
 /** What `snapshot.get` returns. */
-export interface ExportSnapshot extends Omit<Snapshot, 'books' | 'relationships'> {
+export interface ExportSnapshot extends Omit<Snapshot, "books" | "relationships"> {
   books: SnapshotBook[];
   relationships: SnapshotRelationship[];
   assets: AssetMeta[];
@@ -97,18 +100,18 @@ export interface ExportSnapshot extends Omit<Snapshot, 'books' | 'relationships'
 
 export type ExportScope =
   /** Everything. */
-  | 'project'
+  | "project"
   /** Pages, relationships and maps. */
-  | 'wiki'
+  | "wiki"
   /** One wiki page. */
-  | 'page'
+  | "page"
   /** One book. */
-  | 'book'
+  | "book"
   /** Every book and no pages. */
-  | 'books';
+  | "books";
 
 /** Which scenes go into a novel export. Scenes with other statuses are left out. */
-export type SceneFilter = 'all' | 'written' | 'revised';
+export type SceneFilter = "all" | "written" | "revised";
 
 export interface ExportOptions {
   scope: ExportScope;
@@ -124,7 +127,7 @@ export interface ExportOptions {
   scenes: SceneFilter;
 
   /** YAML and XML: how documents are written. */
-  bodyFormat: 'markdown' | 'prosemirror';
+  bodyFormat: "markdown" | "prosemirror";
   /** CSV: a zip of pages, scenes and relationships rather than one pages table. */
   csvBundle: boolean;
   /** CSV: stop spreadsheets from running text that looks like a formula. */
@@ -144,7 +147,7 @@ export interface ExportOptions {
   /** Novel: a language code for EPUB and PDF. */
   language: string;
   /** PDF page size. */
-  pageSize: 'pocket' | 'digest' | 'trade' | 'a5' | 'a4' | 'letter';
+  pageSize: "pocket" | "digest" | "trade" | "a5" | "a4" | "letter";
   /** Novel: the book's cover, front and back matter, and appendices. */
   bookMatter: boolean;
   /** Novel PDF: laid out for a printer rather than for reading on a screen. */
@@ -158,20 +161,20 @@ export interface ExportOptions {
 }
 
 export const DEFAULT_OPTIONS: ExportOptions = {
-  scope: 'project',
+  scope: "project",
   canonOnly: false,
   includeDrafts: true,
   includeRetconned: true,
-  scenes: 'all',
-  bodyFormat: 'markdown',
+  scenes: "all",
+  bodyFormat: "markdown",
   csvBundle: false,
   csvGuardFormulas: true,
   infoboxInContent: true,
   includeLocalOnly: false,
   manuscriptFormat: false,
   sceneTitles: false,
-  language: 'en',
-  pageSize: 'trade',
+  language: "en",
+  pageSize: "trade",
   bookMatter: true,
   printReady: false,
   mirrorMargins: true,

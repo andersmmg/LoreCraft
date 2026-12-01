@@ -1,11 +1,11 @@
-import { openBackups } from './BackupsDialog';
-import { newProject, openProject } from './fileActions';
-import { openAbout, openGettingStarted, openSampleWorld, openShortcuts } from '../help';
-import { changeInterfaceLanguage, useLocale } from '../state/language';
-import { useSettings } from '../state/settings';
-import { INTERFACE_LANGUAGES, t } from '../lib/i18n';
-import { relativeTime } from '../lib/text';
-import * as api from '../lib/api';
+import { openBackups } from "./BackupsDialog";
+import { newProject, openProject } from "./fileActions";
+import { openAbout, openGettingStarted, openSampleWorld, openShortcuts } from "../help";
+import { changeInterfaceLanguage, useLocale } from "../state/language";
+import { useSettings } from "../state/settings";
+import { INTERFACE_LANGUAGES, t } from "../lib/i18n";
+import { relativeTime } from "../lib/text";
+import * as api from "../lib/api";
 
 /** Shown when no project is open. */
 export function StartScreen() {
@@ -23,13 +23,17 @@ export function StartScreen() {
     <div className="start">
       <div className="start-card">
         <h1 className="start-title">LoreCraft</h1>
-        <p className="muted">{t('Your world, your novel, and an AI that remembers both.')}</p>
+        <p className="muted">{t("Your world, your novel, and an AI that remembers both.")}</p>
         <div className="start-actions">
-          <button type="button" className="btn btn-primary btn-lg" onClick={() => void newProject()}>
-            {t('New project')}
+          <button
+            type="button"
+            className="btn btn-primary btn-lg"
+            onClick={() => void newProject()}
+          >
+            {t("New project")}
           </button>
           <button type="button" className="btn btn-lg" onClick={() => void openProject()}>
-            {t('Open project…')}
+            {t("Open project…")}
           </button>
           <button type="button" className="btn btn-lg" onClick={() => void openSampleWorld()}>
             Open sample world
@@ -37,7 +41,7 @@ export function StartScreen() {
         </div>
         {recent.length > 0 && (
           <section className="start-recent">
-            <h2 className="start-recent-title">{t('Recent')}</h2>
+            <h2 className="start-recent-title">{t("Recent")}</h2>
             <ul className="start-recent-list">
               {recent.slice(0, 8).map((file) => (
                 <li key={file.path} className="start-recent-item">
@@ -54,8 +58,8 @@ export function StartScreen() {
                   <button
                     type="button"
                     className="icon-btn"
-                    title={t('Remove from this list')}
-                    aria-label={t('Remove {name} from this list', { name: file.name })}
+                    title={t("Remove from this list")}
+                    aria-label={t("Remove {name} from this list", { name: file.name })}
                     onClick={() => void forget(file.path)}
                   >
                     ×
@@ -66,14 +70,22 @@ export function StartScreen() {
           </section>
         )}
         {/* There is no menu bar here, so these stand in for the Help menu. */}
-        <nav className="start-help" aria-label={t('Help')}>
-          <button type="button" className="link-button" onClick={() => void openGettingStarted()}>{t('Getting started')}</button>
-          <button type="button" className="link-button" onClick={() => void openShortcuts()}>{t('Keyboard shortcuts')}</button>
-          <button type="button" className="link-button" onClick={() => void openBackups()}>{t('Backups')}</button>
-          <button type="button" className="link-button" onClick={() => void openAbout()}>{t('About')}</button>
+        <nav className="start-help" aria-label={t("Help")}>
+          <button type="button" className="link-button" onClick={() => void openGettingStarted()}>
+            {t("Getting started")}
+          </button>
+          <button type="button" className="link-button" onClick={() => void openShortcuts()}>
+            {t("Keyboard shortcuts")}
+          </button>
+          <button type="button" className="link-button" onClick={() => void openBackups()}>
+            {t("Backups")}
+          </button>
+          <button type="button" className="link-button" onClick={() => void openAbout()}>
+            {t("About")}
+          </button>
         </nav>
         <label className="start-language">
-          <span className="start-language-label">{t('Interface language')}</span>
+          <span className="start-language-label">{t("Interface language")}</span>
           <select
             className="select"
             data-testid="start-interface-language"

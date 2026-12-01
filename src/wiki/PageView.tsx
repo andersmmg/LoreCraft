@@ -1,9 +1,17 @@
 /** An article: reading, editing, history and talk, in one encyclopedia-style layout. */
 
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
-import { createPortal } from 'react-dom';
-import type { Editor } from '@tiptap/react';
-import { Selection, TextSelection } from '@tiptap/pm/state';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+} from "react";
+import { createPortal } from "react-dom";
+import type { Editor } from "@tiptap/react";
+import { Selection, TextSelection } from "@tiptap/pm/state";
 
 import {
   STATUSES,
@@ -16,45 +24,52 @@ import {
   takePrimedPage,
   trashPage,
   REFUSED_TITLE,
-} from './actions';
-import { wikiPages, type FirstAppearance } from './api';
-import { articleExtensions } from './articleExtensions';
-import { ContentsBox } from './Contents';
-import { TagInput } from './fields';
-import { HistoryTab } from './HistoryTab';
-import { InfoboxEditor } from './InfoboxEditor';
-import { FirstAppearanceLink, LinkedFromInfoboxes, useFirstAppearance } from './AutoSections';
-import { InfoboxView } from './InfoboxView';
-import { hasVisibleInfobox, normalizeInfobox } from './infobox';
-import { PageLink, RouteLink } from './links';
-import { extractHeadings, extractReferences, isDocBlank, isDocEmpty } from './outline';
-import { startRenameEverywhere } from './replaceStore';
-import { clearSession, loadPref, publishSession, savePref, useWikiSession, type PageTab } from './session';
-import { usePageTypes } from './pageTypes';
-import { openPageTypes, typeDraftFromPage } from './PageTypesDialog';
-import { mergeTemplateFields, templateBody, templateFor, typeLabel } from './templates';
-import { TalkToCharacterButton } from '../ai';
-import { useAiEnabled } from '../ai/enabled';
-import { EMPTY_DOC } from '../editor/convert';
-import { editReferenceAt, referencePositions } from '../editor/references';
-import { RichEditor, followWikiLink, isUnreadableEditor } from '../editor/RichEditor';
-import { SAVE_DELAY_MS, flushAllEditors, unwrittenValue, useDocSaver } from '../editor/saving';
-import { AppearsOnMaps, PageRelationships } from '../extras';
-import { Toolbar } from '../editor/Toolbar';
-import { docPlace, rememberCursorAt, useDocClaim } from '../state/docs';
-import { useDataVersion, useLoad } from '../state/events';
-import { isFocusedPane, useIsFocusedPane, useNav, usePaneId } from '../state/nav';
-import { useProject, useTitles } from '../state/project';
-import { useSettings } from '../state/settings';
-import { useUi } from '../state/ui';
-import * as api from '../lib/api';
-import type { PagePatch } from '../lib/api';
-import { RpcError, errorMessage } from '../lib/rpc';
-import { toast } from '../shell/toasts';
-import { formatNumber, relativeTime } from '../lib/text';
-import type { Infobox, Page, PageStatus, PmNode } from '../lib/types';
-import { t } from '../lib/i18n';
-import { useLocale } from '../state/language';
+} from "./actions";
+import { wikiPages, type FirstAppearance } from "./api";
+import { articleExtensions } from "./articleExtensions";
+import { ContentsBox } from "./Contents";
+import { TagInput } from "./fields";
+import { HistoryTab } from "./HistoryTab";
+import { InfoboxEditor } from "./InfoboxEditor";
+import { FirstAppearanceLink, LinkedFromInfoboxes, useFirstAppearance } from "./AutoSections";
+import { InfoboxView } from "./InfoboxView";
+import { hasVisibleInfobox, normalizeInfobox } from "./infobox";
+import { PageLink, RouteLink } from "./links";
+import { extractHeadings, extractReferences, isDocBlank, isDocEmpty } from "./outline";
+import { startRenameEverywhere } from "./replaceStore";
+import {
+  clearSession,
+  loadPref,
+  publishSession,
+  savePref,
+  useWikiSession,
+  type PageTab,
+} from "./session";
+import { usePageTypes } from "./pageTypes";
+import { openPageTypes, typeDraftFromPage } from "./PageTypesDialog";
+import { mergeTemplateFields, templateBody, templateFor, typeLabel } from "./templates";
+import { TalkToCharacterButton } from "../ai";
+import { useAiEnabled } from "../ai/enabled";
+import { EMPTY_DOC } from "../editor/convert";
+import { editReferenceAt, referencePositions } from "../editor/references";
+import { RichEditor, followWikiLink, isUnreadableEditor } from "../editor/RichEditor";
+import { SAVE_DELAY_MS, flushAllEditors, unwrittenValue, useDocSaver } from "../editor/saving";
+import { AppearsOnMaps, PageRelationships } from "../extras";
+import { Toolbar } from "../editor/Toolbar";
+import { docPlace, rememberCursorAt, useDocClaim } from "../state/docs";
+import { useDataVersion, useLoad } from "../state/events";
+import { isFocusedPane, useIsFocusedPane, useNav, usePaneId } from "../state/nav";
+import { useProject, useTitles } from "../state/project";
+import { useSettings } from "../state/settings";
+import { useUi } from "../state/ui";
+import * as api from "../lib/api";
+import type { PagePatch } from "../lib/api";
+import { RpcError, errorMessage } from "../lib/rpc";
+import { toast } from "../shell/toasts";
+import { formatNumber, relativeTime } from "../lib/text";
+import type { Infobox, Page, PageStatus, PmNode } from "../lib/types";
+import { t } from "../lib/i18n";
+import { useLocale } from "../state/language";
 
 /** Fields the Edit tab changes, kept here so saves never disturb what is on screen. */
 interface Fields {
@@ -76,7 +91,7 @@ function fieldsOf(page: Page): Fields {
     aliases: page.aliases,
     categories: page.categories,
     infobox: normalizeInfobox(page.infobox),
-    revealNodeId: page.revealNodeId ?? '',
+    revealNodeId: page.revealNodeId ?? "",
   };
 }
 
@@ -111,27 +126,27 @@ const COPY_DELAY_MS = 250;
 
 /** The pane's scrolling area, which holds this article. */
 function scrollContainer(inside: Element | null): HTMLElement | null {
-  return inside?.closest<HTMLElement>('.content') ?? null;
+  return inside?.closest<HTMLElement>(".content") ?? null;
 }
 
 // ---- Small parts ----------------------------------------------------------------
 
 function bannerFor(status: PageStatus): { className: string; text: string } | undefined {
   switch (status) {
-    case 'retconned':
+    case "retconned":
       return {
-        className: 'wiki-banner-retconned',
-        text: t('This page has been retconned. It no longer counts as canon.'),
+        className: "wiki-banner-retconned",
+        text: t("This page has been retconned. It no longer counts as canon."),
       };
-    case 'idea':
+    case "idea":
       return {
-        className: 'wiki-banner-idea',
-        text: t('This page is an idea. It is not part of canon yet.'),
+        className: "wiki-banner-idea",
+        text: t("This page is an idea. It is not part of canon yet."),
       };
-    case 'draft':
+    case "draft":
       return {
-        className: 'wiki-banner-draft',
-        text: t('This page is a draft. It may change before it becomes canon.'),
+        className: "wiki-banner-draft",
+        text: t("This page is a draft. It may change before it becomes canon."),
       };
     default:
       return undefined;
@@ -146,7 +161,9 @@ function StatusBanner(props: { status: PageStatus; onMakeCanon: () => void }) {
     <div className={`wiki-banner ${banner.className}`} role="note" data-status={props.status}>
       <span>{banner.text}</span>
       <span className="wiki-banner-actions">
-        <button type="button" className="btn btn-sm" onClick={props.onMakeCanon}>{t('Mark as canon')}</button>
+        <button type="button" className="btn btn-sm" onClick={props.onMakeCanon}>
+          {t("Mark as canon")}
+        </button>
       </span>
     </div>
   );
@@ -181,13 +198,13 @@ function TitleField(props: { id: string; title: string; onDone: () => void }) {
         await api.pages.rename(id, next, true, keepAliasFor.current.get(next) ?? false);
       } catch (e) {
         if (!(e instanceof RpcError && REFUSED_TITLE.has(e.code))) throw e;
-        toast(errorMessage(e), 'error');
+        toast(errorMessage(e), "error");
         if (mounted.current) setValue(titleNow.current);
         return;
       }
-      toast(t('Renamed to “{title}”.', { title: next }), 'success');
+      toast(t("Renamed to “{title}”.", { title: next }), "success");
     },
-    { key, label: () => t('the title of “{title}”', { title: titleNow.current }) },
+    { key, label: () => t("the title of “{title}”", { title: titleNow.current }) },
   );
 
   // Follows renames made elsewhere, such as F2, without fighting the person typing.
@@ -196,7 +213,7 @@ function TitleField(props: { id: string; title: string; onDone: () => void }) {
   }, [title, focused, key]);
 
   const commit = async (typed: string) => {
-    const next = typed.trim().replace(/\s+/g, ' ');
+    const next = typed.trim().replace(/\s+/g, " ");
     if (renaming.current) return;
     if (!next || next === title) {
       // Going back to the old title also drops a rename still waiting to be stored.
@@ -225,7 +242,7 @@ function TitleField(props: { id: string; title: string; onDone: () => void }) {
       saver.schedule(preview.newTitle);
       await saver.flush();
     } catch (e) {
-      toast(errorMessage(e), 'error');
+      toast(errorMessage(e), "error");
       if (mounted.current) setValue(title);
     } finally {
       renaming.current = false;
@@ -243,20 +260,20 @@ function TitleField(props: { id: string; title: string; onDone: () => void }) {
     <textarea
       className="wiki-title wiki-title-input"
       rows={1}
-      aria-label={t('Page title')}
+      aria-label={t("Page title")}
       value={value}
-      onChange={(e) => setValue(e.target.value.replace(/[\r\n]+/g, ' '))}
+      onChange={(e) => setValue(e.target.value.replace(/[\r\n]+/g, " "))}
       onFocus={() => setFocused(true)}
       onBlur={() => {
         setFocused(false);
         void commit(latestValue.current);
       }}
       onKeyDown={(e) => {
-        if (e.key === 'Enter') {
+        if (e.key === "Enter") {
           e.preventDefault();
           e.currentTarget.blur();
           onDone();
-        } else if (e.key === 'Escape') {
+        } else if (e.key === "Escape") {
           // The blur below must see the old title, not what was being typed.
           latestValue.current = title;
           setValue(title);
@@ -267,7 +284,13 @@ function TitleField(props: { id: string; title: string; onDone: () => void }) {
   );
 }
 
-function PageMenu(props: { id: string; title: string; isHome: boolean; trashed: boolean; saveAsType: () => void }) {
+function PageMenu(props: {
+  id: string;
+  title: string;
+  isHome: boolean;
+  trashed: boolean;
+  saveAsType: () => void;
+}) {
   useLocale();
   const { id, title, isHome, trashed, saveAsType } = props;
   const [open, setOpen] = useState(false);
@@ -280,8 +303,8 @@ function PageMenu(props: { id: string; title: string; isHome: boolean; trashed: 
     const onDown = (e: globalThis.MouseEvent) => {
       if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
     };
-    window.addEventListener('mousedown', onDown);
-    return () => window.removeEventListener('mousedown', onDown);
+    window.addEventListener("mousedown", onDown);
+    return () => window.removeEventListener("mousedown", onDown);
   }, [open]);
 
   const run = (action: () => void) => {
@@ -290,17 +313,19 @@ function PageMenu(props: { id: string; title: string; isHome: boolean; trashed: 
   };
 
   const onMenuKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === 'Escape') {
+    if (e.key === "Escape") {
       e.stopPropagation();
       setOpen(false);
       triggerRef.current?.focus();
       return;
     }
-    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     e.preventDefault();
-    const items = [...(rootRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? [])];
+    const items = [
+      ...(rootRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? []),
+    ];
     const index = items.indexOf(document.activeElement as HTMLElement);
-    const next = (index + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+    const next = (index + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
     items[next]?.focus();
   };
 
@@ -309,18 +334,18 @@ function PageMenu(props: { id: string; title: string; isHome: boolean; trashed: 
       <button
         ref={triggerRef}
         type="button"
-        className={`wiki-tab${open ? ' is-active' : ''}`}
+        className={`wiki-tab${open ? " is-active" : ""}`}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
         onKeyDown={(e) => {
-          if (e.key === 'ArrowDown' && !open) {
+          if (e.key === "ArrowDown" && !open) {
             e.preventDefault();
             setOpen(true);
           }
         }}
       >
-        {t('More')} <span aria-hidden="true">▾</span>
+        {t("More")} <span aria-hidden="true">▾</span>
       </button>
       {open && (
         <div className="menu-popup wiki-page-menu-popup" role="menu" onKeyDown={onMenuKey}>
@@ -331,7 +356,7 @@ function PageMenu(props: { id: string; title: string; isHome: boolean; trashed: 
             disabled={trashed}
             onClick={() => run(() => void renameCurrentPage())}
           >
-            <span>{t('Rename…')}</span>
+            <span>{t("Rename…")}</span>
             <span className="menu-shortcut">F2</span>
           </button>
           <button
@@ -341,10 +366,15 @@ function PageMenu(props: { id: string; title: string; isHome: boolean; trashed: 
             disabled={trashed}
             onClick={() => run(() => void startRenameEverywhere(id, title))}
           >
-            <span>{t('Rename everywhere…')}</span>
+            <span>{t("Rename everywhere…")}</span>
           </button>
-          <button type="button" className="menu-item" role="menuitem" onClick={() => run(saveAsType)}>
-            <span>{t('Save this page\'s layout as a type…')}</span>
+          <button
+            type="button"
+            className="menu-item"
+            role="menuitem"
+            onClick={() => run(saveAsType)}
+          >
+            <span>{t("Save this page's layout as a type…")}</span>
           </button>
           <div className="menu-sep" />
           <button
@@ -352,10 +382,10 @@ function PageMenu(props: { id: string; title: string; isHome: boolean; trashed: 
             className="menu-item"
             role="menuitem"
             disabled={isHome || trashed}
-            title={isHome ? t('The main page cannot be deleted.') : undefined}
+            title={isHome ? t("The main page cannot be deleted.") : undefined}
             onClick={() => run(() => void trashPage(id, title))}
           >
-            <span>{t('Move to trash…')}</span>
+            <span>{t("Move to trash…")}</span>
           </button>
         </div>
       )}
@@ -373,8 +403,8 @@ function DetailsEditor(props: {
   const { fields, firstAppearance, onChange, onTypeChange } = props;
   const aiOn = useAiEnabled();
   const { data: scenes } = useLoad(() => wikiPages.sceneOptions(), []);
-  const [open, setOpen] = useState(() => loadPref('detailsOpen', true));
-  const version = useDataVersion('pages', 'pageContent');
+  const [open, setOpen] = useState(() => loadPref("detailsOpen", true));
+  const version = useDataVersion("pages", "pageContent");
   const { data: categories } = useLoad(() => api.pages.categories(), [version]);
   const knownCategories = useMemo(() => (categories ?? []).map((c) => c.name), [categories]);
   const types = usePageTypes((s) => s.types);
@@ -386,80 +416,95 @@ function DetailsEditor(props: {
       onToggle={(e) => {
         const next = e.currentTarget.open;
         setOpen(next);
-        savePref('detailsOpen', next);
+        savePref("detailsOpen", next);
       }}
     >
-      <summary>{t('Page details')}</summary>
+      <summary>{t("Page details")}</summary>
       <div className="wiki-details-grid">
         <label className="field wiki-details-wide">
-          <span className="field-label">{t('Summary')}</span>
+          <span className="field-label">{t("Summary")}</span>
           <textarea
             className="textarea"
             rows={1}
             value={fields.summary}
-            placeholder={t('One sentence, shown when someone hovers over a link to this page')}
+            placeholder={t("One sentence, shown when someone hovers over a link to this page")}
             onChange={(e) => onChange({ summary: e.target.value })}
           />
         </label>
         <label className="field">
-          <span className="field-label">{t('Status')}</span>
+          <span className="field-label">{t("Status")}</span>
           <select
             className="select"
-            aria-label={t('Status')}
+            aria-label={t("Status")}
             value={fields.status}
             onChange={(e) => onChange({ status: e.target.value as PageStatus })}
           >
             {STATUSES.map((s) => (
-              <option key={s.value} value={s.value}>{s.label}</option>
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
             ))}
           </select>
         </label>
         <label className="field">
-          <span className="field-label">{t('Type')}</span>
-          <select className="select" aria-label={t('Type')} value={fields.pageType} onChange={(e) => onTypeChange(e.target.value)}>
+          <span className="field-label">{t("Type")}</span>
+          <select
+            className="select"
+            aria-label={t("Type")}
+            value={fields.pageType}
+            onChange={(e) => onTypeChange(e.target.value)}
+          >
             {!typeKnown && <option value={fields.pageType}>{typeLabel(fields.pageType)}</option>}
             {types.map((template) => (
-              <option key={template.type} value={template.type}>{typeLabel(template.type)}</option>
+              <option key={template.type} value={template.type}>
+                {typeLabel(template.type)}
+              </option>
             ))}
           </select>
         </label>
         {aiOn && (
           <label className="field wiki-details-wide">
-            <span className="field-label">{t('The AI may know about this page from')}</span>
+            <span className="field-label">{t("The AI may know about this page from")}</span>
             <select
               className="select"
-              aria-label={t('The AI may know about this page from')}
+              aria-label={t("The AI may know about this page from")}
               value={fields.revealNodeId}
               onChange={(e) => onChange({ revealNodeId: e.target.value })}
             >
               <option value="">
                 {firstAppearance
-                  ? t('Its first appearance: {scene}', { scene: firstAppearance.label })
-                  : t('Its first appearance, once it has one')}
+                  ? t("Its first appearance: {scene}", { scene: firstAppearance.label })
+                  : t("Its first appearance, once it has one")}
               </option>
               {(scenes ?? []).map((scene) => (
-                <option key={scene.id} value={scene.id}>{scene.label}</option>
+                <option key={scene.id} value={scene.id}>
+                  {scene.label}
+                </option>
               ))}
             </select>
           </label>
         )}
         <div className="field wiki-details-tags">
-          <span className="field-label" id="wiki-aliases-label">{t('Also known as')}</span>
+          <span className="field-label" id="wiki-aliases-label">
+            {t("Also known as")}
+          </span>
           <TagInput
             labelledBy="wiki-aliases-label"
             values={fields.aliases}
             onChange={(aliases) => onChange({ aliases })}
-            placeholder={t('Other names for this page')}
+            placeholder={t("Other names for this page")}
           />
         </div>
         <div className="field wiki-details-tags">
-          <span className="field-label" id="wiki-categories-label">{t('Categories')}</span>
+          <span className="field-label" id="wiki-categories-label">
+            {t("Categories")}
+          </span>
           <TagInput
             labelledBy="wiki-categories-label"
             values={fields.categories}
             suggestions={knownCategories}
             onChange={(next) => onChange({ categories: next })}
-            placeholder={t('Add a category')}
+            placeholder={t("Add a category")}
           />
         </div>
       </div>
@@ -476,36 +521,38 @@ function ReferencesSection(props: {
   const { references, editor, editing } = props;
   if (references.length === 0) return null;
   const citationAt = (index: number) =>
-    editor?.view.dom.querySelectorAll<HTMLElement>('sup[data-reference]')[index];
+    editor?.view.dom.querySelectorAll<HTMLElement>("sup[data-reference]")[index];
   return (
     <section className="wiki-references" aria-labelledby="wiki-references-title">
-      <h2 id="wiki-references-title" className="wiki-section-title">{t('References')}</h2>
+      <h2 id="wiki-references-title" className="wiki-section-title">
+        {t("References")}
+      </h2>
       <ol>
         {references.map((text, index) => (
           <li key={index} id={`wiki-ref-${index}`}>
             <a
               href="#"
               className="wiki-ref-back"
-              aria-label={t('Back to citation {number}', { number: index + 1 })}
+              aria-label={t("Back to citation {number}", { number: index + 1 })}
               onClick={(e) => {
                 e.preventDefault();
-                citationAt(index)?.scrollIntoView({ block: 'center' });
+                citationAt(index)?.scrollIntoView({ block: "center" });
               }}
             >
               ↑
-            </a>{' '}
+            </a>{" "}
             <span>{text}</span>
             {editing && editor && (
               <button
                 type="button"
                 className="link-button wiki-ref-edit"
-                aria-label={t('Change reference {number}', { number: index + 1 })}
+                aria-label={t("Change reference {number}", { number: index + 1 })}
                 onClick={() => {
                   const pos = referencePositions(editor.state.doc)[index];
                   if (pos !== undefined) void editReferenceAt(editor, pos);
                 }}
               >
-                {t('Change')}
+                {t("Change")}
               </button>
             )}
           </li>
@@ -519,12 +566,12 @@ function CategoriesFooter({ categories }: { categories: string[] }) {
   useLocale();
   if (categories.length === 0) return null;
   return (
-    <nav className="wiki-catlinks" aria-label={t('Categories of this page')}>
-      <RouteLink route={{ view: 'categories' }}>{t('Categories')}</RouteLink>:{' '}
+    <nav className="wiki-catlinks" aria-label={t("Categories of this page")}>
+      <RouteLink route={{ view: "categories" }}>{t("Categories")}</RouteLink>:{" "}
       {categories.map((category, index) => (
         <span key={category}>
           {index > 0 && <span className="wiki-catlinks-sep"> | </span>}
-          <RouteLink route={{ view: 'allPages', category }}>{category}</RouteLink>
+          <RouteLink route={{ view: "allPages", category }}>{category}</RouteLink>
         </span>
       ))}
     </nav>
@@ -541,7 +588,7 @@ function LinksHere(props: { id: string; updatedAt: string; wordCount: number; li
     return () => window.clearInterval(timer);
   }, []);
   // While editing, the article's own saves must not cause a reload per keystroke.
-  const version = useDataVersion('pages', 'nodes', ...(live ? ['pageContent', 'nodeContent'] : []));
+  const version = useDataVersion("pages", "nodes", ...(live ? ["pageContent", "nodeContent"] : []));
   const { data } = useLoad(() => api.pages.backlinks(id), [id, version]);
   const [showAll, setShowAll] = useState(false);
   const pages = data?.pages ?? [];
@@ -552,12 +599,14 @@ function LinksHere(props: { id: string; updatedAt: string; wordCount: number; li
   return (
     <footer className="wiki-footer">
       <section aria-labelledby="wiki-links-here">
-        <h2 id="wiki-links-here" className="wiki-footer-title">{t('What links here')}</h2>
+        <h2 id="wiki-links-here" className="wiki-footer-title">
+          {t("What links here")}
+        </h2>
         {data && pages.length === 0 && scenes.length === 0 && (
-          <p className="muted small">{t('No pages link here, and no scenes mention it.')}</p>
+          <p className="muted small">{t("No pages link here, and no scenes mention it.")}</p>
         )}
         {pages.length > 0 && (
-          <ul className="wiki-footer-list" aria-label={t('Pages that link here')}>
+          <ul className="wiki-footer-list" aria-label={t("Pages that link here")}>
             {shownPages.map((page) => (
               <li key={page.id}>
                 <PageLink id={page.id} title={page.title} />
@@ -567,14 +616,16 @@ function LinksHere(props: { id: string; updatedAt: string; wordCount: number; li
         )}
         {scenes.length > 0 && (
           <>
-            <h3 className="wiki-footer-subtitle">{t('Scenes that mention it')}</h3>
-            <ul className="wiki-footer-list" aria-label={t('Scenes that mention it')}>
+            <h3 className="wiki-footer-subtitle">{t("Scenes that mention it")}</h3>
+            <ul className="wiki-footer-list" aria-label={t("Scenes that mention it")}>
               {shownScenes.map((scene) => (
                 <li key={scene.id}>
-                  <RouteLink route={{ view: 'write', bookId: scene.bookId, nodeId: scene.id }}>
-                    {scene.title || t('Untitled scene')}
+                  <RouteLink route={{ view: "write", bookId: scene.bookId, nodeId: scene.id }}>
+                    {scene.title || t("Untitled scene")}
                   </RouteLink>
-                  {scene.count > 1 && <span className="faint"> {t('({count} times)', { count: scene.count })}</span>}
+                  {scene.count > 1 && (
+                    <span className="faint"> {t("({count} times)", { count: scene.count })}</span>
+                  )}
                 </li>
               ))}
             </ul>
@@ -582,14 +633,14 @@ function LinksHere(props: { id: string; updatedAt: string; wordCount: number; li
         )}
         {hidden > 0 && (
           <button type="button" className="link-button small" onClick={() => setShowAll(true)}>
-            {t('Show {count} more', { count: formatNumber(hidden) })}
+            {t("Show {count} more", { count: formatNumber(hidden) })}
           </button>
         )}
       </section>
       <p className="wiki-footer-stamp">
         {props.wordCount === 1
-          ? t('This page was last edited {time}. 1 word.', { time: relativeTime(props.updatedAt) })
-          : t('This page was last edited {time}. {count} words.', {
+          ? t("This page was last edited {time}. 1 word.", { time: relativeTime(props.updatedAt) })
+          : t("This page was last edited {time}. {count} words.", {
               time: relativeTime(props.updatedAt),
               count: props.wordCount.toLocaleString(),
             })}
@@ -605,19 +656,21 @@ function TalkTab(props: { page: Page; active: boolean }) {
   titleRef.current = page.title;
   const saver = useDocSaver<PmNode>((notes) => wikiPages.saveFromEditor(page.id, { notes }), {
     key: talkSaverKey(page.id),
-    label: () => t('the talk page of “{title}”', { title: titleRef.current }),
+    label: () => t("the talk page of “{title}”", { title: titleRef.current }),
   });
   return (
     <div className="wiki-talk" hidden={!active}>
       <p className="muted small wiki-talk-intro">
-        {t('Notes for yourself about this page. They are not part of the article and do not count as canon.')}
+        {t(
+          "Notes for yourself about this page. They are not part of the article and do not count as canon.",
+        )}
       </p>
       <RichEditor
         docKey={`notes:${page.id}`}
         content={page.notes ?? EMPTY_DOC}
         editable={active}
-        source={{ kind: 'notes', id: page.id, title: page.title }}
-        placeholder={t('Open questions, ideas, things to check')}
+        source={{ kind: "notes", id: page.id, title: page.title }}
+        placeholder={t("Open questions, ideas, things to check")}
         onChange={(doc) => saver.schedule(doc)}
       />
     </div>
@@ -640,8 +693,8 @@ function Article(props: {
   const { page, tab: requestedTab, onHome, restoreCursor, liveCopy, editedElsewhere } = props;
   const { id } = page;
   const trashed = Boolean(page.deletedAt);
-  const tab: PageTab = trashed ? 'read' : requestedTab;
-  const editing = tab === 'edit';
+  const tab: PageTab = trashed ? "read" : requestedTab;
+  const editing = tab === "edit";
   const isHome = page.isHome;
 
   const projectName = useProject((s) => s.status.name);
@@ -653,12 +706,12 @@ function Article(props: {
   const [stamp, setStamp] = useState({ updatedAt: page.updatedAt, wordCount: page.wordCount });
   const [editor, setEditor] = useState<Editor | null>(null);
   const [doc, setDoc] = useState<PmNode>(page.content);
-  const [talkOpened, setTalkOpened] = useState(tab === 'talk');
+  const [talkOpened, setTalkOpened] = useState(tab === "talk");
   const [contentsHost] = useState(() => {
-    const host = document.createElement('div');
-    host.className = 'wiki-contents-host';
+    const host = document.createElement("div");
+    host.className = "wiki-contents-host";
     // Inside the editor, but not part of what can be typed in.
-    host.contentEditable = 'false';
+    host.contentEditable = "false";
     return host;
   });
   const articleRef = useRef<HTMLElement>(null);
@@ -682,7 +735,7 @@ function Article(props: {
       }),
     {
       key: pageSaverKey(id),
-      label: () => t('the page “{title}”', { title: titleRef.current }),
+      label: () => t("the page “{title}”", { title: titleRef.current }),
       merge: mergePatches,
     },
   );
@@ -696,7 +749,7 @@ function Article(props: {
     [savePatch],
   );
 
-  const makeCanon = useCallback(() => changeFields({ status: 'canon' }), [changeFields]);
+  const makeCanon = useCallback(() => changeFields({ status: "canon" }), [changeFields]);
 
   // Reflects changes from elsewhere, such as a rename keeping the old name as an alias.
   // Never while editing, because what is on screen may be newer than the title list.
@@ -741,7 +794,7 @@ function Article(props: {
       // A page with nothing written yet can take the new type's starter sections.
       if (editor && template.sections.length > 0 && isDocBlank(editor.getJSON() as PmNode)) {
         editor.commands.setContent(templateBody(template), { emitUpdate: true });
-        editor.commands.focus('start');
+        editor.commands.focus("start");
       }
     },
     [changeFields, editor, fields.infobox],
@@ -756,15 +809,19 @@ function Article(props: {
     (next: PageTab) => {
       if (next === tab) return;
       pendingAnchor.current = null;
-      focusAfterSwitch.current = next === 'edit';
-      if ((tab === 'read' || tab === 'edit') && (next === 'read' || next === 'edit') && editor) {
+      focusAfterSwitch.current = next === "edit";
+      if ((tab === "read" || tab === "edit") && (next === "read" || next === "edit") && editor) {
         // Keeps the same text at the same height when the layout around it changes.
         const container = scrollContainer(articleRef.current);
         const viewTop = container?.getBoundingClientRect().top ?? 0;
         for (const child of editor.view.dom.children) {
           const box = child.getBoundingClientRect();
-          if (box.bottom > viewTop + 8 && !child.classList.contains('ProseMirror-widget')) {
-            pendingAnchor.current = { element: child, top: box.top, atTop: (container?.scrollTop ?? 0) < 8 };
+          if (box.bottom > viewTop + 8 && !child.classList.contains("ProseMirror-widget")) {
+            pendingAnchor.current = {
+              element: child,
+              top: box.top,
+              atTop: (container?.scrollTop ?? 0) < 8,
+            };
             break;
           }
         }
@@ -772,15 +829,15 @@ function Article(props: {
       // The route for the main page is a different screen, which starts by loading.
       if (onHome) {
         primePage({ ...page, content: latestDoc.current });
-        if (next === 'edit') requestBodyFocus(id);
+        if (next === "edit") requestBodyFocus(id);
       }
-      useNav.getState().go({ view: 'page', id, tab: next });
+      useNav.getState().go({ view: "page", id, tab: next });
     },
     [editor, id, onHome, page, tab],
   );
 
   useEffect(() => {
-    if (tab === 'talk') setTalkOpened(true);
+    if (tab === "talk") setTalkOpened(true);
     const anchor = pendingAnchor.current;
     pendingAnchor.current = null;
     if (editing && focusAfterSwitch.current && editor && !editor.isDestroyed) {
@@ -817,10 +874,12 @@ function Article(props: {
   useEffect(() => {
     if (!paneFocused) return undefined;
     setStatusItem(
-      'wiki-words',
-      stamp.wordCount === 1 ? t('1 word') : t('{count} words', { count: stamp.wordCount.toLocaleString() }),
+      "wiki-words",
+      stamp.wordCount === 1
+        ? t("1 word")
+        : t("{count} words", { count: stamp.wordCount.toLocaleString() }),
     );
-    return () => setStatusItem('wiki-words', null);
+    return () => setStatusItem("wiki-words", null);
   }, [setStatusItem, stamp.wordCount, paneFocused, locale]);
 
   // A read-only copy follows what the other pane saves.
@@ -844,7 +903,7 @@ function Article(props: {
   const handleReady = useCallback(
     (ready: Editor) => {
       setEditor(ready);
-      ready.on('selectionUpdate', () => {
+      ready.on("selectionUpdate", () => {
         if (!editingRef.current) return;
         const { anchor, head } = ready.state.selection;
         rememberCursorAt(`page:${id}`, anchor, head);
@@ -853,12 +912,15 @@ function Article(props: {
       if (restoreCursor !== null) {
         ready.commands.focus(Math.min(restoreCursor, ready.state.doc.content.size));
       } else if (takeBodyFocus(id)) {
-        ready.commands.focus('start');
+        ready.commands.focus("start");
       } else if (place && place.anchor > 0 && editingRef.current) {
         // Back where the writer was, in a tab coming to the front or in the app reopening.
         const { doc: current, tr } = ready.state;
-        const inside = (pos: number) => current.resolve(Math.max(0, Math.min(current.content.size, pos)));
-        ready.view.dispatch(tr.setSelection(TextSelection.between(inside(place.anchor), inside(place.head))));
+        const inside = (pos: number) =>
+          current.resolve(Math.max(0, Math.min(current.content.size, pos)));
+        ready.view.dispatch(
+          tr.setSelection(TextSelection.between(inside(place.anchor), inside(place.head))),
+        );
         if (isFocusedPane(paneId)) ready.view.focus();
       }
     },
@@ -876,7 +938,9 @@ function Article(props: {
 
   const jumpToHeading = useCallback(
     (index: number) => {
-      editor?.view.dom.querySelectorAll('h1, h2, h3, h4')[index]?.scrollIntoView({ block: 'start' });
+      editor?.view.dom
+        .querySelectorAll("h1, h2, h3, h4")
+        [index]?.scrollIntoView({ block: "start" });
     },
     [editor],
   );
@@ -884,26 +948,26 @@ function Article(props: {
   // ---- Reading: citations jump to their reference, and links work from the keyboard.
   const onBodyClick = (e: MouseEvent<HTMLDivElement>) => {
     if (editing || !editor) return;
-    const citation = (e.target as HTMLElement).closest('sup[data-reference]');
+    const citation = (e.target as HTMLElement).closest("sup[data-reference]");
     if (!citation) return;
-    const citations = [...editor.view.dom.querySelectorAll('sup[data-reference]')];
+    const citations = [...editor.view.dom.querySelectorAll("sup[data-reference]")];
     const target = document.getElementById(`wiki-ref-${citations.indexOf(citation)}`);
-    target?.scrollIntoView({ block: 'center' });
-    target?.classList.remove('is-flashing');
+    target?.scrollIntoView({ block: "center" });
+    target?.classList.remove("is-flashing");
     void target?.getBoundingClientRect();
-    target?.classList.add('is-flashing');
+    target?.classList.add("is-flashing");
   };
   const onBodyKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (editing || e.key !== 'Enter') return;
-    const link = (e.target as HTMLElement).closest('.ProseMirror [data-wiki-target]');
-    const target = link?.getAttribute('data-wiki-target');
+    if (editing || e.key !== "Enter") return;
+    const link = (e.target as HTMLElement).closest(".ProseMirror [data-wiki-target]");
+    const target = link?.getAttribute("data-wiki-target");
     if (target) {
       e.preventDefault();
       void followWikiLink(target, e);
     }
   };
 
-  const onReadingTabs = tab === 'read' || tab === 'edit';
+  const onReadingTabs = tab === "read" || tab === "edit";
 
   return (
     <article className={`wiki-page wiki-tab-${tab}`} ref={articleRef} tabIndex={-1}>
@@ -914,60 +978,62 @@ function Article(props: {
           <h1 className="wiki-title">{title}</h1>
         )}
         <div className="wiki-tabs">
-          <nav className="wiki-tabs-group" aria-label={t('Page and talk')}>
+          <nav className="wiki-tabs-group" aria-label={t("Page and talk")}>
             <button
               type="button"
-              className={`wiki-tab${tab !== 'talk' ? ' is-active' : ''}`}
-              aria-current={tab !== 'talk' ? 'page' : undefined}
-              onClick={() => switchTab(tab === 'talk' ? 'read' : tab)}
+              className={`wiki-tab${tab !== "talk" ? " is-active" : ""}`}
+              aria-current={tab !== "talk" ? "page" : undefined}
+              onClick={() => switchTab(tab === "talk" ? "read" : tab)}
             >
-              {t('Article')}
+              {t("Article")}
             </button>
             {!trashed && (
               <button
                 type="button"
-                className={`wiki-tab${tab === 'talk' ? ' is-active' : ''}`}
-                aria-current={tab === 'talk' ? 'page' : undefined}
-                onClick={() => switchTab('talk')}
+                className={`wiki-tab${tab === "talk" ? " is-active" : ""}`}
+                aria-current={tab === "talk" ? "page" : undefined}
+                onClick={() => switchTab("talk")}
               >
-                {t('Talk')}
+                {t("Talk")}
               </button>
             )}
           </nav>
           <span className="wiki-tabs-gap" />
-          <nav className="wiki-tabs-group" aria-label={t('Views of this page')}>
+          <nav className="wiki-tabs-group" aria-label={t("Views of this page")}>
             <button
               type="button"
-              className={`wiki-tab${tab === 'read' ? ' is-active' : ''}`}
-              aria-current={tab === 'read' ? 'page' : undefined}
-              onClick={() => switchTab('read')}
+              className={`wiki-tab${tab === "read" ? " is-active" : ""}`}
+              aria-current={tab === "read" ? "page" : undefined}
+              onClick={() => switchTab("read")}
             >
-              {t('Read')}
+              {t("Read")}
             </button>
             {!trashed && (
               <button
                 type="button"
-                className={`wiki-tab${tab === 'edit' ? ' is-active' : ''}`}
-                aria-current={tab === 'edit' ? 'page' : undefined}
-                onClick={() => switchTab('edit')}
+                className={`wiki-tab${tab === "edit" ? " is-active" : ""}`}
+                aria-current={tab === "edit" ? "page" : undefined}
+                onClick={() => switchTab("edit")}
               >
-                {t('Edit')}
+                {t("Edit")}
               </button>
             )}
             <button
               type="button"
-              className={`wiki-tab${tab === 'history' ? ' is-active' : ''}`}
-              aria-current={tab === 'history' ? 'page' : undefined}
-              onClick={() => switchTab('history')}
+              className={`wiki-tab${tab === "history" ? " is-active" : ""}`}
+              aria-current={tab === "history" ? "page" : undefined}
+              onClick={() => switchTab("history")}
             >
-              {t('History')}
+              {t("History")}
             </button>
             <PageMenu
               id={id}
               title={title}
               isHome={isHome}
               trashed={trashed}
-              saveAsType={() => void openPageTypes(typeDraftFromPage(title, fields.infobox, latestDoc.current))}
+              saveAsType={() =>
+                void openPageTypes(typeDraftFromPage(title, fields.infobox, latestDoc.current))
+              }
             />
           </nav>
         </div>
@@ -975,14 +1041,16 @@ function Article(props: {
 
       {trashed && (
         <div className="wiki-banner wiki-banner-retconned" role="note">
-          <span>{t('This page is in the trash. Links to it show as red until it is restored.')}</span>
+          <span>
+            {t("This page is in the trash. Links to it show as red until it is restored.")}
+          </span>
           <span className="wiki-banner-actions">
             <button
               type="button"
               className="btn btn-sm"
               onClick={() => void restoreFromTrash(id, title)}
             >
-              {t('Restore')}
+              {t("Restore")}
             </button>
           </span>
         </div>
@@ -991,16 +1059,20 @@ function Article(props: {
       <div className="wiki-article" hidden={!onReadingTabs}>
         {editedElsewhere && (
           <div className="doc-copy-note" role="note">
-            <span>{t('This page is being edited in the other pane. This copy follows along as the text is saved.')}</span>
+            <span>
+              {t(
+                "This page is being edited in the other pane. This copy follows along as the text is saved.",
+              )}
+            </span>
             <button
               type="button"
               className="btn btn-sm"
               onClick={() => {
                 editedElsewhere();
-                switchTab('edit');
+                switchTab("edit");
               }}
             >
-              {t('Edit here')}
+              {t("Edit here")}
             </button>
           </div>
         )}
@@ -1008,12 +1080,16 @@ function Article(props: {
 
         {!editing && (
           <div className="wiki-subtitle">
-            <span>{t('From {project}', { project: projectName })}</span>
+            <span>{t("From {project}", { project: projectName })}</span>
             {!isHome && (
               <>
                 <span className="badge">{typeLabel(fields.pageType)}</span>
-                {fields.status === 'canon' && <span className="badge badge-canon">{t('Canon')}</span>}
-                {fields.pageType === 'character' && !trashed && <TalkToCharacterButton pageId={id} title={title} />}
+                {fields.status === "canon" && (
+                  <span className="badge badge-canon">{t("Canon")}</span>
+                )}
+                {fields.pageType === "character" && !trashed && (
+                  <TalkToCharacterButton pageId={id} title={title} />
+                )}
               </>
             )}
           </div>
@@ -1021,13 +1097,14 @@ function Article(props: {
         {!editing && fields.summary && <p className="wiki-summary">{fields.summary}</p>}
         {!editing && fields.aliases.length > 0 && (
           <p className="wiki-aka">
-            <span className="wiki-aka-label">{t('Also known as')}</span> {fields.aliases.join(', ')}
+            <span className="wiki-aka-label">{t("Also known as")}</span> {fields.aliases.join(", ")}
           </p>
         )}
 
         {!editing && firstAppearance && !hasVisibleInfobox(fields.infobox) && (
           <p className="wiki-aka">
-            <span className="wiki-aka-label">{t('First appears:')}</span> <FirstAppearanceLink scene={firstAppearance} />
+            <span className="wiki-aka-label">{t("First appears:")}</span>{" "}
+            <FirstAppearanceLink scene={firstAppearance} />
           </p>
         )}
 
@@ -1059,8 +1136,10 @@ function Article(props: {
               extraRow={
                 firstAppearance && (
                   <tr data-field="firstAppearance">
-                    <th scope="row">{t('First appearance')}</th>
-                    <td><FirstAppearanceLink scene={firstAppearance} /></td>
+                    <th scope="row">{t("First appearance")}</th>
+                    <td>
+                      <FirstAppearanceLink scene={firstAppearance} />
+                    </td>
                   </tr>
                 )
               }
@@ -1071,17 +1150,17 @@ function Article(props: {
             content={page.content}
             editable={editing}
             toolbar={false}
-            source={{ kind: 'page', id, title }}
-            placeholder={t('Write here. Type [[ to link to a page.')}
+            source={{ kind: "page", id, title }}
+            placeholder={t("Write here. Type [[ to link to a page.")}
             onChange={onDocChange}
             onReady={handleReady}
             extensions={extensions}
           />
           {!editing && empty && !trashed && (
             <p className="wiki-empty muted">
-              {t('This page is empty.')}{' '}
-              <button type="button" className="link-button" onClick={() => switchTab('edit')}>
-                {t('Start writing')}
+              {t("This page is empty.")}{" "}
+              <button type="button" className="link-button" onClick={() => switchTab("edit")}>
+                {t("Start writing")}
               </button>
             </p>
           )}
@@ -1091,25 +1170,35 @@ function Article(props: {
         {!editing && <LinkedFromInfoboxes id={id} />}
         {!editing && !isHome && !trashed && (
           <>
-            <PageRelationships pageId={id} title={title} pageType={fields.pageType} infobox={fields.infobox} />
+            <PageRelationships
+              pageId={id}
+              title={title}
+              pageType={fields.pageType}
+              infobox={fields.infobox}
+            />
             <AppearsOnMaps pageId={id} />
           </>
         )}
         <ReferencesSection references={references} editor={editor} editing={editing} />
         <CategoriesFooter categories={fields.categories} />
-        <LinksHere id={id} updatedAt={stamp.updatedAt} wordCount={stamp.wordCount} live={!editing} />
+        <LinksHere
+          id={id}
+          updatedAt={stamp.updatedAt}
+          wordCount={stamp.wordCount}
+          live={!editing}
+        />
       </div>
 
-      {tab === 'history' && (
+      {tab === "history" && (
         <HistoryTab
           pageId={id}
           title={title}
           updatedAt={stamp.updatedAt}
           wordCount={stamp.wordCount}
-          onRestored={() => switchTab('read')}
+          onRestored={() => switchTab("read")}
         />
       )}
-      {talkOpened && <TalkTab page={page} active={tab === 'talk'} />}
+      {talkOpened && <TalkTab page={page} active={tab === "talk"} />}
     </article>
   );
 }
@@ -1120,9 +1209,22 @@ function Article(props: {
  * Loads a page once, and again only when something outside the editor replaces it.
  * Ordinary data events never reach the article's content, so they cannot clobber edits.
  */
-export function PageView({ id, tab, onHome = false }: { id: string; tab: PageTab; onHome?: boolean }) {
+export function PageView({
+  id,
+  tab,
+  onHome = false,
+}: {
+  id: string;
+  tab: PageTab;
+  onHome?: boolean;
+}) {
   useLocale();
-  const [loaded, setLoaded] = useState<{ page: Page; epoch: number; cursor: number | null; turn: number } | null>(() => {
+  const [loaded, setLoaded] = useState<{
+    page: Page;
+    epoch: number;
+    cursor: number | null;
+    turn: number;
+  } | null>(() => {
     const primed = takePrimedPage(id);
     return primed ? { page: withUnwritten(primed), epoch: 0, cursor: null, turn: 0 } : null;
   });
@@ -1132,14 +1234,14 @@ export function PageView({ id, tab, onHome = false }: { id: string; tab: PageTab
 
   // Only one pane edits a page at a time. A pane showing it while another edits is a read-only
   // copy that follows what is saved, and whenever it gets its turn it starts from a fresh load.
-  const claim = useDocClaim(`page:${id}`, tab === 'edit' || tab === 'talk');
+  const claim = useDocClaim(`page:${id}`, tab === "edit" || tab === "talk");
   const hasFollowed = useRef(false);
   if (claim.watchOthers) hasFollowed.current = true;
   const [turn, setTurn] = useState(0);
   const [lastClaim, setLastClaim] = useState(claim.state);
   if (lastClaim !== claim.state) {
     setLastClaim(claim.state);
-    if (claim.state === 'mine' && (lastClaim === 'blocked' || hasFollowed.current)) {
+    if (claim.state === "mine" && (lastClaim === "blocked" || hasFollowed.current)) {
       hasFollowed.current = false;
       setTurn((t) => t + 1);
     }
@@ -1177,7 +1279,7 @@ export function PageView({ id, tab, onHome = false }: { id: string; tab: PageTab
   // Following another pane's saves, and one last look after it stops, which waits for the
   // final save to have gone through.
   const [liveCopy, setLiveCopy] = useState<Page | null>(null);
-  const followed = useDataVersion(...(claim.watchOthers ? ['pageContent', 'pages'] : []));
+  const followed = useDataVersion(...(claim.watchOthers ? ["pageContent", "pages"] : []));
   const wasWatching = useRef(false);
   useEffect(() => {
     const watching = claim.watchOthers;
@@ -1207,19 +1309,19 @@ export function PageView({ id, tab, onHome = false }: { id: string; tab: PageTab
   if (problem) {
     return (
       <div className="view-pad">
-        <h1 className="view-title">{t('This page could not be opened')}</h1>
+        <h1 className="view-title">{t("This page could not be opened")}</h1>
         <p className="muted">{problem}</p>
       </div>
     );
   }
   if (!loaded) return null;
   // Until its turn has loaded, or while waiting for one, a view only reads.
-  const mayEdit = claim.state !== 'blocked' && loaded.turn === turn;
+  const mayEdit = claim.state !== "blocked" && loaded.turn === turn;
   return (
     <Article
       key={loaded.epoch}
       page={loaded.page}
-      tab={!mayEdit && (tab === 'edit' || tab === 'talk') ? 'read' : tab}
+      tab={!mayEdit && (tab === "edit" || tab === "talk") ? "read" : tab}
       onHome={onHome}
       restoreCursor={loaded.cursor}
       liveCopy={liveCopy}
@@ -1229,7 +1331,7 @@ export function PageView({ id, tab, onHome = false }: { id: string; tab: PageTab
 }
 
 export function HomeView() {
-  const version = useDataVersion('all');
+  const version = useDataVersion("all");
   const { data: home } = useLoad(() => api.pages.home(), [version]);
   if (!home) return null;
   return <PageView key={home.id} id={home.id} tab="read" onHome />;

@@ -7,9 +7,9 @@
  * `#heading` on a page or scene, which shows just that section.
  */
 
-export type NodeType = 'text' | 'file' | 'link' | 'group';
-export type Side = 'top' | 'right' | 'bottom' | 'left';
-export type End = 'none' | 'arrow';
+export type NodeType = "text" | "file" | "link" | "group";
+export type Side = "top" | "right" | "bottom" | "left";
+export type End = "none" | "arrow";
 
 /** A preset ("1" to "6") or a hex color such as "#ff8800". */
 export type CanvasColor = string;
@@ -28,7 +28,7 @@ export interface CanvasNode {
   url?: string;
   label?: string;
   background?: string;
-  backgroundStyle?: 'cover' | 'ratio' | 'repeat';
+  backgroundStyle?: "cover" | "ratio" | "repeat";
   /** Fields from other apps, kept as they were. */
   [extra: string]: unknown;
 }
@@ -54,23 +54,23 @@ export interface CanvasData {
 
 export const EMPTY_CANVAS: CanvasData = { nodes: [], edges: [] };
 
-const TYPES = new Set<NodeType>(['text', 'file', 'link', 'group']);
-const SIDES = new Set<Side>(['top', 'right', 'bottom', 'left']);
-const ENDS = new Set<End>(['none', 'arrow']);
+const TYPES = new Set<NodeType>(["text", "file", "link", "group"]);
+const SIDES = new Set<Side>(["top", "right", "bottom", "left"]);
+const ENDS = new Set<End>(["none", "arrow"]);
 
 export class CanvasParseError extends Error {}
 
 function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function finite(value: unknown, fallback: number): number {
-  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
 
 /** A valid color, or undefined. */
 export function cleanColor(value: unknown): CanvasColor | undefined {
-  if (typeof value !== 'string') return undefined;
+  if (typeof value !== "string") return undefined;
   if (/^[1-6]$/.test(value)) return value;
   if (/^#[0-9a-f]{6}$/i.test(value) || /^#[0-9a-f]{3}$/i.test(value)) return value.toLowerCase();
   return undefined;
@@ -83,22 +83,25 @@ export function cleanColor(value: unknown): CanvasColor | undefined {
  */
 export function parseCanvas(input: string | unknown): CanvasData {
   let raw: unknown = input;
-  if (typeof input === 'string') {
+  if (typeof input === "string") {
     try {
       raw = input.trim() ? JSON.parse(input) : {};
     } catch {
-      throw new CanvasParseError('This is not a canvas file.');
+      throw new CanvasParseError("This is not a canvas file.");
     }
   }
-  if (!isObject(raw)) throw new CanvasParseError('This is not a canvas file.');
+  if (!isObject(raw)) throw new CanvasParseError("This is not a canvas file.");
   const { nodes: rawNodes, edges: rawEdges, ...rest } = raw;
-  if ((rawNodes !== undefined && !Array.isArray(rawNodes)) || (rawEdges !== undefined && !Array.isArray(rawEdges))) {
-    throw new CanvasParseError('This is not a canvas file.');
+  if (
+    (rawNodes !== undefined && !Array.isArray(rawNodes)) ||
+    (rawEdges !== undefined && !Array.isArray(rawEdges))
+  ) {
+    throw new CanvasParseError("This is not a canvas file.");
   }
   const seen = new Set<string>();
   const nodes: CanvasNode[] = [];
   for (const item of (rawNodes as unknown[] | undefined) ?? []) {
-    if (!isObject(item) || typeof item.id !== 'string' || !item.id || seen.has(item.id)) continue;
+    if (!isObject(item) || typeof item.id !== "string" || !item.id || seen.has(item.id)) continue;
     if (!TYPES.has(item.type as NodeType)) continue;
     const node: CanvasNode = {
       ...item,
@@ -112,28 +115,31 @@ export function parseCanvas(input: string | unknown): CanvasData {
     const color = cleanColor(item.color);
     if (color) node.color = color;
     else delete node.color;
-    for (const key of ['text', 'file', 'subpath', 'url', 'label', 'background'] as const) {
-      if (key in node && typeof node[key] !== 'string') delete node[key];
+    for (const key of ["text", "file", "subpath", "url", "label", "background"] as const) {
+      if (key in node && typeof node[key] !== "string") delete node[key];
     }
-    if (node.type === 'text' && node.text === undefined) node.text = '';
-    if (node.type === 'file' && node.file === undefined) node.file = '';
-    if (node.type === 'link' && node.url === undefined) node.url = '';
+    if (node.type === "text" && node.text === undefined) node.text = "";
+    if (node.type === "file" && node.file === undefined) node.file = "";
+    if (node.type === "link" && node.url === undefined) node.url = "";
     seen.add(node.id);
     nodes.push(node);
   }
   const edges: CanvasEdge[] = [];
   const edgeIds = new Set<string>();
   for (const item of (rawEdges as unknown[] | undefined) ?? []) {
-    if (!isObject(item) || typeof item.id !== 'string' || !item.id || edgeIds.has(item.id)) continue;
-    if (typeof item.fromNode !== 'string' || typeof item.toNode !== 'string') continue;
+    if (!isObject(item) || typeof item.id !== "string" || !item.id || edgeIds.has(item.id))
+      continue;
+    if (typeof item.fromNode !== "string" || typeof item.toNode !== "string") continue;
     if (!seen.has(item.fromNode) || !seen.has(item.toNode)) continue;
     const edge: CanvasEdge = { ...item, id: item.id, fromNode: item.fromNode, toNode: item.toNode };
-    for (const key of ['fromSide', 'toSide'] as const) if (key in edge && !SIDES.has(edge[key] as Side)) delete edge[key];
-    for (const key of ['fromEnd', 'toEnd'] as const) if (key in edge && !ENDS.has(edge[key] as End)) delete edge[key];
+    for (const key of ["fromSide", "toSide"] as const)
+      if (key in edge && !SIDES.has(edge[key] as Side)) delete edge[key];
+    for (const key of ["fromEnd", "toEnd"] as const)
+      if (key in edge && !ENDS.has(edge[key] as End)) delete edge[key];
     const color = cleanColor(item.color);
     if (color) edge.color = color;
     else delete edge.color;
-    if ('label' in edge && typeof edge.label !== 'string') delete edge.label;
+    if ("label" in edge && typeof edge.label !== "string") delete edge.label;
     edgeIds.add(edge.id);
     edges.push(edge);
   }
@@ -142,7 +148,7 @@ export function parseCanvas(input: string | unknown): CanvasData {
 
 /** Writes a canvas as a .canvas file. Tabs, as other JSON Canvas apps write. */
 export function serializeCanvas(data: CanvasData): string {
-  return JSON.stringify({ ...data, nodes: data.nodes, edges: data.edges }, null, '\t');
+  return JSON.stringify({ ...data, nodes: data.nodes, edges: data.edges }, null, "\t");
 }
 
 /**
@@ -151,7 +157,7 @@ export function serializeCanvas(data: CanvasData): string {
  */
 export function readFragment(text: string): CanvasData | null {
   const trimmed = text.trim();
-  if (!trimmed.startsWith('{') || !trimmed.includes('"nodes"')) return null;
+  if (!trimmed.startsWith("{") || !trimmed.includes('"nodes"')) return null;
   try {
     const data = parseCanvas(trimmed);
     return data.nodes.length ? { nodes: data.nodes, edges: data.edges } : null;
@@ -162,12 +168,12 @@ export function readFragment(text: string): CanvasData | null {
 
 /** The arrowhead at each end, with the spec's defaults: none at the start, an arrow at the end. */
 export function edgeEnds(edge: CanvasEdge): { from: End; to: End } {
-  return { from: edge.fromEnd ?? 'none', to: edge.toEnd ?? 'arrow' };
+  return { from: edge.fromEnd ?? "none", to: edge.toEnd ?? "arrow" };
 }
 
 // ---- LoreCraft references --------------------------------------------------------------
 
-export type RefKind = 'page' | 'scene' | 'asset' | 'canvas';
+export type RefKind = "page" | "scene" | "asset" | "canvas";
 
 export interface LoreRef {
   kind: RefKind;
@@ -198,7 +204,7 @@ export function formatRef(ref: LoreRef): string {
 export function newId(): string {
   const bytes = new Uint8Array(8);
   crypto.getRandomValues(bytes);
-  return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 // ---- Web addresses ------------------------------------------------------------------------
@@ -208,7 +214,7 @@ export function safeWebUrl(text: string | undefined): string | null {
   if (!text) return null;
   try {
     const url = new URL(text.trim());
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
     if (url.username || url.password || !url.hostname) return null;
     return url.href;
   } catch {
@@ -221,13 +227,13 @@ export function youtubeEmbedUrl(text: string | undefined): string | null {
   const href = safeWebUrl(text);
   if (!href) return null;
   const url = new URL(href);
-  const host = url.hostname.toLowerCase().replace(/^(www\.|m\.)/, '');
-  const parts = url.pathname.split('/').filter(Boolean);
+  const host = url.hostname.toLowerCase().replace(/^(www\.|m\.)/, "");
+  const parts = url.pathname.split("/").filter(Boolean);
   let id: string | null = null;
-  if (host === 'youtu.be') id = parts[0] ?? null;
-  else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
-    if (parts[0] === 'watch') id = url.searchParams.get('v');
-    else if (['embed', 'shorts', 'live', 'v'].includes(parts[0] ?? '')) id = parts[1] ?? null;
+  if (host === "youtu.be") id = parts[0] ?? null;
+  else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+    if (parts[0] === "watch") id = url.searchParams.get("v");
+    else if (["embed", "shorts", "live", "v"].includes(parts[0] ?? "")) id = parts[1] ?? null;
   }
   if (!id || !/^[A-Za-z0-9_-]{6,20}$/.test(id)) return null;
   return `https://www.youtube-nocookie.com/embed/${id}`;

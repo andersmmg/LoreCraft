@@ -1,13 +1,13 @@
-import { useState } from 'react';
+import { useState } from "react";
 
-import { confirm, showDialog } from './dialogs';
-import { useLocale } from '../state/language';
-import { toast } from './toasts';
-import * as api from '../lib/api';
-import { t } from '../lib/i18n';
-import { errorMessage, rpc } from '../lib/rpc';
-import { relativeTime } from '../lib/text';
-import type { Recoverable } from '../lib/types';
+import { confirm, showDialog } from "./dialogs";
+import { useLocale } from "../state/language";
+import { toast } from "./toasts";
+import * as api from "../lib/api";
+import { t } from "../lib/i18n";
+import { errorMessage, rpc } from "../lib/rpc";
+import { relativeTime } from "../lib/text";
+import type { Recoverable } from "../lib/types";
 
 function RecoveryBody(props: { items: Recoverable[]; onDone: (id: string | null) => void }) {
   useLocale();
@@ -15,9 +15,9 @@ function RecoveryBody(props: { items: Recoverable[]; onDone: (id: string | null)
 
   const discard = async (item: Recoverable) => {
     const sure = await confirm({
-      title: t('Discard the unsaved work in {name}?', { name: item.name }),
-      message: t('It goes to Backups, in the File menu, where you can get it back for 14 days.'),
-      confirmLabel: t('Discard'),
+      title: t("Discard the unsaved work in {name}?", { name: item.name }),
+      message: t("It goes to Backups, in the File menu, where you can get it back for 14 days."),
+      confirmLabel: t("Discard"),
       danger: true,
     });
     if (!sure) return;
@@ -26,18 +26,18 @@ function RecoveryBody(props: { items: Recoverable[]; onDone: (id: string | null)
       await api.project.discardRecovery(item.sessionId);
       const rest = items.filter((i) => i.sessionId !== item.sessionId);
       setItems(rest);
-      toast(t('Moved to Backups. You can get it back from there for 14 days.'), 'info');
+      toast(t("Moved to Backups. You can get it back from there for 14 days."), "info");
       if (rest.length === 0) props.onDone(null);
     } catch (e) {
-      toast(errorMessage(e), 'error');
+      toast(errorMessage(e), "error");
     }
   };
 
   return (
     <>
-      <h2 className="dialog-title">{t('Recover your work?')}</h2>
+      <h2 className="dialog-title">{t("Recover your work?")}</h2>
       <p className="dialog-message">
-        {t('LoreCraft did not close normally last time, and it kept your unsaved changes.')}
+        {t("LoreCraft did not close normally last time, and it kept your unsaved changes.")}
       </p>
       <ul className="recovery-list">
         {items.map((item) => (
@@ -46,22 +46,31 @@ function RecoveryBody(props: { items: Recoverable[]; onDone: (id: string | null)
               <strong>{item.name}</strong>
               <div className="muted small">
                 {item.origin
-                  ? t('Last edited {time} · {file}', { time: relativeTime(item.updatedAt), file: item.origin })
-                  : t('Last edited {time} · never saved to a file', { time: relativeTime(item.updatedAt) })}
+                  ? t("Last edited {time} · {file}", {
+                      time: relativeTime(item.updatedAt),
+                      file: item.origin,
+                    })
+                  : t("Last edited {time} · never saved to a file", {
+                      time: relativeTime(item.updatedAt),
+                    })}
               </div>
             </div>
             <button type="button" className="btn btn-danger" onClick={() => void discard(item)}>
-              {t('Discard')}
+              {t("Discard")}
             </button>
-            <button type="button" className="btn btn-primary" onClick={() => props.onDone(item.sessionId)}>
-              {t('Recover')}
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => props.onDone(item.sessionId)}
+            >
+              {t("Recover")}
             </button>
           </li>
         ))}
       </ul>
       <div className="dialog-actions">
         <button type="button" className="btn" onClick={() => props.onDone(null)}>
-          {t('Decide later')}
+          {t("Decide later")}
         </button>
       </div>
     </>
@@ -80,7 +89,7 @@ interface SettingsLoadReport {
 async function reportSettingsRecovery(): Promise<void> {
   let report: SettingsLoadReport | null = null;
   try {
-    report = await rpc<SettingsLoadReport | null>('settings.takeLoadReport');
+    report = await rpc<SettingsLoadReport | null>("settings.takeLoadReport");
   } catch {
     return;
   }
@@ -88,12 +97,20 @@ async function reportSettingsRecovery(): Promise<void> {
   const file = report.brokenFile;
   const text = report.restored
     ? file
-      ? t('Your settings file could not be read, so LoreCraft went back to its backup copy. The unreadable file is kept as {file}.', { file })
-      : t('Your settings file could not be read, so LoreCraft went back to its backup copy.')
+      ? t(
+          "Your settings file could not be read, so LoreCraft went back to its backup copy. The unreadable file is kept as {file}.",
+          { file },
+        )
+      : t("Your settings file could not be read, so LoreCraft went back to its backup copy.")
     : file
-      ? t('Your settings file could not be read and had no backup, so LoreCraft is using the default settings. The unreadable file is kept as {file}.', { file })
-      : t('Your settings file could not be read and had no backup, so LoreCraft is using the default settings.');
-  toast(text, 'error');
+      ? t(
+          "Your settings file could not be read and had no backup, so LoreCraft is using the default settings. The unreadable file is kept as {file}.",
+          { file },
+        )
+      : t(
+          "Your settings file could not be read and had no backup, so LoreCraft is using the default settings.",
+        );
+  toast(text, "error");
 }
 
 /**
@@ -111,10 +128,10 @@ export async function offerRecovery(items: Recoverable[]): Promise<boolean> {
   if (!chosen) return false;
   try {
     await api.project.recover(chosen);
-    toast(t('Your unsaved work is back. Press Ctrl+S to save it.'), 'success');
+    toast(t("Your unsaved work is back. Press Ctrl+S to save it."), "success");
     return true;
   } catch (e) {
-    toast(t('Could not recover that work: {reason}', { reason: errorMessage(e) }), 'error');
+    toast(t("Could not recover that work: {reason}", { reason: errorMessage(e) }), "error");
     return false;
   }
 }

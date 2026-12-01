@@ -1,28 +1,38 @@
 /** "Rewrite in a style…": the instruction for a selection, the default style, and the list to choose from. */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from "react";
 
-import { t } from '../lib/i18n';
-import { errorMessage } from '../lib/rpc';
-import { toast } from '../shell/toasts';
-import { useDataVersion } from '../state/events';
-import { useLocale } from '../state/language';
-import { useProject } from '../state/project';
-import { defaultLabel } from './defaults';
-import type { EffectiveStyle } from './resolve';
-import { StyleSearchList } from './StylePicker';
-import { getActiveStyle, getStyle, loadRecentStyles, onStyleChoicesChanged, resolveRewriteDefault, setActiveStyle } from './store';
+import { t } from "../lib/i18n";
+import { errorMessage } from "../lib/rpc";
+import { toast } from "../shell/toasts";
+import { useDataVersion } from "../state/events";
+import { useLocale } from "../state/language";
+import { useProject } from "../state/project";
+import { defaultLabel } from "./defaults";
+import type { EffectiveStyle } from "./resolve";
+import { StyleSearchList } from "./StylePicker";
+import {
+  getActiveStyle,
+  getStyle,
+  loadRecentStyles,
+  onStyleChoicesChanged,
+  resolveRewriteDefault,
+  setActiveStyle,
+} from "./store";
 
 /**
  * What a rewrite asks for. The style itself travels as the request's `styleId`, so the model
  * reads it in the same <writing_style> block as always, with the writer's style guide.
  * `fallbackName` names a custom style the project carries but this computer does not have.
  */
-export function rewriteInstruction(styleId: string, fallbackName?: string | null): { instruction: string; label: string } | null {
+export function rewriteInstruction(
+  styleId: string,
+  fallbackName?: string | null,
+): { instruction: string; label: string } | null {
   const name = getStyle(styleId)?.name ?? fallbackName;
   if (!name) return null;
   return {
-    label: t('In a style: {name}', { name }),
+    label: t("In a style: {name}", { name }),
     instruction: `Rewrite this passage in the writing style you were given (${name}). Keep every event, fact and meaning the same, and change only how it is written.`,
   };
 }
@@ -34,7 +44,7 @@ export function rewriteInstruction(styleId: string, fallbackName?: string | null
 export function useRewriteDefault(nodeId: string | null | undefined): EffectiveStyle | null {
   const open = useProject((s) => s.status.open);
   const path = useProject((s) => s.status.path);
-  const version = useDataVersion('meta');
+  const version = useDataVersion("meta");
   const [changes, setChanges] = useState(0);
   const [found, setFound] = useState<EffectiveStyle | null>(null);
   useEffect(() => onStyleChoicesChanged(() => setChanges((n) => n + 1)), []);
@@ -57,11 +67,16 @@ export function useRewriteDefault(nodeId: string | null | undefined): EffectiveS
 
 export async function setProjectDefault(styleId: string): Promise<void> {
   try {
-    await setActiveStyle({ kind: 'project' }, styleId);
+    await setActiveStyle({ kind: "project" }, styleId);
     const name = getStyle(styleId)?.name;
-    toast(name ? t('Using {name} for this project.', { name }) : t('Using that style for this project.'), 'success');
+    toast(
+      name
+        ? t("Using {name} for this project.", { name })
+        : t("Using that style for this project."),
+      "success",
+    );
   } catch (e) {
-    toast(errorMessage(e), 'error');
+    toast(errorMessage(e), "error");
   }
 }
 
@@ -75,9 +90,14 @@ async function loadPickerStart(nodeId: string | null | undefined): Promise<Picke
   const [effective, recent, project] = await Promise.all([
     resolveRewriteDefault({ nodeId }),
     loadRecentStyles(),
-    getActiveStyle({ kind: 'project' }),
+    getActiveStyle({ kind: "project" }),
   ]);
-  const first = effective ? { styleId: effective.styleId, label: defaultLabel(effective.level, effective.name ?? effective.styleId) } : null;
+  const first = effective
+    ? {
+        styleId: effective.styleId,
+        label: defaultLabel(effective.level, effective.name ?? effective.styleId),
+      }
+    : null;
   return { first, recent, projectDefaultId: project?.styleId ?? null };
 }
 
@@ -85,7 +105,11 @@ async function loadPickerStart(nodeId: string | null | undefined): Promise<Picke
  * A small panel for choosing a style to rewrite in. The default style is at the top and
  * chosen, so Enter uses it, and recently used styles come next. Escape or a click away closes it.
  */
-export function RewriteInStylePicker({ nodeId, onChoose, onClose }: {
+export function RewriteInStylePicker({
+  nodeId,
+  onChoose,
+  onClose,
+}: {
   /** The scene being rewritten, whose style comes first. None for a wiki page. */
   nodeId?: string | null;
   onChoose: (styleId: string, name: string | null) => void;
@@ -111,15 +135,15 @@ export function RewriteInStylePicker({ nodeId, onChoose, onClose }: {
     const onDown = (e: MouseEvent) => {
       if (!ref.current?.contains(e.target as Node)) onClose();
     };
-    window.addEventListener('mousedown', onDown);
-    return () => window.removeEventListener('mousedown', onDown);
+    window.addEventListener("mousedown", onDown);
+    return () => window.removeEventListener("mousedown", onDown);
   }, [onClose]);
   return (
     <div
       ref={ref}
       className="style-rewrite-picker"
       onKeyDown={(e) => {
-        if (e.key === 'Escape') {
+        if (e.key === "Escape") {
           e.preventDefault();
           e.stopPropagation();
           onClose();
@@ -130,7 +154,7 @@ export function RewriteInStylePicker({ nodeId, onChoose, onClose }: {
         <StyleSearchList
           autoFocus
           value={null}
-          label={t('Rewrite in which style?')}
+          label={t("Rewrite in which style?")}
           first={start.first}
           recent={start.recent}
           projectDefaultId={start.projectDefaultId}

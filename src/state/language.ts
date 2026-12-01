@@ -3,15 +3,15 @@
  * falls back to the app's default, so a project without a choice follows the default.
  */
 
-import { listen } from '@tauri-apps/api/event';
-import { useSyncExternalStore } from 'react';
-import { create } from 'zustand';
+import { listen } from "@tauri-apps/api/event";
+import { useSyncExternalStore } from "react";
+import { create } from "zustand";
 
-import * as api from '../lib/api';
-import { currentLocale, setLocale, subscribeLocale } from '../lib/i18n';
-import { DEFAULT_WRITING_LANGUAGE, languageInfo } from '../lib/languages';
-import { useProject } from './project';
-import { useSettings } from './settings';
+import * as api from "../lib/api";
+import { currentLocale, setLocale, subscribeLocale } from "../lib/i18n";
+import { DEFAULT_WRITING_LANGUAGE, languageInfo } from "../lib/languages";
+import { useProject } from "./project";
+import { useSettings } from "./settings";
 
 interface ProjectLanguageStore {
   /** The project's own choice, or null if it has none or no project is open. */
@@ -27,7 +27,10 @@ function effective(projectLanguage: string | null, defaultLanguage: string): str
 
 /** The language the open project is written in. */
 export function writingLanguage(): string {
-  return effective(useProjectLanguage.getState().language, useSettings.getState().settings.language.writing);
+  return effective(
+    useProjectLanguage.getState().language,
+    useSettings.getState().settings.language.writing,
+  );
 }
 
 /** The same, for a component. */
@@ -56,7 +59,7 @@ async function loadProjectLanguage() {
   let language: string | null = null;
   if (useProject.getState().status.open) {
     try {
-      language = (await api.project.getMeta('language')) || null;
+      language = (await api.project.getMeta("language")) || null;
     } catch {
       language = null;
     }
@@ -67,7 +70,7 @@ async function loadProjectLanguage() {
 
 /** Saves the project's language. An empty value goes back to following the app's default. */
 export async function setProjectLanguage(code: string): Promise<void> {
-  await api.project.setMeta('language', code);
+  await api.project.setMeta("language", code);
   useProjectLanguage.setState({ language: code || null });
 }
 
@@ -80,9 +83,9 @@ export async function startLanguageTracking(): Promise<void> {
     wasOpen = open;
     void loadProjectLanguage();
   });
-  await listen<{ entity: string }>('data://changed', (event) => {
+  await listen<{ entity: string }>("data://changed", (event) => {
     const { entity } = event.payload;
-    if (entity === 'all' || entity === 'meta') void loadProjectLanguage();
+    if (entity === "all" || entity === "meta") void loadProjectLanguage();
   });
   await loadProjectLanguage();
 }

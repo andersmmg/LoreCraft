@@ -1,18 +1,18 @@
 /** New, open, save and close, with the prompts people expect from a word processor. */
 
-import { useProject, useTitles } from '../state/project';
-import { useSettings } from '../state/settings';
-import * as api from '../lib/api';
-import { RpcError, errorMessage } from '../lib/rpc';
-import { flushAllEditors } from '../editor/saving';
-import { t } from '../lib/i18n';
-import { choose, promptText } from './dialogs';
-import { toast } from './toasts';
-import { forgetLastProject, saveWorkspace, setProjectSwitching, startWorkspace } from './workspace';
+import { useProject, useTitles } from "../state/project";
+import { useSettings } from "../state/settings";
+import * as api from "../lib/api";
+import { RpcError, errorMessage } from "../lib/rpc";
+import { flushAllEditors } from "../editor/saving";
+import { t } from "../lib/i18n";
+import { choose, promptText } from "./dialogs";
+import { toast } from "./toasts";
+import { forgetLastProject, saveWorkspace, setProjectSwitching, startWorkspace } from "./workspace";
 
 /** Opening also accepts `.lorebook`, from before the app was renamed. */
-const filters = () => [{ name: t('LoreCraft project'), extensions: ['lorecraft', 'lorebook'] }];
-const saveFilters = () => [{ name: t('LoreCraft project'), extensions: ['lorecraft'] }];
+const filters = () => [{ name: t("LoreCraft project"), extensions: ["lorecraft", "lorebook"] }];
+const saveFilters = () => [{ name: t("LoreCraft project"), extensions: ["lorecraft"] }];
 
 /**
  * Sets up the window for the project now open. Its remembered tabs come back unless `restore`
@@ -44,7 +44,7 @@ export async function reopenLastProject(): Promise<void> {
 }
 
 function showError(e: unknown, what: string) {
-  toast(t('{what}: {reason}', { what, reason: errorMessage(e) }), 'error');
+  toast(t("{what}: {reason}", { what, reason: errorMessage(e) }), "error");
 }
 
 /**
@@ -56,22 +56,24 @@ export async function ensureWritten(): Promise<boolean> {
   for (;;) {
     const result = await flushAllEditors();
     if (result.ok) return true;
-    const answer = await choose<'retry' | 'keep'>({
-      title: t('Some changes could not be stored'),
+    const answer = await choose<"retry" | "keep">({
+      title: t("Some changes could not be stored"),
       message: (
         <div data-testid="unwritten-message">
-          <p>{t('LoreCraft could not store: {list}.', { list: result.unwritten.join(', ') })}</p>
-          <p>{t('Your text is still on screen. Nothing was saved or closed.')}</p>
-          {result.reason && <p className="muted">{t('Reason: {reason}', { reason: result.reason })}</p>}
+          <p>{t("LoreCraft could not store: {list}.", { list: result.unwritten.join(", ") })}</p>
+          <p>{t("Your text is still on screen. Nothing was saved or closed.")}</p>
+          {result.reason && (
+            <p className="muted">{t("Reason: {reason}", { reason: result.reason })}</p>
+          )}
         </div>
       ),
-      dismissValue: 'keep',
+      dismissValue: "keep",
       choices: [
-        { label: t('Keep editing'), value: 'keep' },
-        { label: t('Try again'), value: 'retry', tone: 'primary' },
+        { label: t("Keep editing"), value: "keep" },
+        { label: t("Try again"), value: "retry", tone: "primary" },
       ],
     });
-    if (answer !== 'retry') return false;
+    if (answer !== "retry") return false;
   }
 }
 
@@ -84,18 +86,18 @@ export async function ensureSaved(): Promise<boolean> {
   await saveWorkspace();
   const status = await api.project.status();
   if (!status.open || !status.dirty) return true;
-  const answer = await choose<'save' | 'discard' | 'cancel'>({
-    title: t('Save changes to {name}?', { name: status.name }),
+  const answer = await choose<"save" | "discard" | "cancel">({
+    title: t("Save changes to {name}?", { name: status.name }),
     message: t("If you don't save, your changes are kept in Backups for 14 days."),
-    dismissValue: 'cancel',
+    dismissValue: "cancel",
     choices: [
-      { label: t('Cancel'), value: 'cancel' },
-      { label: t("Don't save"), value: 'discard', tone: 'danger' },
-      { label: t('Save'), value: 'save', tone: 'primary' },
+      { label: t("Cancel"), value: "cancel" },
+      { label: t("Don't save"), value: "discard", tone: "danger" },
+      { label: t("Save"), value: "save", tone: "primary" },
     ],
   });
-  if (answer === 'cancel') return false;
-  if (answer === 'save') return saveProject();
+  if (answer === "cancel") return false;
+  if (answer === "save") return saveProject();
   // The native side refuses to replace a dirty session, so drop it explicitly.
   await api.project.close();
   return true;
@@ -104,11 +106,11 @@ export async function ensureSaved(): Promise<boolean> {
 export async function newProject(): Promise<void> {
   if (!(await ensureSaved())) return;
   const name = await promptText({
-    title: t('New project'),
-    label: t('Name of your world or series'),
-    initial: t('Untitled'),
-    confirmLabel: t('Create'),
-    validate: (v) => (v.trim() ? null : t('A project needs a name.')),
+    title: t("New project"),
+    label: t("Name of your world or series"),
+    initial: t("Untitled"),
+    confirmLabel: t("Create"),
+    validate: (v) => (v.trim() ? null : t("A project needs a name.")),
   });
   if (name === null) return;
   setProjectSwitching(true);
@@ -116,7 +118,7 @@ export async function newProject(): Promise<void> {
     await api.project.create(name.trim());
     await afterProjectChanged({ restore: false });
   } catch (e) {
-    showError(e, t('Could not create the project'));
+    showError(e, t("Could not create the project"));
   } finally {
     setProjectSwitching(false);
   }
@@ -126,7 +128,7 @@ export async function openProject(path?: string): Promise<void> {
   if (!(await ensureSaved())) return;
   let target = path;
   if (!target) {
-    const picked = await api.files.pickOpen({ title: t('Open project'), filters: filters() });
+    const picked = await api.files.pickOpen({ title: t("Open project"), filters: filters() });
     if (picked.length === 0) return;
     target = picked[0];
   }
@@ -135,7 +137,7 @@ export async function openProject(path?: string): Promise<void> {
     await api.project.open(target!);
     await afterProjectChanged();
   } catch (e) {
-    showError(e, t('Could not open the project'));
+    showError(e, t("Could not open the project"));
   } finally {
     setProjectSwitching(false);
   }
@@ -146,36 +148,36 @@ export async function saveProject(): Promise<boolean> {
   if (!(await ensureWritten())) return false;
   try {
     await api.project.save();
-    toast(t('Saved'), 'success');
+    toast(t("Saved"), "success");
     return true;
   } catch (e) {
-    if (e instanceof RpcError && e.code === 'NEEDS_PATH') return saveProjectAs();
-    if (e instanceof RpcError && e.code === 'EXTERNAL_CHANGE') {
-      const answer = await choose<'overwrite' | 'saveAs' | 'cancel'>({
-        title: t('The file changed outside LoreCraft'),
+    if (e instanceof RpcError && e.code === "NEEDS_PATH") return saveProjectAs();
+    if (e instanceof RpcError && e.code === "EXTERNAL_CHANGE") {
+      const answer = await choose<"overwrite" | "saveAs" | "cancel">({
+        title: t("The file changed outside LoreCraft"),
         message: t(
-          'Another program changed this file after you opened it. It may be a sync tool. You can overwrite those changes or keep both by saving a copy.',
+          "Another program changed this file after you opened it. It may be a sync tool. You can overwrite those changes or keep both by saving a copy.",
         ),
-        dismissValue: 'cancel',
+        dismissValue: "cancel",
         choices: [
-          { label: t('Cancel'), value: 'cancel' },
-          { label: t('Overwrite'), value: 'overwrite', tone: 'danger' },
-          { label: t('Save a copy'), value: 'saveAs', tone: 'primary' },
+          { label: t("Cancel"), value: "cancel" },
+          { label: t("Overwrite"), value: "overwrite", tone: "danger" },
+          { label: t("Save a copy"), value: "saveAs", tone: "primary" },
         ],
       });
-      if (answer === 'saveAs') return saveProjectAs();
-      if (answer === 'overwrite') {
+      if (answer === "saveAs") return saveProjectAs();
+      if (answer === "overwrite") {
         try {
           await api.project.save(true);
-          toast(t('Saved'), 'success');
+          toast(t("Saved"), "success");
           return true;
         } catch (e2) {
-          showError(e2, t('Could not save'));
+          showError(e2, t("Could not save"));
         }
       }
       return false;
     }
-    showError(e, t('Could not save'));
+    showError(e, t("Could not save"));
     return false;
   }
 }
@@ -184,17 +186,17 @@ export async function saveProjectAs(): Promise<boolean> {
   if (!(await ensureWritten())) return false;
   const status = useProject.getState().status;
   const picked = await api.files.pickSave({
-    title: t('Save project as'),
-    defaultName: `${status.name || t('Untitled')}.lorecraft`,
+    title: t("Save project as"),
+    defaultName: `${status.name || t("Untitled")}.lorecraft`,
     filters: saveFilters(),
   });
   if (!picked) return false;
   try {
     await api.project.saveAs(picked);
-    toast(t('Saved'), 'success');
+    toast(t("Saved"), "success");
     return true;
   } catch (e) {
-    showError(e, t('Could not save'));
+    showError(e, t("Could not save"));
     return false;
   }
 }
@@ -205,7 +207,7 @@ export async function closeProject(): Promise<void> {
     await api.project.close();
     forgetLastProject();
   } catch (e) {
-    showError(e, t('Could not close the project'));
+    showError(e, t("Could not close the project"));
   }
 }
 

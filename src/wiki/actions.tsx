@@ -1,29 +1,49 @@
 /** Things a person does to a page, shared by commands, menus and buttons. */
 
-import { useState } from 'react';
+import { useState } from "react";
 
-import { wikiPages, type RenamePreview } from './api';
-import { templateBody, templateFor, templateInfobox } from './templates';
-import { useWikiSession } from './session';
-import { flushOrStop } from '../editor/saving';
-import { confirm, promptText, showDialog } from '../shell/dialogs';
-import { toast } from '../shell/toasts';
-import { useNav } from '../state/nav';
-import { useLocale } from '../state/language';
-import * as api from '../lib/api';
-import { t } from '../lib/i18n';
-import { RpcError, errorMessage } from '../lib/rpc';
-import type { Page, PageStatus } from '../lib/types';
+import { wikiPages, type RenamePreview } from "./api";
+import { templateBody, templateFor, templateInfobox } from "./templates";
+import { useWikiSession } from "./session";
+import { flushOrStop } from "../editor/saving";
+import { confirm, promptText, showDialog } from "../shell/dialogs";
+import { toast } from "../shell/toasts";
+import { useNav } from "../state/nav";
+import { useLocale } from "../state/language";
+import * as api from "../lib/api";
+import { t } from "../lib/i18n";
+import { RpcError, errorMessage } from "../lib/rpc";
+import type { Page, PageStatus } from "../lib/types";
 
 /** Errors that refuse the title itself, so trying it again would not help. */
-export const REFUSED_TITLE = new Set(['TITLE_EXISTS', 'INVALID', 'NOT_FOUND']);
+export const REFUSED_TITLE = new Set(["TITLE_EXISTS", "INVALID", "NOT_FOUND"]);
 
 // Each label is read when shown, so it follows the interface language.
 export const STATUSES: { value: PageStatus; label: string }[] = [
-  { value: 'canon', get label() { return t('Canon'); } },
-  { value: 'draft', get label() { return t('Draft'); } },
-  { value: 'idea', get label() { return t('Idea'); } },
-  { value: 'retconned', get label() { return t('Retconned'); } },
+  {
+    value: "canon",
+    get label() {
+      return t("Canon");
+    },
+  },
+  {
+    value: "draft",
+    get label() {
+      return t("Draft");
+    },
+  },
+  {
+    value: "idea",
+    get label() {
+      return t("Idea");
+    },
+  },
+  {
+    value: "retconned",
+    get label() {
+      return t("Retconned");
+    },
+  },
 ];
 
 export function plural(count: number, one: string, many = `${one}s`): string {
@@ -59,10 +79,14 @@ export function requestBodyFocus(id: string) {
 export function openForWriting(page: Page) {
   primePage(page);
   requestBodyFocus(page.id);
-  useNav.getState().go({ view: 'page', id: page.id, tab: 'edit' });
+  useNav.getState().go({ view: "page", id: page.id, tab: "edit" });
 }
 
-export function createFromTemplate(title: string, type: string, status?: PageStatus): Promise<Page> {
+export function createFromTemplate(
+  title: string,
+  type: string,
+  status?: PageStatus,
+): Promise<Page> {
   const template = templateFor(type);
   return api.pages.create({
     title,
@@ -93,31 +117,43 @@ function RenameConfirm(props: {
       }}
     >
       <h2 id="dialog-title" className="dialog-title">
-        {t('Rename “{old}” to “{new}”?', { old: oldTitle, new: preview.newTitle })}
+        {t("Rename “{old}” to “{new}”?", { old: oldTitle, new: preview.newTitle })}
       </h2>
       <p className="dialog-message">
         {count === 1
-          ? t('1 document links to this page and will be updated to use the new title.')
-          : t('{count} documents link to this page and will be updated to use the new title.', { count: count.toLocaleString() })}
+          ? t("1 document links to this page and will be updated to use the new title.")
+          : t("{count} documents link to this page and will be updated to use the new title.", {
+              count: count.toLocaleString(),
+            })}
       </p>
       <ul className="wiki-dialog-list">
         {preview.documents.slice(0, 8).map((doc) => (
           <li key={`${doc.kind}:${doc.id}`} className="truncate">
-            {doc.title || t('Untitled scene')}
-            {doc.kind === 'node' && <span className="faint"> {t('(scene)')}</span>}
+            {doc.title || t("Untitled scene")}
+            {doc.kind === "node" && <span className="faint"> {t("(scene)")}</span>}
           </li>
         ))}
         {count > 8 && (
-          <li className="faint">{more === 1 ? t('and 1 more') : t('and {count} more', { count: more.toLocaleString() })}</li>
+          <li className="faint">
+            {more === 1 ? t("and 1 more") : t("and {count} more", { count: more.toLocaleString() })}
+          </li>
         )}
       </ul>
       <label className="checkbox">
-        <input type="checkbox" checked={keepAlias} onChange={(e) => setKeepAlias(e.target.checked)} />
-        <span>{t('Keep “{title}” as another name for this page', { title: oldTitle })}</span>
+        <input
+          type="checkbox"
+          checked={keepAlias}
+          onChange={(e) => setKeepAlias(e.target.checked)}
+        />
+        <span>{t("Keep “{title}” as another name for this page", { title: oldTitle })}</span>
       </label>
       <div className="dialog-actions">
-        <button type="button" className="btn" onClick={() => onDone(null)}>{t('Cancel')}</button>
-        <button type="submit" className="btn btn-primary" autoFocus>{t('Rename')}</button>
+        <button type="button" className="btn" onClick={() => onDone(null)}>
+          {t("Cancel")}
+        </button>
+        <button type="submit" className="btn btn-primary" autoFocus>
+          {t("Rename")}
+        </button>
       </div>
     </form>
   );
@@ -161,15 +197,18 @@ export async function renamePage(
     const title = preview.newTitle;
     toast(
       documentsChanged === 0
-        ? t('Renamed to “{title}”.', { title })
+        ? t("Renamed to “{title}”.", { title })
         : documentsChanged === 1
-          ? t('Renamed to “{title}”. Updated 1 document.', { title })
-          : t('Renamed to “{title}”. Updated {count} documents.', { title, count: documentsChanged.toLocaleString() }),
-      'success',
+          ? t("Renamed to “{title}”. Updated 1 document.", { title })
+          : t("Renamed to “{title}”. Updated {count} documents.", {
+              title,
+              count: documentsChanged.toLocaleString(),
+            }),
+      "success",
     );
     return true;
   } catch (e) {
-    toast(errorMessage(e), 'error');
+    toast(errorMessage(e), "error");
     return false;
   }
 }
@@ -179,24 +218,24 @@ export async function renameCurrentPage() {
   const { pageId, title } = useWikiSession.getState();
   if (!pageId) return;
   const next = await promptText({
-    title: t('Rename page'),
-    label: t('New title'),
+    title: t("Rename page"),
+    label: t("New title"),
     initial: title,
-    confirmLabel: t('Rename'),
-    validate: (v) => (v.trim() ? null : t('A page needs a title.')),
+    confirmLabel: t("Rename"),
+    validate: (v) => (v.trim() ? null : t("A page needs a title.")),
   });
   if (next !== null && next.trim() !== title) await renamePage(pageId, title, next);
   const session = useWikiSession.getState();
-  if (session.tab === 'edit') session.editor?.commands.focus();
+  if (session.tab === "edit") session.editor?.commands.focus();
 }
 
 // ---- Delete and restore ---------------------------------------------------------
 
 export async function trashPage(id: string, title: string) {
   const yes = await confirm({
-    title: t('Move “{title}” to the trash?', { title }),
-    message: t('Links to it turn red. You can restore it from the trash at any time.'),
-    confirmLabel: t('Move to trash'),
+    title: t("Move “{title}” to the trash?", { title }),
+    message: t("Links to it turn red. You can restore it from the trash at any time."),
+    confirmLabel: t("Move to trash"),
     danger: true,
   });
   if (!yes) return;
@@ -204,18 +243,18 @@ export async function trashPage(id: string, title: string) {
     await flushOrStop();
     await api.pages.remove(id);
     // Undo puts the page back and opens it again, so a slip of the hand costs nothing.
-    const dismiss = toast(t('Moved “{title}” to the trash.', { title }), 'info', {
-      label: t('Undo'),
+    const dismiss = toast(t("Moved “{title}” to the trash.", { title }), "info", {
+      label: t("Undo"),
       run: () => {
         dismiss();
         void restoreFromTrash(id, title).then((ok) => {
-          if (ok) useNav.getState().go({ view: 'page', id });
+          if (ok) useNav.getState().go({ view: "page", id });
         });
       },
     });
-    useNav.getState().go({ view: 'home' });
+    useNav.getState().go({ view: "home" });
   } catch (e) {
-    toast(errorMessage(e), 'error');
+    toast(errorMessage(e), "error");
   }
 }
 
@@ -226,13 +265,13 @@ export async function trashCurrentPage() {
   try {
     const page = await api.pages.get(pageId);
     if (page.isHome) {
-      toast(t('The main page cannot be deleted.'));
+      toast(t("The main page cannot be deleted."));
       return;
     }
     if (page.deletedAt) return;
     await trashPage(page.id, page.title);
   } catch (e) {
-    toast(errorMessage(e), 'error');
+    toast(errorMessage(e), "error");
   }
 }
 
@@ -242,10 +281,10 @@ export async function restoreFromTrash(id: string, title: string): Promise<boole
     // as before trashing, and an open editor's reload cannot write an older copy over them.
     await flushOrStop();
     await api.pages.restore(id);
-    toast(t('Restored “{title}”.', { title }), 'success');
+    toast(t("Restored “{title}”.", { title }), "success");
     return true;
   } catch (e) {
-    toast(errorMessage(e), 'error');
+    toast(errorMessage(e), "error");
     return false;
   }
 }
@@ -253,9 +292,9 @@ export async function restoreFromTrash(id: string, title: string): Promise<boole
 export async function randomPage() {
   try {
     const id = await wikiPages.random(useWikiSession.getState().pageId ?? undefined);
-    if (id) useNav.getState().go({ view: 'page', id });
-    else toast(t('There are no other pages yet.'));
+    if (id) useNav.getState().go({ view: "page", id });
+    else toast(t("There are no other pages yet."));
   } catch (e) {
-    toast(errorMessage(e), 'error');
+    toast(errorMessage(e), "error");
   }
 }

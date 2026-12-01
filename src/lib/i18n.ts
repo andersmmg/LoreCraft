@@ -17,23 +17,25 @@
 type Catalog = Record<string, string>;
 
 export const INTERFACE_LANGUAGES = [
-  { code: 'en', name: 'English' },
-  { code: 'es', name: 'Español' },
-  { code: 'fr', name: 'Français' },
-  { code: 'de', name: 'Deutsch' },
+  { code: "en", name: "English" },
+  { code: "es", name: "Español" },
+  { code: "fr", name: "Français" },
+  { code: "de", name: "Deutsch" },
 ];
 
-const catalogs = import.meta.glob<{ default: Catalog }>('../locales/**/*.json');
+const catalogs = import.meta.glob<{ default: Catalog }>("../locales/**/*.json");
 
 /** The catalogs that make up one language: the main one, then each module's. */
 function catalogsFor(code: string) {
   return Object.entries(catalogs)
-    .filter(([path]) => path === `../locales/${code}.json` || path.startsWith(`../locales/${code}/`))
+    .filter(
+      ([path]) => path === `../locales/${code}.json` || path.startsWith(`../locales/${code}/`),
+    )
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([, load]) => load);
 }
 
-let locale = 'en';
+let locale = "en";
 let catalog: Catalog = {};
 let latestRequest = 0;
 const listeners = new Set<() => void>();
@@ -42,7 +44,9 @@ const listeners = new Set<() => void>();
 export function t(text: string, vars?: Record<string, string | number>): string {
   const template = catalog[text] || text;
   if (!vars) return template;
-  return template.replace(/\{(\w+)\}/g, (whole, name: string) => (name in vars ? String(vars[name]) : whole));
+  return template.replace(/\{(\w+)\}/g, (whole, name: string) =>
+    name in vars ? String(vars[name]) : whole,
+  );
 }
 
 export function currentLocale(): string {
@@ -54,7 +58,7 @@ export async function setLocale(code: string): Promise<void> {
   latestRequest += 1;
   const request = latestRequest;
   let next: Catalog = {};
-  let nextLocale = 'en';
+  let nextLocale = "en";
   const loads = catalogsFor(code);
   if (loads.length > 0) {
     try {
@@ -69,7 +73,7 @@ export async function setLocale(code: string): Promise<void> {
   if (request !== latestRequest) return;
   locale = nextLocale;
   catalog = next;
-  if (typeof document !== 'undefined') document.documentElement.lang = nextLocale;
+  if (typeof document !== "undefined") document.documentElement.lang = nextLocale;
   listeners.forEach((listener) => listener());
 }
 

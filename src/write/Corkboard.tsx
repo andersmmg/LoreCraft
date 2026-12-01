@@ -4,7 +4,7 @@
  * same from the keyboard.
  */
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -14,17 +14,25 @@ import {
   useSensors,
   type DragEndEvent,
   type DragStartEvent,
-} from '@dnd-kit/core';
+} from "@dnd-kit/core";
 
-import { dragAnnouncements, pointerFromEvent, useDragPointer } from './dragPointer';
-import { StatusMarker, statusLabel } from './shared';
-import { goToMode, moveNode, newScene, openScene, useWrite } from './store';
-import { chaptersUnder, childrenOf, displayTitle, moveStep, planCardDrop, type CardDrop, type TreeIndex } from './tree';
-import { wordsText } from './WriteStatus';
-import { t } from '../lib/i18n';
-import type { NodeMeta, NodeStatus } from '../lib/types';
-import { useLocale } from '../state/language';
-import { ApplyStructureButton } from '../plan/PlanButtons';
+import { dragAnnouncements, pointerFromEvent, useDragPointer } from "./dragPointer";
+import { StatusMarker, statusLabel } from "./shared";
+import { goToMode, moveNode, newScene, openScene, useWrite } from "./store";
+import {
+  chaptersUnder,
+  childrenOf,
+  displayTitle,
+  moveStep,
+  planCardDrop,
+  type CardDrop,
+  type TreeIndex,
+} from "./tree";
+import { wordsText } from "./WriteStatus";
+import { t } from "../lib/i18n";
+import type { NodeMeta, NodeStatus } from "../lib/types";
+import { useLocale } from "../state/language";
+import { ApplyStructureButton } from "../plan/PlanButtons";
 
 /** Out here so that dnd-kit does not see a new sensor, and wake every card, each render. */
 const POINTER_OPTIONS = { activationConstraint: { distance: 6 } };
@@ -32,13 +40,13 @@ const POINTER_OPTIONS = { activationConstraint: { distance: 6 } };
 interface CardProps {
   id: string;
   title: string;
-  kind: NodeMeta['kind'];
+  kind: NodeMeta["kind"];
   synopsis: string;
   status: NodeStatus;
   words: number;
   target: number;
   selected: boolean;
-  dropSide: 'before' | 'after' | null;
+  dropSide: "before" | "after" | null;
 }
 
 const Card = memo(function Card(props: CardProps) {
@@ -50,25 +58,30 @@ const Card = memo(function Card(props: CardProps) {
     <article
       ref={setNodeRef}
       {...listeners}
-      className={`cork-card${isDragging ? ' is-dragging' : ''}${selected ? ' is-selected' : ''}${dropSide ? ` is-drop-${dropSide}` : ''}`}
+      className={`cork-card${isDragging ? " is-dragging" : ""}${selected ? " is-selected" : ""}${dropSide ? ` is-drop-${dropSide}` : ""}`}
       data-card-id={id}
       tabIndex={0}
       role="button"
-      aria-label={t('{title}, {status}, {words}. Enter opens. Alt and the arrow keys move it.', {
+      aria-label={t("{title}, {status}, {words}. Enter opens. Alt and the arrow keys move it.", {
         title: shown,
         status: statusLabel(status).toLowerCase(),
         words: wordsText(words),
       })}
       onClick={() => openScene(id)}
       onKeyDown={(e) => {
-        if (e.key === 'Enter') {
+        if (e.key === "Enter") {
           e.preventDefault();
           openScene(id);
           return;
         }
         // Only Alt alone. Ctrl+Alt with these arrows goes to another scene.
         if (!e.altKey || e.ctrlKey || e.metaKey) return;
-        const direction = e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : 0;
+        const direction =
+          e.key === "ArrowUp" || e.key === "ArrowLeft"
+            ? -1
+            : e.key === "ArrowDown" || e.key === "ArrowRight"
+              ? 1
+              : 0;
         if (direction === 0) return;
         e.preventDefault();
         // Alt with the side arrows would otherwise go back and forward in history.
@@ -82,7 +95,9 @@ const Card = memo(function Card(props: CardProps) {
       }}
     >
       <h3 className="cork-card-title">{shown}</h3>
-      <p className={`cork-card-synopsis${synopsis ? '' : ' is-empty'}`}>{synopsis || t('No synopsis yet')}</p>
+      <p className={`cork-card-synopsis${synopsis ? "" : " is-empty"}`}>
+        {synopsis || t("No synopsis yet")}
+      </p>
       <footer className="cork-card-foot">
         <span className="cork-card-status">
           <StatusMarker status={status} />
@@ -90,7 +105,7 @@ const Card = memo(function Card(props: CardProps) {
         </span>
         <span>
           {target > 0
-            ? t('{words} of {target}', { words: wordsText(words), target: target.toLocaleString() })
+            ? t("{words} of {target}", { words: wordsText(words), target: target.toLocaleString() })
             : wordsText(words)}
         </span>
       </footer>
@@ -106,7 +121,7 @@ function scopeLabel(index: TreeIndex, nodeId: string | undefined): string | null
   if (!nodeId) return null;
   const node = index.byId.get(nodeId);
   if (!node) return null;
-  if (node.kind === 'scene') {
+  if (node.kind === "scene") {
     const chapter = chaptersUnder(index, nodeId)[0];
     return chapter ? displayTitle(chapter) : null;
   }
@@ -116,11 +131,12 @@ function scopeLabel(index: TreeIndex, nodeId: string | undefined): string | null
 export function Corkboard({ nodeId }: { nodeId?: string }) {
   const locale = useLocale();
   const index = useWrite((s) => s.index);
-  const selectedScene = nodeId && index.byId.get(nodeId)?.kind === 'scene' ? nodeId : null;
+  const selectedScene = nodeId && index.byId.get(nodeId)?.kind === "scene" ? nodeId : null;
   const chapters = useMemo(() => chaptersInScope(index, nodeId), [index, nodeId]);
   const label = scopeLabel(index, nodeId);
   // One chapter on its own needs no section heading under its own title.
-  const single = chapters.length === 1 && index.byId.get(nodeId ?? '')?.kind !== 'part' && Boolean(nodeId);
+  const single =
+    chapters.length === 1 && index.byId.get(nodeId ?? "")?.kind !== "part" && Boolean(nodeId);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [drop, setDrop] = useState<CardDrop | null>(null);
   const dropRef = useRef<CardDrop | null>(null);
@@ -132,17 +148,23 @@ export function Corkboard({ nodeId }: { nodeId?: string }) {
     const { x, y } = pointer.current;
     const under = document.elementFromPoint(x, y);
     const state = useWrite.getState();
-    const cardEl = under?.closest<HTMLElement>('[data-card-id]');
-    const sectionEl = under?.closest<HTMLElement>('[data-chapter-id]');
+    const cardEl = under?.closest<HTMLElement>("[data-card-id]");
+    const sectionEl = under?.closest<HTMLElement>("[data-chapter-id]");
     let next: CardDrop | null = null;
-    const chapterId = sectionEl?.getAttribute('data-chapter-id');
+    const chapterId = sectionEl?.getAttribute("data-chapter-id");
     if (chapterId) {
-      const overId = cardEl?.getAttribute('data-card-id') ?? null;
+      const overId = cardEl?.getAttribute("data-card-id") ?? null;
       if (cardEl && overId) {
         const box = cardEl.getBoundingClientRect();
-        next = planCardDrop(state.index, draggingId, chapterId, overId, x < box.left + box.width / 2 ? 'before' : 'after');
+        next = planCardDrop(
+          state.index,
+          draggingId,
+          chapterId,
+          overId,
+          x < box.left + box.width / 2 ? "before" : "after",
+        );
       } else {
-        next = planCardDrop(state.index, draggingId, chapterId, null, 'after');
+        next = planCardDrop(state.index, draggingId, chapterId, null, "after");
       }
     }
     dropRef.current = next;
@@ -172,17 +194,24 @@ export function Corkboard({ nodeId }: { nodeId?: string }) {
   // A scene selected from the binder should be on screen.
   useEffect(() => {
     if (!selectedScene) return;
-    boardRef.current?.querySelector(`[data-card-id="${selectedScene}"]`)?.scrollIntoView({ block: 'nearest' });
+    boardRef.current
+      ?.querySelector(`[data-card-id="${selectedScene}"]`)
+      ?.scrollIntoView({ block: "nearest" });
   }, [selectedScene]);
 
-  const nameOf = useCallback((id: string) => {
-    const node = useWrite.getState().index.byId.get(id);
-    return node ? displayTitle(node) : t('card');
-  }, [locale]);
+  const nameOf = useCallback(
+    (id: string) => {
+      const node = useWrite.getState().index.byId.get(id);
+      return node ? displayTitle(node) : t("card");
+    },
+    // `t` reads the language without taking it as an argument.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [locale],
+  );
   const accessibility = useMemo(
     () => ({
       announcements: dragAnnouncements(nameOf),
-      screenReaderInstructions: { draggable: t('Alt with the arrow keys moves the focused card.') },
+      screenReaderInstructions: { draggable: t("Alt with the arrow keys moves the focused card.") },
     }),
     [nameOf],
   );
@@ -201,40 +230,54 @@ export function Corkboard({ nodeId }: { nodeId?: string }) {
       <div className="write-scroll" ref={boardRef}>
         <div className="cork-board">
           <header className="cork-head">
-            <h1 className="cork-title">{label ?? t('Whole book')}</h1>
-            {single && <span className="muted small">{wordsText(index.totals.get(chapters[0]!.id) ?? 0)}</span>}
+            <h1 className="cork-title">{label ?? t("Whole book")}</h1>
+            {single && (
+              <span className="muted small">
+                {wordsText(index.totals.get(chapters[0]!.id) ?? 0)}
+              </span>
+            )}
             <span className="binder-spacer" />
             {!nodeId && <ApplyStructureButton />}
             {nodeId && (
-              <button type="button" className="btn btn-sm" onClick={() => goToMode('cork')}>
-                {t('Show whole book')}
+              <button type="button" className="btn btn-sm" onClick={() => goToMode("cork")}>
+                {t("Show whole book")}
               </button>
             )}
           </header>
           {chapters.length === 0 && (
             <div className="write-empty">
-              <h2 className="write-empty-title">{t('No chapters here yet')}</h2>
-              <button type="button" className="btn btn-primary" onClick={() => void newScene(nodeId ?? null)}>
-                {t('Add a scene')}
+              <h2 className="write-empty-title">{t("No chapters here yet")}</h2>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => void newScene(nodeId ?? null)}
+              >
+                {t("Add a scene")}
               </button>
             </div>
           )}
           {chapters.map((chapter) => {
-            const scenes = childrenOf(index, chapter.id).filter((c) => c.kind === 'scene');
+            const scenes = childrenOf(index, chapter.id).filter((c) => c.kind === "scene");
             const isTarget = drop?.parentId === chapter.id;
             return (
               <section
                 key={chapter.id}
-                className={`cork-section${isTarget ? ' is-target' : ''}`}
+                className={`cork-section${isTarget ? " is-target" : ""}`}
                 data-chapter-id={chapter.id}
                 aria-label={displayTitle(chapter)}
               >
                 {!single && (
                   <header className="cork-section-head">
-                    <button type="button" className="link-button cork-section-title" onClick={() => goToMode('cork', chapter.id)}>
+                    <button
+                      type="button"
+                      className="link-button cork-section-title"
+                      onClick={() => goToMode("cork", chapter.id)}
+                    >
                       {displayTitle(chapter)}
                     </button>
-                    <span className="muted small">{wordsText(index.totals.get(chapter.id) ?? 0)}</span>
+                    <span className="muted small">
+                      {wordsText(index.totals.get(chapter.id) ?? 0)}
+                    </span>
                   </header>
                 )}
                 <div className="cork-grid">
@@ -257,7 +300,7 @@ export function Corkboard({ nodeId }: { nodeId?: string }) {
                     className="cork-add"
                     onClick={() => void newScene(scenes.at(-1)?.id ?? chapter.id)}
                   >
-                    {t('Add a scene')}
+                    {t("Add a scene")}
                   </button>
                 </div>
               </section>
@@ -266,7 +309,7 @@ export function Corkboard({ nodeId }: { nodeId?: string }) {
         </div>
       </div>
       {/* The pointer has to reach the cards underneath, to find what it is over. */}
-      <DragOverlay dropAnimation={null} style={{ pointerEvents: 'none' }}>
+      <DragOverlay dropAnimation={null} style={{ pointerEvents: "none" }}>
         {dragged && (
           <div className="cork-card cork-card-preview">
             <h3 className="cork-card-title">{displayTitle(dragged)}</h3>

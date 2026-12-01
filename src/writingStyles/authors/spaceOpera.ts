@@ -1,12 +1,12 @@
-import type { AuthorData } from '../types';
+import type { AuthorData } from "../types";
 
 /** Space opera, military SF and the modern SF voices that sit beside them. */
 export const SPACE_OPERA: AuthorData[] = [
   {
-    id: 'david-weber',
-    name: 'David Weber',
-    genres: ['military-sf', 'space-opera'],
-    knownFor: ['On Basilisk Station', 'The Honor of the Queen', 'Off Armageddon Reef'],
+    id: "david-weber",
+    name: "David Weber",
+    genres: ["military-sf", "space-opera"],
+    knownFor: ["On Basilisk Station", "The Honor of the Queen", "Off Armageddon Reef"],
     summary:
       "Weber writes military science fiction as the naval history of a future that has not happened yet. Long briefings on ship classes, weapon ranges and parliamentary maneuvering set up enormous fleet actions, so a battle reads as lethal arithmetic the reader already understands. His leads are honorable, highly capable officers carrying the cost of command.",
     traits: {
@@ -29,10 +29,10 @@ export const SPACE_OPERA: AuthorData[] = [
     },
   },
   {
-    id: 'iain-m-banks',
-    name: 'Iain M. Banks',
-    genres: ['space-opera'],
-    knownFor: ['Consider Phlebas', 'The Player of Games', 'Use of Weapons'],
+    id: "iain-m-banks",
+    name: "Iain M. Banks",
+    genres: ["space-opera"],
+    knownFor: ["Consider Phlebas", "The Player of Games", "Use of Weapons"],
     summary:
       "Banks writes exuberant, witty, morally serious space opera about a post-scarcity utopia whose benevolent machine minds meddle in other civilizations. The prose swings from gleeful spectacle to sudden, stomach-turning cruelty. Vast ships with absurd names supply the comedy, while the plots ask what a good society is entitled to do to everyone else.",
     traits: {
@@ -55,10 +55,10 @@ export const SPACE_OPERA: AuthorData[] = [
     },
   },
   {
-    id: 'john-scalzi',
-    name: 'John Scalzi',
-    genres: ['military-sf', 'space-opera', 'humor'],
-    knownFor: ["Old Man's War", 'Redshirts', 'The Collapsing Empire'],
+    id: "john-scalzi",
+    name: "John Scalzi",
+    genres: ["military-sf", "space-opera", "humor"],
+    knownFor: ["Old Man's War", "Redshirts", "The Collapsing Empire"],
     summary:
       "Scalzi writes fast, funny, highly accessible science fiction carried on snappy dialogue and smart-aleck narrators. Worldbuilding arrives lightly through jokes and conversation, and everyone, whatever the century, talks like a clever modern American. Description is minimal, the through-line is clean, and the laughs often come just before a real punch to the gut.",
     traits: {
@@ -81,9 +81,9 @@ export const SPACE_OPERA: AuthorData[] = [
     },
   },
   {
-    id: 'james-s-a-corey',
-    name: 'James S.A. Corey',
-    genres: ['space-opera', 'hard-sf'],
+    id: "james-s-a-corey",
+    name: "James S.A. Corey",
+    genres: ["space-opera", "hard-sf"],
     knownFor: ["Leviathan Wakes", "Caliban's War", "Abaddon's Gate"],
     summary:
       "The Corey novels, written by two collaborators under one name, combine working-class space opera with noir and political thriller. Chapters rotate among a few named viewpoints with distinct temperaments, and most end on a hook. Physics is taken seriously, with thrust standing in for gravity and transit taking real time, while crew banter keeps the human warmth alive.",
@@ -107,10 +107,10 @@ export const SPACE_OPERA: AuthorData[] = [
     },
   },
   {
-    id: 'joe-haldeman',
-    name: 'Joe Haldeman',
-    genres: ['military-sf', 'hard-sf'],
-    knownFor: ['The Forever War', 'Forever Peace', 'Mindbridge'],
+    id: "joe-haldeman",
+    name: "Joe Haldeman",
+    genres: ["military-sf", "hard-sf"],
+    knownFor: ["The Forever War", "Forever Peace", "Mindbridge"],
     summary:
       "Haldeman writes lean, deadpan military science fiction from a soldier's-eye view. Battles are brief, confusing and horribly technical, while boredom, absurd bureaucracy and estrangement get as much room as the fighting. Relativity does the emotional work: each tour costs the soldier decades back home, until the world he is defending no longer resembles the one he left.",
     traits: {
@@ -133,10 +133,10 @@ export const SPACE_OPERA: AuthorData[] = [
     },
   },
   {
-    id: 'orson-scott-card',
-    name: 'Orson Scott Card',
-    genres: ['military-sf', 'classic-sf'],
-    knownFor: ["Ender's Game", 'Speaker for the Dead', 'Seventh Son'],
+    id: "orson-scott-card",
+    name: "Orson Scott Card",
+    genres: ["military-sf", "classic-sf"],
+    knownFor: ["Ender's Game", "Speaker for the Dead", "Seventh Son"],
     summary:
       "Card writes direct, clean, propulsive prose about children and outsiders of great gifts and greater loneliness. Interior analysis is the spectacle: the reader follows how a mind models its opponents and reasons through moral problems. The plots press on a person's empathy and guilt until ethics, not tactics, becomes the real battlefield.",
     traits: {
@@ -159,10 +159,10 @@ export const SPACE_OPERA: AuthorData[] = [
     },
   },
   {
-    id: 'lois-mcmaster-bujold',
-    name: 'Lois McMaster Bujold',
-    genres: ['space-opera', 'military-sf', 'fantasy'],
-    knownFor: ["The Warrior's Apprentice", 'Barrayar', 'The Curse of Chalion'],
+    id: "lois-mcmaster-bujold",
+    name: "Lois McMaster Bujold",
+    genres: ["space-opera", "military-sf", "fantasy"],
+    knownFor: ["The Warrior's Apprentice", "Barrayar", "The Curse of Chalion"],
     summary:
       "Bujold writes character-driven adventure in warm, witty prose, often following a physically frail hero whose mouth and mind outrun his body. Military and political plots become comedies of escalating improvisation, then turn on moments of real moral weight. Family obligation, honor and identity drive everything, and humor and grief share the same scenes without canceling each other.",
     traits: {
@@ -185,10 +185,10 @@ export const SPACE_OPERA: AuthorData[] = [
     },
   },
   {
-    id: 'martha-wells',
-    name: 'Martha Wells',
-    genres: ['space-opera', 'humor'],
-    knownFor: ['All Systems Red', 'Artificial Condition', 'Network Effect'],
+    id: "martha-wells",
+    name: "Martha Wells",
+    genres: ["space-opera", "humor"],
+    knownFor: ["All Systems Red", "Artificial Condition", "Network Effect"],
     summary:
       "Wells's best-known series is narrated in a deadpan, socially anxious, sardonic first person by a security construct that would rather watch serial dramas than deal with people. The gap between its bodyguard competence and its emotional avoidance supplies both the comedy and the heart. Action is fast, clear and tactical, punctuated by parenthetical self-deflation.",
     traits: {
@@ -211,10 +211,14 @@ export const SPACE_OPERA: AuthorData[] = [
     },
   },
   {
-    id: 'douglas-adams',
-    name: 'Douglas Adams',
-    genres: ['humor', 'space-opera'],
-    knownFor: ["The Hitchhiker's Guide to the Galaxy", 'The Restaurant at the End of the Universe', "Dirk Gently's Holistic Detective Agency"],
+    id: "douglas-adams",
+    name: "Douglas Adams",
+    genres: ["humor", "space-opera"],
+    knownFor: [
+      "The Hitchhiker's Guide to the Galaxy",
+      "The Restaurant at the End of the Universe",
+      "Dirk Gently's Holistic Detective Agency",
+    ],
     summary:
       "Adams writes cosmic absurdist comedy in a dry, very British voice that treats the end of the world with mild irritation. The narrator digresses constantly into mock-encyclopedic explanations whose logic is impeccable and whose premises are insane. The jokes are structural, built through long setups, unlikely comparisons and sudden drops from the grand to the petty.",
     traits: {
@@ -237,10 +241,10 @@ export const SPACE_OPERA: AuthorData[] = [
     },
   },
   {
-    id: 'ann-leckie',
-    name: 'Ann Leckie',
-    genres: ['space-opera'],
-    knownFor: ['Ancillary Justice', 'Ancillary Sword', 'Provenance'],
+    id: "ann-leckie",
+    name: "Ann Leckie",
+    genres: ["space-opera"],
+    knownFor: ["Ancillary Justice", "Ancillary Sword", "Provenance"],
     summary:
       "Leckie writes space opera from strange vantage points, most famously a first-person narrator who was once a warship with many bodies. Language itself is a worldbuilding tool: a narrator whose culture does not mark gender defaults to one pronoun for everyone. Etiquette, clothing and patronage carry imperial politics as much as any battle does.",
     traits: {
@@ -263,10 +267,14 @@ export const SPACE_OPERA: AuthorData[] = [
     },
   },
   {
-    id: 'becky-chambers',
-    name: 'Becky Chambers',
-    genres: ['space-opera'],
-    knownFor: ['The Long Way to a Small, Angry Planet', 'Record of a Spaceborn Few', 'A Psalm for the Wild-Built'],
+    id: "becky-chambers",
+    name: "Becky Chambers",
+    genres: ["space-opera"],
+    knownFor: [
+      "The Long Way to a Small, Angry Planet",
+      "Record of a Spaceborn Few",
+      "A Psalm for the Wild-Built",
+    ],
     summary:
       "Chambers writes gentle, humane science fiction in which the stakes are mostly personal and villains are scarce. Ensemble crews and quiet communities navigate friendship, bodies and belonging among species with very different customs. Conflict is often resolved by someone asking a kind question, and domestic detail such as shared meals counts as worldbuilding.",
     traits: {
@@ -289,10 +297,10 @@ export const SPACE_OPERA: AuthorData[] = [
     },
   },
   {
-    id: 'dan-simmons',
-    name: 'Dan Simmons',
-    genres: ['space-opera', 'horror', 'historical'],
-    knownFor: ['Hyperion', 'The Fall of Hyperion', 'The Terror'],
+    id: "dan-simmons",
+    name: "Dan Simmons",
+    genres: ["space-opera", "horror", "historical"],
+    knownFor: ["Hyperion", "The Fall of Hyperion", "The Terror"],
     summary:
       "Simmons writes allusive, genre-crossing fiction in which the structure often comes from older literature. In his best-known space opera, pilgrims tell their tales on the way to a shared doom, a frame in the manner of the Canterbury Tales, and each tale shifts into a different genre and voice. Literary learning sits next to visceral dread, and research gives his worlds weight.",
     traits: {
@@ -315,10 +323,10 @@ export const SPACE_OPERA: AuthorData[] = [
     },
   },
   {
-    id: 'connie-willis',
-    name: 'Connie Willis',
-    genres: ['classic-sf', 'humor', 'historical'],
-    knownFor: ['Doomsday Book', 'To Say Nothing of the Dog', 'Blackout'],
+    id: "connie-willis",
+    name: "Connie Willis",
+    genres: ["classic-sf", "humor", "historical"],
+    knownFor: ["Doomsday Book", "To Say Nothing of the Dog", "Blackout"],
     summary:
       "Willis writes time-travel and near-future fiction as screwball comedy laid over real catastrophe. Her characters are perpetually interrupted, misinformed and one missed message away from disaster, talking at cross purposes in overlapping conversations. Historical periods such as the plague years and the Blitz are closely researched, and the comedy of logistics can give way at once to real grief.",
     traits: {
@@ -341,10 +349,10 @@ export const SPACE_OPERA: AuthorData[] = [
     },
   },
   {
-    id: 'gene-wolfe',
-    name: 'Gene Wolfe',
-    genres: ['classic-sf', 'fantasy', 'literary'],
-    knownFor: ['The Shadow of the Torturer', 'The Fifth Head of Cerberus', 'Peace'],
+    id: "gene-wolfe",
+    name: "Gene Wolfe",
+    genres: ["classic-sf", "fantasy", "literary"],
+    knownFor: ["The Shadow of the Torturer", "The Fifth Head of Cerberus", "Peace"],
     summary:
       "Wolfe writes richly layered fiction through narrators who cannot quite be trusted, leaving the reader to reconstruct what really happened. His far-future memoirist uses rare archaic words as if translating from a lost language, so advanced technology appears as relics and ruins. Interpolated tales, religious symbolism and deliberate omissions are built for rereading, and a second story lies under the plain events.",
     traits: {
@@ -367,10 +375,10 @@ export const SPACE_OPERA: AuthorData[] = [
     },
   },
   {
-    id: 'jack-vance',
-    name: 'Jack Vance',
-    genres: ['classic-sf', 'fantasy', 'humor'],
-    knownFor: ['The Dying Earth', 'The Eyes of the Overworld', 'The Star King'],
+    id: "jack-vance",
+    name: "Jack Vance",
+    genres: ["classic-sf", "fantasy", "humor"],
+    knownFor: ["The Dying Earth", "The Eyes of the Overworld", "The Star King"],
     summary:
       "Vance writes ornate, ironic, highly mannered prose about exotic societies with absurdly specific customs. Rogues and avengers cross worlds where each culture has its own costume, cuisine and lethal etiquette. Much of the wit lies in dialogue, where people insult and swindle each other in elaborately courteous speech, while the narrator stays coolly amused at everybody's fate.",
     traits: {
@@ -393,10 +401,14 @@ export const SPACE_OPERA: AuthorData[] = [
     },
   },
   {
-    id: 'ted-chiang',
-    name: 'Ted Chiang',
-    genres: ['hard-sf', 'literary'],
-    knownFor: ['Stories of Your Life and Others', 'Exhalation', 'The Lifecycle of Software Objects'],
+    id: "ted-chiang",
+    name: "Ted Chiang",
+    genres: ["hard-sf", "literary"],
+    knownFor: [
+      "Stories of Your Life and Others",
+      "Exhalation",
+      "The Lifecycle of Software Objects",
+    ],
     summary:
       "Chiang writes exact, unhurried short fiction in which one speculative premise is followed with a logician's care to a personal and philosophical conclusion. The form of each story tends to grow from its idea, whether memoir, technical account or documentary. The prose stays calm and lucid even at enormous moments, and the emotion comes from understanding rather than from incident.",
     traits: {
@@ -419,10 +431,10 @@ export const SPACE_OPERA: AuthorData[] = [
     },
   },
   {
-    id: 'adrian-tchaikovsky',
-    name: 'Adrian Tchaikovsky',
-    genres: ['hard-sf', 'space-opera'],
-    knownFor: ['Children of Time', 'Children of Ruin', 'Shards of Earth'],
+    id: "adrian-tchaikovsky",
+    name: "Adrian Tchaikovsky",
+    genres: ["hard-sf", "space-opera"],
+    knownFor: ["Children of Time", "Children of Ruin", "Shards of Earth"],
     summary:
       "Tchaikovsky writes expansive science fiction whose chief interest is how nonhuman minds work. His best-known novel alternates a failing human ship with an evolving spider civilization followed across many generations, letting evolution itself serve as plot. Alien biology drives alien technology and culture, and the reader is led by patient steps into sympathizing with creatures they expected to fear.",
     traits: {
@@ -445,10 +457,10 @@ export const SPACE_OPERA: AuthorData[] = [
     },
   },
   {
-    id: 'ernest-cline',
-    name: 'Ernest Cline',
-    genres: ['cyberpunk', 'dystopian'],
-    knownFor: ['Ready Player One', 'Armada', 'Ready Player Two'],
+    id: "ernest-cline",
+    name: "Ernest Cline",
+    genres: ["cyberpunk", "dystopian"],
+    knownFor: ["Ready Player One", "Armada", "Ready Player Two"],
     summary:
       "Cline writes fast, first-person geek adventures in which encyclopedic knowledge of pop culture is the hero's superpower. His young narrators explain their world in chatty exposition and measure everything against 1980s films, games and music. The plots are built as quests with levels and puzzles, so that answering a trivia question can carry the weight of a battle.",
     traits: {
@@ -471,10 +483,10 @@ export const SPACE_OPERA: AuthorData[] = [
     },
   },
   {
-    id: 'blake-crouch',
-    name: 'Blake Crouch',
-    genres: ['thriller', 'technothriller'],
-    knownFor: ['Dark Matter', 'Recursion', 'Pines'],
+    id: "blake-crouch",
+    name: "Blake Crouch",
+    genres: ["thriller", "technothriller"],
+    knownFor: ["Dark Matter", "Recursion", "Pines"],
     summary:
       "Crouch writes high-concept thrillers at maximum velocity, stripping prose to short present-tense lines that look almost like verse on the page. An ordinary person is thrown into a scientific nightmare about identity or memory, and the premise mutates every few chapters. The science is explained briefly and conversationally, then turned at once into a personal threat to a spouse or child.",
     traits: {
@@ -497,10 +509,10 @@ export const SPACE_OPERA: AuthorData[] = [
     },
   },
   {
-    id: 'pierce-brown',
-    name: 'Pierce Brown',
-    genres: ['space-opera', 'dystopian'],
-    knownFor: ['Red Rising', 'Golden Son', 'Morning Star'],
+    id: "pierce-brown",
+    name: "Pierce Brown",
+    genres: ["space-opera", "dystopian"],
+    knownFor: ["Red Rising", "Golden Son", "Morning Star"],
     summary:
       "Brown writes operatic, violent space opera in a fierce first-person present tense, mixing Roman grandeur with a class revolt. His narrator speaks in hard, aphoristic lines about grief and loyalty, and the plots deliver wave after wave of betrayal and reversal. Battles are staged as personal duels and audacious gambits, with friends becoming enemies and back again before the chapter ends.",
     traits: {
@@ -523,10 +535,10 @@ export const SPACE_OPERA: AuthorData[] = [
     },
   },
   {
-    id: 'c-j-cherryh',
-    name: 'C.J. Cherryh',
-    genres: ['space-opera', 'classic-sf'],
-    knownFor: ['Downbelow Station', 'Cyteen', 'Foreigner'],
+    id: "c-j-cherryh",
+    name: "C.J. Cherryh",
+    genres: ["space-opera", "classic-sf"],
+    knownFor: ["Downbelow Station", "Cyteen", "Foreigner"],
     summary:
       "Cherryh writes tense, claustrophobic science fiction in an extremely tight limited third person, where the narration contains only what the viewpoint character notices and worries about. Exposition is withheld, politics press in from all sides, and her people are exhausted, frightened and short of information. Humans and aliens alike reason from their own psychology, and misreading them can be fatal.",
     traits: {
@@ -549,10 +561,10 @@ export const SPACE_OPERA: AuthorData[] = [
     },
   },
   {
-    id: 'roger-zelazny',
-    name: 'Roger Zelazny',
-    genres: ['fantasy', 'classic-sf'],
-    knownFor: ['Nine Princes in Amber', 'Lord of Light', 'This Immortal'],
+    id: "roger-zelazny",
+    name: "Roger Zelazny",
+    genres: ["fantasy", "classic-sf"],
+    knownFor: ["Nine Princes in Amber", "Lord of Light", "This Immortal"],
     summary:
       "Zelazny combines mythic grandeur with hardboiled wisecracks, so that gods and immortal princes talk like tired private detectives. His first-person heroes are laconic, ironic and far more dangerous than they sound. The prose can shift within a page from slangy understatement into incantatory, poetic passages, and old mythologies get recast as science fiction or family feuds.",
     traits: {
@@ -575,10 +587,10 @@ export const SPACE_OPERA: AuthorData[] = [
     },
   },
   {
-    id: 'larry-niven',
-    name: 'Larry Niven',
-    genres: ['hard-sf', 'classic-sf'],
-    knownFor: ['Ringworld', 'Neutron Star', 'The Integral Trees'],
+    id: "larry-niven",
+    name: "Larry Niven",
+    genres: ["hard-sf", "classic-sf"],
+    knownFor: ["Ringworld", "Neutron Star", "The Integral Trees"],
     summary:
       "Niven writes plainly told, idea-driven science fiction in which the physics is the puzzle and the alien is a logic problem. His stories often turn on a fact the reader could have worked out, and his novels explore huge artificial or exotic environments. Aliens are built from evolutionary premises, with a species' diet and history explaining its psychology, and the fun is watching people reason their way out.",
     traits: {
@@ -601,10 +613,10 @@ export const SPACE_OPERA: AuthorData[] = [
     },
   },
   {
-    id: 'jeff-vandermeer',
-    name: 'Jeff VanderMeer',
-    genres: ['horror', 'literary', 'fantasy'],
-    knownFor: ['Annihilation', 'Authority', 'Borne'],
+    id: "jeff-vandermeer",
+    name: "Jeff VanderMeer",
+    genres: ["horror", "literary", "fantasy"],
+    knownFor: ["Annihilation", "Authority", "Borne"],
     summary:
       "VanderMeer writes weird fiction in which an ecosystem is the horror and the viewpoint itself gets contaminated. His best-known narrator is a scientist keeping clinical field notes on a place that is quietly rewriting her, so her professional detachment slowly starts to fail. Explanations arrive in fragments or not at all, and fungi, tides and beasts are rendered with a naturalist's patient eye.",
     traits: {

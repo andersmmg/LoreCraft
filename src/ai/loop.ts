@@ -3,9 +3,15 @@
  * ever grows, as thinking and caching both require.
  */
 
-import { stream, type AiRequest, type AiResult, type StreamHandle, type StreamHandlers } from './client';
-import { runTool, type ToolContext } from './tools';
-import type { AiMessage, ContentBlock, ToolCallBlock, ToolResultBlock } from './types';
+import {
+  stream,
+  type AiRequest,
+  type AiResult,
+  type StreamHandle,
+  type StreamHandlers,
+} from "./client";
+import { runTool, type ToolContext } from "./tools";
+import type { AiMessage, ContentBlock, ToolCallBlock, ToolResultBlock } from "./types";
 
 /** Rounds of tool calls before the model must answer with what it has. */
 export const MAX_TOOL_ROUNDS = 8;
@@ -27,7 +33,7 @@ export interface LoopOptions {
 }
 
 function callsIn(content: ContentBlock[]): ToolCallBlock[] {
-  return content.flatMap((block) => (block.type === 'toolCall' ? [block] : []));
+  return content.flatMap((block) => (block.type === "toolCall" ? [block] : []));
 }
 
 /** Runs to the final response. Rejects if a request fails. Tools run only on `tool_use`. */
@@ -44,7 +50,7 @@ export async function runToolLoop(request: AiRequest, options: LoopOptions): Pro
         messages,
         prompt: undefined,
         // Out of rounds: the tools stay declared, so the prefix holds, but it must answer.
-        toolChoice: rounds >= maxRounds ? 'none' : request.toolChoice,
+        toolChoice: rounds >= maxRounds ? "none" : request.toolChoice,
       },
       options.handlers,
     );
@@ -52,12 +58,12 @@ export async function runToolLoop(request: AiRequest, options: LoopOptions): Pro
     const result = await handle.done;
 
     // A refused or cut-off turn must not run its tools: its input may be incomplete.
-    if (result.stopReason !== 'tool_use' && result.stopReason !== 'pause_turn') return result;
+    if (result.stopReason !== "tool_use" && result.stopReason !== "pause_turn") return result;
 
     await options.onAssistantTurn?.(result.content, result);
-    messages.push({ role: 'assistant', content: result.content });
+    messages.push({ role: "assistant", content: result.content });
 
-    if (result.stopReason === 'pause_turn') {
+    if (result.stopReason === "pause_turn") {
       // The provider resumes from what it is sent back. A new user message is not needed.
       continuations += 1;
       if (continuations > MAX_CONTINUATIONS) return result;
@@ -71,13 +77,16 @@ export async function runToolLoop(request: AiRequest, options: LoopOptions): Pro
     const stopped = options.isStopped?.() ?? false;
     const results: ToolResultBlock[] = stopped
       ? calls.map((call) => ({
-          type: 'toolResult', toolCallId: call.id, name: call.name, isError: true,
-          content: 'The author stopped this before it ran.',
+          type: "toolResult",
+          toolCallId: call.id,
+          name: call.name,
+          isError: true,
+          content: "The author stopped this before it ran.",
         }))
       : await Promise.all(calls.map((call) => runTool(call, options.context)));
     // Results for one turn go back together, in one message.
     await options.onToolResults?.(results);
-    messages.push({ role: 'user', content: results });
-    if (stopped) return { ...result, stopReason: 'cancelled', text: '', content: [] };
+    messages.push({ role: "user", content: results });
+    if (stopped) return { ...result, stopReason: "cancelled", text: "", content: [] };
   }
 }

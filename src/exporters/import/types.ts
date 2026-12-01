@@ -1,11 +1,11 @@
 /** What importers produce and what the native import reports. See `rpc/import.rs`. */
 
-import type { BookPublishing, PmNode } from '../../lib/types';
+import type { BookPublishing, PmNode } from "../../lib/types";
 
-export type ConflictPolicy = 'skip' | 'rename' | 'overwrite';
+export type ConflictPolicy = "skip" | "rename" | "overwrite";
 
 export interface ImportProblem {
-  severity: 'error' | 'warning';
+  severity: "error" | "warning";
   /** Which item, such as `pages[3] "Aria Vale"`. */
   item: string;
   /** Which field of it, such as `status`. Empty when it is about the whole item. */
@@ -50,7 +50,7 @@ export interface PayloadPage {
 export interface PayloadNode {
   source?: string;
   id?: string;
-  kind: 'part' | 'chapter' | 'scene';
+  kind: "part" | "chapter" | "scene";
   title: string;
   status?: string;
   synopsis?: string;
@@ -112,8 +112,19 @@ export interface ImportPayload {
   meta: Record<string, string>;
 }
 
-export function emptyPayload(policy: ConflictPolicy = 'skip'): ImportPayload {
-  return { policy, pages: [], books: [], relationships: [], assets: [], maps: [], dictionary: [], prompts: [], threads: [], meta: {} };
+export function emptyPayload(policy: ConflictPolicy = "skip"): ImportPayload {
+  return {
+    policy,
+    pages: [],
+    books: [],
+    relationships: [],
+    assets: [],
+    maps: [],
+    dictionary: [],
+    prompts: [],
+    threads: [],
+    meta: {},
+  };
 }
 
 export interface Normalized {
@@ -123,10 +134,10 @@ export interface Normalized {
 }
 
 export interface ImportItem {
-  kind: 'page' | 'book';
+  kind: "page" | "book";
   source: string;
   title: string;
-  action: 'create' | 'rename' | 'overwrite' | 'skip' | 'extend';
+  action: "create" | "rename" | "overwrite" | "skip" | "extend";
   finalTitle: string;
   id?: string;
   chapters: number;

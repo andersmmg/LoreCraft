@@ -7,14 +7,14 @@ export interface DayCount {
 }
 
 export function isoDay(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
 /** Calendar arithmetic, which daylight saving cannot throw off the way adding hours can. */
 function shiftDay(iso: string, days: number): string {
-  const [year, month, day] = iso.split('-').map(Number);
+  const [year, month, day] = iso.split("-").map(Number);
   return isoDay(new Date(year!, month! - 1, day! + days));
 }
 
@@ -32,7 +32,10 @@ export function lastDays(days: DayCount[], count: number, today: string): DayCou
  * Runs of consecutive days with words written. Today not having been written yet does
  * not break the current streak, because the day is not over.
  */
-export function writingStreaks(days: DayCount[], today: string): { current: number; longest: number } {
+export function writingStreaks(
+  days: DayCount[],
+  today: string,
+): { current: number; longest: number } {
   const written = new Set(days.filter((d) => d.added > 0).map((d) => d.day));
 
   let current = 0;
@@ -83,6 +86,6 @@ export function chartScale(maxAdded: number, maxRemoved: number): ChartScale {
 /** In full below 10,000, in thousands from there, the same across one axis. */
 export function tickLabel(value: number, scale: ChartScale): string {
   const size = Math.abs(value);
-  if (Math.max(scale.top, scale.bottom) >= 10000) return size === 0 ? '0' : `${size / 1000}K`;
+  if (Math.max(scale.top, scale.bottom) >= 10000) return size === 0 ? "0" : `${size / 1000}K`;
   return size.toLocaleString();
 }

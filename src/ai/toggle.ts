@@ -1,12 +1,17 @@
 /** Clean up AI when disabled. */
 
-import { openEditors } from '../editor/ai/registry';
-import { stopRunningActions } from '../editor/ai/running';
-import { clearParkedSuggestions, dismissSuggestion, pendingSuggestions, rejectChanges } from '../editor/ai/suggestions';
-import { mcp } from '../mcp/api';
-import { useSettings } from '../state/settings';
-import { closeDrafting } from './drafting/store';
-import { resumeSummaries, stopSummaries } from './summaries/worker';
+import { openEditors } from "../editor/ai/registry";
+import { stopRunningActions } from "../editor/ai/running";
+import {
+  clearParkedSuggestions,
+  dismissSuggestion,
+  pendingSuggestions,
+  rejectChanges,
+} from "../editor/ai/suggestions";
+import { mcp } from "../mcp/api";
+import { useSettings } from "../state/settings";
+import { closeDrafting } from "./drafting/store";
+import { resumeSummaries, stopSummaries } from "./summaries/worker";
 
 /** Drop all waiting AI suggestions. */
 export function discardPendingSuggestions(): void {

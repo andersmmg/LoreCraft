@@ -8,16 +8,28 @@
  * through Markdown, which would lose their layout.
  */
 
-import { Fragment, Node as ProseNode, Slice, type Schema, type ResolvedPos } from '@tiptap/pm/model';
-import { Transform } from '@tiptap/pm/transform';
-import { diffArrays } from 'diff';
+import {
+  Fragment,
+  Node as ProseNode,
+  Slice,
+  type Schema,
+  type ResolvedPos,
+} from "@tiptap/pm/model";
+import { Transform } from "@tiptap/pm/transform";
+import { diffArrays } from "diff";
 
-import { describeFigures, figureToLine, markdownToPm, pmToMarkdown, pmToPlainText } from '../convert';
-import { t } from '../../lib/i18n';
-import type { PmNode } from '../../lib/types';
+import {
+  describeFigures,
+  figureToLine,
+  markdownToPm,
+  pmToMarkdown,
+  pmToPlainText,
+} from "../convert";
+import { t } from "../../lib/i18n";
+import type { PmNode } from "../../lib/types";
 
 /** Nodes a rewrite must not touch. */
-const PROTECTED = new Set(['figure', 'table', 'image', 'video']);
+const PROTECTED = new Set(["figure", "table", "image", "video"]);
 
 export function isProtected(node: ProseNode): boolean {
   return PROTECTED.has(node.type.name);
@@ -107,7 +119,7 @@ function keptLines(doc: ProseNode): Map<number, string> {
   const lines = new Map<number, string>();
   let index = 0;
   doc.descendants((node, pos) => {
-    if (node.type.name === 'figure') {
+    if (node.type.name === "figure") {
       const info = infos[index];
       index += 1;
       if (info) lines.set(pos, figureToLine(info));
@@ -117,8 +129,8 @@ function keptLines(doc: ProseNode): Map<number, string> {
 }
 
 function bareLine(node: ProseNode): string {
-  if (node.type.name === 'table') return `[Table: ${node.textContent.slice(0, 60)}]`;
-  return `[${node.type.name === 'video' ? 'Video' : 'Picture'}: ${String(node.attrs.alt ?? '') || 'no label'}]`;
+  if (node.type.name === "table") return `[Table: ${node.textContent.slice(0, 60)}]`;
+  return `[${node.type.name === "video" ? "Video" : "Picture"}: ${String(node.attrs.alt ?? "") || "no label"}]`;
 }
 
 /** Plans a rewrite of `from..to`. Returns null if there is nothing there to rewrite. */
@@ -153,25 +165,27 @@ export function planRewrite(doc: ProseNode, from: number, to: number): RewritePl
 
 /** True if the range holds any writing, rather than only figures. */
 export function hasText(doc: ProseNode, plan: RewritePlan): boolean {
-  return plan.segments.some((s) => s.from < s.to && doc.textBetween(s.from, s.to, ' ').trim().length > 0);
+  return plan.segments.some(
+    (s) => s.from < s.to && doc.textBetween(s.from, s.to, " ").trim().length > 0,
+  );
 }
 
 function sliceToDoc(doc: ProseNode, from: number, to: number): PmNode {
-  if (from >= to) return { type: 'doc', content: [] };
+  if (from >= to) return { type: "doc", content: [] };
   // Keeping the parents means a partly selected list still reads as a list.
   const slice = doc.slice(from, to, !doc.resolve(from).sameParent(doc.resolve(to)));
   const content = slice.content.toJSON() as PmNode[] | null;
   const nodes = content ?? [];
-  if (nodes.length > 0 && (nodes[0]!.type === 'text' || slice.content.firstChild?.isInline)) {
-    return { type: 'doc', content: [{ type: 'paragraph', content: nodes }] };
+  if (nodes.length > 0 && (nodes[0]!.type === "text" || slice.content.firstChild?.isInline)) {
+    return { type: "doc", content: [{ type: "paragraph", content: nodes }] };
   }
-  return { type: 'doc', content: nodes };
+  return { type: "doc", content: nodes };
 }
 
 const KEEP_MARK = /\{\{\s*KEEP\s+(\d+)[^{}]*\}\}/g;
 
 function keepMarker(index: number, line: string): string {
-  return `{{KEEP ${index + 1}: ${line.replace(/[{}]/g, '')}}}`;
+  return `{{KEEP ${index + 1}: ${line.replace(/[{}]/g, "")}}}`;
 }
 
 /** What the model is given to rewrite: Markdown, with a marker for each kept node. */
@@ -183,7 +197,7 @@ export function planToMarkdown(doc: ProseNode, plan: RewritePlan): string {
     const kept = plan.kept[index];
     if (kept) parts.push(keepMarker(index, kept.line));
   });
-  return parts.join('\n\n');
+  return parts.join("\n\n");
 }
 
 /** The same range as plain text, with real figure numbers, for showing a person. */
@@ -194,7 +208,7 @@ export function planToPlainText(doc: ProseNode, plan: RewritePlan): string {
     if (text) parts.push(text);
     if (plan.kept[index]) parts.push(plan.kept[index].line);
   });
-  return parts.join('\n\n');
+  return parts.join("\n\n");
 }
 
 /**
@@ -204,7 +218,7 @@ export function planToPlainText(doc: ProseNode, plan: RewritePlan): string {
  */
 export function splitAtMarkers(reply: string, keptCount: number): string[] {
   const pieces: string[] = [];
-  let current = '';
+  let current = "";
   let cursor = 0;
   let next = 1;
   for (const match of reply.matchAll(KEEP_MARK)) {
@@ -213,23 +227,26 @@ export function splitAtMarkers(reply: string, keptCount: number): string[] {
     const number = Number(match[1]);
     if (number < next || number > keptCount) continue;
     pieces.push(current);
-    current = '';
+    current = "";
     // A skipped marker's segment has no new text.
-    for (let skipped = next; skipped < number; skipped += 1) pieces.push('');
+    for (let skipped = next; skipped < number; skipped += 1) pieces.push("");
     next = number + 1;
   }
   current += reply.slice(cursor);
   pieces.push(current);
-  while (pieces.length < keptCount + 1) pieces.push('');
+  while (pieces.length < keptCount + 1) pieces.push("");
   return pieces;
 }
 
 /** Removes markers from text going in somewhere with no kept nodes to line up with. */
 export function stripMarkers(reply: string): string {
-  return reply.replace(KEEP_MARK, '').replace(/\n{3,}/g, '\n\n').trim();
+  return reply
+    .replace(KEEP_MARK, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
-const KEPT_OUT_OF_REPLIES = new Set(['image', 'video']);
+const KEPT_OUT_OF_REPLIES = new Set(["image", "video"]);
 
 /**
  * AI output is untrusted. A model cannot place media: it has no assets, and a remote
@@ -239,11 +256,11 @@ const KEPT_OUT_OF_REPLIES = new Set(['image', 'video']);
 export function withoutModelMedia(nodes: PmNode[] | undefined): PmNode[] {
   const out: PmNode[] = [];
   for (const node of nodes ?? []) {
-    if (node.type === 'figure') {
-      const media = node.content?.find((c) => c.type !== 'figcaption');
+    if (node.type === "figure") {
+      const media = node.content?.find((c) => c.type !== "figcaption");
       if (media && KEPT_OUT_OF_REPLIES.has(media.type)) {
-        const caption = node.content?.find((c) => c.type === 'figcaption');
-        if (caption?.content?.length) out.push({ type: 'paragraph', content: caption.content });
+        const caption = node.content?.find((c) => c.type === "figcaption");
+        if (caption?.content?.length) out.push({ type: "paragraph", content: caption.content });
         continue;
       }
       out.push(node);
@@ -263,21 +280,22 @@ function parseReply(markdown: string, schema: Schema, inlineOnly: boolean): Pros
     const inline: PmNode[] = [];
     const collect = (nodes: PmNode[] | undefined) => {
       for (const node of nodes ?? []) {
-        if (node.type === 'text' || node.type === 'hardBreak' || node.type === 'reference') {
+        if (node.type === "text" || node.type === "hardBreak" || node.type === "reference") {
           inline.push(node);
         } else {
-          if (inline.length > 0) inline.push({ type: 'text', text: ' ' });
+          if (inline.length > 0) inline.push({ type: "text", text: " " });
           collect(node.content);
         }
       }
     };
     collect(blocks);
-    while (inline.length > 0 && inline[0]!.type === 'text' && inline[0]!.text === ' ') inline.shift();
-    blocks = [{ type: 'paragraph', content: inline.length > 0 ? inline : undefined }];
+    while (inline.length > 0 && inline[0]!.type === "text" && inline[0]!.text === " ")
+      inline.shift();
+    blocks = [{ type: "paragraph", content: inline.length > 0 ? inline : undefined }];
   }
   if (blocks.length === 0) return null;
   try {
-    const node = ProseNode.fromJSON(schema, { type: 'doc', content: blocks });
+    const node = ProseNode.fromJSON(schema, { type: "doc", content: blocks });
     node.check();
     return node;
   } catch {
@@ -297,23 +315,25 @@ interface Token {
   isSpace: boolean;
 }
 
-const WORD = /[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*|\s+|[^\s\p{L}\p{N}]/gu;
+const WORD = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*|\s+|[^\s\p{L}\p{N}]/gu;
 
 function marksKey(node: ProseNode): string {
   // A model never sees comments, so one on a word does not make that word a change.
-  const marks = node.marks.filter((m) => m.type.name !== 'comment');
-  if (marks.length === 0) return '';
+  const marks = node.marks.filter((m) => m.type.name !== "comment");
+  if (marks.length === 0) return "";
   const parts = marks.map((m) => `${m.type.name}${JSON.stringify(m.attrs)}`).sort();
-  return `\u0001${parts.join('\u0001')}`;
+  return `\u0001${parts.join("\u0001")}`;
 }
 
 function blockPath($pos: ResolvedPos): string {
   const names: string[] = [];
   for (let depth = 1; depth <= $pos.depth; depth += 1) {
     const node = $pos.node(depth);
-    names.push(node.type.name === 'heading' ? `heading${String(node.attrs.level)}` : node.type.name);
+    names.push(
+      node.type.name === "heading" ? `heading${String(node.attrs.level)}` : node.type.name,
+    );
   }
-  return names.join('/');
+  return names.join("/");
 }
 
 /**
@@ -326,18 +346,30 @@ function tokenize(doc: ProseNode, from: number, to: number): Token[] {
 
   const boundary = (start: number, path: string) => {
     if (previous) {
-      tokens.push({ key: `\u0002${previous.path}|${path}`, from: previous.end, to: start, isSpace: false });
+      tokens.push({
+        key: `\u0002${previous.path}|${path}`,
+        from: previous.end,
+        to: start,
+        isSpace: false,
+      });
     }
   };
 
   doc.nodesBetween(from, to, (node, pos) => {
     // A figure or table counts as one unit, when it is wholly in the range. A reply can
     // hold a new table, and a range inside a caption is inside the figure, not across it.
-    const unit = (isProtected(node) && pos >= from && pos + node.nodeSize <= to) || (node.isLeaf && node.isBlock);
+    const unit =
+      (isProtected(node) && pos >= from && pos + node.nodeSize <= to) ||
+      (node.isLeaf && node.isBlock);
     if (unit) {
       const path = `${blockPath(doc.resolve(pos))}/${node.type.name}`;
       boundary(pos, path);
-      tokens.push({ key: `\u0003${JSON.stringify(node.toJSON())}`, from: pos, to: pos + node.nodeSize, isSpace: false });
+      tokens.push({
+        key: `\u0003${JSON.stringify(node.toJSON())}`,
+        from: pos,
+        to: pos + node.nodeSize,
+        isSpace: false,
+      });
       previous = { end: pos + node.nodeSize, path };
       return false;
     }
@@ -354,7 +386,7 @@ function tokenize(doc: ProseNode, from: number, to: number): Token[] {
       if (child.isText) {
         const start = Math.max(childFrom, from);
         const end = Math.min(childTo, to);
-        const text = (child.text ?? '').slice(start - childFrom, end - childFrom);
+        const text = (child.text ?? "").slice(start - childFrom, end - childFrom);
         const marks = marksKey(child);
         for (const match of text.matchAll(WORD)) {
           const tokenFrom = start + match.index;
@@ -475,10 +507,21 @@ function wholeSegmentHunk(
   }
   const openStart = !startsBlock && first?.isTextblock ? 1 : 0;
   const openEnd = !endsBlock && last?.isTextblock ? 1 : 0;
-  return { id: hunkId(), from: segment.from, to: segment.to, slice: new Slice(content, openStart, openEnd) };
+  return {
+    id: hunkId(),
+    from: segment.from,
+    to: segment.to,
+    slice: new Slice(content, openStart, openEnd),
+  };
 }
 
-function tokenHunks(oldTokens: Token[], newTokens: Token[], groups: Group[], reply: ProseNode, segment: { from: number; to: number }): Hunk[] {
+function tokenHunks(
+  oldTokens: Token[],
+  newTokens: Token[],
+  groups: Group[],
+  reply: ProseNode,
+  segment: { from: number; to: number },
+): Hunk[] {
   return groups.map((group) => {
     let from: number;
     let to: number;
@@ -509,18 +552,23 @@ export function applyHunks(doc: ProseNode, hunks: Hunk[]): Transform {
   return tr;
 }
 
-function tokensMatch(doc: Transform['doc'], from: number, to: number, expected: Token[]): boolean {
+function tokensMatch(doc: Transform["doc"], from: number, to: number, expected: Token[]): boolean {
   const got = tokenize(doc, from, to);
   if (got.length !== expected.length) return false;
   return got.every((token, index) => token.key === expected[index]!.key);
 }
 
-function segmentHunks(doc: ProseNode, segment: { from: number; to: number }, markdown: string, inlineOnly: boolean): Hunk[] {
+function segmentHunks(
+  doc: ProseNode,
+  segment: { from: number; to: number },
+  markdown: string,
+  inlineOnly: boolean,
+): Hunk[] {
   const text = markdown.trim();
   const oldTokens = segment.from < segment.to ? tokenize(doc, segment.from, segment.to) : [];
   const reply = text ? parseReply(text, doc.type.schema, inlineOnly) : null;
 
-  if (!reply || reply.textContent.trim() === '') {
+  if (!reply || reply.textContent.trim() === "") {
     // No new text for this stretch, so what was there goes.
     if (oldTokens.length === 0) return [];
     return [{ id: hunkId(), from: segment.from, to: segment.to, slice: Slice.empty }];
@@ -549,7 +597,7 @@ function segmentHunks(doc: ProseNode, segment: { from: number; to: number }, mar
 
 function ownType($pos: ResolvedPos): string {
   const node = $pos.parent;
-  return node.type.name === 'heading' ? `heading${String(node.attrs.level)}` : node.type.name;
+  return node.type.name === "heading" ? `heading${String(node.attrs.level)}` : node.type.name;
 }
 
 /**
@@ -589,7 +637,11 @@ export function keptNodesIntact(before: ProseNode, after: ProseNode, inlineOnly 
   if (inlineOnly) {
     return (
       was.length === now.length &&
-      was.every((node, i) => node.type === now[i]!.type && JSON.stringify(node.attrs) === JSON.stringify(now[i]!.attrs))
+      was.every(
+        (node, i) =>
+          node.type === now[i]!.type &&
+          JSON.stringify(node.attrs) === JSON.stringify(now[i]!.attrs),
+      )
     );
   }
   let matched = 0;
@@ -601,8 +653,8 @@ export function keptNodesIntact(before: ProseNode, after: ProseNode, inlineOnly 
 
 export class FigureSafetyError extends Error {
   constructor() {
-    super(t('That change would have altered a figure, so it was not applied.'));
-    this.name = 'FigureSafetyError';
+    super(t("That change would have altered a figure, so it was not applied."));
+    this.name = "FigureSafetyError";
   }
 }
 
@@ -613,7 +665,9 @@ export class FigureSafetyError extends Error {
 export function computeHunks(doc: ProseNode, plan: RewritePlan, reply: string): Hunk[] {
   const pieces = plan.inlineOnly ? [stripMarkers(reply)] : splitAtMarkers(reply, plan.kept.length);
   const segments = plan.inlineOnly ? [{ from: plan.from, to: plan.to }] : plan.segments;
-  const hunks = segments.flatMap((segment, index) => segmentHunks(doc, segment, pieces[index] ?? '', plan.inlineOnly));
+  const hunks = segments.flatMap((segment, index) =>
+    segmentHunks(doc, segment, pieces[index] ?? "", plan.inlineOnly),
+  );
   if (hunks.length > 0) {
     const tr = applyHunks(doc, hunks);
     if (!keptNodesIntact(doc, tr.doc, plan.inlineOnly)) throw new FigureSafetyError();
@@ -628,7 +682,7 @@ export function computeHunks(doc: ProseNode, plan: RewritePlan, reply: string): 
  */
 export function computeInsertion(doc: ProseNode, position: number, markdown: string): Hunk[] {
   const reply = parseReply(stripMarkers(markdown), doc.type.schema, false);
-  if (!reply || reply.textContent.trim() === '') return [];
+  if (!reply || reply.textContent.trim() === "") return [];
   const content: Fragment = reply.content;
 
   let pos = position;
@@ -648,7 +702,12 @@ export function computeInsertion(doc: ProseNode, position: number, markdown: str
   } else {
     const last = content.lastChild;
     const flows = content.firstChild?.isTextblock ? 1 : 0;
-    hunk = { id: hunkId(), from: pos, to: pos, slice: new Slice(content, flows, last?.isTextblock ? 1 : 0) };
+    hunk = {
+      id: hunkId(),
+      from: pos,
+      to: pos,
+      slice: new Slice(content, flows, last?.isTextblock ? 1 : 0),
+    };
   }
   const tr = applyHunks(doc, [hunk]);
   if (!keptNodesIntact(doc, tr.doc)) throw new FigureSafetyError();
@@ -656,17 +715,19 @@ export function computeInsertion(doc: ProseNode, position: number, markdown: str
 }
 
 /** Tidies what models tend to wrap around a rewrite. */
-export function cleanReply(reply: string, original = ''): string {
+export function cleanReply(reply: string, original = ""): string {
   let text = reply.trim();
   const fence = /^```[\w-]*\n([\s\S]*?)\n?```$/.exec(text);
   if (fence) text = fence[1]!.trim();
   // Models sometimes echo the block they were given, tags and all.
   const echoed = /^<selection\b[^>]*>\s*([\s\S]*?)\s*<\/selection>$/.exec(text);
   if (echoed) text = echoed[1]!.trim();
-  text = text.replace(/^(?:here(?:'|’)?s|here is|sure|certainly|okay|ok)\b[^\n]*:\s*\n+/i, '').trim();
+  text = text
+    .replace(/^(?:here(?:'|’)?s|here is|sure|certainly|okay|ok)\b[^\n]*:\s*\n+/i, "")
+    .trim();
   const open = text[0];
   const close = text[text.length - 1];
-  const quoted = (open === '"' && close === '"') || (open === '“' && close === '”');
+  const quoted = (open === '"' && close === '"') || (open === "“" && close === "”");
   // Only a wrapper if the original had none and there are no quotes inside it.
   if (quoted && !/^["“]/.test(original.trim()) && !/["“”]/.test(text.slice(1, -1))) {
     text = text.slice(1, -1).trim();

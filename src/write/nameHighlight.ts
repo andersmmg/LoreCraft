@@ -8,39 +8,43 @@
  * one. The whole document is scanned only when the set of names changes.
  */
 
-import { Extension } from '@tiptap/core';
-import type { Node as ProseNode } from '@tiptap/pm/model';
-import { Plugin, PluginKey, type Transaction } from '@tiptap/pm/state';
-import { AddMarkStep, RemoveMarkStep } from '@tiptap/pm/transform';
-import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
+import { Extension } from "@tiptap/core";
+import type { Node as ProseNode } from "@tiptap/pm/model";
+import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
+import { AddMarkStep, RemoveMarkStep } from "@tiptap/pm/transform";
+import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 
-import { followWikiLink } from '../editor/RichEditor';
-import type { NameMatcher } from './nameMatcher';
+import { followWikiLink } from "../editor/RichEditor";
+import type { NameMatcher } from "./nameMatcher";
 
 interface HighlightState {
   matcher: NameMatcher | null;
   decorations: DecorationSet;
 }
 
-export const nameHighlightKey = new PluginKey<HighlightState>('nameHighlight');
+export const nameHighlightKey = new PluginKey<HighlightState>("nameHighlight");
 
 /** Stands in for an inline node that is not text, one position wide like the node. */
-const OBJECT = '￼';
+const OBJECT = "￼";
 
-function blockDecorations(block: ProseNode, contentStart: number, matcher: NameMatcher): Decoration[] {
+function blockDecorations(
+  block: ProseNode,
+  contentStart: number,
+  matcher: NameMatcher,
+): Decoration[] {
   // Each character of the string sits at the same offset as in the block, which holds
   // because text counts UTF-16 units and every other inline node has size one.
-  let text = '';
+  let text = "";
   const linked: { from: number; to: number }[] = [];
   block.forEach((child, offset) => {
     if (child.isText) {
-      text += child.text ?? '';
+      text += child.text ?? "";
       // A name the author linked by hand is already a link to its page.
-      if (child.marks.some((m) => m.type.name === 'wikiLink')) {
+      if (child.marks.some((m) => m.type.name === "wikiLink")) {
         linked.push({ from: offset, to: offset + child.nodeSize });
       }
     } else {
-      text += child.type.name === 'hardBreak' ? '\n' : OBJECT;
+      text += child.type.name === "hardBreak" ? "\n" : OBJECT;
     }
   });
   const out: Decoration[] = [];
@@ -50,7 +54,7 @@ function blockDecorations(block: ProseNode, contentStart: number, matcher: NameM
       Decoration.inline(
         contentStart + match.start,
         contentStart + match.end,
-        { class: 'name-mention', 'data-wiki-target': match.title },
+        { class: "name-mention", "data-wiki-target": match.title },
         { inclusiveStart: false, inclusiveEnd: false, title: match.title },
       ),
     );
@@ -132,10 +136,11 @@ function trackCtrlKey() {
   if (trackingCtrl) return;
   trackingCtrl = true;
   const root = document.documentElement;
-  const update = (e: KeyboardEvent) => root.classList.toggle('write-ctrl-held', e.altKey || e.ctrlKey || e.metaKey);
-  window.addEventListener('keydown', update, true);
-  window.addEventListener('keyup', update, true);
-  window.addEventListener('blur', () => root.classList.remove('write-ctrl-held'));
+  const update = (e: KeyboardEvent) =>
+    root.classList.toggle("write-ctrl-held", e.altKey || e.ctrlKey || e.metaKey);
+  window.addEventListener("keydown", update, true);
+  window.addEventListener("keyup", update, true);
+  window.addEventListener("blur", () => root.classList.remove("write-ctrl-held"));
 }
 
 export function nameHighlightPlugin(getMatcher: () => NameMatcher | null): Plugin<HighlightState> {
@@ -152,17 +157,21 @@ export function nameHighlightPlugin(getMatcher: () => NameMatcher | null): Plugi
       },
       apply: (tr, value) => {
         const change = tr.getMeta(nameHighlightKey) as { matcher: NameMatcher | null } | undefined;
-        if (change) return { matcher: change.matcher, decorations: scanAll(tr.doc, change.matcher) };
+        if (change)
+          return { matcher: change.matcher, decorations: scanAll(tr.doc, change.matcher) };
         if (!tr.docChanged || !value.matcher) return value;
-        return { matcher: value.matcher, decorations: update(value.decorations, tr, value.matcher) };
+        return {
+          matcher: value.matcher,
+          decorations: update(value.decorations, tr, value.matcher),
+        };
       },
     },
     props: {
       decorations: (state) => nameHighlightKey.getState(state)?.decorations,
       handleClick: (_view, _pos, event) => {
         if (!event.altKey && !event.ctrlKey && !event.metaKey) return false;
-        const target = (event.target as HTMLElement).closest?.('.name-mention');
-        const title = target?.getAttribute('data-wiki-target');
+        const target = (event.target as HTMLElement).closest?.(".name-mention");
+        const title = target?.getAttribute("data-wiki-target");
         if (!title) return false;
         event.preventDefault();
         void followWikiLink(title, event);
@@ -175,7 +184,7 @@ export function nameHighlightPlugin(getMatcher: () => NameMatcher | null): Plugi
 /** Passes `getMatcher` the current names, or null while highlighting is off. */
 export function nameHighlightExtension(getMatcher: () => NameMatcher | null) {
   return Extension.create({
-    name: 'nameHighlight',
+    name: "nameHighlight",
     addProseMirrorPlugins() {
       return [nameHighlightPlugin(getMatcher)];
     },
@@ -186,5 +195,7 @@ export function nameHighlightExtension(getMatcher: () => NameMatcher | null) {
 export function setNameMatcher(view: EditorView, matcher: NameMatcher | null) {
   const current = nameHighlightKey.getState(view.state);
   if (!current || current.matcher === matcher) return;
-  view.dispatch(view.state.tr.setMeta(nameHighlightKey, { matcher }).setMeta('addToHistory', false));
+  view.dispatch(
+    view.state.tr.setMeta(nameHighlightKey, { matcher }).setMeta("addToHistory", false),
+  );
 }

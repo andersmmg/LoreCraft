@@ -3,8 +3,17 @@
  * normally lives in a worker, so a whole book can be read while the writer keeps typing.
  */
 
-import type { PmNode } from '../lib/types';
-import { analyze, countText, mergeCounts, segmentsFromDoc, type ProseOptions, type ProseReport, type ProseSegment, type TextCounts } from './analyze';
+import type { PmNode } from "../lib/types";
+import {
+  analyze,
+  countText,
+  mergeCounts,
+  segmentsFromDoc,
+  type ProseOptions,
+  type ProseReport,
+  type ProseSegment,
+  type TextCounts,
+} from "./analyze";
 
 interface SceneData {
   segments: ProseSegment[];
@@ -19,7 +28,7 @@ export interface AnalyzeRequest {
   /** The rest of the text, which `scope` is compared with. */
   rest: string[];
   names: string[];
-  options?: Omit<ProseOptions, 'names' | 'rest'>;
+  options?: Omit<ProseOptions, "names" | "rest">;
 }
 
 const EMPTY: TextCounts = { total: 0, counts: new Map() };
@@ -46,7 +55,7 @@ export class ProseEngine {
       const data = this.scenes.get(id);
       if (data) parts.push({ id, data });
     }
-    const key = parts.map((part) => `${part.id}:${part.data.stamp}`).join(',');
+    const key = parts.map((part) => `${part.id}:${part.data.stamp}`).join(",");
     if (this.rest?.key === key) return this.rest.counts;
     const counts = parts.length > 0 ? mergeCounts(parts.map((part) => part.data.counts)) : EMPTY;
     this.rest = { key, counts };
@@ -55,6 +64,10 @@ export class ProseEngine {
 
   analyze(request: AnalyzeRequest): ProseReport {
     const segments = request.scope.flatMap((id) => this.scenes.get(id)?.segments ?? []);
-    return analyze(segments, { ...request.options, names: request.names, rest: this.restCounts(request.rest) });
+    return analyze(segments, {
+      ...request.options,
+      names: request.names,
+      rest: this.restCounts(request.rest),
+    });
   }
 }

@@ -5,23 +5,34 @@
  * writing is what stands out and the two can never be mistaken for each other.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from "react";
 
-import { openBookSettings } from './BookSettings';
-import { WriteDataSync } from './shared';
-import { refreshStats, selectBook, useWrite } from './store';
-import { chartScale, isoDay, lastDays, tickLabel, writingStreaks, type ChartScale, type DayCount } from './progress';
-import { wordsText } from './WriteStatus';
-import { t } from '../lib/i18n';
-import { formatNumber } from '../lib/text';
-import { useLocale } from '../state/language';
-import { useSettings } from '../state/settings';
+import { openBookSettings } from "./BookSettings";
+import { WriteDataSync } from "./shared";
+import { refreshStats, selectBook, useWrite } from "./store";
+import {
+  chartScale,
+  isoDay,
+  lastDays,
+  tickLabel,
+  writingStreaks,
+  type ChartScale,
+  type DayCount,
+} from "./progress";
+import { wordsText } from "./WriteStatus";
+import { t } from "../lib/i18n";
+import { formatNumber } from "../lib/text";
+import { useLocale } from "../state/language";
+import { useSettings } from "../state/settings";
 
 const CHART_DAYS = 30;
 
 function shortDate(iso: string): string {
-  const [year, month, day] = iso.split('-').map(Number);
-  return new Date(year!, month! - 1, day).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const [year, month, day] = iso.split("-").map(Number);
+  return new Date(year!, month! - 1, day).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+  });
 }
 
 function Meter(props: { value: number; max: number; label: string }) {
@@ -36,7 +47,10 @@ function Meter(props: { value: number; max: number; label: string }) {
       aria-valuemax={max}
       aria-valuenow={Math.min(value, max)}
     >
-      <div className={`meter-fill${value >= max ? ' is-done' : ''}`} style={{ width: `${share * 100}%` }} />
+      <div
+        className={`meter-fill${value >= max ? " is-done" : ""}`}
+        style={{ width: `${share * 100}%` }}
+      />
     </div>
   );
 }
@@ -45,7 +59,10 @@ function Tile(props: { label: string; value: string; children?: React.ReactNode 
   return (
     <section className="stat-tile">
       <h2 className="stat-label">{props.label}</h2>
-      <p className="stat-value" data-testid={`stat-${props.label.toLowerCase().replace(/\s+/g, '-')}`}>
+      <p
+        className="stat-value"
+        data-testid={`stat-${props.label.toLowerCase().replace(/\s+/g, "-")}`}
+      >
         {props.value}
       </p>
       <div className="stat-detail">{props.children}</div>
@@ -54,8 +71,8 @@ function Tile(props: { label: string; value: string; children?: React.ReactNode 
 }
 
 function dayDescription(day: DayCount, isToday: boolean): string {
-  const when = isToday ? t('Today') : shortDate(day.day);
-  return t('{day}: {written} written, {removed} removed', {
+  const when = isToday ? t("Today") : shortDate(day.day);
+  return t("{day}: {written} written, {removed} removed", {
     day: when,
     written: formatNumber(day.added),
     removed: formatNumber(day.removed),
@@ -94,7 +111,7 @@ function DayChart({ bars, today, scale }: { bars: DayCount[]; today: string; sca
         {scale.ticks.map((tick) => (
           <div
             key={tick}
-            className={`chart-grid${tick === 0 ? ' is-baseline' : ''}`}
+            className={`chart-grid${tick === 0 ? " is-baseline" : ""}`}
             style={{ top: `${percent(scale.top - tick)}%` }}
           />
         ))}
@@ -102,20 +119,22 @@ function DayChart({ bars, today, scale }: { bars: DayCount[]; today: string; sca
           ref={columnsRef}
           className="chart-columns"
           role="list"
-          aria-label={t('Words written and removed each day, last {count} days', { count: CHART_DAYS })}
+          aria-label={t("Words written and removed each day, last {count} days", {
+            count: CHART_DAYS,
+          })}
           onMouseLeave={() => setActiveAt(null)}
           onKeyDown={(e) => {
             if (e.altKey || e.ctrlKey) return;
-            if (e.key === 'ArrowRight') {
+            if (e.key === "ArrowRight") {
               e.preventDefault();
               focusColumn(tabAt + 1);
-            } else if (e.key === 'ArrowLeft') {
+            } else if (e.key === "ArrowLeft") {
               e.preventDefault();
               focusColumn(tabAt - 1);
-            } else if (e.key === 'Home') {
+            } else if (e.key === "Home") {
               e.preventDefault();
               focusColumn(0);
-            } else if (e.key === 'End') {
+            } else if (e.key === "End") {
               e.preventDefault();
               focusColumn(bars.length - 1);
             }
@@ -124,7 +143,7 @@ function DayChart({ bars, today, scale }: { bars: DayCount[]; today: string; sca
           {bars.map((day, i) => (
             <div
               key={day.day}
-              className={`chart-column${activeAt === i ? ' is-active' : ''}`}
+              className={`chart-column${activeAt === i ? " is-active" : ""}`}
               role="listitem"
               data-column={i}
               tabIndex={i === tabAt ? 0 : -1}
@@ -139,7 +158,7 @@ function DayChart({ bars, today, scale }: { bars: DayCount[]; today: string; sca
               {day.added > 0 && (
                 <div
                   className="chart-bar chart-bar-up"
-                  data-testid={day.day === today ? 'chart-today-added' : undefined}
+                  data-testid={day.day === today ? "chart-today-added" : undefined}
                   style={{ bottom: `${100 - baseline}%`, height: `${percent(day.added)}%` }}
                 />
               )}
@@ -163,18 +182,20 @@ function DayChart({ bars, today, scale }: { bars: DayCount[]; today: string; sca
         </div>
         {active && activeAt !== null && (
           <div
-            className={`chart-tooltip${activeAt < 6 ? ' is-start' : activeAt > bars.length - 7 ? ' is-end' : ''}`}
+            className={`chart-tooltip${activeAt < 6 ? " is-start" : activeAt > bars.length - 7 ? " is-end" : ""}`}
             style={{ left: `${((activeAt + 0.5) / bars.length) * 100}%` }}
             aria-hidden="true"
           >
-            <div className="chart-tooltip-day">{active.day === today ? t('Today') : shortDate(active.day)}</div>
+            <div className="chart-tooltip-day">
+              {active.day === today ? t("Today") : shortDate(active.day)}
+            </div>
             <div className="chart-tooltip-row">
               <span className="chart-key chart-key-up" />
-              <strong>{formatNumber(active.added)}</strong> {t('written')}
+              <strong>{formatNumber(active.added)}</strong> {t("written")}
             </div>
             <div className="chart-tooltip-row">
               <span className="chart-key chart-key-down" />
-              <strong>{formatNumber(active.removed)}</strong> {t('removed')}
+              <strong>{formatNumber(active.removed)}</strong> {t("removed")}
             </div>
           </div>
         )}
@@ -185,10 +206,10 @@ function DayChart({ bars, today, scale }: { bars: DayCount[]; today: string; sca
           (bars.length - 1 - i) % 7 === 0 ? (
             <span
               key={day.day}
-              className={`chart-xlabel${i === bars.length - 1 ? ' is-last' : ''}`}
+              className={`chart-xlabel${i === bars.length - 1 ? " is-last" : ""}`}
               style={{ left: `${((i + 0.5) / bars.length) * 100}%` }}
             >
-              {i === bars.length - 1 ? t('Today') : shortDate(day.day)}
+              {i === bars.length - 1 ? t("Today") : shortDate(day.day)}
             </span>
           ) : null,
         )}
@@ -221,7 +242,8 @@ export function StatsView({ bookId: routeBook }: { bookId?: string }) {
   const bars = useMemo(() => lastDays(days, CHART_DAYS, today), [days, today]);
   const streak = useMemo(() => writingStreaks(days, today), [days, today]);
   const scale = useMemo(
-    () => chartScale(Math.max(...bars.map((b) => b.added)), Math.max(...bars.map((b) => b.removed))),
+    () =>
+      chartScale(Math.max(...bars.map((b) => b.added)), Math.max(...bars.map((b) => b.removed))),
     [bars],
   );
   const written = bars.reduce((sum, b) => sum + b.added, 0);
@@ -234,8 +256,8 @@ export function StatsView({ bookId: routeBook }: { bookId?: string }) {
     return (
       <div className="view-pad">
         <WriteDataSync />
-        <h1 className="view-title">{t('Writing stats')}</h1>
-        <p className="muted">{t('Add a book to see your progress.')}</p>
+        <h1 className="view-title">{t("Writing stats")}</h1>
+        <p className="muted">{t("Add a book to see your progress.")}</p>
       </div>
     );
   }
@@ -244,49 +266,51 @@ export function StatsView({ bookId: routeBook }: { bookId?: string }) {
     <div className="view-pad stats-view">
       <WriteDataSync />
       <header className="stats-header">
-        <h1 className="view-title stats-title">{t('Writing stats: {title}', { title: book.title })}</h1>
+        <h1 className="view-title stats-title">
+          {t("Writing stats: {title}", { title: book.title })}
+        </h1>
         <button type="button" className="btn btn-sm" onClick={() => void openBookSettings()}>
-          {t('Book settings')}
+          {t("Book settings")}
         </button>
       </header>
 
       <div className="stat-row">
-        <Tile label={t('Today')} value={wordsText(writtenToday)}>
+        <Tile label={t("Today")} value={wordsText(writtenToday)}>
           {goal > 0 ? (
             <>
-              <Meter value={writtenToday} max={goal} label={t('Daily word goal')} />
+              <Meter value={writtenToday} max={goal} label={t("Daily word goal")} />
               <span>
                 {writtenToday >= goal
-                  ? t('Goal reached: {goal} a day', { goal: formatNumber(goal) })
-                  : t('Goal: {goal} a day', { goal: formatNumber(goal) })}
+                  ? t("Goal reached: {goal} a day", { goal: formatNumber(goal) })
+                  : t("Goal: {goal} a day", { goal: formatNumber(goal) })}
               </span>
             </>
           ) : (
-            <span>{t('No daily goal set')}</span>
+            <span>{t("No daily goal set")}</span>
           )}
         </Tile>
         <Tile
-          label={t('Writing streak')}
+          label={t("Writing streak")}
           value={
             streak.current === 1
-              ? t('{count} day', { count: formatNumber(streak.current) })
-              : t('{count} days', { count: formatNumber(streak.current) })
+              ? t("{count} day", { count: formatNumber(streak.current) })
+              : t("{count} days", { count: formatNumber(streak.current) })
           }
         >
           <span>
             {streak.longest === 1
-              ? t('Longest {count} day', { count: formatNumber(streak.longest) })
-              : t('Longest {count} days', { count: formatNumber(streak.longest) })}
+              ? t("Longest {count} day", { count: formatNumber(streak.longest) })
+              : t("Longest {count} days", { count: formatNumber(streak.longest) })}
           </span>
         </Tile>
-        <Tile label={t('Book total')} value={wordsText(words)}>
+        <Tile label={t("Book total")} value={wordsText(words)}>
           {target > 0 ? (
             <>
-              <Meter value={words} max={target} label={t('Book word target')} />
+              <Meter value={words} max={target} label={t("Book word target")} />
               <span>
                 {words >= target
-                  ? t('Target reached: {target}', { target: formatNumber(target) })
-                  : t('Target: {target} ({percent}%)', {
+                  ? t("Target reached: {target}", { target: formatNumber(target) })
+                  : t("Target: {target} ({percent}%)", {
                       target: formatNumber(target),
                       percent: Math.round((words / target) * 100),
                     })}
@@ -294,7 +318,7 @@ export function StatsView({ bookId: routeBook }: { bookId?: string }) {
             </>
           ) : (
             <button type="button" className="link-button" onClick={() => void openBookSettings()}>
-              {t('Set a target')}
+              {t("Set a target")}
             </button>
           )}
         </Tile>
@@ -303,33 +327,48 @@ export function StatsView({ bookId: routeBook }: { bookId?: string }) {
       <section className="stats-chart" aria-labelledby="stats-chart-title">
         <div className="stats-chart-head">
           <div>
-            <h2 id="stats-chart-title" className="stats-chart-title">{t('Last {count} days', { count: CHART_DAYS })}</h2>
+            <h2 id="stats-chart-title" className="stats-chart-title">
+              {t("Last {count} days", { count: CHART_DAYS })}
+            </h2>
             <p className="muted small">
-              {t('{written} written, {removed} removed', { written: formatNumber(written), removed: formatNumber(removed) })}
+              {t("{written} written, {removed} removed", {
+                written: formatNumber(written),
+                removed: formatNumber(removed),
+              })}
             </p>
           </div>
           <div className="chart-legend">
-            <span><span className="chart-swatch chart-swatch-up" />{t('Written')}</span>
-            <span><span className="chart-swatch chart-swatch-down" />{t('Removed')}</span>
+            <span>
+              <span className="chart-swatch chart-swatch-up" />
+              {t("Written")}
+            </span>
+            <span>
+              <span className="chart-swatch chart-swatch-down" />
+              {t("Removed")}
+            </span>
           </div>
         </div>
         <DayChart bars={bars} today={today} scale={scale} />
       </section>
 
       <details className="stats-table">
-        <summary>{t('Show as a table')}</summary>
+        <summary>{t("Show as a table")}</summary>
         <table className="data-table">
           <thead>
             <tr>
-              <th scope="col">{t('Day')}</th>
-              <th scope="col" className="is-number">{t('Written')}</th>
-              <th scope="col" className="is-number">{t('Removed')}</th>
+              <th scope="col">{t("Day")}</th>
+              <th scope="col" className="is-number">
+                {t("Written")}
+              </th>
+              <th scope="col" className="is-number">
+                {t("Removed")}
+              </th>
             </tr>
           </thead>
           <tbody>
             {[...bars].reverse().map((day) => (
               <tr key={day.day}>
-                <td>{day.day === today ? t('Today') : shortDate(day.day)}</td>
+                <td>{day.day === today ? t("Today") : shortDate(day.day)}</td>
                 <td className="is-number">{formatNumber(day.added)}</td>
                 <td className="is-number">{formatNumber(day.removed)}</td>
               </tr>

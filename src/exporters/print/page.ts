@@ -4,28 +4,34 @@
  * has its own renderer process, so a long layout does not freeze the main window.
  */
 
-import { invoke } from '@tauri-apps/api/core';
+import { invoke } from "@tauri-apps/api/core";
 
-import '@fontsource/source-serif-4/400.css';
-import '@fontsource/source-serif-4/400-italic.css';
-import '@fontsource/source-serif-4/700.css';
-import '@fontsource/source-serif-4/700-italic.css';
-import '@fontsource/libertinus-serif/400.css';
-import '@fontsource/libertinus-serif/400-italic.css';
-import '@fontsource/libertinus-serif/700.css';
-import '@fontsource/courier-prime/400.css';
-import '@fontsource/courier-prime/400-italic.css';
-import '@fontsource/courier-prime/700.css';
-import '@fontsource/courier-prime/700-italic.css';
-import '@fontsource/inter/400.css';
-import '@fontsource/inter/600.css';
+import "@fontsource/source-serif-4/400.css";
+import "@fontsource/source-serif-4/400-italic.css";
+import "@fontsource/source-serif-4/700.css";
+import "@fontsource/source-serif-4/700-italic.css";
+import "@fontsource/libertinus-serif/400.css";
+import "@fontsource/libertinus-serif/400-italic.css";
+import "@fontsource/libertinus-serif/700.css";
+import "@fontsource/courier-prime/400.css";
+import "@fontsource/courier-prime/400-italic.css";
+import "@fontsource/courier-prime/700.css";
+import "@fontsource/courier-prime/700-italic.css";
+import "@fontsource/inter/400.css";
+import "@fontsource/inter/600.css";
 
-import '../../styles/print.css';
-import printCss from '../../styles/print.css?raw';
+import "../../styles/print.css";
+import printCss from "../../styles/print.css?raw";
 
-import { readAssetBase64 } from '../assets';
-import { ASSET_URL_PREFIX, NO_HEAD_STYLE, RUNNING_HEAD_ATTRIBUTE, headStyles, headWords } from './constants';
-import { glyphSampleText, marginBoxFonts, namedPageRules, pageNamesFromMarkers } from './native';
+import { readAssetBase64 } from "../assets";
+import {
+  ASSET_URL_PREFIX,
+  NO_HEAD_STYLE,
+  RUNNING_HEAD_ATTRIBUTE,
+  headStyles,
+  headWords,
+} from "./constants";
+import { glyphSampleText, marginBoxFonts, namedPageRules, pageNamesFromMarkers } from "./native";
 
 interface Job {
   title: string;
@@ -57,14 +63,15 @@ const pageCss: string[] = [];
  * whatever reaches over a page's edge on the page beside it, so a marker's letters sit just
  * inside its element: below the top for a start, above the bottom for an end.
  */
-const MARKER_STYLE = 'float: left; width: 0; height: 0; overflow: visible; white-space: nowrap; font: 6px/6px sans-serif;';
+const MARKER_STYLE =
+  "float: left; width: 0; height: 0; overflow: visible; white-space: nowrap; font: 6px/6px sans-serif;";
 const END_MARKER_STYLE = `${MARKER_STYLE} position: relative; top: -8px;`;
 let markerCount = 0;
 
 function marker(end = false): { element: HTMLSpanElement; key: string } {
   markerCount += 1;
-  const element = document.createElement('span');
-  element.setAttribute('style', end ? END_MARKER_STYLE : MARKER_STYLE);
+  const element = document.createElement("span");
+  element.setAttribute("style", end ? END_MARKER_STYLE : MARKER_STYLE);
   element.textContent = `LCMK${markerCount}Q`;
   return { element, key: String(markerCount) };
 }
@@ -75,25 +82,28 @@ function marker(end = false): { element: HTMLSpanElement; key: string } {
  * is set so each comes from the style sheet, make both engines agree.
  */
 function wholePixelLineHeights() {
-  const elements = [...document.body.querySelectorAll<HTMLElement>('*')];
+  const elements = [...document.body.querySelectorAll<HTMLElement>("*")];
   const heights = elements.map((element) => getComputedStyle(element).lineHeight);
   elements.forEach((element, index) => {
     const height = heights[index];
-    if (!height!.endsWith('px')) return;
+    if (!height!.endsWith("px")) return;
     const pixels = Number.parseFloat(height!);
     if (Number.isFinite(pixels)) element.style.lineHeight = `${Math.round(pixels)}px`;
   });
 }
 
 /** The page each element starts on, from markers placed at its start. */
-async function nativeMeasure(elements: HTMLElement[], idPrefix: string): Promise<Record<string, number>> {
+async function nativeMeasure(
+  elements: HTMLElement[],
+  idPrefix: string,
+): Promise<Record<string, number>> {
   const placed = elements.map((element, index) => {
     element.id ||= `${idPrefix}-${index + 1}`;
     const mark = marker();
     element.prepend(mark.element);
     return { id: element.id, ...mark };
   });
-  const measured = await call<Measured>('print.measure');
+  const measured = await call<Measured>("print.measure");
   const pages: Record<string, number> = {};
   for (const { id, element, key } of placed) {
     element.remove();
@@ -109,7 +119,7 @@ async function nativeMeasure(elements: HTMLElement[], idPrefix: string): Promise
  * PDF holds those fonts for it to borrow.
  */
 async function nativeLayout(): Promise<{ css: string; pageNames: string[] }> {
-  const css = pageCss.join('\n');
+  const css = pageCss.join("\n");
   const named: { element: HTMLElement; name: string }[] = [];
   for (const { selector, name } of namedPageRules(`${printCss}\n${css}`)) {
     let found: HTMLElement[] = [];
@@ -122,7 +132,11 @@ async function nativeLayout(): Promise<{ css: string; pageNames: string[] }> {
   }
   // In document order, so a named page inside another one wins.
   named.sort((a, b) =>
-    a.element === b.element ? 0 : a.element.compareDocumentPosition(b.element) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+    a.element === b.element
+      ? 0
+      : a.element.compareDocumentPosition(b.element) & Node.DOCUMENT_POSITION_FOLLOWING
+        ? -1
+        : 1,
   );
   const placed = named.map(({ element, name }) => {
     const start = marker();
@@ -131,28 +145,31 @@ async function nativeLayout(): Promise<{ css: string; pageNames: string[] }> {
     element.append(end.element);
     return { name, start: start.key, end: end.key, elements: [start.element, end.element] };
   });
-  const samples = document.createElement('div');
-  samples.setAttribute('style', 'position: absolute; top: 0; left: 0; width: 0; height: 0; overflow: visible; white-space: nowrap;');
+  const samples = document.createElement("div");
+  samples.setAttribute(
+    "style",
+    "position: absolute; top: 0; left: 0; width: 0; height: 0; overflow: visible; white-space: nowrap;",
+  );
   const letters = glyphSampleText(css);
   for (const font of marginBoxFonts(css)) {
-    const sample = document.createElement('span');
+    const sample = document.createElement("span");
     sample.style.fontFamily = font.family;
-    sample.style.fontStyle = font.italic ? 'italic' : 'normal';
-    sample.style.fontWeight = font.bold ? '700' : '400';
-    sample.style.fontSize = '6px';
+    sample.style.fontStyle = font.italic ? "italic" : "normal";
+    sample.style.fontWeight = font.bold ? "700" : "400";
+    sample.style.fontSize = "6px";
     sample.textContent = letters;
     samples.append(sample);
   }
   document.body.prepend(samples);
   await document.fonts.ready;
-  const measured = await call<Measured>('print.measure');
+  const measured = await call<Measured>("print.measure");
   samples.remove();
   placed.forEach((p) => p.elements.forEach((element) => element.remove()));
   return { css, pageNames: pageNamesFromMarkers(measured.pages, placed, measured.markers ?? {}) };
 }
 
 function call<T>(method: string, params?: unknown): Promise<T> {
-  return invoke<T>('rpc', { method, params: params ?? null });
+  return invoke<T>("rpc", { method, params: params ?? null });
 }
 
 function blobUrl(base64: string, mime: string): string {
@@ -163,26 +180,26 @@ function blobUrl(base64: string, mime: string): string {
 }
 
 /** A browser works out the real type of an image from its bytes, so this need not be exact. */
-const ANY_IMAGE = 'image/png';
+const ANY_IMAGE = "image/png";
 
 /** Each image's file is fetched once, however many times it appears. */
 async function loadPictures(root: DocumentFragment) {
-  const pictures = [...root.querySelectorAll('img')].filter((img) =>
-    (img.getAttribute('src') ?? '').startsWith(ASSET_URL_PREFIX),
+  const pictures = [...root.querySelectorAll("img")].filter((img) =>
+    (img.getAttribute("src") ?? "").startsWith(ASSET_URL_PREFIX),
   );
   const urls = new Map<string, string | null>();
   for (const img of pictures) {
-    const id = (img.getAttribute('src') ?? '').slice(ASSET_URL_PREFIX.length);
+    const id = (img.getAttribute("src") ?? "").slice(ASSET_URL_PREFIX.length);
     if (!urls.has(id)) {
       const base64 = await readAssetBase64(id);
       urls.set(id, base64 === null ? null : blobUrl(base64, ANY_IMAGE));
     }
     const url = urls.get(id);
     if (url) {
-      img.setAttribute('src', url);
+      img.setAttribute("src", url);
     } else {
-      const note = document.createElement('em');
-      note.textContent = `[image: ${img.getAttribute('alt') ?? ''}]`;
+      const note = document.createElement("em");
+      note.textContent = `[image: ${img.getAttribute("alt") ?? ""}]`;
       img.replaceWith(note);
     }
   }
@@ -203,7 +220,7 @@ async function settled() {
 function linkTo(elements: HTMLElement[], idPrefix: string): HTMLAnchorElement[] {
   return elements.map((element, index) => {
     element.id ||= `${idPrefix}-${index + 1}`;
-    const probe = document.createElement('a');
+    const probe = document.createElement("a");
     probe.href = `#${element.id}`;
     probe.hidden = true;
     document.body.append(probe);
@@ -217,14 +234,14 @@ function linkTo(elements: HTMLElement[], idPrefix: string): HTMLAnchorElement[] 
  * what comes after it, because left and right pages hold the same width of text.
  */
 async function startOnRightHandPages() {
-  const starts = [...document.querySelectorAll<HTMLElement>('[data-right-page]')];
+  const starts = [...document.querySelectorAll<HTMLElement>("[data-right-page]")];
   if (starts.length === 0) return;
   let destinations: Record<string, number>;
   if (native) {
-    destinations = await nativeMeasure(starts, 'right-page');
+    destinations = await nativeMeasure(starts, "right-page");
   } else {
-    const probes = linkTo(starts, 'right-page');
-    const measured = await call<{ destinations: Record<string, number> }>('print.measure');
+    const probes = linkTo(starts, "right-page");
+    const measured = await call<{ destinations: Record<string, number> }>("print.measure");
     probes.forEach((probe) => probe.remove());
     destinations = measured.destinations;
   }
@@ -232,8 +249,8 @@ async function startOnRightHandPages() {
   for (const start of starts) {
     const page = destinations[start.id];
     if (page && (page + added) % 2 === 0) {
-      const blank = document.createElement('div');
-      blank.className = 'blank-page new-page';
+      const blank = document.createElement("div");
+      blank.className = "blank-page new-page";
       start.before(blank);
       added += 1;
     }
@@ -248,7 +265,7 @@ async function startOnRightHandPages() {
  */
 function quietOpeningPages(openers: HTMLElement[], destinations: Record<string, number>) {
   const rules = openers.flatMap((opener) => {
-    const name = opener.getAttribute(RUNNING_HEAD_ATTRIBUTE) ?? '';
+    const name = opener.getAttribute(RUNNING_HEAD_ATTRIBUTE) ?? "";
     const page = destinations[opener.id];
     // The name goes into a style sheet, so it must be one the document builder made.
     if (!/^running-\d+$/.test(name) || !page) return [];
@@ -261,8 +278,8 @@ function quietOpeningPages(openers: HTMLElement[], destinations: Record<string, 
     ];
   });
   if (rules.length === 0) return;
-  const style = document.createElement('style');
-  style.textContent = rules.join('\n');
+  const style = document.createElement("style");
+  style.textContent = rules.join("\n");
   document.head.append(style);
   pageCss.push(style.textContent);
 }
@@ -272,38 +289,40 @@ function quietOpeningPages(openers: HTMLElement[], destinations: Record<string, 
  * running head where a chapter opens. Neither changes where the pages break.
  */
 async function fillPageNumbers() {
-  const slots = [...document.querySelectorAll<HTMLElement>('[data-page-of]')];
+  const slots = [...document.querySelectorAll<HTMLElement>("[data-page-of]")];
   const openers = [...document.querySelectorAll<HTMLElement>(`[${RUNNING_HEAD_ATTRIBUTE}]`)];
   if (slots.length === 0 && openers.length === 0) return;
   let destinations: Record<string, number>;
   if (native) {
     const targets = slots
-      .map((slot) => document.getElementById(slot.dataset.pageOf ?? ''))
+      .map((slot) => document.getElementById(slot.dataset.pageOf ?? ""))
       .filter((target): target is HTMLElement => target !== null);
-    destinations = await nativeMeasure([...openers, ...targets], 'chapter-start');
+    destinations = await nativeMeasure([...openers, ...targets], "chapter-start");
   } else {
-    const probes = linkTo(openers, 'chapter-start');
-    const measured = await call<{ pages: number; destinations: Record<string, number> }>('print.measure');
+    const probes = linkTo(openers, "chapter-start");
+    const measured = await call<{ pages: number; destinations: Record<string, number> }>(
+      "print.measure",
+    );
     probes.forEach((probe) => probe.remove());
     destinations = measured.destinations;
   }
   quietOpeningPages(openers, destinations);
   for (const slot of slots) {
-    const page = destinations[slot.dataset.pageOf ?? ''];
+    const page = destinations[slot.dataset.pageOf ?? ""];
     if (page) slot.textContent = String(page);
     // Without a number, the leader dots would point at nothing.
-    else slot.parentElement?.querySelector('.toc-dots')?.remove();
+    else slot.parentElement?.querySelector(".toc-dots")?.remove();
     if (!page) slot.remove();
   }
   await document.fonts.ready;
 }
 
 async function run() {
-  const job = await call<Job>('print.job');
+  const job = await call<Job>("print.job");
   document.title = job.title;
   document.documentElement.lang = job.language;
   native = job.native === true;
-  const style = document.createElement('style');
+  const style = document.createElement("style");
   style.textContent = job.css;
   document.head.append(style);
   pageCss.push(job.css);
@@ -311,12 +330,12 @@ async function run() {
     // After the document's own rules, so these win. WebKit also drops a margin at the top
     // of a page even after a forced break, where Chromium keeps it, so a chapter title
     // would start higher. A block formatting context keeps the margin inside the section.
-    const layout = document.createElement('style');
-    layout.textContent = `.new-page, [data-right-page] { display: flow-root; }\n${job.layoutCss ?? ''}`;
+    const layout = document.createElement("style");
+    layout.textContent = `.new-page, [data-right-page] { display: flow-root; }\n${job.layoutCss ?? ""}`;
     document.head.append(layout);
   }
   // Inside a template, nothing loads until it is ready.
-  const template = document.createElement('template');
+  const template = document.createElement("template");
   template.innerHTML = job.html;
   await loadPictures(template.content);
   document.body.append(template.content);
@@ -324,10 +343,13 @@ async function run() {
   if (native) wholePixelLineHeights();
   await startOnRightHandPages();
   await fillPageNumbers();
-  await call('print.finish', native ? await nativeLayout() : undefined);
+  await call("print.finish", native ? await nativeLayout() : undefined);
 }
 
 run().catch((error: unknown) => {
-  const message = error instanceof Error ? error.message : (error as { message?: string })?.message ?? String(error);
-  void call('print.fail', { message });
+  const message =
+    error instanceof Error
+      ? error.message
+      : ((error as { message?: string })?.message ?? String(error));
+  void call("print.fail", { message });
 });

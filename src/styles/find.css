@@ -14,8 +14,19 @@
   font-family: var(--font-ui);
   font-size: 0.875rem;
 }
-.find-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; min-width: 0; }
-.find-input { flex: 1 1 8rem; min-width: 0; padding-top: 0.125rem; padding-bottom: 0.125rem; }
+.find-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.find-input {
+  flex: 1 1 8rem;
+  min-width: 0;
+  padding-top: 0.125rem;
+  padding-bottom: 0.125rem;
+}
 .find-count {
   flex: none;
   min-width: 4.75rem;
@@ -26,19 +37,28 @@
   font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
 }
-.find-count.is-none { color: var(--danger); }
-.find-bar .btn { flex: none; }
+.find-count.is-none {
+  color: var(--danger);
+}
+.find-bar .btn {
+  flex: none;
+}
 /* Not disabled outright: these can have the keyboard when the matches run out. */
-.find-bar .btn[aria-disabled='true'] { opacity: 0.5; cursor: default; }
-.find-toggle[aria-pressed='true'],
-.find-toggle[aria-pressed='true']:hover:not(:disabled) {
+.find-bar .btn[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+.find-toggle[aria-pressed="true"],
+.find-toggle[aria-pressed="true"]:hover:not(:disabled) {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-text);
 }
 
 /* While the bar has the keyboard, the selection's menu would only be in the way. */
-body:has(.find-bar:focus-within) .ai-menu { display: none; }
+body:has(.find-bar:focus-within) .ai-menu {
+  display: none;
+}
 
 /* Colored with the theme's tokens, so all of them keep readable text. */
 .find-match {
@@ -51,4 +71,6 @@ body:has(.find-bar:focus-within) .ai-menu { display: none; }
   background: var(--warning);
   color: var(--bg);
 }
-.ProseMirror .find-match.find-match-current { box-shadow: 0 0 0 0.0625em var(--warning); }
+.ProseMirror .find-match.find-match-current {
+  box-shadow: 0 0 0 0.0625em var(--warning);
+}

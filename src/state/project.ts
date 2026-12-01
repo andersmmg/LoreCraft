@@ -1,8 +1,8 @@
-import { create } from 'zustand';
+import { create } from "zustand";
 
-import type { ProjectStatus, TitleEntry } from '../lib/types';
-import * as api from '../lib/api';
-import { titleKey } from '../lib/text';
+import type { ProjectStatus, TitleEntry } from "../lib/types";
+import * as api from "../lib/api";
+import { titleKey } from "../lib/text";
 
 interface ProjectStore {
   status: ProjectStatus;
@@ -10,7 +10,7 @@ interface ProjectStore {
 }
 
 export const useProject = create<ProjectStore>((set) => ({
-  status: { open: false, name: '', path: null, dirty: false },
+  status: { open: false, name: "", path: null, dirty: false },
   setStatus: (status) => set({ status }),
 }));
 

@@ -6,11 +6,19 @@
   { "note": "punctuation-only tokens", "text": "one - two -- three", "words": 3 },
   { "note": "hyphens stay inside a word", "text": "well-known mother-in-law", "words": 2 },
   { "note": "apostrophes stay inside a word", "text": "don't stop Kel'Thuzad's", "words": 3 },
-  { "note": "no space after a comma stays one token, as it always has", "text": "foo,bar baz", "words": 2 },
+  {
+    "note": "no space after a comma stays one token, as it always has",
+    "text": "foo,bar baz",
+    "words": 2
+  },
   { "note": "abbreviations and numbers", "text": "e.g. 3.14 is 1,000", "words": 4 },
   { "note": "line breaks and tabs", "text": "one\ntwo\tthree", "words": 3 },
   { "note": "no-break space", "text": "one two", "words": 2 },
-  { "note": "next-line control counts as a space on both sides", "text": "one\u0085two", "words": 2 },
+  {
+    "note": "next-line control counts as a space on both sides",
+    "text": "one\u0085two",
+    "words": 2
+  },
   { "note": "zero-width space is not a space", "text": "one​two", "words": 1 },
   { "note": "byte order mark is not a space", "text": "one﻿two", "words": 1 },
 
@@ -44,9 +52,17 @@
   { "note": "combining voiced mark is part of its kana", "text": "が", "words": 1 },
   { "note": "halfwidth katakana with a voiced mark", "text": "ｶﾞｷ", "words": 2 },
 
-  { "note": "Korean is written with spaces, so counts by word", "text": "나는 학교에 간다", "words": 3 },
+  {
+    "note": "Korean is written with spaces, so counts by word",
+    "text": "나는 학교에 간다",
+    "words": 3
+  },
 
-  { "note": "Thai is estimated at one word per four letters", "text": "ภาษาไทยเป็นภาษาที่สวยงาม", "words": 6 },
+  {
+    "note": "Thai is estimated at one word per four letters",
+    "text": "ภาษาไทยเป็นภาษาที่สวยงาม",
+    "words": 6
+  },
   { "note": "Thai marks are not letters", "text": "สวัสดี", "words": 1 },
   { "note": "Thai runs are counted apart", "text": "สวัสดี ครับ", "words": 2 },
   { "note": "Thai digits are a number", "text": "๑๒๓", "words": 1 },

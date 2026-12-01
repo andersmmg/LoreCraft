@@ -4,15 +4,15 @@
  * the writer stops it, the project closes, or indexing is turned off.
  */
 
-import { listen } from '@tauri-apps/api/event';
-import { create } from 'zustand';
+import { listen } from "@tauri-apps/api/event";
+import { create } from "zustand";
 
-import { toast } from '../shell/toasts';
-import { errorMessage } from '../lib/rpc';
-import type { Settings } from '../lib/settings';
-import { useProject } from '../state/project';
-import { useSettings } from '../state/settings';
-import { meaningApi, type MeaningStatus } from './api';
+import { toast } from "../shell/toasts";
+import { errorMessage } from "../lib/rpc";
+import type { Settings } from "../lib/settings";
+import { useProject } from "../state/project";
+import { useSettings } from "../state/settings";
+import { meaningApi, type MeaningStatus } from "./api";
 
 interface MeaningStore {
   status: MeaningStatus | null;
@@ -56,7 +56,7 @@ async function pump() {
       }
       const status = await meaningApi.step();
       publish(status);
-      if (status.state === 'indexing') {
+      if (status.state === "indexing") {
         await sleep(BETWEEN_BATCHES_MS);
         continue;
       }
@@ -64,7 +64,7 @@ async function pump() {
     }
   } catch (e) {
     // The app is closing or the project has gone, and the next wake starts over.
-    console.warn('search by meaning:', errorMessage(e));
+    console.warn("search by meaning:", errorMessage(e));
   } finally {
     pumping = false;
   }
@@ -92,7 +92,7 @@ export async function clearIndex() {
 }
 
 /** Changes the settings. The native side must have them before it is asked to act on them. */
-export async function saveMeaningSettings(patch: Partial<Settings['ai']['embeddings']>) {
+export async function saveMeaningSettings(patch: Partial<Settings["ai"]["embeddings"]>) {
   await useSettings.getState().update({ ai: { embeddings: patch } });
   wakeIndexing();
 }
@@ -104,12 +104,15 @@ export async function downloadModel() {
   if (downloading) return;
   downloading = true;
   const poll = window.setInterval(() => {
-    void meaningApi.status().then(publish).catch(() => {});
+    void meaningApi
+      .status()
+      .then(publish)
+      .catch(() => {});
   }, DOWNLOAD_POLL_MS);
   try {
     publish(await meaningApi.download());
   } catch (e) {
-    toast(errorMessage(e), 'error');
+    toast(errorMessage(e), "error");
     publish(await meaningApi.status().catch(() => null));
   } finally {
     window.clearInterval(poll);
@@ -141,11 +144,17 @@ export function startIndexing() {
     }
   });
   let timer: number | undefined;
-  void listen<{ entity: string }>('data://changed', (event) => {
-    if (!enabled() || !['pages', 'pageContent', 'nodeContent', 'nodes', 'books', 'all'].includes(event.payload.entity)) return;
-    if (useMeaning.getState().status?.state === 'failed') return;
+  void listen<{ entity: string }>("data://changed", (event) => {
+    if (
+      !enabled() ||
+      !["pages", "pageContent", "nodeContent", "nodes", "books", "all"].includes(
+        event.payload.entity,
+      )
+    )
+      return;
+    if (useMeaning.getState().status?.state === "failed") return;
     window.clearTimeout(timer);
-    timer = window.setTimeout(wakeIndexing, event.payload.entity === 'all' ? 0 : AFTER_EDIT_MS);
+    timer = window.setTimeout(wakeIndexing, event.payload.entity === "all" ? 0 : AFTER_EDIT_MS);
   });
   wakeIndexing();
 }

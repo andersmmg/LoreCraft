@@ -4,12 +4,18 @@
  * except adding and removing a comment's mark, which are not undoable steps of their own.
  */
 
-import { Extension, type Editor } from '@tiptap/core';
-import { Fragment, Slice, type Node as ProseNode } from '@tiptap/pm/model';
-import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
-import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import { Extension, type Editor } from "@tiptap/core";
+import { Fragment, Slice, type Node as ProseNode } from "@tiptap/pm/model";
+import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
-import { addCommentMark, commentRanges, COMMENT_MARK, removeCommentMark, type TextRange } from './anchor';
+import {
+  addCommentMark,
+  commentRanges,
+  COMMENT_MARK,
+  removeCommentMark,
+  type TextRange,
+} from "./anchor";
 
 export interface CommentPluginState {
   /** Comments whose text is highlighted. */
@@ -22,13 +28,16 @@ export interface CommentPluginState {
   decorations: DecorationSet;
 }
 
-type Change = Partial<Pick<CommentPluginState, 'open' | 'known' | 'active' | 'pending'>>;
+type Change = Partial<Pick<CommentPluginState, "open" | "known" | "active" | "pending">>;
 
-export const commentKey = new PluginKey<CommentPluginState>('comments');
+export const commentKey = new PluginKey<CommentPluginState>("comments");
 
 const NOTHING: ReadonlySet<string> = new Set();
 
-function buildDecorations(doc: ProseNode, state: Omit<CommentPluginState, 'decorations'>): DecorationSet {
+function buildDecorations(
+  doc: ProseNode,
+  state: Omit<CommentPluginState, "decorations">,
+): DecorationSet {
   const { open, active, pending } = state;
   if (open.size === 0 && !active && !pending) return DecorationSet.empty;
   const decorations: Decoration[] = [];
@@ -43,15 +52,15 @@ function buildDecorations(doc: ProseNode, state: Omit<CommentPluginState, 'decor
       if (id === active) isActive = true;
     }
     if (shown > 0) {
-      const classes = ['comment-range'];
-      if (shown > 1) classes.push('is-overlap');
-      if (isActive) classes.push('is-active');
-      decorations.push(Decoration.inline(pos, pos + node.nodeSize, { class: classes.join(' ') }));
+      const classes = ["comment-range"];
+      if (shown > 1) classes.push("is-overlap");
+      if (isActive) classes.push("is-active");
+      decorations.push(Decoration.inline(pos, pos + node.nodeSize, { class: classes.join(" ") }));
     }
     return false;
   });
   if (pending && pending.to > pending.from) {
-    decorations.push(Decoration.inline(pending.from, pending.to, { class: 'comment-pending' }));
+    decorations.push(Decoration.inline(pending.from, pending.to, { class: "comment-pending" }));
   }
   return DecorationSet.create(doc, decorations);
 }
@@ -64,7 +73,9 @@ export function cleanPasted(slice: Slice, keep: (id: string) => boolean): Slice 
     fragment.forEach((node) => {
       let next = node;
       if (node.isInline) {
-        const marks = node.marks.filter((m) => m.type.name !== COMMENT_MARK || keep(String(m.attrs.id)));
+        const marks = node.marks.filter(
+          (m) => m.type.name !== COMMENT_MARK || keep(String(m.attrs.id)),
+        );
         if (marks.length !== node.marks.length) {
           changed = true;
           next = node.mark(marks);
@@ -93,7 +104,7 @@ export interface CommentOptions {
 }
 
 export const Comments = Extension.create<CommentOptions>({
-  name: 'comments',
+  name: "comments",
   // Ahead of the default key bindings, for the shortcut below.
   priority: 1200,
   addOptions() {
@@ -105,7 +116,7 @@ export const Comments = Extension.create<CommentOptions>({
   addKeyboardShortcuts() {
     return {
       // Ctrl+Alt+C adds a comment. Without this it would also make the line a code block.
-      'Mod-Alt-c': () => true,
+      "Mod-Alt-c": () => true,
     };
   },
   addProseMirrorPlugins() {
@@ -122,9 +133,18 @@ export const Comments = Extension.create<CommentOptions>({
             if (!change && !tr.docChanged) return value;
             let pending = value.pending;
             if (pending && tr.docChanged) {
-              pending = { from: tr.mapping.map(pending.from, 1), to: tr.mapping.map(pending.to, -1) };
+              pending = {
+                from: tr.mapping.map(pending.from, 1),
+                to: tr.mapping.map(pending.to, -1),
+              };
             }
-            const next = { open: value.open, known: value.known, active: value.active, pending, ...change };
+            const next = {
+              open: value.open,
+              known: value.known,
+              active: value.active,
+              pending,
+              ...change,
+            };
             return { ...next, decorations: buildDecorations(tr.doc, next) };
           },
         },
@@ -133,17 +153,20 @@ export const Comments = Extension.create<CommentOptions>({
           handleClick: (view, _pos, event) => {
             const state = commentKey.getState(view.state);
             if (!state) return false;
-            const target = (event.target as HTMLElement).closest?.('[data-comment-id]');
+            const target = (event.target as HTMLElement).closest?.("[data-comment-id]");
             let id: string | null = null;
             // The innermost open one, when comments overlap.
-            for (let el = target; el; el = el.parentElement?.closest('[data-comment-id]') ?? null) {
-              const found = el.getAttribute('data-comment-id');
+            for (let el = target; el; el = el.parentElement?.closest("[data-comment-id]") ?? null) {
+              const found = el.getAttribute("data-comment-id");
               if (found && state.open.has(found)) {
                 id = found;
                 break;
               }
             }
-            if (id !== state.active) view.dispatch(view.state.tr.setMeta(commentKey, { active: id }).setMeta('addToHistory', false));
+            if (id !== state.active)
+              view.dispatch(
+                view.state.tr.setMeta(commentKey, { active: id }).setMeta("addToHistory", false),
+              );
             return false;
           },
           transformPasted: (slice, view) => {
@@ -161,7 +184,7 @@ export const Comments = Extension.create<CommentOptions>({
 
 function change(editor: Editor, value: Change) {
   if (editor.isDestroyed) return;
-  editor.view.dispatch(editor.state.tr.setMeta(commentKey, value).setMeta('addToHistory', false));
+  editor.view.dispatch(editor.state.tr.setMeta(commentKey, value).setMeta("addToHistory", false));
 }
 
 export function commentState(editor: Editor): CommentPluginState | undefined {
@@ -169,7 +192,11 @@ export function commentState(editor: Editor): CommentPluginState | undefined {
 }
 
 /** Tells the editor which comments exist and which of them to highlight. */
-export function setKnownComments(editor: Editor, known: ReadonlySet<string>, open: ReadonlySet<string>) {
+export function setKnownComments(
+  editor: Editor,
+  known: ReadonlySet<string>,
+  open: ReadonlySet<string>,
+) {
   change(editor, { known, open });
 }
 
@@ -185,20 +212,21 @@ export function setPendingComment(editor: Editor, range: TextRange | null) {
 export function markComment(editor: Editor, id: string, from: number, to: number) {
   const { tr } = editor.state;
   addCommentMark(tr, id, from, to);
-  editor.view.dispatch(tr.setMeta('addToHistory', false));
+  editor.view.dispatch(tr.setMeta("addToHistory", false));
 }
 
 export function unmarkComment(editor: Editor, id: string) {
   const { tr } = editor.state;
   removeCommentMark(tr, id);
-  if (tr.docChanged) editor.view.dispatch(tr.setMeta('addToHistory', false));
+  if (tr.docChanged) editor.view.dispatch(tr.setMeta("addToHistory", false));
 }
 
 /** The nearest parent that scrolls. */
 function scrollParent(el: HTMLElement): HTMLElement | null {
   for (let node = el.parentElement; node; node = node.parentElement) {
     const { overflowY } = getComputedStyle(node);
-    if ((overflowY === 'auto' || overflowY === 'scroll') && node.scrollHeight > node.clientHeight) return node;
+    if ((overflowY === "auto" || overflowY === "scroll") && node.scrollHeight > node.clientHeight)
+      return node;
   }
   return null;
 }
@@ -240,24 +268,24 @@ export function startComment(editor: Editor): boolean {
   if (selection.empty) {
     const $from = selection.$from;
     if (!$from.parent.isTextblock) return false;
-    const text = $from.parent.textBetween(0, $from.parent.content.size, undefined, '￼');
+    const text = $from.parent.textBetween(0, $from.parent.content.size, undefined, "￼");
     const offset = $from.parentOffset;
     let start = offset;
     let end = offset;
-    const isWord = (c: string | undefined) => !!c && /[\p{L}\p{N}'’\-]/u.test(c);
+    const isWord = (c: string | undefined) => !!c && /[\p{L}\p{N}'’-]/u.test(c);
     while (isWord(text[start - 1])) start -= 1;
     while (isWord(text[end])) end += 1;
     if (start === end) return false;
     from = $from.start() + start;
     to = $from.start() + end;
   }
-  if (!doc.textBetween(from, to, ' ', ' ').trim()) return false;
+  if (!doc.textBetween(from, to, " ", " ").trim()) return false;
   // The highlight takes over from the selection, and the writer's place stays put.
   editor.view.dispatch(
     editor.state.tr
       .setSelection(TextSelection.create(doc, to))
       .setMeta(commentKey, { pending: { from, to } })
-      .setMeta('addToHistory', false),
+      .setMeta("addToHistory", false),
   );
   return true;
 }

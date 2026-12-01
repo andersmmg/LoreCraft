@@ -4,17 +4,27 @@
  * views use, and Undo puts the old values back unless the target has changed since.
  */
 
-import * as api from '../../lib/api';
-import { t } from '../../lib/i18n';
-import { errorMessage, RpcError } from '../../lib/rpc';
-import * as extras from '../../extras/api';
-import { useLocale } from '../../state/language';
-import { compareTexts } from '../../wiki/diff';
-import type { PagePatch } from '../../lib/api';
-import type { InfoboxField, Page, PmNode } from '../../lib/types';
-import type { AnyProposal } from '../api';
-import { changedSince, DiffView, fingerprint, flushFirst, goneSince, markdownDoc, MarkdownPreview, useOpenRoute, withElement } from './shared';
-import { defineKind, type ApplyResult, type UndoResult } from './types';
+import * as api from "../../lib/api";
+import { t } from "../../lib/i18n";
+import { errorMessage, RpcError } from "../../lib/rpc";
+import * as extras from "../../extras/api";
+import { useLocale } from "../../state/language";
+import { compareTexts } from "../../wiki/diff";
+import type { PagePatch } from "../../lib/api";
+import type { InfoboxField, Page, PmNode } from "../../lib/types";
+import type { AnyProposal } from "../api";
+import {
+  changedSince,
+  DiffView,
+  fingerprint,
+  flushFirst,
+  goneSince,
+  markdownDoc,
+  MarkdownPreview,
+  useOpenRoute,
+  withElement,
+} from "./shared";
+import { defineKind, type ApplyResult, type UndoResult } from "./types";
 
 // ---------------------------------------------------------------------------
 // Shared pieces
@@ -23,8 +33,10 @@ import { defineKind, type ApplyResult, type UndoResult } from './types';
 /** JSON with its keys sorted, so two copies of the same data compare equal. */
 export function stable(value: unknown): string {
   return JSON.stringify(value, (_key, v: unknown) =>
-    v && typeof v === 'object' && !Array.isArray(v)
-      ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)))
+    v && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(
+          Object.entries(v as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)),
+        )
       : v,
   );
 }
@@ -35,7 +47,7 @@ async function livePage(id: string | null): Promise<Page | null> {
     const page = await api.pages.get(id);
     return page.deletedAt ? null : page;
   } catch (error) {
-    if (error instanceof RpcError && error.code === 'NOT_FOUND') return null;
+    if (error instanceof RpcError && error.code === "NOT_FOUND") return null;
     throw error;
   }
 }
@@ -60,7 +72,7 @@ async function attemptUndo(run: () => Promise<UndoResult>): Promise<UndoResult> 
   }
 }
 
-const pageTarget = (p: AnyProposal) => ({ targetKind: 'page', targetId: p.targetId ?? '' });
+const pageTarget = (p: AnyProposal) => ({ targetKind: "page", targetId: p.targetId ?? "" });
 
 function PageTitle({ proposal, template }: { proposal: AnyProposal; template: string }) {
   const openRoute = useOpenRoute();
@@ -68,8 +80,12 @@ function PageTitle({ proposal, template }: { proposal: AnyProposal; template: st
     <p className="mcp-proposal-title">
       {withElement(
         template,
-        'title',
-        <button type="button" className="link-button" onClick={() => openRoute({ view: 'page', id: proposal.targetId ?? '' })}>
+        "title",
+        <button
+          type="button"
+          className="link-button"
+          onClick={() => openRoute({ view: "page", id: proposal.targetId ?? "" })}
+        >
           {proposal.title}
         </button>,
       )}
@@ -93,34 +109,38 @@ export interface PageUpdatePayload {
   before: Required<PageDetails>;
 }
 
-const DETAIL_KEYS = ['summary', 'status', 'pageType', 'aliases', 'categories'] as const;
+const DETAIL_KEYS = ["summary", "status", "pageType", "aliases", "categories"] as const;
 
 function detailText(value: PageDetails[keyof PageDetails]): string {
-  if (Array.isArray(value)) return value.join(', ') || t('(none)');
-  return value ? String(value) : t('(none)');
+  if (Array.isArray(value)) return value.join(", ") || t("(none)");
+  return value ? String(value) : t("(none)");
 }
 
 function sameDetail(a: unknown, b: unknown): boolean {
   if (Array.isArray(a) && Array.isArray(b)) {
-    const norm = (list: unknown[]) => list.map((s) => String(s).toLowerCase()).sort().join('\n');
+    const norm = (list: unknown[]) =>
+      list
+        .map((s) => String(s).toLowerCase())
+        .sort()
+        .join("\n");
     return norm(a) === norm(b);
   }
-  return (a ?? '') === (b ?? '');
+  return (a ?? "") === (b ?? "");
 }
 
 function PageUpdateCard({ proposal }: { proposal: AnyProposal<PageUpdatePayload> }) {
   useLocale();
   const { changes, before } = proposal.payload;
   const labels: Record<(typeof DETAIL_KEYS)[number], string> = {
-    summary: t('Summary'),
-    status: t('Status'),
-    pageType: t('Page type'),
-    aliases: t('Aliases'),
-    categories: t('Categories'),
+    summary: t("Summary"),
+    status: t("Status"),
+    pageType: t("Page type"),
+    aliases: t("Aliases"),
+    categories: t("Categories"),
   };
   return (
     <>
-      <PageTitle proposal={proposal} template={t('Details of the page {title}')} />
+      <PageTitle proposal={proposal} template={t("Details of the page {title}")} />
       <dl className="mcp-infobox mcp-details">
         {DETAIL_KEYS.filter((key) => changes[key] !== undefined).map((key) => (
           <div key={key}>
@@ -136,7 +156,7 @@ function PageUpdateCard({ proposal }: { proposal: AnyProposal<PageUpdatePayload>
 }
 
 export const pageUpdateKind = defineKind<PageUpdatePayload>({
-  kind: 'pageUpdate',
+  kind: "pageUpdate",
   Card: PageUpdateCard,
   apply: (p) =>
     attempt(async () => {
@@ -144,8 +164,10 @@ export const pageUpdateKind = defineKind<PageUpdatePayload>({
       if (!page) return { ok: false, reason: goneSince() };
       const { changes, before } = p.payload;
       // A detail the writer changed since the suggestion was made is theirs.
-      if (DETAIL_KEYS.some((key) => changes[key] !== undefined && !sameDetail(page[key], before[key]))) {
-        return { ok: false, reason: t('The page has changed since this was suggested.') };
+      if (
+        DETAIL_KEYS.some((key) => changes[key] !== undefined && !sameDetail(page[key], before[key]))
+      ) {
+        return { ok: false, reason: t("The page has changed since this was suggested.") };
       }
       await api.pages.update(page.id, changes as PagePatch);
       return { ok: true, target: pageTarget(p) };
@@ -156,13 +178,14 @@ export const pageUpdateKind = defineKind<PageUpdatePayload>({
       if (!page) return { ok: false, reason: goneSince() };
       const { changes, before } = p.payload;
       const keys = DETAIL_KEYS.filter((key) => changes[key] !== undefined);
-      if (keys.some((key) => !sameDetail(page[key], changes[key]))) return { ok: false, reason: changedSince() };
+      if (keys.some((key) => !sameDetail(page[key], changes[key])))
+        return { ok: false, reason: changedSince() };
       const patch: PageDetails = {};
       for (const key of keys) (patch as Record<string, unknown>)[key] = before[key];
       await api.pages.update(page.id, patch as PagePatch);
       return { ok: true };
     }),
-  accepted: () => t('Page details changed.'),
+  accepted: () => t("Page details changed."),
 });
 
 // ---------------------------------------------------------------------------
@@ -180,8 +203,10 @@ function InfoboxFieldsCard({ proposal }: { proposal: AnyProposal<InfoboxFieldsPa
   const line = (f: InfoboxField) => `${f.label}: ${f.value}`;
   return (
     <>
-      <PageTitle proposal={proposal} template={t('Infobox of {title}')} />
-      <DiffView lines={compareTexts(before.map(line).join('\n\n'), fields.map(line).join('\n\n'))} />
+      <PageTitle proposal={proposal} template={t("Infobox of {title}")} />
+      <DiffView
+        lines={compareTexts(before.map(line).join("\n\n"), fields.map(line).join("\n\n"))}
+      />
     </>
   );
 }
@@ -191,14 +216,14 @@ async function setFields(page: Page, fields: InfoboxField[]): Promise<void> {
 }
 
 export const infoboxFieldsKind = defineKind<InfoboxFieldsPayload>({
-  kind: 'infoboxFields',
+  kind: "infoboxFields",
   Card: InfoboxFieldsCard,
   apply: (p) =>
     attempt(async () => {
       const page = await livePage(p.targetId);
       if (!page) return { ok: false, reason: goneSince() };
       if (stable(page.infobox.fields ?? []) !== stable(p.payload.before)) {
-        return { ok: false, reason: t('The infobox has changed since this was suggested.') };
+        return { ok: false, reason: t("The infobox has changed since this was suggested.") };
       }
       await setFields(page, p.payload.fields);
       return { ok: true, target: pageTarget(p) };
@@ -207,11 +232,12 @@ export const infoboxFieldsKind = defineKind<InfoboxFieldsPayload>({
     attemptUndo(async () => {
       const page = await livePage(p.targetId);
       if (!page) return { ok: false, reason: goneSince() };
-      if (stable(page.infobox.fields ?? []) !== stable(p.payload.fields)) return { ok: false, reason: changedSince() };
+      if (stable(page.infobox.fields ?? []) !== stable(p.payload.fields))
+        return { ok: false, reason: changedSince() };
       await setFields(page, p.payload.before);
       return { ok: true };
     }),
-  accepted: () => t('Infobox changed.'),
+  accepted: () => t("Infobox changed."),
 });
 
 // ---------------------------------------------------------------------------
@@ -232,29 +258,35 @@ function PageRenameCard({ proposal }: { proposal: AnyProposal<PageRenamePayload>
   const { newTitle, documents, linking, updateLinks } = proposal.payload;
   return (
     <>
-      <PageTitle proposal={proposal} template={t('Rename {title}')} />
-      <p>{withElement(t('New title: {title}'), 'title', <strong>{newTitle}</strong>)}</p>
+      <PageTitle proposal={proposal} template={t("Rename {title}")} />
+      <p>{withElement(t("New title: {title}"), "title", <strong>{newTitle}</strong>)}</p>
       <p className="muted small">
         {!updateLinks || documents === 0
-          ? t('No links change.')
+          ? t("No links change.")
           : documents === 1
-            ? t('Links in 1 document change.')
-            : t('Links in {count} documents change.', { count: documents })}
-        {linking && linking.length > 0 ? ` ${linking.join(', ')}` : ''}
+            ? t("Links in 1 document change.")
+            : t("Links in {count} documents change.", { count: documents })}
+        {linking && linking.length > 0 ? ` ${linking.join(", ")}` : ""}
       </p>
     </>
   );
 }
 
 export const pageRenameKind = defineKind<PageRenamePayload>({
-  kind: 'pageRename',
+  kind: "pageRename",
   Card: PageRenameCard,
   apply: (p) =>
     attempt(async () => {
       const page = await livePage(p.targetId);
       if (!page) return { ok: false, reason: goneSince() };
-      if (page.title !== p.payload.oldTitle) return { ok: false, reason: t('The page has been renamed since this was suggested.') };
-      const done = await api.pages.rename(page.id, p.payload.newTitle, p.payload.updateLinks, p.payload.keepAlias);
+      if (page.title !== p.payload.oldTitle)
+        return { ok: false, reason: t("The page has been renamed since this was suggested.") };
+      const done = await api.pages.rename(
+        page.id,
+        p.payload.newTitle,
+        p.payload.updateLinks,
+        p.payload.keepAlias,
+      );
       return { ok: true, target: pageTarget(p), undo: { documentsChanged: done.documentsChanged } };
     }),
   undo: (p) =>
@@ -266,7 +298,7 @@ export const pageRenameKind = defineKind<PageRenamePayload>({
       await api.pages.rename(page.id, p.payload.oldTitle, p.payload.updateLinks, false);
       return { ok: true };
     }),
-  accepted: () => t('Page renamed.'),
+  accepted: () => t("Page renamed."),
 });
 
 // ---------------------------------------------------------------------------
@@ -274,7 +306,7 @@ export const pageRenameKind = defineKind<PageRenamePayload>({
 // ---------------------------------------------------------------------------
 
 export interface PageTrashPayload {
-  action: 'trash' | 'restore';
+  action: "trash" | "restore";
 }
 
 function PageTrashCard({ proposal }: { proposal: AnyProposal<PageTrashPayload> }) {
@@ -282,51 +314,55 @@ function PageTrashCard({ proposal }: { proposal: AnyProposal<PageTrashPayload> }
   return (
     <PageTitle
       proposal={proposal}
-      template={proposal.payload.action === 'trash' ? t('Move {title} to the trash') : t('Restore {title} from the trash')}
+      template={
+        proposal.payload.action === "trash"
+          ? t("Move {title} to the trash")
+          : t("Restore {title} from the trash")
+      }
     />
   );
 }
 
-async function pageState(id: string | null): Promise<'live' | 'trashed' | 'gone'> {
-  if (!id) return 'gone';
+async function pageState(id: string | null): Promise<"live" | "trashed" | "gone"> {
+  if (!id) return "gone";
   try {
-    return (await api.pages.get(id)).deletedAt ? 'trashed' : 'live';
+    return (await api.pages.get(id)).deletedAt ? "trashed" : "live";
   } catch (error) {
-    if (error instanceof RpcError && error.code === 'NOT_FOUND') return 'gone';
+    if (error instanceof RpcError && error.code === "NOT_FOUND") return "gone";
     throw error;
   }
 }
 
 export const pageTrashKind = defineKind<PageTrashPayload>({
-  kind: 'pageTrash',
+  kind: "pageTrash",
   Card: PageTrashCard,
   apply: (p) =>
     attempt(async () => {
-      const id = p.targetId ?? '';
+      const id = p.targetId ?? "";
       const state = await pageState(id);
-      if (p.payload.action === 'trash') {
-        if (state !== 'live') return { ok: false, reason: goneSince() };
+      if (p.payload.action === "trash") {
+        if (state !== "live") return { ok: false, reason: goneSince() };
         await api.pages.remove(id);
       } else {
-        if (state !== 'trashed') return { ok: false, reason: t('The page is not in the trash.') };
+        if (state !== "trashed") return { ok: false, reason: t("The page is not in the trash.") };
         await api.pages.restore(id);
       }
       return { ok: true, target: pageTarget(p) };
     }),
   undo: (p) =>
     attemptUndo(async () => {
-      const id = p.targetId ?? '';
+      const id = p.targetId ?? "";
       const state = await pageState(id);
-      if (p.payload.action === 'trash') {
-        if (state !== 'trashed') return { ok: false, reason: changedSince() };
+      if (p.payload.action === "trash") {
+        if (state !== "trashed") return { ok: false, reason: changedSince() };
         await api.pages.restore(id);
       } else {
-        if (state !== 'live') return { ok: false, reason: changedSince() };
+        if (state !== "live") return { ok: false, reason: changedSince() };
         await api.pages.remove(id);
       }
       return { ok: true };
     }),
-  accepted: () => t('Done.'),
+  accepted: () => t("Done."),
 });
 
 // ---------------------------------------------------------------------------
@@ -338,26 +374,28 @@ export interface TalkNotePayload {
   before: PmNode | null;
 }
 
-const EMPTY_NOTES: PmNode = { type: 'doc', content: [{ type: 'paragraph' }] };
+const EMPTY_NOTES: PmNode = { type: "doc", content: [{ type: "paragraph" }] };
 
 /** The notes with the new note after them. An empty first paragraph is dropped. */
 export function withNote(notes: PmNode | null, text: string): PmNode {
-  const old = (notes?.content ?? []).filter((n, _i, all) => !(all.length === 1 && n.type === 'paragraph' && !n.content?.length));
-  return { type: 'doc', content: [...old, ...(markdownDoc(text).content ?? [])] };
+  const old = (notes?.content ?? []).filter(
+    (n, _i, all) => !(all.length === 1 && n.type === "paragraph" && !n.content?.length),
+  );
+  return { type: "doc", content: [...old, ...(markdownDoc(text).content ?? [])] };
 }
 
 function TalkNoteCard({ proposal }: { proposal: AnyProposal<TalkNotePayload> }) {
   useLocale();
   return (
     <>
-      <PageTitle proposal={proposal} template={t('A note on the Talk tab of {title}')} />
+      <PageTitle proposal={proposal} template={t("A note on the Talk tab of {title}")} />
       <MarkdownPreview text={proposal.payload.text} />
     </>
   );
 }
 
 export const talkNoteKind = defineKind<TalkNotePayload>({
-  kind: 'talkNote',
+  kind: "talkNote",
   Card: TalkNoteCard,
   apply: (p) =>
     attempt(async () => {
@@ -366,18 +404,23 @@ export const talkNoteKind = defineKind<TalkNotePayload>({
       const notes = withNote(page.notes, p.payload.text);
       await api.pages.update(page.id, { notes });
       const after = await livePage(page.id);
-      return { ok: true, target: pageTarget(p), undo: { before: page.notes, after: fingerprint(after?.notes ?? null) } };
+      return {
+        ok: true,
+        target: pageTarget(p),
+        undo: { before: page.notes, after: fingerprint(after?.notes ?? null) },
+      };
     }),
   undo: (p, undo) =>
     attemptUndo(async () => {
       const info = undo as { before: PmNode | null; after: string } | undefined;
       const page = await livePage(p.targetId);
       if (!page || !info) return { ok: false, reason: goneSince() };
-      if (fingerprint(page.notes ?? null) !== info.after) return { ok: false, reason: changedSince() };
+      if (fingerprint(page.notes ?? null) !== info.after)
+        return { ok: false, reason: changedSince() };
       await api.pages.update(page.id, { notes: info.before ?? EMPTY_NOTES });
       return { ok: true };
     }),
-  accepted: () => t('Note added to the Talk tab.'),
+  accepted: () => t("Note added to the Talk tab."),
 });
 
 // ---------------------------------------------------------------------------
@@ -385,7 +428,7 @@ export const talkNoteKind = defineKind<TalkNotePayload>({
 // ---------------------------------------------------------------------------
 
 export interface RelationshipPayload {
-  action: 'add' | 'remove';
+  action: "add" | "remove";
   id?: string;
   fromPageId: string;
   fromTitle: string;
@@ -401,7 +444,11 @@ function RelationshipCard({ proposal }: { proposal: AnyProposal<RelationshipPayl
   const fact = `${fromTitle} — ${kind} — ${toTitle}`;
   return (
     <>
-      <p className="mcp-proposal-title">{action === 'add' ? t('New relationship: {fact}', { fact }) : t('Remove the relationship: {fact}', { fact })}</p>
+      <p className="mcp-proposal-title">
+        {action === "add"
+          ? t("New relationship: {fact}", { fact })
+          : t("Remove the relationship: {fact}", { fact })}
+      </p>
       {note && <p className="muted small">{note}</p>}
     </>
   );
@@ -412,37 +459,44 @@ async function relationshipExists(pageId: string, id: string): Promise<boolean> 
 }
 
 async function addRelationship(p: RelationshipPayload): Promise<string> {
-  const row = await extras.relationshipAdd({ fromPageId: p.fromPageId, toPageId: p.toPageId, kind: p.kind, note: p.note });
+  const row = await extras.relationshipAdd({
+    fromPageId: p.fromPageId,
+    toPageId: p.toPageId,
+    kind: p.kind,
+    note: p.note,
+  });
   return row.id;
 }
 
 export const relationshipKind = defineKind<RelationshipPayload>({
-  kind: 'relationship',
+  kind: "relationship",
   Card: RelationshipCard,
   apply: (p) =>
     attempt(async () => {
       const payload = p.payload;
-      if (payload.action === 'add') {
+      if (payload.action === "add") {
         const id = await addRelationship(payload);
         return { ok: true, undo: { id } };
       }
-      if (!payload.id || !(await relationshipExists(payload.fromPageId, payload.id))) return { ok: false, reason: goneSince() };
+      if (!payload.id || !(await relationshipExists(payload.fromPageId, payload.id)))
+        return { ok: false, reason: goneSince() };
       await extras.relationshipDelete(payload.id);
       return { ok: true };
     }),
   undo: (p, undo) =>
     attemptUndo(async () => {
       const payload = p.payload;
-      if (payload.action === 'add') {
+      if (payload.action === "add") {
         const id = (undo as { id?: string } | undefined)?.id;
-        if (!id || !(await relationshipExists(payload.fromPageId, id))) return { ok: false, reason: goneSince() };
+        if (!id || !(await relationshipExists(payload.fromPageId, id)))
+          return { ok: false, reason: goneSince() };
         await extras.relationshipDelete(id);
         return { ok: true };
       }
       await addRelationship(payload);
       return { ok: true };
     }),
-  accepted: () => t('Relationship changed.'),
+  accepted: () => t("Relationship changed."),
 });
 
 // ---------------------------------------------------------------------------
@@ -450,7 +504,7 @@ export const relationshipKind = defineKind<RelationshipPayload>({
 // ---------------------------------------------------------------------------
 
 export interface MapPinPayload {
-  action: 'add' | 'move' | 'remove';
+  action: "add" | "move" | "remove";
   mapId: string;
   mapTitle: string;
   pinId?: string;
@@ -465,18 +519,24 @@ export interface MapPinPayload {
 function MapPinCard({ proposal }: { proposal: AnyProposal<MapPinPayload> }) {
   useLocale();
   const { action, x, y, before } = proposal.payload;
-  const where = (pos: { x: number; y: number }) => t('{x} across, {y} down', { x: `${Math.round(pos.x * 100)}%`, y: `${Math.round(pos.y * 100)}%` });
+  const where = (pos: { x: number; y: number }) =>
+    t("{x} across, {y} down", {
+      x: `${Math.round(pos.x * 100)}%`,
+      y: `${Math.round(pos.y * 100)}%`,
+    });
   const text =
-    action === 'add'
-      ? t('New pin: {title}', { title: proposal.title })
-      : action === 'move'
-        ? t('Move the pin: {title}', { title: proposal.title })
-        : t('Remove the pin: {title}', { title: proposal.title });
+    action === "add"
+      ? t("New pin: {title}", { title: proposal.title })
+      : action === "move"
+        ? t("Move the pin: {title}", { title: proposal.title })
+        : t("Remove the pin: {title}", { title: proposal.title });
   return (
     <>
       <p className="mcp-proposal-title">{text}</p>
       <p className="muted small">
-        {action === 'move' && before ? `${where(before)} → ${where({ x, y })}` : where(action === 'remove' && before ? before : { x, y })}
+        {action === "move" && before
+          ? `${where(before)} → ${where({ x, y })}`
+          : where(action === "remove" && before ? before : { x, y })}
       </p>
     </>
   );
@@ -486,29 +546,38 @@ async function findPin(mapId: string, id: string) {
   try {
     return (await extras.mapGet(mapId)).pins.find((pin) => pin.id === id) ?? null;
   } catch (error) {
-    if (error instanceof RpcError && error.code === 'NOT_FOUND') return null;
+    if (error instanceof RpcError && error.code === "NOT_FOUND") return null;
     throw error;
   }
 }
 
 async function addPin(p: MapPinPayload, at: { x: number; y: number }): Promise<string> {
-  const pin = await extras.pinAdd({ mapId: p.mapId, pageId: p.pageId ?? undefined, label: p.label, x: at.x, y: at.y });
+  const pin = await extras.pinAdd({
+    mapId: p.mapId,
+    pageId: p.pageId ?? undefined,
+    label: p.label,
+    x: at.x,
+    y: at.y,
+  });
   return pin.id;
 }
 
-const samePlace = (pin: { x: number; y: number }, at: { x: number; y: number }) => Math.abs(pin.x - at.x) < 1e-9 && Math.abs(pin.y - at.y) < 1e-9;
+const samePlace = (pin: { x: number; y: number }, at: { x: number; y: number }) =>
+  Math.abs(pin.x - at.x) < 1e-9 && Math.abs(pin.y - at.y) < 1e-9;
 
 export const mapPinKind = defineKind<MapPinPayload>({
-  kind: 'mapPin',
+  kind: "mapPin",
   Card: MapPinCard,
   apply: (p) =>
     attempt(async () => {
       const payload = p.payload;
-      if (payload.action === 'add') return { ok: true, undo: { id: await addPin(payload, payload) } };
+      if (payload.action === "add")
+        return { ok: true, undo: { id: await addPin(payload, payload) } };
       const pin = payload.pinId ? await findPin(payload.mapId, payload.pinId) : null;
       if (!pin) return { ok: false, reason: goneSince() };
-      if (payload.before && !samePlace(pin, payload.before)) return { ok: false, reason: t('The pin has moved since this was suggested.') };
-      if (payload.action === 'move') {
+      if (payload.before && !samePlace(pin, payload.before))
+        return { ok: false, reason: t("The pin has moved since this was suggested.") };
+      if (payload.action === "move") {
         await extras.pinUpdate(pin.id, { x: payload.x, y: payload.y });
         return { ok: true, undo: { id: pin.id } };
       }
@@ -518,7 +587,7 @@ export const mapPinKind = defineKind<MapPinPayload>({
   undo: (p, undo) =>
     attemptUndo(async () => {
       const payload = p.payload;
-      if (payload.action === 'remove') {
+      if (payload.action === "remove") {
         await addPin(payload, payload.before ?? payload);
         return { ok: true };
       }
@@ -526,11 +595,20 @@ export const mapPinKind = defineKind<MapPinPayload>({
       const pin = id ? await findPin(payload.mapId, id) : null;
       if (!pin) return { ok: false, reason: goneSince() };
       if (!samePlace(pin, payload)) return { ok: false, reason: changedSince() };
-      if (payload.action === 'add') await extras.pinDelete(pin.id);
-      else if (payload.before) await extras.pinUpdate(pin.id, { x: payload.before.x, y: payload.before.y });
+      if (payload.action === "add") await extras.pinDelete(pin.id);
+      else if (payload.before)
+        await extras.pinUpdate(pin.id, { x: payload.before.x, y: payload.before.y });
       return { ok: true };
     }),
-  accepted: () => t('Map changed.'),
+  accepted: () => t("Map changed."),
 });
 
-export const WIKI_KINDS = [pageUpdateKind, infoboxFieldsKind, pageRenameKind, pageTrashKind, talkNoteKind, relationshipKind, mapPinKind];
+export const WIKI_KINDS = [
+  pageUpdateKind,
+  infoboxFieldsKind,
+  pageRenameKind,
+  pageTrashKind,
+  talkNoteKind,
+  relationshipKind,
+  mapPinKind,
+];

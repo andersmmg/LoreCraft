@@ -4,18 +4,26 @@
  * `fetch` does not work from file://.
  */
 
-import { strToU8, zipSync, type Zippable } from 'fflate';
+import { strToU8, zipSync, type Zippable } from "fflate";
 
-import { escapeHtml, pmToPlainText } from '../../editor/convert';
-import { t } from '../../lib/i18n';
-import { titleKey } from '../../lib/text';
-import type { Page } from '../../lib/types';
-import type { ExportInput } from '../types';
-import { assetsInDoc, base64ToBytes, extensionFor, NameKeeper, pageResolver, slugify, xmlSafe } from '../util';
-import { renderArticle, type ArticleLinks } from './article';
-import css from './site.css?raw';
-import clientScript from './site.client.js?raw';
-import { SITE_FONTS, siteFontFiles } from './siteFonts';
+import { escapeHtml, pmToPlainText } from "../../editor/convert";
+import { t } from "../../lib/i18n";
+import { titleKey } from "../../lib/text";
+import type { Page } from "../../lib/types";
+import type { ExportInput } from "../types";
+import {
+  assetsInDoc,
+  base64ToBytes,
+  extensionFor,
+  NameKeeper,
+  pageResolver,
+  slugify,
+  xmlSafe,
+} from "../util";
+import { renderArticle, type ArticleLinks } from "./article";
+import css from "./site.css?raw";
+import clientScript from "./site.client.js?raw";
+import { SITE_FONTS, siteFontFiles } from "./siteFonts";
 
 /**
  * Scripts run only from the site's own files, so text that slipped past escaping still cannot
@@ -74,21 +82,25 @@ function articleHtml(page: Page, links: ArticleLinks, site: string): string {
 }
 
 function listItem(page: Page, href: string): string {
-  const summary = page.summary ? ` <span class="summary">${escapeHtml(page.summary)}</span>` : '';
+  const summary = page.summary ? ` <span class="summary">${escapeHtml(page.summary)}</span>` : "";
   return `<li><a href="${escapeHtml(href)}">${escapeHtml(page.title)}</a>${summary}</li>`;
 }
 
 export function exportSite(input: ExportInput): Uint8Array {
   const { snapshot, assetData } = input;
-  const site = snapshot.meta.name || 'LoreCraft';
+  const site = snapshot.meta.name || "LoreCraft";
   const files: Zippable = {};
 
   const home = snapshot.pages.find((p) => p.isHome);
-  const slugs = new NameKeeper(['index', 'search', 'all-pages', 'categories']);
+  const slugs = new NameKeeper(["index", "search", "all-pages", "categories"]);
   const pageFile = new Map<string, string>();
   snapshot.pages.forEach((page, index) => {
-    if (page === home) pageFile.set(page.id, 'index.html');
-    else pageFile.set(page.id, `pages/${slugs.takeSlug(slugify(page.title) || `page-${index + 1}`, '.html')}`);
+    if (page === home) pageFile.set(page.id, "index.html");
+    else
+      pageFile.set(
+        page.id,
+        `pages/${slugs.takeSlug(slugify(page.title) || `page-${index + 1}`, ".html")}`,
+      );
   });
 
   const categoryPages = new Map<string, Page[]>();
@@ -100,7 +112,10 @@ export function exportSite(input: ExportInput): Uint8Array {
   const categorySlugs = new NameKeeper();
   const categoryFile = new Map<string, string>();
   [...categoryPages.keys()].forEach((name, index) => {
-    categoryFile.set(name, `categories/${categorySlugs.takeSlug(slugify(name) || `category-${index + 1}`, '.html')}`);
+    categoryFile.set(
+      name,
+      `categories/${categorySlugs.takeSlug(slugify(name) || `category-${index + 1}`, ".html")}`,
+    );
   });
 
   const used = new Set<string>();
@@ -113,11 +128,11 @@ export function exportSite(input: ExportInput): Uint8Array {
     if (!used.has(asset.id)) continue;
     const data = assetData.get(asset.id);
     if (data === undefined) {
-      input.warn?.(t('{name} was too large to include in the site.', { name: asset.name }));
+      input.warn?.(t("{name} was too large to include in the site.", { name: asset.name }));
       continue;
     }
-    const folder = asset.mime.startsWith('video/') ? 'media' : 'images';
-    const path = `${folder}/${slugify(asset.id) || 'file'}.${extensionFor(asset)}`;
+    const folder = asset.mime.startsWith("video/") ? "media" : "images";
+    const path = `${folder}/${slugify(asset.id) || "file"}.${extensionFor(asset)}`;
     assetFile.set(asset.id, path);
     files[path] = [base64ToBytes(data), { level: 0 }];
   }
@@ -145,38 +160,60 @@ export function exportSite(input: ExportInput): Uint8Array {
     categoriesHref: `${root}categories.html`,
   });
 
-  files['assets/site.css'] = strToU8(`${SITE_FONTS}\n${css}`);
-  files['assets/site.js'] = strToU8(clientScript);
+  files["assets/site.css"] = strToU8(`${SITE_FONTS}\n${css}`);
+  files["assets/site.js"] = strToU8(clientScript);
   for (const [path, bytes] of siteFontFiles()) files[path] = [bytes, { level: 0 }];
 
   snapshot.pages.forEach((page, index) => {
     const file = pageFile.get(page.id) as string;
-    const root = file === 'index.html' ? '' : '../';
-    files[file] = strToU8(layout(root, site, `${page.title} - ${site}`, articleHtml(page, linksFrom(root), site)));
+    const root = file === "index.html" ? "" : "../";
+    files[file] = strToU8(
+      layout(root, site, `${page.title} - ${site}`, articleHtml(page, linksFrom(root), site)),
+    );
     input.progress?.(index + 1, snapshot.pages.length);
   });
 
   if (!home) {
     const intro = `<h1 class="page-title">${escapeHtml(site)}</h1><p>This wiki has ${snapshot.pages.length} pages.</p>`;
-    const list = snapshot.pages.map((p) => listItem(p, pageFile.get(p.id) as string)).join('');
-    files['index.html'] = strToU8(layout('', site, site, `${intro}<ul class="page-list">${list}</ul>`));
+    const list = snapshot.pages.map((p) => listItem(p, pageFile.get(p.id) as string)).join("");
+    files["index.html"] = strToU8(
+      layout("", site, site, `${intro}<ul class="page-list">${list}</ul>`),
+    );
   }
-  const allList = snapshot.pages.map((p) => listItem(p, pageFile.get(p.id) as string)).join('');
-  files['all-pages.html'] = strToU8(
-    layout('', site, `All pages - ${site}`, `<h1 class="page-title">All pages</h1><ul class="page-list">${allList}</ul>`),
+  const allList = snapshot.pages.map((p) => listItem(p, pageFile.get(p.id) as string)).join("");
+  files["all-pages.html"] = strToU8(
+    layout(
+      "",
+      site,
+      `All pages - ${site}`,
+      `<h1 class="page-title">All pages</h1><ul class="page-list">${allList}</ul>`,
+    ),
   );
 
   const categoryLinks = [...categoryPages.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([name, pages]) => `<li><a href="${escapeHtml(categoryFile.get(name) as string)}">${escapeHtml(name)}</a> (${pages.length})</li>`)
-    .join('');
-  files['categories.html'] = strToU8(
-    layout('', site, `Categories - ${site}`, `<h1 class="page-title">Categories</h1><ul class="page-list">${categoryLinks}</ul>`),
+    .map(
+      ([name, pages]) =>
+        `<li><a href="${escapeHtml(categoryFile.get(name) as string)}">${escapeHtml(name)}</a> (${pages.length})</li>`,
+    )
+    .join("");
+  files["categories.html"] = strToU8(
+    layout(
+      "",
+      site,
+      `Categories - ${site}`,
+      `<h1 class="page-title">Categories</h1><ul class="page-list">${categoryLinks}</ul>`,
+    ),
   );
   for (const [name, pages] of categoryPages) {
-    const list = pages.map((p) => listItem(p, `../${pageFile.get(p.id)}`)).join('');
+    const list = pages.map((p) => listItem(p, `../${pageFile.get(p.id)}`)).join("");
     files[categoryFile.get(name) as string] = strToU8(
-      layout('../', site, `${name} - ${site}`, `<h1 class="page-title">Category: ${escapeHtml(name)}</h1><ul class="page-list">${list}</ul>`),
+      layout(
+        "../",
+        site,
+        `${name} - ${site}`,
+        `<h1 class="page-title">Category: ${escapeHtml(name)}</h1><ul class="page-list">${list}</ul>`,
+      ),
     );
   }
 
@@ -187,10 +224,12 @@ export function exportSite(input: ExportInput): Uint8Array {
     url: pageFile.get(page.id),
     text: pmToPlainText(page.content),
   }));
-  files['assets/search-index.js'] = strToU8(xmlSafe(`window.LORECRAFT_SEARCH = ${JSON.stringify(searchEntries)};\n`));
-  files['search.html'] = strToU8(
+  files["assets/search-index.js"] = strToU8(
+    xmlSafe(`window.LORECRAFT_SEARCH = ${JSON.stringify(searchEntries)};\n`),
+  );
+  files["search.html"] = strToU8(
     layout(
-      '',
+      "",
       site,
       `Search - ${site}`,
       '<h1 class="page-title">Search</h1>' +

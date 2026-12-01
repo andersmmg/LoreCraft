@@ -3,23 +3,24 @@
  * SillyTavern's public/scripts/world-info.js, and its importer requires only `entries`.
  */
 
-import { pmToPlainText } from '../../editor/convert';
-import type { Page } from '../../lib/types';
-import { forAiTools } from '../localOnly';
-import type { ExportInput } from '../types';
-import { utf8 } from '../util';
+import { pmToPlainText } from "../../editor/convert";
+import type { Page } from "../../lib/types";
+import { forAiTools } from "../localOnly";
+import type { ExportInput } from "../types";
+import { utf8 } from "../util";
 
 function entryContent(page: Page, input: ExportInput): string {
   const parts: string[] = [];
   if (input.options.infoboxInContent) {
     const fields = (page.infobox?.fields ?? []).filter((f) => f.value.trim());
-    if (fields.length > 0) parts.push(fields.map((f) => `${f.label || f.key}: ${f.value}`).join('\n'));
+    if (fields.length > 0)
+      parts.push(fields.map((f) => `${f.label || f.key}: ${f.value}`).join("\n"));
   }
   const text = pmToPlainText(page.content);
   if (text) parts.push(text);
   // A page with only a one-line summary still tells the model something.
   else if (page.summary) parts.push(page.summary);
-  return parts.join('\n\n');
+  return parts.join("\n\n");
 }
 
 export function exportSillyTavern(input: ExportInput): Uint8Array {
@@ -63,15 +64,15 @@ export function exportSillyTavern(input: ExportInput): Uint8Array {
       probability: 100,
       useProbability: true,
       depth: 4,
-      outletName: '',
-      group: '',
+      outletName: "",
+      group: "",
       groupOverride: false,
       groupWeight: 100,
       scanDepth: null,
       caseSensitive: null,
       matchWholeWords: null,
       useGroupScoring: null,
-      automationId: '',
+      automationId: "",
       role: 0,
       sticky: null,
       cooldown: null,

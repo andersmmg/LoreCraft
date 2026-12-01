@@ -4,21 +4,21 @@
  * one XHTML file per chapter. A `toc.ncx` is included for older readers.
  */
 
-import { strToU8, zipSync, type Zippable } from 'fflate';
+import { strToU8, zipSync, type Zippable } from "fflate";
 
-import { escapeHtml, pmToHtml } from '../../editor/convert';
-import { t } from '../../lib/i18n';
-import type { AssetMeta, ExportInput } from '../types';
-import { base64ToBytes, languageTag, onlyOutsideLinks, xmlAttr, xmlSafe, xmlText } from '../util';
-import type { MatterKey, MatterSection } from './matter';
-import { figureNumberer, outlineBooks, type ChapterOutline } from './structure';
+import { escapeHtml, pmToHtml } from "../../editor/convert";
+import { t } from "../../lib/i18n";
+import type { AssetMeta, ExportInput } from "../types";
+import { base64ToBytes, languageTag, onlyOutsideLinks, xmlAttr, xmlSafe, xmlText } from "../util";
+import type { MatterKey, MatterSection } from "./matter";
+import { figureNumberer, outlineBooks, type ChapterOutline } from "./structure";
 
 /** What EPUB readers must be able to show. Anything else needs a fallback in the file. */
 const CORE_IMAGE_TYPES: Record<string, string> = {
-  'image/png': 'png',
-  'image/jpeg': 'jpg',
-  'image/gif': 'gif',
-  'image/webp': 'webp',
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/gif": "gif",
+  "image/webp": "webp",
 };
 
 const STYLESHEET = `@charset "UTF-8";
@@ -61,12 +61,12 @@ aside.footnote { font-size: 0.9em; }
 
 /** How a reading system is told what each kind of page is. */
 const MATTER_TYPES: Record<MatterKey, string> = {
-  copyright: 'copyright-page',
-  dedication: 'dedication',
-  epigraph: 'epigraph',
-  acknowledgments: 'acknowledgments',
-  aboutAuthor: 'backmatter',
-  appendix: 'appendix',
+  copyright: "copyright-page",
+  dedication: "dedication",
+  epigraph: "epigraph",
+  acknowledgments: "acknowledgments",
+  aboutAuthor: "backmatter",
+  appendix: "appendix",
 };
 
 function xhtml(language: string, title: string, body: string): string {
@@ -90,16 +90,20 @@ function navList(entries: TocEntry[]): string {
   return `<ol>${entries
     .map(
       (e) =>
-        `<li><a href="${xmlAttr(e.href)}">${xmlText(e.title)}</a>${e.children.length ? navList(e.children) : ''}</li>`,
+        `<li><a href="${xmlAttr(e.href)}">${xmlText(e.title)}</a>${e.children.length ? navList(e.children) : ""}</li>`,
     )
-    .join('')}</ol>`;
+    .join("")}</ol>`;
 }
 
 /**
  * NCX 2005-1 wants one play order per page: a book's entry and its first chapter can be
  * the same file, and two numbers for one file is an error.
  */
-function ncxPoints(entries: TocEntry[], counter: { n: number }, order: Map<string, number>): string {
+function ncxPoints(
+  entries: TocEntry[],
+  counter: { n: number },
+  order: Map<string, number>,
+): string {
   return entries
     .map((e) => {
       counter.n += 1;
@@ -109,12 +113,12 @@ function ncxPoints(entries: TocEntry[], counter: { n: number }, order: Map<strin
         `<content src="${xmlAttr(e.href)}"/>${ncxPoints(e.children, counter, order)}</navPoint>`
       );
     })
-    .join('');
+    .join("");
 }
 
 /** Text for a title or label, which a reader shows as a gap, or a validator rejects, if empty. */
 function label(value: string, fallback: string): string {
-  return xmlSafe(value).replace(/\s+/g, ' ').trim() || fallback;
+  return xmlSafe(value).replace(/\s+/g, " ").trim() || fallback;
 }
 
 function ncxDepth(entries: TocEntry[]): number {
@@ -126,11 +130,16 @@ export function exportEpub(input: ExportInput): Uint8Array {
   // Readers need a real tag to hyphenate, and EPUB requires one.
   const { tag: language, valid } = languageTag(options.language);
   if (!valid) {
-    input.warn?.(t('"{code}" is not a language code such as en or pt-BR, so the ebook says it is in English (en).', { code: options.language.trim() }));
+    input.warn?.(
+      t(
+        '"{code}" is not a language code such as en or pt-BR, so the ebook says it is in English (en).',
+        { code: options.language.trim() },
+      ),
+    );
   }
   const outlines = outlineBooks(snapshot);
   const manyBooks = outlines.length > 1;
-  const content: Record<string, string> = { 'style.css': STYLESHEET };
+  const content: Record<string, string> = { "style.css": STYLESHEET };
   const spine: string[] = [];
   const toc: TocEntry[] = [];
 
@@ -155,7 +164,8 @@ export function exportEpub(input: ExportInput): Uint8Array {
     takenNames.add(name.toLowerCase());
     return name;
   };
-  const imageFile = (asset: AssetMeta) => `images/${imageName(asset.id)}.${CORE_IMAGE_TYPES[asset.mime]}`;
+  const imageFile = (asset: AssetMeta) =>
+    `images/${imageName(asset.id)}.${CORE_IMAGE_TYPES[asset.mime]}`;
   const assetSrc = (id: string): string | null => {
     const asset = assetOf.get(id);
     const extension = asset ? CORE_IMAGE_TYPES[asset.mime] : undefined;
@@ -167,7 +177,7 @@ export function exportEpub(input: ExportInput): Uint8Array {
   let fileNumber = 0;
   const addFile = (prefix: string, title: string, body: string): string => {
     fileNumber += 1;
-    const name = `${prefix}${String(fileNumber).padStart(4, '0')}.xhtml`;
+    const name = `${prefix}${String(fileNumber).padStart(4, "0")}.xhtml`;
     content[name] = xhtml(language, title, body);
     spine.push(name);
     return name;
@@ -176,13 +186,13 @@ export function exportEpub(input: ExportInput): Uint8Array {
   outlines.forEach((outline, bookIndex) => {
     const { book } = outline;
     const { matter } = book;
-    const title = label(book.title, 'Untitled');
+    const title = label(book.title, "Untitled");
     const firstFile = fileNumber;
     const coverSrc = matter?.coverAssetId ? assetSrc(matter.coverAssetId) : null;
     if (coverSrc) {
       const file = addFile(
-        'cover',
-        'Cover',
+        "cover",
+        "Cover",
         `<section class="cover-page" epub:type="cover"><img src="${xmlAttr(coverSrc)}" alt="${xmlAttr(`Cover of ${title}`)}"/></section>`,
       );
       // A reader's library shows one cover, so with many books it is the first book's.
@@ -195,20 +205,24 @@ export function exportEpub(input: ExportInput): Uint8Array {
       const titlePage =
         '<section class="title-page" epub:type="titlepage">' +
         `<h1>${escapeHtml(title)}</h1>` +
-        (book.subtitle ? `<p class="subtitle">${escapeHtml(xmlSafe(book.subtitle))}</p>` : '') +
-        (book.author ? `<p class="author">${escapeHtml(xmlSafe(book.author))}</p>` : '') +
-        '</section>';
-      const file = addFile('title', title, titlePage);
+        (book.subtitle ? `<p class="subtitle">${escapeHtml(xmlSafe(book.subtitle))}</p>` : "") +
+        (book.author ? `<p class="author">${escapeHtml(xmlSafe(book.author))}</p>` : "") +
+        "</section>";
+      const file = addFile("title", title, titlePage);
       firstOf.titleFile ??= file;
     }
     const bookEntries: TocEntry[] = [];
     const next = figureNumberer();
 
     const matterFile = (section: MatterSection, heading: boolean): string => {
-      const html = pmToHtml(onlyOutsideLinks(section.doc), { assetSrc, remoteImages: false, nextFigure: next });
-      const shown = heading ? `<h1>${escapeHtml(section.title)}</h1>` : '';
+      const html = pmToHtml(onlyOutsideLinks(section.doc), {
+        assetSrc,
+        remoteImages: false,
+        nextFigure: next,
+      });
+      const shown = heading ? `<h1>${escapeHtml(section.title)}</h1>` : "";
       return addFile(
-        'matter',
+        "matter",
         section.title,
         `<section class="matter matter-${section.key}" epub:type="${MATTER_TYPES[section.key]}">${shown}${html}</section>`,
       );
@@ -216,12 +230,12 @@ export function exportEpub(input: ExportInput): Uint8Array {
     for (const section of matter?.front ?? []) matterFile(section, false);
 
     const chapterFile = (chapter: ChapterOutline): TocEntry => {
-      let notes = '';
+      let notes = "";
       let noteCount = 0;
       const prefix = `n${fileNumber + 1}-`;
       const parts: string[] = [];
       chapter.scenes.forEach((scene, index) => {
-        const sceneTitle = options.sceneTitles ? label(scene.node.title, '') : '';
+        const sceneTitle = options.sceneTitles ? label(scene.node.title, "") : "";
         if (sceneTitle) parts.push(`<h2>${escapeHtml(sceneTitle)}</h2>`);
         else if (index > 0) parts.push('<hr class="scene-break"/>');
         const html = pmToHtml(onlyOutsideLinks(scene.doc), {
@@ -237,21 +251,24 @@ export function exportEpub(input: ExportInput): Uint8Array {
         });
         parts.push(`<div class="scene">${html}</div>`);
       });
-      const chapterTitle = label(chapter.title, 'Chapter');
-      const body =
-        `<section epub:type="chapter" role="doc-chapter"><h1>${escapeHtml(chapterTitle)}</h1>${parts.join('')}</section>${notes}`;
-      return { title: chapterTitle, href: addFile('chapter', chapterTitle, body), children: [] };
+      const chapterTitle = label(chapter.title, "Chapter");
+      const body = `<section epub:type="chapter" role="doc-chapter"><h1>${escapeHtml(chapterTitle)}</h1>${parts.join("")}</section>${notes}`;
+      return { title: chapterTitle, href: addFile("chapter", chapterTitle, body), children: [] };
     };
 
     for (const item of outline.items) {
-      if (item.type === 'part') {
-        const partTitle = label(item.title, 'Part');
+      if (item.type === "part") {
+        const partTitle = label(item.title, "Part");
         const partFile = addFile(
-          'part',
+          "part",
           partTitle,
           `<section class="part-page" epub:type="part"><h1>${escapeHtml(partTitle)}</h1></section>`,
         );
-        bookEntries.push({ title: partTitle, href: partFile, children: item.chapters.map(chapterFile) });
+        bookEntries.push({
+          title: partTitle,
+          href: partFile,
+          children: item.chapters.map(chapterFile),
+        });
       } else {
         bookEntries.push(chapterFile(item));
       }
@@ -260,7 +277,12 @@ export function exportEpub(input: ExportInput): Uint8Array {
       bookEntries.push({ title: section.title, href: matterFile(section, true), children: [] });
     }
     // Everything above may be turned off, but a book with no files still has a place to point.
-    if (fileNumber === firstFile) addFile('title', title, `<section class="title-page"><h1>${escapeHtml(title)}</h1></section>`);
+    if (fileNumber === firstFile)
+      addFile(
+        "title",
+        title,
+        `<section class="title-page"><h1>${escapeHtml(title)}</h1></section>`,
+      );
     const startFile = spine[spine.length - (fileNumber - firstFile)];
     if (manyBooks) toc.push({ title, href: startFile!, children: bookEntries });
     else toc.push(...bookEntries);
@@ -268,19 +290,23 @@ export function exportEpub(input: ExportInput): Uint8Array {
   });
 
   // The navigation document is required, and must not be the only thing in the spine.
-  if (spine.length === 0) addFile('title', 'Empty', '<p>This book has no chapters yet.</p>');
+  if (spine.length === 0) addFile("title", "Empty", "<p>This book has no chapters yet.</p>");
   const single = outlines.length === 1 ? outlines[0]!.book : null;
-  const docTitle = label(single?.title ?? '', '') || label(snapshot.meta.name ?? '', 'Untitled');
+  const docTitle = label(single?.title ?? "", "") || label(snapshot.meta.name ?? "", "Untitled");
   const nav =
     `<nav epub:type="toc" id="toc"><h1>Contents</h1>${navList(toc.length ? toc : [{ title: docTitle, href: spine[0]!, children: [] }]!)}</nav>` +
     '<nav epub:type="landmarks" hidden="hidden"><ol>' +
-    (firstOf.coverFile ? `<li><a epub:type="cover" href="${xmlAttr(firstOf.coverFile)}">Cover</a></li>` : '') +
-    (firstOf.titleFile ? `<li><a epub:type="titlepage" href="${xmlAttr(firstOf.titleFile)}">Title page</a></li>` : '') +
+    (firstOf.coverFile
+      ? `<li><a epub:type="cover" href="${xmlAttr(firstOf.coverFile)}">Cover</a></li>`
+      : "") +
+    (firstOf.titleFile
+      ? `<li><a epub:type="titlepage" href="${xmlAttr(firstOf.titleFile)}">Title page</a></li>`
+      : "") +
     '<li><a epub:type="toc" href="nav.xhtml">Contents</a></li>' +
-    `<li><a epub:type="bodymatter" href="${xmlAttr(spine.find((name) => name.startsWith('chapter') || name.startsWith('part')) ?? spine[0]!)}">Start</a></li></ol></nav>`;
-  content['nav.xhtml'] = xhtml(language, 'Contents', nav);
+    `<li><a epub:type="bodymatter" href="${xmlAttr(spine.find((name) => name.startsWith("chapter") || name.startsWith("part")) ?? spine[0]!)}">Start</a></li></ol></nav>`;
+  content["nav.xhtml"] = xhtml(language, "Contents", nav);
 
-  const identifier = `urn:uuid:${single?.id ?? snapshot.meta.project_id ?? '00000000-0000-4000-8000-000000000000'}`;
+  const identifier = `urn:uuid:${single?.id ?? snapshot.meta.project_id ?? "00000000-0000-4000-8000-000000000000"}`;
   const ncx =
     '<?xml version="1.0" encoding="UTF-8"?>\n<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">' +
     `<head><meta name="dtb:uid" content="${xmlAttr(identifier)}"/><meta name="dtb:depth" content="${Math.max(1, ncxDepth(toc))}"/>` +
@@ -289,39 +315,55 @@ export function exportEpub(input: ExportInput): Uint8Array {
     `${ncxPoints(toc.length ? toc : [{ title: docTitle, href: spine[0]!, children: [] }]!, { n: 0 }, new Map())}</navMap></ncx>\n`;
 
   const authors = [...new Set(outlines.map((o) => xmlSafe(o.book.author).trim()).filter(Boolean))];
-  const modified = new Date(input.exportedAt).toISOString().replace(/\.\d{3}Z$/, 'Z');
+  const modified = new Date(input.exportedAt).toISOString().replace(/\.\d{3}Z$/, "Z");
   const details = single?.publishing ?? {};
-  const clean = (value: string | undefined) => xmlSafe(value ?? '').trim();
-  const year = /^\d{4}$/.test(clean(details.copyrightYear)) ? clean(details.copyrightYear) : '';
-  const rights = clean(details.copyrightYear) || authors[0] ? `Copyright © ${[clean(details.copyrightYear), authors[0]].filter(Boolean).join(' ')}` : '';
-  const isbn = clean(details.isbn).replace(/[\s-]/g, '');
+  const clean = (value: string | undefined) => xmlSafe(value ?? "").trim();
+  const year = /^\d{4}$/.test(clean(details.copyrightYear)) ? clean(details.copyrightYear) : "";
+  const rights =
+    clean(details.copyrightYear) || authors[0]
+      ? `Copyright © ${[clean(details.copyrightYear), authors[0]].filter(Boolean).join(" ")}`
+      : "";
+  const isbn = clean(details.isbn).replace(/[\s-]/g, "");
   const series = clean(details.series);
   const seriesNumber = clean(details.seriesNumber);
   const metadata = [
-    isbn ? `<dc:identifier id="isbn">urn:isbn:${xmlText(isbn)}</dc:identifier>` : '',
-    clean(details.description) ? `<dc:description>${xmlText(clean(details.description))}</dc:description>` : '',
-    clean(details.publisher) ? `<dc:publisher>${xmlText(clean(details.publisher))}</dc:publisher>` : '',
-    year ? `<dc:date>${year}</dc:date>` : '',
-    single && rights ? `<dc:rights>${xmlText(rights)}</dc:rights>` : '',
-    series ? `<meta property="belongs-to-collection" id="series">${xmlText(series)}</meta>` : '',
-    series ? '<meta refines="#series" property="collection-type">series</meta>' : '',
-    series && seriesNumber ? `<meta refines="#series" property="group-position">${xmlText(seriesNumber)}</meta>` : '',
+    isbn ? `<dc:identifier id="isbn">urn:isbn:${xmlText(isbn)}</dc:identifier>` : "",
+    clean(details.description)
+      ? `<dc:description>${xmlText(clean(details.description))}</dc:description>`
+      : "",
+    clean(details.publisher)
+      ? `<dc:publisher>${xmlText(clean(details.publisher))}</dc:publisher>`
+      : "",
+    year ? `<dc:date>${year}</dc:date>` : "",
+    single && rights ? `<dc:rights>${xmlText(rights)}</dc:rights>` : "",
+    series ? `<meta property="belongs-to-collection" id="series">${xmlText(series)}</meta>` : "",
+    series ? '<meta refines="#series" property="collection-type">series</meta>' : "",
+    series && seriesNumber
+      ? `<meta refines="#series" property="group-position">${xmlText(seriesNumber)}</meta>`
+      : "",
     // Calibre and some older readers look for these instead.
-    series ? `<meta name="calibre:series" content="${xmlAttr(series)}"/>` : '',
-    series && seriesNumber ? `<meta name="calibre:series_index" content="${xmlAttr(seriesNumber)}"/>` : '',
-    firstOf.coverId ? `<meta name="cover" content="${imageName(firstOf.coverId)}"/>` : '',
+    series ? `<meta name="calibre:series" content="${xmlAttr(series)}"/>` : "",
+    series && seriesNumber
+      ? `<meta name="calibre:series_index" content="${xmlAttr(seriesNumber)}"/>`
+      : "",
+    firstOf.coverId ? `<meta name="cover" content="${imageName(firstOf.coverId)}"/>` : "",
   ]
     .filter(Boolean)
     .map((line) => `${line}\n`)
-    .join('');
-  const textFiles = Object.keys(content).filter((name) => name.endsWith('.xhtml') && name !== 'nav.xhtml');
+    .join("");
+  const textFiles = Object.keys(content).filter(
+    (name) => name.endsWith(".xhtml") && name !== "nav.xhtml",
+  );
   const manifest = [
     '<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>',
     '<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>',
     '<item id="style" href="style.css" media-type="text/css"/>',
-    ...textFiles.map((name) => `<item id="${name.replace('.xhtml', '')}" href="${name}" media-type="application/xhtml+xml"/>`),
+    ...textFiles.map(
+      (name) =>
+        `<item id="${name.replace(".xhtml", "")}" href="${name}" media-type="application/xhtml+xml"/>`,
+    ),
     ...[...usedImages.values()].map((asset) => {
-      const properties = asset.id === firstOf.coverId ? ' properties="cover-image"' : '';
+      const properties = asset.id === firstOf.coverId ? ' properties="cover-image"' : "";
       return `<item id="${imageName(asset.id)}" href="${imageFile(asset)}" media-type="${asset.mime}"${properties}/>`;
     }),
   ];
@@ -331,24 +373,24 @@ export function exportEpub(input: ExportInput): Uint8Array {
     `xml:lang="${xmlAttr(language)}">\n<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">\n` +
     `<dc:identifier id="book-id">${xmlText(identifier)}</dc:identifier>\n` +
     `<dc:title>${xmlText(docTitle)}</dc:title>\n<dc:language>${xmlText(language)}</dc:language>\n` +
-    authors.map((a) => `<dc:creator>${xmlText(a)}</dc:creator>\n`).join('') +
+    authors.map((a) => `<dc:creator>${xmlText(a)}</dc:creator>\n`).join("") +
     metadata +
     `<meta property="dcterms:modified">${modified}</meta>\n</metadata>\n` +
-    `<manifest>\n${manifest.join('\n')}\n</manifest>\n<spine toc="ncx">\n` +
-    spine.map((name) => `<itemref idref="${name.replace('.xhtml', '')}"/>`).join('\n') +
+    `<manifest>\n${manifest.join("\n")}\n</manifest>\n<spine toc="ncx">\n` +
+    spine.map((name) => `<itemref idref="${name.replace(".xhtml", "")}"/>`).join("\n") +
     // The landmarks link to the contents, and EPUB 3.3 wants whatever the navigation
     // document links to in the spine. Out of the reading order, as before.
     '\n<itemref idref="nav" linear="no"/>\n</spine>\n</package>\n';
 
   const files: Zippable = {
     // Readers find out what this file is from these exact first bytes.
-    mimetype: [strToU8('application/epub+zip'), { level: 0 }],
-    'META-INF/container.xml': strToU8(
+    mimetype: [strToU8("application/epub+zip"), { level: 0 }],
+    "META-INF/container.xml": strToU8(
       '<?xml version="1.0" encoding="UTF-8"?>\n<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">' +
         '<rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>\n',
     ),
-    'OEBPS/content.opf': strToU8(opf),
-    'OEBPS/toc.ncx': strToU8(ncx),
+    "OEBPS/content.opf": strToU8(opf),
+    "OEBPS/toc.ncx": strToU8(ncx),
   };
   for (const [name, text] of Object.entries(content)) files[`OEBPS/${name}`] = strToU8(text);
   for (const asset of usedImages.values()) {

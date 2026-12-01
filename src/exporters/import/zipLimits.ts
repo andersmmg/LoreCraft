@@ -4,7 +4,7 @@
  * first and a file that would grow too far is refused.
  */
 
-import { unzipSync } from 'fflate';
+import { unzipSync } from "fflate";
 
 export interface ZipLimits {
   /** Refused above this many bytes once unpacked, however it was packed. */

@@ -1,14 +1,21 @@
 /** The arithmetic behind the thread board and the character presence chart. */
 
-import type { BookPresence, Thread, ThreadLink } from './api';
-import { childrenOf, type TreeIndex } from './tree';
-import type { NodeMeta, TitleEntry } from '../lib/types';
+import type { BookPresence, Thread, ThreadLink } from "./api";
+import { childrenOf, type TreeIndex } from "./tree";
+import type { NodeMeta, TitleEntry } from "../lib/types";
 
 /** Thread colors are theme tokens, so they work in every theme. */
-export const THREAD_COLORS = ['accent', 'success', 'warning', 'danger', 'link', 'text-muted'] as const;
+export const THREAD_COLORS = [
+  "accent",
+  "success",
+  "warning",
+  "danger",
+  "link",
+  "text-muted",
+] as const;
 
 export function threadColor(name: string): string {
-  return `var(--${(THREAD_COLORS as readonly string[]).includes(name) ? name : 'accent'})`;
+  return `var(--${(THREAD_COLORS as readonly string[]).includes(name) ? name : "accent"})`;
 }
 
 /**
@@ -60,7 +67,7 @@ export interface ThreadRow {
 }
 
 function scenesOf(index: TreeIndex, chapter: NodeMeta): NodeMeta[] {
-  return childrenOf(index, chapter.id).filter((n) => n.kind === 'scene');
+  return childrenOf(index, chapter.id).filter((n) => n.kind === "scene");
 }
 
 /** One row per thread and one cell per chapter, saying which of its scenes are on the thread. */
@@ -71,7 +78,10 @@ export function threadRows(threads: Thread[], links: ThreadLink[], index: TreeIn
       const scenes = scenesOf(index, chapter);
       return { chapter, scenes, sceneIds: scenes.filter((s) => tagged.has(s.id)).map((s) => s.id) };
     });
-    const quiet = quietStretches(cells.map((c) => c.sceneIds.length > 0), 1);
+    const quiet = quietStretches(
+      cells.map((c) => c.sceneIds.length > 0),
+      1,
+    );
     return {
       thread,
       cells: cells.map((cell, i) => ({ ...cell, quiet: quiet[i]! })),
@@ -139,7 +149,12 @@ export function presenceRows(
       first,
       row: {
         page,
-        cells: index.chapters.map((chapter, i) => ({ chapter, named: named[i]!, cast: cast[i]!, absent: absent[i]! })),
+        cells: index.chapters.map((chapter, i) => ({
+          chapter,
+          named: named[i]!,
+          cast: cast[i]!,
+          absent: absent[i]!,
+        })),
         longestAbsence: longestGap(present),
       },
     });

@@ -3,11 +3,11 @@
  * ordinary case can be one short line. Anything they may want to act on gets its own.
  */
 
-import { currentLocale, t } from '../../lib/i18n';
-import type { ToastKind } from '../../shell/toasts';
+import { currentLocale, t } from "../../lib/i18n";
+import type { ToastKind } from "../../shell/toasts";
 
 export interface FamilyChange {
-  type: 'added' | 'removed' | 'kept' | 'noRoom';
+  type: "added" | "removed" | "kept" | "noRoom";
   pageId: string;
   title: string;
   field: string;
@@ -22,10 +22,11 @@ export interface FamilyNotice {
 }
 
 function listOf(names: string[]): string {
-  if (names.length <= 1) return names.join('');
+  if (names.length <= 1) return names.join("");
   // Each language joins a list its own way.
-  if (currentLocale() !== 'en') return new Intl.ListFormat(currentLocale(), { type: 'conjunction' }).format(names);
-  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  if (currentLocale() !== "en")
+    return new Intl.ListFormat(currentLocale(), { type: "conjunction" }).format(names);
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
 /** Past this, naming each one would bury the screen, as when a long list is pasted in. */
@@ -34,11 +35,13 @@ const MOST_SPELLED_OUT = 3;
 export function familyNotices(changes: FamilyChange[]): FamilyNotice[] {
   const notices: FamilyNotice[] = [];
   const plain: FamilyChange[] = [];
-  const alongsides = changes.filter((change) => change.type === 'added' && change.alongside.length > 0);
+  const alongsides = changes.filter(
+    (change) => change.type === "added" && change.alongside.length > 0,
+  );
   const spellOut = alongsides.length <= MOST_SPELLED_OUT;
   for (const change of changes) {
     const { type, title, field, other, alongside } = change;
-    if (type === 'added' && alongside.length > 0 && spellOut) {
+    if (type === "added" && alongside.length > 0 && spellOut) {
       notices.push({
         text: t("{title}'s {field} field already lists {names}, so {other} was added next to it.", {
           title,
@@ -46,17 +49,23 @@ export function familyNotices(changes: FamilyChange[]): FamilyNotice[] {
           names: listOf(alongside),
           other,
         }),
-        kind: 'info',
+        kind: "info",
       });
-    } else if (type === 'kept') {
+    } else if (type === "kept") {
       notices.push({
-        text: t('The relationship between {title} and {other} has a note, so it was kept. Delete it on the page if it no longer holds.', { title, other }),
-        kind: 'info',
+        text: t(
+          "The relationship between {title} and {other} has a note, so it was kept. Delete it on the page if it no longer holds.",
+          { title, other },
+        ),
+        kind: "info",
       });
-    } else if (type === 'noRoom') {
+    } else if (type === "noRoom") {
       notices.push({
-        text: t("{other} could not be added to {title}'s {field} field, because a name with a comma cannot share a field with others. The relationship is saved.", { other, title, field }),
-        kind: 'error',
+        text: t(
+          "{other} could not be added to {title}'s {field} field, because a name with a comma cannot share a field with others. The relationship is saved.",
+          { other, title, field },
+        ),
+        kind: "error",
       });
     } else {
       plain.push(change);
@@ -66,14 +75,17 @@ export function familyNotices(changes: FamilyChange[]): FamilyNotice[] {
     const { type, title, field, other } = plain[0]!;
     notices.unshift({
       text:
-        type === 'added'
+        type === "added"
           ? t("{other} was added to {title}'s {field} field.", { other, title, field })
           : t("{other} was removed from {title}'s {field} field.", { other, title, field }),
-      kind: 'info',
+      kind: "info",
     });
   } else if (plain.length > 1) {
     const titles = [...new Set(plain.map((change) => change.title))];
-    notices.unshift({ text: t('Family details updated on {names}.', { names: listOf(titles) }), kind: 'info' });
+    notices.unshift({
+      text: t("Family details updated on {names}.", { names: listOf(titles) }),
+      kind: "info",
+    });
   }
   return notices;
 }

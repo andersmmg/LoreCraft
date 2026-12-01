@@ -1,8 +1,8 @@
 /** Small editor behaviors for writing scenes: end-of-scene keys and typewriter scrolling. */
 
-import { Extension } from '@tiptap/core';
-import { Plugin, PluginKey, Selection } from '@tiptap/pm/state';
-import type { EditorView } from '@tiptap/pm/view';
+import { Extension } from "@tiptap/core";
+import { Plugin, PluginKey, Selection } from "@tiptap/pm/state";
+import type { EditorView } from "@tiptap/pm/view";
 
 export interface SceneKeyOptions {
   /** Ctrl+Enter at the very end of the scene. */
@@ -11,7 +11,7 @@ export interface SceneKeyOptions {
   onLeaveTop: () => void;
 }
 
-const sceneKeysKey = new PluginKey('sceneKeys');
+const sceneKeysKey = new PluginKey("sceneKeys");
 
 /**
  * Runs ahead of the default bindings, where Ctrl+Enter inserts a line break, and steps
@@ -20,7 +20,7 @@ const sceneKeysKey = new PluginKey('sceneKeys');
  */
 export function sceneKeys(options: SceneKeyOptions) {
   return Extension.create({
-    name: 'sceneKeys',
+    name: "sceneKeys",
     priority: 1000,
     addProseMirrorPlugins() {
       return [
@@ -30,12 +30,12 @@ export function sceneKeys(options: SceneKeyOptions) {
             handleKeyDown(view, event) {
               const { selection, doc } = view.state;
               if (!selection.empty || event.altKey || event.shiftKey) return false;
-              if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+              if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
                 if (selection.head !== Selection.atEnd(doc).head) return false;
                 if (!event.repeat) options.onEndOfScene();
                 return true;
               }
-              if (event.key === 'ArrowUp' && !event.ctrlKey && !event.metaKey) {
+              if (event.key === "ArrowUp" && !event.ctrlKey && !event.metaKey) {
                 if (selection.head !== Selection.atStart(doc).head) return false;
                 options.onLeaveTop();
                 return true;
@@ -49,7 +49,7 @@ export function sceneKeys(options: SceneKeyOptions) {
   });
 }
 
-const scrollRoomKey = new PluginKey('scrollRoom');
+const scrollRoomKey = new PluginKey("scrollRoom");
 
 /**
  * Keeps the caret clear of the sticky formatting bar when the editor scrolls to it. The
@@ -57,15 +57,25 @@ const scrollRoomKey = new PluginKey('scrollRoom');
  */
 export function scrollRoom() {
   return Extension.create({
-    name: 'scrollRoom',
+    name: "scrollRoom",
     addProseMirrorPlugins() {
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
       return [
         new Plugin({
           key: scrollRoomKey,
           props: {
-            scrollMargin: { top: Math.round(4 * rem), bottom: Math.round(3 * rem), left: 5, right: 5 },
-            scrollThreshold: { top: Math.round(4 * rem), bottom: Math.round(3 * rem), left: 0, right: 0 },
+            scrollMargin: {
+              top: Math.round(4 * rem),
+              bottom: Math.round(3 * rem),
+              left: 5,
+              right: 5,
+            },
+            scrollThreshold: {
+              top: Math.round(4 * rem),
+              bottom: Math.round(3 * rem),
+              left: 0,
+              right: 0,
+            },
           },
         }),
       ];
@@ -76,7 +86,7 @@ export function scrollRoom() {
 /** How long after a key press a change still counts as coming from that key. */
 const KEY_WINDOW_MS = 200;
 
-const typewriterKey = new PluginKey('typewriterScroll');
+const typewriterKey = new PluginKey("typewriterScroll");
 
 /**
  * Keeps the line being written in the middle of the scroll area. It reacts only to the
@@ -86,7 +96,7 @@ const typewriterKey = new PluginKey('typewriterScroll');
  */
 export function typewriterScroll(isOn: () => boolean) {
   return Extension.create({
-    name: 'typewriterScroll',
+    name: "typewriterScroll",
     addProseMirrorPlugins() {
       return [
         new Plugin({
@@ -106,14 +116,14 @@ export function typewriterScroll(isOn: () => boolean) {
             const onPointerUp = () => {
               pointerDown = false;
             };
-            view.dom.addEventListener('keydown', onKey, true);
-            view.dom.addEventListener('pointerdown', onPointerDown, true);
-            window.addEventListener('pointerup', onPointerUp, true);
+            view.dom.addEventListener("keydown", onKey, true);
+            view.dom.addEventListener("pointerdown", onPointerDown, true);
+            window.addEventListener("pointerup", onPointerUp, true);
 
             const center = () => {
               frame = 0;
               if (view.isDestroyed) return;
-              const scroller = view.dom.closest('.write-scroll');
+              const scroller = view.dom.closest(".write-scroll");
               if (!scroller) return;
               const { head, empty } = view.state.selection;
               if (!empty) return;
@@ -126,7 +136,11 @@ export function typewriterScroll(isOn: () => boolean) {
             return {
               update(updated, previous) {
                 if (!isOn() || pointerDown || updated.composing) return;
-                if (updated.state.doc === previous.doc && updated.state.selection.eq(previous.selection)) return;
+                if (
+                  updated.state.doc === previous.doc &&
+                  updated.state.selection.eq(previous.selection)
+                )
+                  return;
                 if (!updated.state.selection.empty) return;
                 if (performance.now() - lastKeyAt > KEY_WINDOW_MS) return;
                 // Runs just before the frame is drawn, when the layout is needed anyway.
@@ -134,9 +148,9 @@ export function typewriterScroll(isOn: () => boolean) {
               },
               destroy() {
                 cancelAnimationFrame(frame);
-                view.dom.removeEventListener('keydown', onKey, true);
-                view.dom.removeEventListener('pointerdown', onPointerDown, true);
-                window.removeEventListener('pointerup', onPointerUp, true);
+                view.dom.removeEventListener("keydown", onKey, true);
+                view.dom.removeEventListener("pointerdown", onPointerDown, true);
+                window.removeEventListener("pointerup", onPointerUp, true);
               },
             };
           },

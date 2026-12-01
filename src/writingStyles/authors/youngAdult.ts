@@ -1,11 +1,15 @@
-import type { AuthorData } from '../types';
+import type { AuthorData } from "../types";
 
 export const YOUNG_ADULT: AuthorData[] = [
   {
-    id: 'j-k-rowling',
-    name: 'J.K. Rowling',
-    genres: ['young-adult', 'childrens', 'fantasy', 'mystery'],
-    knownFor: ["Harry Potter and the Philosopher's Stone", 'Harry Potter and the Prisoner of Azkaban', 'Harry Potter and the Order of the Phoenix'],
+    id: "j-k-rowling",
+    name: "J.K. Rowling",
+    genres: ["young-adult", "childrens", "fantasy", "mystery"],
+    knownFor: [
+      "Harry Potter and the Philosopher's Stone",
+      "Harry Potter and the Prisoner of Azkaban",
+      "Harry Potter and the Order of the Phoenix",
+    ],
     summary:
       "Rowling writes warm, funny, tightly clued school stories in which a hidden magical world is full of inventive small comforts and bureaucratic absurdity. A close third person stays near a child hero, while the plot works like a whodunit, with clues planted in throwaway jokes and solved in a late reveal. The series deepens in darkness and emotional weight as its characters age.",
     traits: {
@@ -28,10 +32,10 @@ export const YOUNG_ADULT: AuthorData[] = [
     },
   },
   {
-    id: 'rick-riordan',
-    name: 'Rick Riordan',
-    genres: ['young-adult', 'childrens', 'fantasy', 'humor'],
-    knownFor: ['The Lightning Thief', 'The Sea of Monsters', 'The Red Pyramid'],
+    id: "rick-riordan",
+    name: "Rick Riordan",
+    genres: ["young-adult", "childrens", "fantasy", "humor"],
+    knownFor: ["The Lightning Thief", "The Sea of Monsters", "The Red Pyramid"],
     summary:
       "Riordan writes breezy first-person adventures in which sarcastic modern kids discover that ancient mythology is real and annoyed at them. The jokes come fast, chapter titles are gags, and mythological monsters turn up in convenience stores and bus stations. Each story is a quest with a countdown, and it teaches real myths painlessly along the way.",
     traits: {
@@ -54,10 +58,10 @@ export const YOUNG_ADULT: AuthorData[] = [
     },
   },
   {
-    id: 'suzanne-collins',
-    name: 'Suzanne Collins',
-    genres: ['young-adult', 'dystopian', 'thriller'],
-    knownFor: ['The Hunger Games', 'Catching Fire', 'Mockingjay'],
+    id: "suzanne-collins",
+    name: "Suzanne Collins",
+    genres: ["young-adult", "dystopian", "thriller"],
+    knownFor: ["The Hunger Games", "Catching Fire", "Mockingjay"],
     summary:
       "Collins writes tense, stripped-down dystopian survival in first-person present tense, through the watchful eyes of a girl who trusts no one and rarely understands how others see her. Hunger and practical skill matter more than speeches. The chapter endings are ferocious cliffhangers, and spectacle, media and propaganda are treated as weapons with real costs.",
     traits: {
@@ -80,10 +84,10 @@ export const YOUNG_ADULT: AuthorData[] = [
     },
   },
   {
-    id: 'philip-pullman',
-    name: 'Philip Pullman',
-    genres: ['young-adult', 'fantasy', 'literary'],
-    knownFor: ['Northern Lights', 'The Subtle Knife', 'The Amber Spyglass'],
+    id: "philip-pullman",
+    name: "Philip Pullman",
+    genres: ["young-adult", "fantasy", "literary"],
+    knownFor: ["Northern Lights", "The Subtle Knife", "The Amber Spyglass"],
     summary:
       "Pullman writes fantasy in a clear, graceful, storyteller's voice, for readers of any age, with serious philosophical and theological ideas carried by a fast adventure. A brave and lying child moves through parallel worlds rich with invented, oddly plausible science and old-fashioned institutions. The tone is calm and unsentimental even when the choices are devastating.",
     traits: {
@@ -106,10 +110,10 @@ export const YOUNG_ADULT: AuthorData[] = [
     },
   },
   {
-    id: 'leigh-bardugo',
-    name: 'Leigh Bardugo',
-    genres: ['young-adult', 'fantasy'],
-    knownFor: ['Shadow and Bone', 'Six of Crows', 'Crooked Kingdom'],
+    id: "leigh-bardugo",
+    name: "Leigh Bardugo",
+    genres: ["young-adult", "fantasy"],
+    knownFor: ["Shadow and Bone", "Six of Crows", "Crooked Kingdom"],
     summary:
       "Bardugo writes young adult fantasy with a strong sense of place inspired by Tsarist Russia and the Dutch Golden Age. Her heist books rotate among a crew of damaged teenage specialists, each with a guarded past and a wounded pride, and clever reversals hide part of the plan. Banter and aching restraint in the romances make the slow-burn moments land.",
     traits: {
@@ -132,10 +136,14 @@ export const YOUNG_ADULT: AuthorData[] = [
     },
   },
   {
-    id: 'sarah-j-maas',
-    name: 'Sarah J. Maas',
-    genres: ['young-adult', 'fantasy', 'romance'],
-    knownFor: ['Throne of Glass', 'A Court of Thorns and Roses', 'Crescent City: House of Earth and Blood'],
+    id: "sarah-j-maas",
+    name: "Sarah J. Maas",
+    genres: ["young-adult", "fantasy", "romance"],
+    knownFor: [
+      "Throne of Glass",
+      "A Court of Thorns and Roses",
+      "Crescent City: House of Earth and Blood",
+    ],
     summary:
       "Maas writes romantic fantasy of high emotion and rising power, in which a guarded, deadly heroine is underestimated and then remade. Faerie courts, sculpted warriors and slow-burn tension escalate into explicit passion and world-ending battles. Revelations about who has secretly been protecting whom produce huge cathartic payoffs, often after a long-running twist reframes the romance.",
     traits: {
@@ -158,10 +166,10 @@ export const YOUNG_ADULT: AuthorData[] = [
     },
   },
   {
-    id: 'roald-dahl',
-    name: 'Roald Dahl',
-    genres: ['childrens', 'humor', 'fantasy'],
-    knownFor: ['Charlie and the Chocolate Factory', 'Matilda', 'The BFG'],
+    id: "roald-dahl",
+    name: "Roald Dahl",
+    genres: ["childrens", "humor", "fantasy"],
+    knownFor: ["Charlie and the Chocolate Factory", "Matilda", "The BFG"],
     summary:
       "Dahl writes gleefully wicked children's stories, told in a conspiratorial voice that takes the child's side against horrible adults. Good is rewarded and awful grown-ups are punished in grotesque, inventive ways. Sentences are simple and playful, with made-up words and comic exaggeration, and with a dark edge beneath the fun that children enjoy.",
     traits: {
@@ -184,10 +192,14 @@ export const YOUNG_ADULT: AuthorData[] = [
     },
   },
   {
-    id: 'c-s-lewis',
-    name: 'C.S. Lewis',
-    genres: ['childrens', 'fantasy', 'classics'],
-    knownFor: ['The Lion, the Witch and the Wardrobe', 'The Voyage of the Dawn Treader', 'Out of the Silent Planet'],
+    id: "c-s-lewis",
+    name: "C.S. Lewis",
+    genres: ["childrens", "fantasy", "classics"],
+    knownFor: [
+      "The Lion, the Witch and the Wardrobe",
+      "The Voyage of the Dawn Treader",
+      "Out of the Silent Planet",
+    ],
     summary:
       "Lewis writes children's fantasy in the voice of a kind, slightly donnish uncle who pauses to tell the reader what it was like. Mythic creatures, schoolchildren and moral choices mix freely, and a plain English coziness sits next to moments of real awe. Allegory runs under the story, but what stays is the simple clarity and wonder of crossing into another world.",
     traits: {
@@ -210,10 +222,10 @@ export const YOUNG_ADULT: AuthorData[] = [
     },
   },
   {
-    id: 'stephenie-meyer',
-    name: 'Stephenie Meyer',
-    genres: ['young-adult', 'romance', 'fantasy'],
-    knownFor: ['Twilight', 'New Moon', 'The Host'],
+    id: "stephenie-meyer",
+    name: "Stephenie Meyer",
+    genres: ["young-adult", "romance", "fantasy"],
+    knownFor: ["Twilight", "New Moon", "The Host"],
     summary:
       "Meyer writes paranormal romance as an intense first-person experience of first love. An ordinary, self-doubting heroine notices every small movement of an impossibly beautiful and dangerous boy, and the tension lies in restraint and in being chosen. Plot takes a back seat to long, obsessive scenes of two people talking, in a rainy small-town setting.",
     traits: {
@@ -236,10 +248,10 @@ export const YOUNG_ADULT: AuthorData[] = [
     },
   },
   {
-    id: 'lois-lowry',
-    name: 'Lois Lowry',
-    genres: ['young-adult', 'childrens', 'dystopian'],
-    knownFor: ['The Giver', 'Number the Stars', 'Gathering Blue'],
+    id: "lois-lowry",
+    name: "Lois Lowry",
+    genres: ["young-adult", "childrens", "dystopian"],
+    knownFor: ["The Giver", "Number the Stars", "Gathering Blue"],
     summary:
       "Lowry writes spare, quiet novels for young readers, whose calm surface gradually reveals something terrible. Her plain style mirrors a controlled society, in which a child learns what the polite words really mean. The emotion comes from what is withheld, and she trusts young readers with ambiguity, hard history and open endings.",
     traits: {
@@ -262,10 +274,10 @@ export const YOUNG_ADULT: AuthorData[] = [
     },
   },
   {
-    id: 'john-green',
-    name: 'John Green',
-    genres: ['young-adult', 'literary'],
-    knownFor: ['The Fault in Our Stars', 'Looking for Alaska', 'Paper Towns'],
+    id: "john-green",
+    name: "John Green",
+    genres: ["young-adult", "literary"],
+    knownFor: ["The Fault in Our Stars", "Looking for Alaska", "Paper Towns"],
     summary:
       "Green writes contemporary young adult novels narrated by hyperliterate teenagers, who make very smart jokes about books and mortality. Conversations move between banter and existential philosophy, and big feelings are examined aloud with sincerity. A central loss or absence, approached through a quest, gives the humor something serious to push against.",
     traits: {
@@ -288,10 +300,10 @@ export const YOUNG_ADULT: AuthorData[] = [
     },
   },
   {
-    id: 'lemony-snicket',
-    name: 'Lemony Snicket',
-    genres: ['childrens', 'humor', 'gothic'],
-    knownFor: ['The Bad Beginning', 'The Reptile Room', 'The End'],
+    id: "lemony-snicket",
+    name: "Lemony Snicket",
+    genres: ["childrens", "humor", "gothic"],
+    knownFor: ["The Bad Beginning", "The Reptile Room", "The End"],
     summary:
       "Snicket writes mock-gloomy children's books through a mournful, overeducated narrator who begs the reader to stop reading. Every chapter stops to define a vocabulary word, usually in terms of the awful events at hand. Orphans face absurdly incompetent adults and a theatrical villain, and the series grows darker and more ambiguous beneath the wordplay.",
     traits: {
@@ -314,10 +326,10 @@ export const YOUNG_ADULT: AuthorData[] = [
     },
   },
   {
-    id: 'markus-zusak',
-    name: 'Markus Zusak',
-    genres: ['young-adult', 'historical', 'literary'],
-    knownFor: ['The Book Thief', 'I Am the Messenger', 'Bridge of Clay'],
+    id: "markus-zusak",
+    name: "Markus Zusak",
+    genres: ["young-adult", "historical", "literary"],
+    knownFor: ["The Book Thief", "I Am the Messenger", "Bridge of Clay"],
     summary:
       "Zusak writes emotionally direct fiction with striking formal choices. His best-known novel has a surprising, tender narrator from outside the human frame who tells readers in advance who will die, then makes them care anyway. Short bold-type asides, unusual color imagery and personified verbs make plain sentences feel strange and new.",
     traits: {
@@ -340,10 +352,10 @@ export const YOUNG_ADULT: AuthorData[] = [
     },
   },
   {
-    id: 'e-b-white',
-    name: 'E.B. White',
-    genres: ['childrens', 'classics'],
-    knownFor: ["Charlotte's Web", 'Stuart Little', 'The Trumpet of the Swan'],
+    id: "e-b-white",
+    name: "E.B. White",
+    genres: ["childrens", "classics"],
+    knownFor: ["Charlotte's Web", "Stuart Little", "The Trumpet of the Swan"],
     summary:
       "White writes children's books in clear, modest, perfectly tuned English, with a farm's seasons and an honest acceptance of death. Talking animals are treated with a naturalist's accuracy and a neighbor's affection. Sentences are simple and exact, sometimes turning into a loving list of barn smells or the sounds of summer, and sentiment is kept in check by dry humor.",
     traits: {
@@ -366,10 +378,10 @@ export const YOUNG_ADULT: AuthorData[] = [
     },
   },
   {
-    id: 'diana-wynne-jones',
-    name: 'Diana Wynne Jones',
-    genres: ['childrens', 'young-adult', 'fantasy', 'humor'],
-    knownFor: ["Howl's Moving Castle", 'Charmed Life', 'Fire and Hemlock'],
+    id: "diana-wynne-jones",
+    name: "Diana Wynne Jones",
+    genres: ["childrens", "young-adult", "fantasy", "humor"],
+    knownFor: ["Howl's Moving Castle", "Charmed Life", "Fire and Hemlock"],
     summary:
       "Wynne Jones writes brisk, funny, intricately plotted fantasy for young readers in which magic is ordinary and families are the difficult part. Sensible children deal with vain, unreliable adults. Her plots appear chaotic, with spells and identities tangled together, then snap into place in a last-minute reversal that rewards careful attention to throwaway details.",
     traits: {

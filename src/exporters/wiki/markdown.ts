@@ -4,24 +4,36 @@
  * them. Importing the folder again brings back pages, scenes and images.
  */
 
-import { strToU8, zipSync, type Zippable } from 'fflate';
-import { stringify } from 'yaml';
+import { strToU8, zipSync, type Zippable } from "fflate";
+import { stringify } from "yaml";
 
-import { describeFigures, figureToLine, pmToMarkdown } from '../../editor/convert';
-import { t } from '../../lib/i18n';
-import { titleKey } from '../../lib/text';
-import type { Node, Page, PmNode } from '../../lib/types';
-import { childrenByParent } from '../scope';
-import type { AssetMeta, ExportInput } from '../types';
-import { assetFileName, assetsInDoc, base64ToBytes, categoryToTag, formatBytes, mapDoc, NameKeeper, pageResolver, safeFileName } from '../util';
+import { describeFigures, figureToLine, pmToMarkdown } from "../../editor/convert";
+import { t } from "../../lib/i18n";
+import { titleKey } from "../../lib/text";
+import type { Node, Page, PmNode } from "../../lib/types";
+import { childrenByParent } from "../scope";
+import type { AssetMeta, ExportInput } from "../types";
+import {
+  assetFileName,
+  assetsInDoc,
+  base64ToBytes,
+  categoryToTag,
+  formatBytes,
+  mapDoc,
+  NameKeeper,
+  pageResolver,
+  safeFileName,
+} from "../util";
 
-const WIKI_DIR = 'Wiki';
-const BOOKS_DIR = 'Manuscript';
-const ASSETS_DIR = 'Assets';
+const WIKI_DIR = "Wiki";
+const BOOKS_DIR = "Manuscript";
+const ASSETS_DIR = "Assets";
 
 function frontMatter(fields: Record<string, unknown>): string {
   const present = Object.fromEntries(
-    Object.entries(fields).filter(([, v]) => v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && v.length === 0)),
+    Object.entries(fields).filter(
+      ([, v]) => v !== undefined && v !== null && v !== "" && !(Array.isArray(v) && v.length === 0),
+    ),
   );
   return `---\n${stringify(present, { aliasDuplicateObjects: false, lineWidth: 0 })}---\n`;
 }
@@ -37,45 +49,54 @@ interface Vault {
 }
 
 function upTo(root: number): string {
-  return '../'.repeat(root);
+  return "../".repeat(root);
 }
 
 /** A video cannot be embedded here and there is no file to link to, so say what it was. */
 function missingVideoLine(node: PmNode, vault: Vault, doc: PmNode): PmNode {
   const figures = describeFigures(doc);
-  const assetId = node.content?.find((c) => c.type === 'video')?.attrs?.assetId;
+  const assetId = node.content?.find((c) => c.type === "video")?.attrs?.assetId;
   const info = figures.find((f) => f.assetId === assetId);
   const asset = vault.assetOf.get(String(assetId));
-  const size = asset ? `, ${formatBytes(asset.size)}, not included` : '';
-  const line = info ? `${figureToLine(info).slice(0, -1)}${size}]` : '[Video]';
-  return { type: 'paragraph', content: [{ type: 'text', text: line }] };
+  const size = asset ? `, ${formatBytes(asset.size)}, not included` : "";
+  const line = info ? `${figureToLine(info).slice(0, -1)}${size}]` : "[Video]";
+  return { type: "paragraph", content: [{ type: "text", text: line }] };
 }
 
 /** Points links at file names and images at files, without changing the labels. */
 function prepareDoc(doc: PmNode, vault: Vault, depth: number): PmNode {
   return mapDoc(doc, (node) => {
-    if (node.type === 'figure') {
-      const media = node.content?.find((c) => c.type !== 'figcaption');
-      if (media?.type === 'video' && media.attrs?.assetId && !vault.assetPath.has(String(media.attrs.assetId))) {
+    if (node.type === "figure") {
+      const media = node.content?.find((c) => c.type !== "figcaption");
+      if (
+        media?.type === "video" &&
+        media.attrs?.assetId &&
+        !vault.assetPath.has(String(media.attrs.assetId))
+      ) {
         return missingVideoLine(node, vault, doc);
       }
     }
-    if ((node.type === 'image' || node.type === 'video') && (node.attrs?.assetId || node.attrs?.url)) {
+    if (
+      (node.type === "image" || node.type === "video") &&
+      (node.attrs?.assetId || node.attrs?.url)
+    ) {
       // Obsidian plays a video through ordinary image syntax, and the importer tells
       // them apart by the file type.
       const assetId = node.attrs?.assetId ? String(node.attrs.assetId) : null;
       const path = assetId ? vault.assetPath.get(assetId) : null;
-      const src = path ? `${upTo(depth)}${path}` : String(node.attrs?.url ?? '');
-      return { type: 'image', attrs: { alt: node.attrs?.alt ?? '', assetId: null, src } };
+      const src = path ? `${upTo(depth)}${path}` : String(node.attrs?.url ?? "");
+      return { type: "image", attrs: { alt: node.attrs?.alt ?? "", assetId: null, src } };
     }
-    const wiki = node.marks?.find((m) => m.type === 'wikiLink');
+    const wiki = node.marks?.find((m) => m.type === "wikiLink");
     if (!wiki) return node;
-    const target = String(wiki.attrs?.target ?? '');
+    const target = String(wiki.attrs?.target ?? "");
     const page = vault.resolve(target);
     const file = page ? vault.fileOf.get(page.id) : safeFileName(target);
     return {
       ...node,
-      marks: node.marks?.map((m) => (m === wiki ? { ...m, attrs: { ...m.attrs, target: file ?? target } } : m)),
+      marks: node.marks?.map((m) =>
+        m === wiki ? { ...m, attrs: { ...m.attrs, target: file ?? target } } : m,
+      ),
     };
   }) as PmNode;
 }
@@ -84,25 +105,29 @@ function pageFile(page: Page, vault: Vault): string {
   const box = page.infobox;
   const image = box?.imageAssetId ? vault.assetPath.get(box.imageAssetId) : undefined;
   const body = pmToMarkdown(prepareDoc(page.content, vault, 1));
-  const infoboxImage = image ? `![${(box.caption ?? '').replace(/[[\]]/g, '')}](${encodeURI(`${upTo(1)}${image}`)})\n\n` : '';
-  const talk = page.notes ? pmToMarkdown(prepareDoc(page.notes, vault, 1)) : '';
+  const infoboxImage = image
+    ? `![${(box.caption ?? "").replace(/[[\]]/g, "")}](${encodeURI(`${upTo(1)}${image}`)})\n\n`
+    : "";
+  const talk = page.notes ? pmToMarkdown(prepareDoc(page.notes, vault, 1)) : "";
   return (
     frontMatter({
       title: page.title,
       aliases: page.aliases,
       tags: page.categories.map(categoryToTag).filter(Boolean),
       categories: page.categories,
-      type: page.pageType === 'article' ? undefined : page.pageType,
+      type: page.pageType === "article" ? undefined : page.pageType,
       status: page.status,
       summary: page.summary,
       home: page.isHome || undefined,
       local_only: page.localOnly || undefined,
-      infobox: box?.fields?.length || box?.caption ? { caption: box.caption, image, fields: box.fields } : undefined,
+      infobox:
+        box?.fields?.length || box?.caption
+          ? { caption: box.caption, image, fields: box.fields }
+          : undefined,
       talk: talk || undefined,
       created: page.createdAt,
       updated: page.updatedAt,
-    }) +
-    `\n${infoboxImage}${body}\n`
+    }) + `\n${infoboxImage}${body}\n`
   );
 }
 
@@ -113,11 +138,13 @@ function sceneFile(
   vault: Vault,
   depth: number,
 ): string {
-  const pov = node.povPageId ? vault.input.snapshot.pages.find((p) => p.id === node.povPageId)?.title : undefined;
+  const pov = node.povPageId
+    ? vault.input.snapshot.pages.find((p) => p.id === node.povPageId)?.title
+    : undefined;
   return (
     frontMatter({
       title: node.title,
-      kind: 'scene',
+      kind: "scene",
       book: parents.book,
       part: parents.part,
       chapter: parents.chapter,
@@ -138,7 +165,7 @@ function sceneFile(
 }
 
 function numbered(index: number, name: string): string {
-  return `${String(index + 1).padStart(2, '0')} ${safeFileName(name || 'Untitled')}`;
+  return `${String(index + 1).padStart(2, "0")} ${safeFileName(name || "Untitled")}`;
 }
 
 function addBooks(files: Zippable, vault: Vault) {
@@ -150,7 +177,7 @@ function addBooks(files: Zippable, vault: Vault) {
     files[`${folder}/_book.md`] = strToU8(
       `${frontMatter({
         title: book.title,
-        kind: 'book',
+        kind: "book",
         subtitle: book.subtitle,
         author: book.author,
         target_words: book.targetWords || undefined,
@@ -165,12 +192,17 @@ function addBooks(files: Zippable, vault: Vault) {
       chapterIndex += 1;
       (children.get(chapter.id) ?? []).forEach((scene, sceneIndex) => {
         // Folder depth decides how far back to the images.
-        const depth = chapterFolder.split('/').length;
+        const depth = chapterFolder.split("/").length;
         files[`${chapterFolder}/${numbered(sceneIndex, scene.title)}.md`] = strToU8(
           sceneFile(
             scene,
             { scene: sceneIndex + 1, chapter: chapterIndex },
-            { book: book.title, chapter: chapter.title, part: part?.title, localOnly: !!(chapter.localOnly || part?.localOnly) },
+            {
+              book: book.title,
+              chapter: chapter.title,
+              part: part?.title,
+              localOnly: !!(chapter.localOnly || part?.localOnly),
+            },
             vault,
             depth,
           ),
@@ -179,7 +211,7 @@ function addBooks(files: Zippable, vault: Vault) {
     };
     let partIndex = 0;
     for (const node of top) {
-      if (node.kind === 'part') {
+      if (node.kind === "part") {
         const partFolder = `${folder}/${numbered(partIndex, node.title)}`;
         (children.get(node.id) ?? []).forEach((chapter) => addChapter(chapter, partFolder, node));
         partIndex += 1;
@@ -210,7 +242,11 @@ export function exportMarkdown(input: ExportInput): Uint8Array {
     const data = assetData.get(id);
     if (!asset) continue;
     if (data === undefined) {
-      input.warn?.(t('{name} was too large to include, so a line of text stands in for it.', { name: asset.name }));
+      input.warn?.(
+        t("{name} was too large to include, so a line of text stands in for it.", {
+          name: asset.name,
+        }),
+      );
       continue;
     }
     const path = `${ASSETS_DIR}/${assetFileName(asset, assetNames)}`;

@@ -5,22 +5,36 @@
  * computer where that custom style does not exist.
  */
 
-import * as api from '../lib/api';
-import { useProject } from '../state/project';
-import { useSettings } from '../state/settings';
-import { hasGuide } from './guide';
-import { LIBRARY, builtInStyle, compareStyles } from './library';
-import { buildStylePrompt } from './prompt';
-import { parseRecent, pushRecent, rewriteDefault } from './defaults';
-import { composeInstructions, pickStyle, type EffectiveStyle, type StyleInstructions, type StyleRequest } from './resolve';
-import type { CustomStyle, StoredChoices, StoredGuide, StoredStyleChoice, StyleGuide, StyleScope, WritingStyle } from './types';
+import * as api from "../lib/api";
+import { useProject } from "../state/project";
+import { useSettings } from "../state/settings";
+import { hasGuide } from "./guide";
+import { LIBRARY, builtInStyle, compareStyles } from "./library";
+import { buildStylePrompt } from "./prompt";
+import { parseRecent, pushRecent, rewriteDefault } from "./defaults";
+import {
+  composeInstructions,
+  pickStyle,
+  type EffectiveStyle,
+  type StyleInstructions,
+  type StyleRequest,
+} from "./resolve";
+import type {
+  CustomStyle,
+  StoredChoices,
+  StoredGuide,
+  StoredStyleChoice,
+  StyleGuide,
+  StyleScope,
+  WritingStyle,
+} from "./types";
 
-const CHOICES_KEY = 'writingStyles.choices';
-const GUIDE_KEY = 'writingStyles.guide';
+const CHOICES_KEY = "writingStyles.choices";
+const GUIDE_KEY = "writingStyles.guide";
 /** The styles last used to rewrite in this project, newest first. */
-const RECENT_KEY = 'writingStyles.recent';
+const RECENT_KEY = "writingStyles.recent";
 /** A plain-text copy for the MCP server, which is written in Rust and cannot call this code. */
-export const RESOLVED_TEXT_KEY = 'styleGuide.text';
+export const RESOLVED_TEXT_KEY = "styleGuide.text";
 
 const hasProject = () => useProject.getState().status.open;
 
@@ -28,7 +42,7 @@ function parseJson<T>(stored: string | null): T {
   if (!stored) return {} as T;
   try {
     const parsed = JSON.parse(stored) as unknown;
-    return (parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}) as T;
+    return (parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {}) as T;
   } catch {
     return {} as T;
   }
@@ -109,7 +123,9 @@ export async function toggleFavorite(id: string): Promise<void> {
   const { settings, update } = useSettings.getState();
   const favorites = settings.writingStyles.favorites;
   await update({
-    writingStyles: { favorites: favorites.includes(id) ? favorites.filter((f) => f !== id) : [...favorites, id] },
+    writingStyles: {
+      favorites: favorites.includes(id) ? favorites.filter((f) => f !== id) : [...favorites, id],
+    },
   });
 }
 
@@ -119,13 +135,13 @@ export async function toggleFavorite(id: string): Promise<void> {
 
 function storedChoice(styleId: string): StoredStyleChoice {
   const style = getStyle(styleId);
-  if (style?.kind !== 'custom') return { styleId };
+  if (style?.kind !== "custom") return { styleId };
   return { styleId, name: style.name, prompt: buildStylePrompt(style) };
 }
 
 function choiceAt(choices: StoredChoices, scope: StyleScope): StoredStyleChoice | undefined {
-  if (scope.kind === 'project') return choices.project;
-  if (scope.kind === 'book') return choices.books?.[scope.bookId];
+  if (scope.kind === "project") return choices.project;
+  if (scope.kind === "book") return choices.books?.[scope.bookId];
   return choices.scenes?.[scope.nodeId];
 }
 
@@ -150,10 +166,10 @@ export async function setActiveStyle(scope: StyleScope, styleId: string | null):
   await inOrder(async () => {
     const choices = await loadChoices();
     const value = styleId ? storedChoice(styleId) : undefined;
-    if (scope.kind === 'project') {
+    if (scope.kind === "project") {
       if (value) choices.project = value;
       else delete choices.project;
-    } else if (scope.kind === 'book') {
+    } else if (scope.kind === "book") {
       const books = { ...choices.books };
       if (value) books[scope.bookId] = value;
       else delete books[scope.bookId];
@@ -165,14 +181,18 @@ export async function setActiveStyle(scope: StyleScope, styleId: string | null):
       choices.scenes = scenes;
     }
     await api.project.setMeta(CHOICES_KEY, JSON.stringify(choices));
-    if (scope.kind === 'project') await writeResolvedText();
+    if (scope.kind === "project") await writeResolvedText();
   });
   announce();
 }
 
 /** How many places in these choices use a style: the project, each book and each scene. */
 export function countStyleUses(choices: StoredChoices, styleId: string): number {
-  const stored = [choices.project, ...Object.values(choices.books ?? {}), ...Object.values(choices.scenes ?? {})];
+  const stored = [
+    choices.project,
+    ...Object.values(choices.books ?? {}),
+    ...Object.values(choices.scenes ?? {}),
+  ];
   return stored.filter((choice) => choice?.styleId === styleId).length;
 }
 
@@ -191,7 +211,9 @@ export async function stopUsingStyle(styleId: string): Promise<void> {
     const choices = await loadChoices();
     if (countStyleUses(choices, styleId) === 0) return;
     const keep = (entries: Record<string, StoredStyleChoice> | undefined) =>
-      Object.fromEntries(Object.entries(entries ?? {}).filter(([, choice]) => choice?.styleId !== styleId));
+      Object.fromEntries(
+        Object.entries(entries ?? {}).filter(([, choice]) => choice?.styleId !== styleId),
+      );
     if (choices.project?.styleId === styleId) delete choices.project;
     choices.books = keep(choices.books);
     choices.scenes = keep(choices.scenes);
@@ -209,7 +231,10 @@ async function refreshProjectCopies(style: CustomStyle): Promise<void> {
     const prompt = buildStylePrompt(style);
     let changed = false;
     const refresh = (choice: StoredStyleChoice | undefined) => {
-      if (choice?.styleId === style.id && (choice.prompt !== prompt || choice.name !== style.name)) {
+      if (
+        choice?.styleId === style.id &&
+        (choice.prompt !== prompt || choice.name !== style.name)
+      ) {
         choice.prompt = prompt;
         choice.name = style.name;
         changed = true;
@@ -227,12 +252,16 @@ async function refreshProjectCopies(style: CustomStyle): Promise<void> {
 }
 
 /** The style that applies to this request, and the level it was chosen at. */
-export async function resolveEffectiveStyle(request: StyleRequest = {}): Promise<EffectiveStyle | null> {
+export async function resolveEffectiveStyle(
+  request: StyleRequest = {},
+): Promise<EffectiveStyle | null> {
   return pickStyle(await loadChoices(), { ...request, bookId: await bookIdFor(request) }, getStyle);
 }
 
 /** What "Rewrite in a style…" uses unless the writer picks another: scene, book, project. */
-export async function resolveRewriteDefault(request: { bookId?: string | null; nodeId?: string | null } = {}): Promise<EffectiveStyle | null> {
+export async function resolveRewriteDefault(
+  request: { bookId?: string | null; nodeId?: string | null } = {},
+): Promise<EffectiveStyle | null> {
   if (!hasProject()) return null;
   const [choices, bookId] = await Promise.all([loadChoices(), bookIdFor(request)]);
   return rewriteDefault(choices, { nodeId: request.nodeId, bookId }, getStyle);
@@ -252,7 +281,8 @@ export async function recordRecentStyle(styleId: string): Promise<void> {
   await inOrder(async () => {
     const current = await loadRecentStyles();
     const next = pushRecent(current, styleId);
-    if (JSON.stringify(next) !== JSON.stringify(current)) await api.project.setMeta(RECENT_KEY, JSON.stringify(next));
+    if (JSON.stringify(next) !== JSON.stringify(current))
+      await api.project.setMeta(RECENT_KEY, JSON.stringify(next));
   });
 }
 
@@ -302,8 +332,14 @@ async function bookIdFor(request: StyleRequest): Promise<string | null> {
  * is the explicit `styleId` (a chat's choice), then the scene's, the book's, the project's.
  * The same inputs give the same output, since it sits in a cached prompt prefix.
  */
-export async function resolveStyleInstructions(request: StyleRequest = {}): Promise<StyleInstructions> {
-  const [choices, guide, bookId] = await Promise.all([loadChoices(), loadGuide(), bookIdFor(request)]);
+export async function resolveStyleInstructions(
+  request: StyleRequest = {},
+): Promise<StyleInstructions> {
+  const [choices, guide, bookId] = await Promise.all([
+    loadChoices(),
+    loadGuide(),
+    bookIdFor(request),
+  ]);
   return composeInstructions(choices, guide, { ...request, bookId }, getStyle);
 }
 
@@ -313,7 +349,11 @@ export async function resolveStyleInstructions(request: StyleRequest = {}): Prom
  * It must never run on opening a project, which would mark a clean project dirty.
  */
 async function writeResolvedText(): Promise<void> {
-  const [choices, guide, current] = await Promise.all([loadChoices(), loadGuide(), api.project.getMeta(RESOLVED_TEXT_KEY)]);
+  const [choices, guide, current] = await Promise.all([
+    loadChoices(),
+    loadGuide(),
+    api.project.getMeta(RESOLVED_TEXT_KEY),
+  ]);
   const { text } = composeInstructions(choices, guide, {}, getStyle);
-  if ((current ?? '') !== text) await api.project.setMeta(RESOLVED_TEXT_KEY, text);
+  if ((current ?? "") !== text) await api.project.setMeta(RESOLVED_TEXT_KEY, text);
 }

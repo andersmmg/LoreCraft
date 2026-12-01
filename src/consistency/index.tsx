@@ -5,19 +5,19 @@
  * - `RPC consistency.list` for the findings, through `findings.list` in `./api`.
  */
 
-import '../styles/consistency.css';
+import "../styles/consistency.css";
 
-import { listen } from '@tauri-apps/api/event';
+import { listen } from "@tauri-apps/api/event";
 
-import { subscribeLocale, t } from '../lib/i18n';
-import { registerCommands } from '../shell/commands';
-import { useNav } from '../state/nav';
-import { useProject } from '../state/project';
-import { resetConsistency, runRules } from './store';
-import { offerWhenChaptersAreFinal, suggestForCurrentChapter } from './suggest';
-import { aiCommands } from '../ai/enabled';
+import { subscribeLocale, t } from "../lib/i18n";
+import { registerCommands } from "../shell/commands";
+import { useNav } from "../state/nav";
+import { useProject } from "../state/project";
+import { resetConsistency, runRules } from "./store";
+import { offerWhenChaptersAreFinal, suggestForCurrentChapter } from "./suggest";
+import { aiCommands } from "../ai/enabled";
 
-export { ConsistencyView } from './ConsistencyView';
+export { ConsistencyView } from "./ConsistencyView";
 
 const hasProject = () => useProject.getState().status.open;
 
@@ -25,32 +25,32 @@ const hasProject = () => useProject.getState().status.open;
 function registerConsistencyCommands() {
   registerCommands([
     {
-      id: 'consistency.open',
-      title: t('Consistency checks'),
-      menu: 'Tools',
+      id: "consistency.open",
+      title: t("Consistency checks"),
+      menu: "Tools",
       order: 30,
       when: hasProject,
-      keywords: 'findings contradictions errors check lore canon',
-      run: () => useNav.getState().go({ view: 'consistency' }),
+      keywords: "findings contradictions errors check lore canon",
+      run: () => useNav.getState().go({ view: "consistency" }),
     },
     {
-      id: 'consistency.runRules',
-      title: t('Run rule checks'),
+      id: "consistency.runRules",
+      title: t("Run rule checks"),
       when: hasProject,
-      keywords: 'consistency findings names dates links',
+      keywords: "consistency findings names dates links",
       run: () => {
-        useNav.getState().go({ view: 'consistency' });
+        useNav.getState().go({ view: "consistency" });
         return runRules();
       },
     },
     ...aiCommands([
       {
-        id: 'consistency.wikiUpdates',
-        title: t('Suggest wiki updates from this chapter'),
-        menu: 'AI',
+        id: "consistency.wikiUpdates",
+        title: t("Suggest wiki updates from this chapter"),
+        menu: "AI",
         order: 52,
         when: hasProject,
-        keywords: 'propose new pages infobox lore after chapter done final',
+        keywords: "propose new pages infobox lore after chapter done final",
         run: suggestForCurrentChapter,
       },
     ]),
@@ -63,7 +63,7 @@ export function registerConsistency() {
   offerWhenChaptersAreFinal();
 
   // Everything remembered about a project goes when another one opens.
-  void listen<{ entity: string }>('data://changed', (event) => {
-    if (event.payload.entity === 'all') resetConsistency();
+  void listen<{ entity: string }>("data://changed", (event) => {
+    if (event.payload.entity === "all") resetConsistency();
   });
 }

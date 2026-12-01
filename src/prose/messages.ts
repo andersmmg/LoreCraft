@@ -5,17 +5,17 @@
  * also its codes.
  */
 
-import { t } from '../lib/i18n';
+import { t } from "../lib/i18n";
 
 /** Stands for "the worker could not run", which the client reports with no words of its own. */
-export const WORKER_FAILED = 'prose:worker-failed';
+export const WORKER_FAILED = "prose:worker-failed";
 
 /** Why the checks could not run. A message from the browser itself is passed on as it is. */
 export function checksProblem(problem: string): string {
-  return problem === WORKER_FAILED ? t('The worker could not run.') : problem;
+  return problem === WORKER_FAILED ? t("The worker could not run.") : problem;
 }
 
 /** The speech engine's error code, such as `synthesis-failed`, as a sentence. */
 export function readAloudProblem(code: string): string {
-  return t('The voice stopped: {reason}', { reason: code });
+  return t("The voice stopped: {reason}", { reason: code });
 }

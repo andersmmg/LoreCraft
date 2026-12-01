@@ -8,20 +8,21 @@
  * scripts from the document: forms, XFA and embedded JavaScript stay off.
  */
 
-import { readAssetBytes } from '../lib/assets';
-import { rpc } from '../lib/rpc';
+import { readAssetBytes } from "../lib/assets";
+import { rpc } from "../lib/rpc";
 
-type PdfJs = typeof import('pdfjs-dist');
+type PdfJs = typeof import("pdfjs-dist");
 
 let loading: Promise<PdfJs> | null = null;
 
 function pdfjs(): Promise<PdfJs> {
-  loading ??= Promise.all([import('pdfjs-dist'), import('pdfjs-dist/build/pdf.worker.min.mjs?url')]).then(
-    ([lib, worker]) => {
-      lib.GlobalWorkerOptions.workerSrc = worker.default;
-      return lib;
-    },
-  );
+  loading ??= Promise.all([
+    import("pdfjs-dist"),
+    import("pdfjs-dist/build/pdf.worker.min.mjs?url"),
+  ]).then(([lib, worker]) => {
+    lib.GlobalWorkerOptions.workerSrc = worker.default;
+    return lib;
+  });
   return loading;
 }
 
@@ -33,10 +34,19 @@ export interface PdfPreview {
  * Draws page one of a PDF asset into `canvas`, at most `width` CSS pixels wide.
  * Throws if the file cannot be read or is not a PDF pdf.js understands.
  */
-export async function drawFirstPage(id: string, canvas: HTMLCanvasElement, width: number): Promise<PdfPreview> {
+export async function drawFirstPage(
+  id: string,
+  canvas: HTMLCanvasElement,
+  width: number,
+): Promise<PdfPreview> {
   const lib = await pdfjs();
   const data = await readAssetBytes(id);
-  const task = lib.getDocument({ data, enableXfa: false, disableAutoFetch: true, stopAtErrors: false });
+  const task = lib.getDocument({
+    data,
+    enableXfa: false,
+    disableAutoFetch: true,
+    stopAtErrors: false,
+  });
   const doc = await task.promise;
   try {
     const page = await doc.getPage(1);
@@ -55,5 +65,5 @@ export async function drawFirstPage(id: string, canvas: HTMLCanvasElement, width
 
 /** Opens a PDF or sound file in the program the system uses for it. */
 export function openInSystemViewer(id: string): Promise<boolean> {
-  return rpc<boolean>('media.open', { id });
+  return rpc<boolean>("media.open", { id });
 }

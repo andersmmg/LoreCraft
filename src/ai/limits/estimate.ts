@@ -1,7 +1,7 @@
 /** What a run over a lot of text should cost, for showing before it starts. */
 
-import type { AiProfile } from '../../lib/settings';
-import { estimateTokens } from '../context';
+import type { AiProfile } from "../../lib/settings";
+import { estimateTokens } from "../context";
 
 export interface RunCostEstimate {
   inputTokens: number;
@@ -16,10 +16,19 @@ export interface EstimateOptions {
 }
 
 /** An estimate for sending this text once. Use `outputShare` if replies run long or short. */
-export function estimateRunCost(text: string, profile: AiProfile, options: EstimateOptions = {}): RunCostEstimate {
+export function estimateRunCost(
+  text: string,
+  profile: AiProfile,
+  options: EstimateOptions = {},
+): RunCostEstimate {
   const inputTokens = estimateTokens(text);
   const outputTokens = Math.ceil(inputTokens * (options.outputShare ?? 0.25));
-  const hasPrices = profile.inputCostPerMTok !== undefined || profile.outputCostPerMTok !== undefined;
-  const usd = hasPrices ? (inputTokens * (profile.inputCostPerMTok ?? 0) + outputTokens * (profile.outputCostPerMTok ?? 0)) / 1_000_000 : null;
+  const hasPrices =
+    profile.inputCostPerMTok !== undefined || profile.outputCostPerMTok !== undefined;
+  const usd = hasPrices
+    ? (inputTokens * (profile.inputCostPerMTok ?? 0) +
+        outputTokens * (profile.outputCostPerMTok ?? 0)) /
+      1_000_000
+    : null;
   return { inputTokens, outputTokens, usd };
 }

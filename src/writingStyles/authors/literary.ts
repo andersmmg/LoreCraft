@@ -1,11 +1,11 @@
-import type { AuthorData } from '../types';
+import type { AuthorData } from "../types";
 
 export const LITERARY: AuthorData[] = [
   {
-    id: 'ernest-hemingway',
-    name: 'Ernest Hemingway',
-    genres: ['literary', 'classics'],
-    knownFor: ['The Sun Also Rises', 'A Farewell to Arms', 'The Old Man and the Sea'],
+    id: "ernest-hemingway",
+    name: "Ernest Hemingway",
+    genres: ["literary", "classics"],
+    knownFor: ["The Sun Also Rises", "A Farewell to Arms", "The Old Man and the Sea"],
     summary:
       "Hemingway writes plain declarative sentences and leaves the feeling under the surface, so that what is unsaid carries the weight. His stories follow people doing physical things, such as fishing, drinking, fighting and traveling, and report them without comment. Dialogue is repetitive and evasive, and the reader must infer the grief or love that nobody mentions.",
     traits: {
@@ -28,10 +28,10 @@ export const LITERARY: AuthorData[] = [
     },
   },
   {
-    id: 'cormac-mccarthy',
-    name: 'Cormac McCarthy',
-    genres: ['literary', 'western', 'dystopian'],
-    knownFor: ['Blood Meridian', 'No Country for Old Men', 'The Road'],
+    id: "cormac-mccarthy",
+    name: "Cormac McCarthy",
+    genres: ["literary", "western", "dystopian"],
+    knownFor: ["Blood Meridian", "No Country for Old Men", "The Road"],
     summary:
       "McCarthy writes in a biblical, elemental register about violence and a vanishing human order, in landscapes of desert and ruin. He joins long polysyndetic sentences with sudden rare words, and he leaves out quotation marks, so that speech and stone lie on the same page. Characters barely think on the page: they act, ride, kill and endure, while the narrator looks on from something like geological time.",
     traits: {
@@ -54,10 +54,10 @@ export const LITERARY: AuthorData[] = [
     },
   },
   {
-    id: 'jane-austen',
-    name: 'Jane Austen',
-    genres: ['classics', 'romance', 'literary', 'humor'],
-    knownFor: ['Pride and Prejudice', 'Emma', 'Persuasion'],
+    id: "jane-austen",
+    name: "Jane Austen",
+    genres: ["classics", "romance", "literary", "humor"],
+    knownFor: ["Pride and Prejudice", "Emma", "Persuasion"],
     summary:
       "Austen writes ironic social comedy about marriage, money and self-knowledge within a small circle of country families. An amused narrator glides in and out of a heroine's mind, so that a sentence can seem to agree with a character and mock her at once. Nothing larger than a ball or a proposal happens, yet moral judgment makes every small event count.",
     traits: {
@@ -80,10 +80,10 @@ export const LITERARY: AuthorData[] = [
     },
   },
   {
-    id: 'charles-dickens',
-    name: 'Charles Dickens',
-    genres: ['classics', 'literary', 'humor'],
-    knownFor: ['Great Expectations', 'Bleak House', 'A Tale of Two Cities'],
+    id: "charles-dickens",
+    name: "Charles Dickens",
+    genres: ["classics", "literary", "humor"],
+    knownFor: ["Great Expectations", "Bleak House", "A Tale of Two Cities"],
     summary:
       "Dickens writes huge, theatrical serial novels of Victorian London, packed with grotesque comic characters, coincidences and social fury. An exuberant narrator personifies fog and furniture, repeats phrases like a preacher, and swings from farce to deathbed tears. Each minor character has a verbal tic and a memorable name, and hidden connections bind rich and poor by the end.",
     traits: {
@@ -106,10 +106,10 @@ export const LITERARY: AuthorData[] = [
     },
   },
   {
-    id: 'virginia-woolf',
-    name: 'Virginia Woolf',
-    genres: ['literary', 'classics'],
-    knownFor: ['Mrs Dalloway', 'To the Lighthouse', 'Orlando'],
+    id: "virginia-woolf",
+    name: "Virginia Woolf",
+    genres: ["literary", "classics"],
+    knownFor: ["Mrs Dalloway", "To the Lighthouse", "Orlando"],
     summary:
       "Woolf writes modernist novels that follow the flow of consciousness over a day or a summer, passing from one mind to the next across a room. External events are slight, and the real action is how time, memory and sensation press upon a moment. Long, rippling sentences hold many impressions at once, and small epiphanies arrive in the middle of ordinary errands.",
     traits: {
@@ -132,10 +132,10 @@ export const LITERARY: AuthorData[] = [
     },
   },
   {
-    id: 'william-faulkner',
-    name: 'William Faulkner',
-    genres: ['literary', 'classics', 'gothic'],
-    knownFor: ['The Sound and the Fury', 'As I Lay Dying', 'Absalom, Absalom!'],
+    id: "william-faulkner",
+    name: "William Faulkner",
+    genres: ["literary", "classics", "gothic"],
+    knownFor: ["The Sound and the Fury", "As I Lay Dying", "Absalom, Absalom!"],
     summary:
       "Faulkner writes the American South as a burden of history, in sentences that can run for pages, holding past and present at once. He tells a single family's decline through multiple, conflicting voices, sometimes broken and out of chronological order. The reader must piece together events from memory and rumor, in rhetoric that rises to an almost biblical pitch.",
     traits: {
@@ -158,10 +158,10 @@ export const LITERARY: AuthorData[] = [
     },
   },
   {
-    id: 'f-scott-fitzgerald',
-    name: 'F. Scott Fitzgerald',
-    genres: ['literary', 'classics', 'romance'],
-    knownFor: ['The Great Gatsby', 'Tender Is the Night', 'This Side of Paradise'],
+    id: "f-scott-fitzgerald",
+    name: "F. Scott Fitzgerald",
+    genres: ["literary", "classics", "romance"],
+    knownFor: ["The Great Gatsby", "Tender Is the Night", "This Side of Paradise"],
     summary:
       "Fitzgerald writes the glamour and sadness of American wealth in polished, lyrical prose. His narrators stand at the edge of a party and half fall in love with what they're watching, knowing that it will end. Dazzling surfaces such as light, music, cars and money are written beautifully and then shown to be empty, with a quiet ache for what has already been lost.",
     traits: {
@@ -184,10 +184,10 @@ export const LITERARY: AuthorData[] = [
     },
   },
   {
-    id: 'toni-morrison',
-    name: 'Toni Morrison',
-    genres: ['literary', 'historical', 'gothic'],
-    knownFor: ['Beloved', 'Song of Solomon', 'Sula'],
+    id: "toni-morrison",
+    name: "Toni Morrison",
+    genres: ["literary", "historical", "gothic"],
+    knownFor: ["Beloved", "Song of Solomon", "Sula"],
     summary:
       "Morrison writes dense, musical, mythic novels of Black American life and history, in which memory and the supernatural are facts of the community. Language moves from the vernacular to the incantatory, and stories are circled rather than told in order. The worst things are approached slowly, from many sides, and a community's voices hold the story together.",
     traits: {
@@ -210,10 +210,10 @@ export const LITERARY: AuthorData[] = [
     },
   },
   {
-    id: 'margaret-atwood',
-    name: 'Margaret Atwood',
-    genres: ['literary', 'dystopian'],
-    knownFor: ["The Handmaid's Tale", 'Oryx and Crake', 'Alias Grace'],
+    id: "margaret-atwood",
+    name: "Margaret Atwood",
+    genres: ["literary", "dystopian"],
+    knownFor: ["The Handmaid's Tale", "Oryx and Crake", "Alias Grace"],
     summary:
       "Atwood writes cool, razor-witted fiction in which a watchful woman reports on her situation, with dark jokes and a poet's exact eye. Her speculative worlds extend real history and current trends rather than invent from nothing. Puns and small domestic observations carry political menace, and the reader pieces together what happened from a narrator who is careful about what she will say.",
     traits: {
@@ -236,10 +236,10 @@ export const LITERARY: AuthorData[] = [
     },
   },
   {
-    id: 'haruki-murakami',
-    name: 'Haruki Murakami',
-    genres: ['literary', 'fantasy'],
-    knownFor: ['Norwegian Wood', 'The Wind-Up Bird Chronicle', 'Kafka on the Shore'],
+    id: "haruki-murakami",
+    name: "Haruki Murakami",
+    genres: ["literary", "fantasy"],
+    knownFor: ["Norwegian Wood", "The Wind-Up Bird Chronicle", "Kafka on the Shore"],
     summary:
       "Murakami, read in English translation, writes deadpan, dreamlike novels in which a passive, solitary man cooks pasta and listens to jazz until the world quietly goes strange. A missing woman, talking animals or a well that leads elsewhere are reported in the same flat tone as doing the laundry. The mysteries are not solved, and the mood is loneliness made almost comfortable.",
     traits: {
@@ -262,10 +262,10 @@ export const LITERARY: AuthorData[] = [
     },
   },
   {
-    id: 'john-steinbeck',
-    name: 'John Steinbeck',
-    genres: ['literary', 'classics', 'historical'],
-    knownFor: ['The Grapes of Wrath', 'Of Mice and Men', 'East of Eden'],
+    id: "john-steinbeck",
+    name: "John Steinbeck",
+    genres: ["literary", "classics", "historical"],
+    knownFor: ["The Grapes of Wrath", "Of Mice and Men", "East of Eden"],
     summary:
       "Steinbeck writes plain, compassionate stories of working people and the land, mainly in California. He alternates close family drama with wide, almost biblical chapters on whole classes of people, and he observes human groups as a marine biologist would, with sympathy. Speech is rendered in rough dialect, and landscapes open his chapters with the patience of a naturalist.",
     traits: {
@@ -288,10 +288,10 @@ export const LITERARY: AuthorData[] = [
     },
   },
   {
-    id: 'george-orwell',
-    name: 'George Orwell',
-    genres: ['classics', 'dystopian', 'literary'],
-    knownFor: ['Nineteen Eighty-Four', 'Animal Farm', 'Burmese Days'],
+    id: "george-orwell",
+    name: "George Orwell",
+    genres: ["classics", "dystopian", "literary"],
+    knownFor: ["Nineteen Eighty-Four", "Animal Farm", "Burmese Days"],
     summary:
       "Orwell writes prose as clear as he can make it, about power and the corruption of language. His novels are built on a plain observational voice attentive to bad food, shabby rooms and physical fear, set against official lies. Political ideas are made concrete through daily deprivation, and the plots end in defeat, with the mechanism of tyranny laid out step by step.",
     traits: {
@@ -314,10 +314,10 @@ export const LITERARY: AuthorData[] = [
     },
   },
   {
-    id: 'kurt-vonnegut',
-    name: 'Kurt Vonnegut',
-    genres: ['literary', 'classic-sf', 'humor'],
-    knownFor: ['Slaughterhouse-Five', "Cat's Cradle", 'Breakfast of Champions'],
+    id: "kurt-vonnegut",
+    name: "Kurt Vonnegut",
+    genres: ["literary", "classic-sf", "humor"],
+    knownFor: ["Slaughterhouse-Five", "Cat's Cradle", "Breakfast of Champions"],
     summary:
       "Vonnegut writes short-chaptered, deadpan satire in very simple sentences about atrocity, stupidity and kindness. He steps into his own novels as the author, explains his own jokes, draws little pictures, and shrugs at the horror with a refrain. Science fiction is a way to look at human foolishness from far enough away that it becomes funny and then heartbreaking.",
     traits: {

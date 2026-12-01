@@ -1,11 +1,11 @@
 /** Form fields with autocomplete: page titles, lists of titles and tags. */
 
-import { useId, useRef, useState, type KeyboardEvent, type Ref } from 'react';
+import { useId, useRef, useState, type KeyboardEvent, type Ref } from "react";
 
-import { foldName, rankTitles } from '../editor/linkSuggest';
-import { useLocale } from '../state/language';
-import { useTitles } from '../state/project';
-import { t } from '../lib/i18n';
+import { foldName, rankTitles } from "../editor/linkSuggest";
+import { useLocale } from "../state/language";
+import { useTitles } from "../state/project";
+import { t } from "../lib/i18n";
 
 export interface ComboOption {
   key: string;
@@ -50,7 +50,7 @@ export function ComboInput(props: ComboProps) {
     <div className="wiki-combo">
       <input
         ref={props.inputRef}
-        className={`input ${props.className ?? ''}`}
+        className={`input ${props.className ?? ""}`}
         role="combobox"
         aria-autocomplete="list"
         aria-expanded={showing}
@@ -74,17 +74,17 @@ export function ComboInput(props: ComboProps) {
           props.onBlur?.();
         }}
         onKeyDown={(e) => {
-          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
             e.preventDefault();
             setOpen(true);
             if (options.length > 0) {
-              const step = e.key === 'ArrowDown' ? 1 : -1;
+              const step = e.key === "ArrowDown" ? 1 : -1;
               const from = active < 0 && step < 0 ? 0 : active;
               setActive((from + step + options.length) % options.length);
             }
             return;
           }
-          if (e.key === 'Enter') {
+          if (e.key === "Enter") {
             if (activeOption) {
               e.preventDefault();
               pick(activeOption);
@@ -94,7 +94,7 @@ export function ComboInput(props: ComboProps) {
               e.preventDefault();
               props.onEnter();
             }
-          } else if (e.key === 'Escape' && showing) {
+          } else if (e.key === "Escape" && showing) {
             setOpen(false);
             setActive(-1);
           }
@@ -109,7 +109,7 @@ export function ComboInput(props: ComboProps) {
               id={`${listId}-${index}`}
               role="option"
               aria-selected={activeOption === option}
-              className={`wiki-combo-item${activeOption === option ? ' is-active' : ''}`}
+              className={`wiki-combo-item${activeOption === option ? " is-active" : ""}`}
               // Keeps focus in the input.
               onMouseDown={(e) => e.preventDefault()}
               onMouseEnter={() => setActive(index)}
@@ -132,7 +132,11 @@ function useTitleOptions(query: string, except: string[] = []): ComboOption[] {
   const options: ComboOption[] = [];
   for (const { entry, alias } of rankTitles(query, entries, 8)) {
     if (!skip.has(foldName(entry.title))) {
-      options.push({ key: entry.id, label: entry.title, hint: alias ? `also ${alias}` : undefined });
+      options.push({
+        key: entry.id,
+        label: entry.title,
+        hint: alias ? `also ${alias}` : undefined,
+      });
     }
   }
   return options;
@@ -155,7 +159,7 @@ export function TitleInput(props: {
       onPick={(option) => props.onChange(option.label)}
       label={props.label}
       inputRef={props.inputRef}
-      placeholder={t('Page name')}
+      placeholder={t("Page name")}
     />
   );
 }
@@ -169,21 +173,24 @@ export function TitlesInput(props: {
 }) {
   const { value, onChange } = props;
   useLocale();
-  const comma = value.lastIndexOf(',');
-  const head = comma >= 0 ? value.slice(0, comma + 1) : '';
+  const comma = value.lastIndexOf(",");
+  const head = comma >= 0 ? value.slice(0, comma + 1) : "";
   const current = value.slice(comma + 1);
-  const listed = head.split(',').map((t) => t.trim()).filter(Boolean);
+  const listed = head
+    .split(",")
+    .map((t) => t.trim())
+    .filter(Boolean);
   // This field is comma-separated, so a title with a comma in it would read as two.
-  const options = useTitleOptions(current, listed).filter((option) => !option.label.includes(','));
+  const options = useTitleOptions(current, listed).filter((option) => !option.label.includes(","));
   return (
     <ComboInput
       value={value}
       onChange={onChange}
       options={options}
-      onPick={(option) => onChange(`${head ? `${head} ` : ''}${option.label}, `)}
+      onPick={(option) => onChange(`${head ? `${head} ` : ""}${option.label}, `)}
       label={props.label}
       inputRef={props.inputRef}
-      placeholder={t('Page names, separated by commas')}
+      placeholder={t("Page names, separated by commas")}
     />
   );
 }
@@ -199,12 +206,12 @@ export function TagInput(props: {
 }) {
   const { values, onChange, suggestions = [] } = props;
   useLocale();
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
   const add = (raw: string) => {
-    const value = raw.trim().replace(/\s+/g, ' ');
-    setDraft('');
+    const value = raw.trim().replace(/\s+/g, " ");
+    setDraft("");
     if (!value) return;
     const key = foldName(value);
     if (!values.some((v) => foldName(v) === key)) onChange([...values, value]);
@@ -227,7 +234,7 @@ export function TagInput(props: {
           <button
             type="button"
             className="wiki-tag-remove"
-            aria-label={t('Remove {name}', { name: value })}
+            aria-label={t("Remove {name}", { name: value })}
             onClick={() => {
               onChange(values.filter((v) => v !== value));
               inputRef.current?.focus();
@@ -243,12 +250,12 @@ export function TagInput(props: {
         value={draft}
         onChange={(next) => {
           // A pasted or typed comma finishes a value.
-          if (next.includes(',')) {
-            const parts = next.split(',');
-            const last = parts.pop() ?? '';
+          if (next.includes(",")) {
+            const parts = next.split(",");
+            const last = parts.pop() ?? "";
             const merged = [...values];
             for (const part of parts) {
-              const value = part.trim().replace(/\s+/g, ' ');
+              const value = part.trim().replace(/\s+/g, " ");
               if (value && !merged.some((v) => foldName(v) === foldName(value))) merged.push(value);
             }
             if (merged.length !== values.length) onChange(merged);
@@ -262,7 +269,7 @@ export function TagInput(props: {
         onEnter={() => add(draft)}
         onBlur={() => add(draft)}
         onKeyDown={(e) => {
-          if (e.key === 'Backspace' && !draft && values.length > 0) {
+          if (e.key === "Backspace" && !draft && values.length > 0) {
             onChange(values.slice(0, -1));
           }
         }}

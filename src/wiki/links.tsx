@@ -1,13 +1,13 @@
 /** Links to pages outside the document editor. All of them show hover cards. */
 
-import type { MouseEvent, ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from "react";
 
-import { followWikiLink } from '../editor/RichEditor';
-import { flushAllEditors } from '../editor/saving';
-import { showRouteMenu } from '../shell/ContextMenu';
-import { followRoute, useNav, type Route } from '../state/nav';
-import { useTitles } from '../state/project';
-import { t } from '../lib/i18n';
+import { followWikiLink } from "../editor/RichEditor";
+import { flushAllEditors } from "../editor/saving";
+import { showRouteMenu } from "../shell/ContextMenu";
+import { followRoute, useNav, type Route } from "../state/nav";
+import { useTitles } from "../state/project";
+import { t } from "../lib/i18n";
 
 async function follow(e: MouseEvent, action: () => void) {
   e.preventDefault();
@@ -18,9 +18,14 @@ async function follow(e: MouseEvent, action: () => void) {
 /** A link by title: blue if the page exists, red if not. */
 export function WikiLink({ target, children }: { target: string; children?: ReactNode }) {
   const status = useTitles((s) => s.resolve(target)?.status);
-  const className = status ? `wiki-link wiki-link-ok status-${status}` : 'wiki-link wiki-link-red';
+  const className = status ? `wiki-link wiki-link-ok status-${status}` : "wiki-link wiki-link-red";
   return (
-    <a href="#" className={className} data-wiki-target={target} onClick={(e) => follow(e, () => followWikiLink(target, e))}>
+    <a
+      href="#"
+      className={className}
+      data-wiki-target={target}
+      onClick={(e) => follow(e, () => followWikiLink(target, e))}
+    >
       {children ?? target}
     </a>
   );
@@ -33,7 +38,7 @@ export function PageLink({ id, title }: { id: string; title: string }) {
       href="#"
       className="wiki-link wiki-link-ok"
       data-wiki-target={title}
-      onClick={(e) => follow(e, () => followRoute({ view: 'page', id }, e))}
+      onClick={(e) => follow(e, () => followRoute({ view: "page", id }, e))}
     >
       {title}
     </a>
@@ -55,7 +60,7 @@ export function RouteLink({ route, children }: { route: Route; children: ReactNo
       }}
       onContextMenu={(e) => {
         e.preventDefault();
-        showRouteMenu(e, route, t('Open this link'));
+        showRouteMenu(e, route, t("Open this link"));
       }}
     >
       {children}

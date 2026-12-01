@@ -6,31 +6,31 @@
  * - `{ view: 'familyTree', pageId }` to show one person's family.
  */
 
-import '../styles/extras.css';
+import "../styles/extras.css";
 
-import { lazy, Suspense } from 'react';
-import { listen } from '@tauri-apps/api/event';
+import { lazy, Suspense } from "react";
+import { listen } from "@tauri-apps/api/event";
 
-import { t, subscribeLocale } from '../lib/i18n';
-import { registerCommands } from '../shell/commands';
-import { useLocale } from '../state/language';
-import { useNav } from '../state/nav';
-import { useProject } from '../state/project';
-import { toast } from '../shell/toasts';
-import { openDictionaryDialog } from './DictionaryDialog';
-import { FamilyTreeView, resetFamilyUi } from './family/FamilyTreeView';
-import { familyNotices, type FamilyChange } from './family/syncNotice';
-import { openRelationshipDialog } from './graph/relationships';
-import { resetGraphUi } from './graph/ui';
-import { AppearsOnMaps, MapLinks, MapsView, newMapFromFile } from './maps/MapsView';
-import { openEraSettings } from './timeline/EraSettings';
-import { TimelineView, resetTimelineUi } from './timeline/TimelineView';
-import { CanvasLinks } from '../canvas';
+import { t, subscribeLocale } from "../lib/i18n";
+import { registerCommands } from "../shell/commands";
+import { useLocale } from "../state/language";
+import { useNav } from "../state/nav";
+import { useProject } from "../state/project";
+import { toast } from "../shell/toasts";
+import { openDictionaryDialog } from "./DictionaryDialog";
+import { FamilyTreeView, resetFamilyUi } from "./family/FamilyTreeView";
+import { familyNotices, type FamilyChange } from "./family/syncNotice";
+import { openRelationshipDialog } from "./graph/relationships";
+import { resetGraphUi } from "./graph/ui";
+import { AppearsOnMaps, MapLinks, MapsView, newMapFromFile } from "./maps/MapsView";
+import { openEraSettings } from "./timeline/EraSettings";
+import { TimelineView, resetTimelineUi } from "./timeline/TimelineView";
+import { CanvasLinks } from "../canvas";
 
 export { AppearsOnMaps, FamilyTreeView, MapsView, TimelineView };
-export { PageRelationships } from './graph/relationships';
+export { PageRelationships } from "./graph/relationships";
 
-const GraphScreen = lazy(() => import('./graph/GraphView').then((m) => ({ default: m.GraphView })));
+const GraphScreen = lazy(() => import("./graph/GraphView").then((m) => ({ default: m.GraphView })));
 
 /** The graph and the force layout behind it load when the screen first opens. */
 export function GraphView({ pageId }: { pageId?: string }) {
@@ -45,25 +45,25 @@ export function AtlasSidebar() {
   useLocale();
   const route = useNav((s) => s.route);
   const go = useNav((s) => s.go);
-  const link = (view: 'timeline' | 'graph' | 'familyTree' | 'maps', label: string) => (
+  const link = (view: "timeline" | "graph" | "familyTree" | "maps", label: string) => (
     <button
       type="button"
-      className={`nav-link${route.view === view ? ' is-active' : ''}`}
-      aria-current={route.view === view ? 'page' : undefined}
+      className={`nav-link${route.view === view ? " is-active" : ""}`}
+      aria-current={route.view === view ? "page" : undefined}
       onClick={() => go({ view })}
     >
       {label}
     </button>
   );
   return (
-    <nav className="nav-section" aria-label={t('Atlas')}>
-      <div className="nav-title">{t('Atlas')}</div>
-      {link('timeline', t('Timeline'))}
-      {link('graph', t('Relationship graph'))}
-      {link('familyTree', t('Family tree'))}
-      {link('maps', t('Maps'))}
-      <MapLinks activeId={route.view === 'maps' ? route.mapId : undefined} />
-      <CanvasLinks activeId={route.view === 'canvas' ? route.id : undefined} />
+    <nav className="nav-section" aria-label={t("Atlas")}>
+      <div className="nav-title">{t("Atlas")}</div>
+      {link("timeline", t("Timeline"))}
+      {link("graph", t("Relationship graph"))}
+      {link("familyTree", t("Family tree"))}
+      {link("maps", t("Maps"))}
+      <MapLinks activeId={route.view === "maps" ? route.mapId : undefined} />
+      <CanvasLinks activeId={route.view === "canvas" ? route.id : undefined} />
     </nav>
   );
 }
@@ -76,11 +76,11 @@ const hasProject = () => useProject.getState().status.open;
  * replacing the whole app. This runs after any handler that does want the drop.
  */
 function guardFileDrops() {
-  const carriesFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files');
-  window.addEventListener('dragover', (e) => {
+  const carriesFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes("Files");
+  window.addEventListener("dragover", (e) => {
     if (carriesFiles(e)) e.preventDefault();
   });
-  window.addEventListener('drop', (e) => {
+  window.addEventListener("drop", (e) => {
     if (carriesFiles(e)) e.preventDefault();
   });
 }
@@ -88,104 +88,104 @@ function guardFileDrops() {
 /** Titles are read when registered, so this runs again when the language changes. */
 function registerExtraCommands() {
   const { go } = useNav.getState();
-  const onPage = () => hasProject() && useNav.getState().route.view === 'page';
+  const onPage = () => hasProject() && useNav.getState().route.view === "page";
   registerCommands([
     {
-      id: 'atlas.timeline',
-      title: t('Timeline'),
-      menu: 'View',
+      id: "atlas.timeline",
+      title: t("Timeline"),
+      menu: "View",
       order: 60,
       when: hasProject,
-      keywords: 'atlas dates history chronology',
-      run: () => useNav.getState().go({ view: 'timeline' }),
+      keywords: "atlas dates history chronology",
+      run: () => useNav.getState().go({ view: "timeline" }),
     },
     {
-      id: 'atlas.graph',
-      title: t('Relationship graph'),
-      menu: 'View',
+      id: "atlas.graph",
+      title: t("Relationship graph"),
+      menu: "View",
       order: 61,
       when: hasProject,
-      keywords: 'atlas network links connections',
-      run: () => useNav.getState().go({ view: 'graph' }),
+      keywords: "atlas network links connections",
+      run: () => useNav.getState().go({ view: "graph" }),
     },
     {
-      id: 'atlas.maps',
-      title: t('Maps'),
-      menu: 'View',
+      id: "atlas.maps",
+      title: t("Maps"),
+      menu: "View",
       order: 62,
       when: hasProject,
-      keywords: 'atlas pins places',
-      run: () => useNav.getState().go({ view: 'maps' }),
+      keywords: "atlas pins places",
+      run: () => useNav.getState().go({ view: "maps" }),
     },
     {
-      id: 'atlas.pageInGraph',
-      title: t('Show this page in the graph'),
-      menu: 'View',
+      id: "atlas.pageInGraph",
+      title: t("Show this page in the graph"),
+      menu: "View",
       order: 63,
       when: onPage,
-      keywords: 'atlas neighbors neighborhood connections',
+      keywords: "atlas neighbors neighborhood connections",
       run: () => {
         const { route } = useNav.getState();
-        if (route.view === 'page') go({ view: 'graph', pageId: route.id });
+        if (route.view === "page") go({ view: "graph", pageId: route.id });
       },
     },
     {
-      id: 'atlas.familyTree',
-      title: t('Family tree'),
-      menu: 'View',
+      id: "atlas.familyTree",
+      title: t("Family tree"),
+      menu: "View",
       order: 64,
       when: hasProject,
-      keywords: 'atlas genealogy parents children spouse ancestors',
-      run: () => useNav.getState().go({ view: 'familyTree' }),
+      keywords: "atlas genealogy parents children spouse ancestors",
+      run: () => useNav.getState().go({ view: "familyTree" }),
     },
     {
-      id: 'atlas.pageInFamilyTree',
+      id: "atlas.pageInFamilyTree",
       title: t("Show this page's family tree"),
-      menu: 'View',
+      menu: "View",
       order: 65,
       when: onPage,
-      keywords: 'atlas genealogy parents children spouse ancestors',
+      keywords: "atlas genealogy parents children spouse ancestors",
       run: () => {
         const { route } = useNav.getState();
-        if (route.view === 'page') go({ view: 'familyTree', pageId: route.id });
+        if (route.view === "page") go({ view: "familyTree", pageId: route.id });
       },
     },
     {
-      id: 'atlas.newMap',
-      title: t('New map…'),
-      menu: 'Tools',
+      id: "atlas.newMap",
+      title: t("New map…"),
+      menu: "Tools",
       order: 30,
       when: hasProject,
-      keywords: 'atlas upload image',
+      keywords: "atlas upload image",
       run: newMapFromFile,
     },
     {
-      id: 'atlas.addRelationship',
-      title: t('Add relationship…'),
-      menu: 'Tools',
+      id: "atlas.addRelationship",
+      title: t("Add relationship…"),
+      menu: "Tools",
       order: 31,
       when: hasProject,
-      keywords: 'atlas graph ally enemy parent',
+      keywords: "atlas graph ally enemy parent",
       run: async () => {
         await openRelationshipDialog();
       },
     },
     {
-      id: 'atlas.eras',
-      title: t('Era settings…'),
-      menu: 'Tools',
+      id: "atlas.eras",
+      title: t("Era settings…"),
+      menu: "Tools",
       order: 32,
       when: hasProject,
-      keywords: 'atlas timeline calendar dates',
+      keywords: "atlas timeline calendar dates",
       run: openEraSettings,
     },
     {
-      id: 'tools.dictionary',
-      title: t('Custom dictionary…'),
-      menu: 'Tools',
+      id: "tools.dictionary",
+      title: t("Custom dictionary…"),
+      menu: "Tools",
       order: 33,
       when: hasProject,
-      keywords: 'spellcheck spelling words',
+      keywords: "spellcheck spelling words",
       run: async () => {
         await openDictionaryDialog();
       },
@@ -213,11 +213,11 @@ export function registerExtras() {
     wasOpen = open;
     if (!open) forgetFilters();
   });
-  void listen<{ entity: string }>('data://changed', (event) => {
-    if (event.payload.entity === 'all') forgetFilters();
+  void listen<{ entity: string }>("data://changed", (event) => {
+    if (event.payload.entity === "all") forgetFilters();
   });
   // A save on one page can change another's family fields, which the writer should hear.
-  void listen<{ changes: FamilyChange[] }>('family://synced', (event) => {
+  void listen<{ changes: FamilyChange[] }>("family://synced", (event) => {
     for (const { text, kind } of familyNotices(event.payload.changes)) toast(text, kind);
   });
 }

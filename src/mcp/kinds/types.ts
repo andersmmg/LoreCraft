@@ -4,9 +4,9 @@
  * in `index.ts`. See "Adding an MCP tool" in docs/MCP.md.
  */
 
-import type { ComponentType } from 'react';
+import type { ComponentType } from "react";
 
-import type { AnyProposal } from '../api';
+import type { AnyProposal } from "../api";
 
 export type ApplyResult =
   | {

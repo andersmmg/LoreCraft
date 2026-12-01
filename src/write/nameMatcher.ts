@@ -12,8 +12,8 @@
  * enough to run on a block per keystroke.
  */
 
-import { isUnspacedScript } from '../lib/text';
-import type { TitleEntry } from '../lib/types';
+import { isUnspacedScript } from "../lib/text";
+import type { TitleEntry } from "../lib/types";
 
 const MIN_NAME_CHARS = 3;
 const MIN_UNSPACED_NAME_CHARS = 2;
@@ -73,7 +73,8 @@ function isUsableName(name: string): boolean {
   const chars = [...name];
   return (
     chars.length >= MIN_NAME_CHARS ||
-    (chars.length >= MIN_UNSPACED_NAME_CHARS && chars.some((c) => isUnspacedScript(c.codePointAt(0) as number)))
+    (chars.length >= MIN_UNSPACED_NAME_CHARS &&
+      chars.some((c) => isUnspacedScript(c.codePointAt(0) as number)))
   );
 }
 
@@ -109,7 +110,7 @@ export class NameMatcher {
         }
       }
     }
-    this.signature = names.sort().join('\u0001');
+    this.signature = names.sort().join("\u0001");
   }
 
   find(text: string): NameMatch[] {

@@ -3,9 +3,9 @@
  * No side effects here, so tests call these directly.
  */
 
-import { t } from '../lib/i18n';
-import { pickStyle, type EffectiveStyle, type StyleLevel } from './resolve';
-import type { StoredChoices, WritingStyle } from './types';
+import { t } from "../lib/i18n";
+import { pickStyle, type EffectiveStyle, type StyleLevel } from "./resolve";
+import type { StoredChoices, WritingStyle } from "./types";
 
 /** How many recently used styles the picker shows first. */
 export const RECENT_LIMIT = 5;
@@ -23,10 +23,13 @@ export function rewriteDefault(
 /** The label at the top of the picker, such as "Project style: Tolkien". */
 export function defaultLabel(level: StyleLevel, name: string): string {
   switch (level) {
-    case 'scene': return t('Scene style: {name}', { name });
-    case 'book': return t('Book style: {name}', { name });
-    case 'chat':
-    case 'project': return t('Project style: {name}', { name });
+    case "scene":
+      return t("Scene style: {name}", { name });
+    case "book":
+      return t("Book style: {name}", { name });
+    case "chat":
+    case "project":
+      return t("Project style: {name}", { name });
   }
 }
 
@@ -36,7 +39,7 @@ export function parseRecent(stored: string | null | undefined): string[] {
   try {
     const parsed = JSON.parse(stored) as unknown;
     if (!Array.isArray(parsed)) return [];
-    const ids = parsed.filter((id): id is string => typeof id === 'string' && id.length > 0);
+    const ids = parsed.filter((id): id is string => typeof id === "string" && id.length > 0);
     return [...new Set(ids)].slice(0, RECENT_LIMIT);
   } catch {
     return [];
@@ -44,7 +47,11 @@ export function parseRecent(stored: string | null | undefined): string[] {
 }
 
 /** Puts a style at the front of the recent list, once, and keeps the newest few. */
-export function pushRecent(list: readonly string[], styleId: string, limit = RECENT_LIMIT): string[] {
+export function pushRecent(
+  list: readonly string[],
+  styleId: string,
+  limit = RECENT_LIMIT,
+): string[] {
   return [styleId, ...list.filter((id) => id !== styleId)].slice(0, limit);
 }
 
@@ -52,7 +59,10 @@ export function pushRecent(list: readonly string[], styleId: string, limit = REC
  * The picker's order with nothing typed: the given ids first, in that order, then the rest.
  * An id twice, or one with no style on this computer, is skipped.
  */
-export function pickerOrder(all: readonly WritingStyle[], first: readonly (string | null | undefined)[]): WritingStyle[] {
+export function pickerOrder(
+  all: readonly WritingStyle[],
+  first: readonly (string | null | undefined)[],
+): WritingStyle[] {
   const byId = new Map(all.map((style) => [style.id, style]));
   const front: WritingStyle[] = [];
   const seen = new Set<string>();

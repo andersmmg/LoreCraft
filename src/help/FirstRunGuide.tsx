@@ -3,19 +3,19 @@
  * project can open and be used behind it. Help can bring it back.
  */
 
-import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
-import { create } from 'zustand';
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { create } from "zustand";
 
-import { t } from '../lib/i18n';
-import type { Bootstrap } from '../lib/types';
-import { useAiEnabled } from '../ai/enabled';
-import { setAiEnabled } from '../ai/toggle';
-import { getCommand } from '../shell/commands';
-import { useLocale } from '../state/language';
-import { useSettings } from '../state/settings';
-import { openSampleWorld } from './openSample';
-import { withParts } from './parts';
-import { shortcutText } from './shortcuts';
+import { t } from "../lib/i18n";
+import type { Bootstrap } from "../lib/types";
+import { useAiEnabled } from "../ai/enabled";
+import { setAiEnabled } from "../ai/toggle";
+import { getCommand } from "../shell/commands";
+import { useLocale } from "../state/language";
+import { useSettings } from "../state/settings";
+import { openSampleWorld } from "./openSample";
+import { withParts } from "./parts";
+import { shortcutText } from "./shortcuts";
 
 interface GuideStore {
   open: boolean;
@@ -41,7 +41,7 @@ export function reopenGuide() {
 }
 
 /** Shows the guide if this person has never seen it. Test runs skip it unless they ask. */
-export function startFirstRunGuide(boot: Pick<Bootstrap, 'e2e' | 'e2eGuide'>) {
+export function startFirstRunGuide(boot: Pick<Bootstrap, "e2e" | "e2eGuide">) {
   if (boot.e2e && !boot.e2eGuide) return;
   const settings = useSettings.getState();
   if (settings.settings.help.guideSeen) return;
@@ -61,32 +61,34 @@ function AiHelpStep() {
       <span>
         {aiOn
           ? withParts(
-            t(
-              'Press {aiPane} for the AI pane, and connect a model under Settings, AI: a local server, Anthropic or OpenAI. It suggests changes, and you accept or reject each one.',
-            ),
-            { aiPane: <Shortcut command="ai.togglePane" fallback="Ctrl+Shift+A" /> },
-          )
-          : t('AI is off, so its buttons stay out of the way. Nothing is sent to a model unless you turn it on here.')}
+              t(
+                "Press {aiPane} for the AI pane, and connect a model under Settings, AI: a local server, Anthropic or OpenAI. It suggests changes, and you accept or reject each one.",
+              ),
+              { aiPane: <Shortcut command="ai.togglePane" fallback="Ctrl+Shift+A" /> },
+            )
+          : t(
+              "AI is off, so its buttons stay out of the way. Nothing is sent to a model unless you turn it on here.",
+            )}
       </span>
-      <span className="segmented guide-ai-choice" role="group" aria-label={t('AI features')}>
+      <span className="segmented guide-ai-choice" role="group" aria-label={t("AI features")}>
         <button
           type="button"
-          className={`btn btn-sm${aiOn ? ' btn-primary' : ''}`}
+          className={`btn btn-sm${aiOn ? " btn-primary" : ""}`}
           aria-pressed={aiOn}
           onClick={() => void setAiEnabled(true)}
         >
-          {t('Use AI')}
+          {t("Use AI")}
         </button>
         <button
           type="button"
-          className={`btn btn-sm${aiOn ? '' : ' btn-primary'}`}
+          className={`btn btn-sm${aiOn ? "" : " btn-primary"}`}
           aria-pressed={!aiOn}
           onClick={() => void setAiEnabled(false)}
         >
-          {t('No AI')}
+          {t("No AI")}
         </button>
       </span>
-      <span className="field-hint">{t('You can change this in Settings, AI at any time.')}</span>
+      <span className="field-hint">{t("You can change this in Settings, AI at any time.")}</span>
     </>
   );
 }
@@ -100,38 +102,38 @@ interface Step {
 function steps(): Step[] {
   return [
     {
-      title: t('The wiki holds your world'),
+      title: t("The wiki holds your world"),
       body: withParts(
         t(
-          'Press {newPage} in a project to add a page, and type {link} to link to another. A red link is a page you have not written yet. Click it to create the page.',
+          "Press {newPage} in a project to add a page, and type {link} to link to another. A red link is a page you have not written yet. Click it to create the page.",
         ),
         { newPage: <Shortcut command="wiki.newPage" fallback="Ctrl+N" />, link: <kbd>[[</kbd> },
       ),
     },
     {
-      title: t('Write holds your books'),
+      title: t("Write holds your books"),
       body: t(
-        'The Write tab has your books, chapters and scenes. Hold the pointer over a name in a scene to see what the wiki says about it.',
+        "The Write tab has your books, chapters and scenes. Hold the pointer over a name in a scene to see what the wiki says about it.",
       ),
     },
     {
-      title: t('AI help is optional'),
+      title: t("AI help is optional"),
       body: <AiHelpStep />,
     },
     {
-      title: t('Your work is kept safe'),
+      title: t("Your work is kept safe"),
       body: withParts(
         t(
-          'Every edit goes to a recovery copy straight away, so a crash does not lose it. Press {save} to save to your file. Each save keeps a backup of the last version, under File, Backups.',
+          "Every edit goes to a recovery copy straight away, so a crash does not lose it. Press {save} to save to your file. Each save keeps a backup of the last version, under File, Backups.",
         ),
         { save: <Shortcut command="file.save" fallback="Ctrl+S" /> },
       ),
     },
     {
-      title: t('See how it all fits together'),
+      title: t("See how it all fits together"),
       body: withParts(
         t(
-          'The sample world is a small, finished project to explore. Press {shortcuts} at any time for the list of shortcuts. You can see this guide again from the Help menu.',
+          "The sample world is a small, finished project to explore. Press {shortcuts} at any time for the list of shortcuts. You can see this guide again from the Help menu.",
         ),
         { shortcuts: <Shortcut command="help.shortcuts" fallback="F1" /> },
       ),
@@ -154,7 +156,7 @@ export function FirstRunGuide() {
   const last = step === STEPS.length - 1;
 
   const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') {
+    if (e.key === "Escape") {
       e.stopPropagation();
       hide();
     }
@@ -170,12 +172,22 @@ export function FirstRunGuide() {
       onKeyDown={onKeyDown}
     >
       <div className="guide-head">
-        <span className="guide-step muted small">{t('Step {step} of {total}', { step: step + 1, total: STEPS.length })}</span>
-        <button type="button" className="icon-btn" aria-label={t('Close the guide')} title={t('Close the guide')} onClick={hide}>
+        <span className="guide-step muted small">
+          {t("Step {step} of {total}", { step: step + 1, total: STEPS.length })}
+        </span>
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label={t("Close the guide")}
+          title={t("Close the guide")}
+          onClick={hide}
+        >
           ×
         </button>
       </div>
-      <h2 id="guide-title" className="guide-title">{current!.title}</h2>
+      <h2 id="guide-title" className="guide-title">
+        {current!.title}
+      </h2>
       <p className="guide-body">{current!.body}</p>
       <div className="guide-actions">
         {last && (
@@ -187,22 +199,27 @@ export function FirstRunGuide() {
               void openSampleWorld();
             }}
           >
-            {t('Open sample world')}
+            {t("Open sample world")}
           </button>
         )}
         <span className="guide-spacer" />
         {step > 0 && (
           <button type="button" className="btn" onClick={() => goTo(step - 1)}>
-            {t('Back')}
+            {t("Back")}
           </button>
         )}
         {last ? (
           <button ref={nextRef} type="button" className="btn btn-primary" onClick={hide}>
-            {t('Done')}
+            {t("Done")}
           </button>
         ) : (
-          <button ref={nextRef} type="button" className="btn btn-primary" onClick={() => goTo(step + 1)}>
-            {t('Next')}
+          <button
+            ref={nextRef}
+            type="button"
+            className="btn btn-primary"
+            onClick={() => goTo(step + 1)}
+          >
+            {t("Next")}
           </button>
         )}
       </div>

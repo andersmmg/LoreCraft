@@ -4,31 +4,31 @@
  * fields" swaps in the controls for naming, moving and removing them.
  */
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { TitleInput, TitlesInput } from './fields';
-import { FIELD_KINDS, keyFromLabel, moved, normalizeInfobox } from './infobox';
-import { useAssetUrl } from './InfoboxView';
-import { SEMANTIC_FIELDS, fieldLabel, templateFor } from './templates';
-import { flushAllEditors } from '../editor/saving';
-import { FieldChangesEditor } from '../facts';
-import * as api from '../lib/api';
-import { addAsset } from '../lib/assets';
-import { t } from '../lib/i18n';
-import { errorMessage, rpc } from '../lib/rpc';
-import { toast } from '../shell/toasts';
-import { useLocale } from '../state/language';
-import { useNav } from '../state/nav';
-import type { Infobox, InfoboxField, InfoboxFieldKind } from '../lib/types';
+import { TitleInput, TitlesInput } from "./fields";
+import { FIELD_KINDS, keyFromLabel, moved, normalizeInfobox } from "./infobox";
+import { useAssetUrl } from "./InfoboxView";
+import { SEMANTIC_FIELDS, fieldLabel, templateFor } from "./templates";
+import { flushAllEditors } from "../editor/saving";
+import { FieldChangesEditor } from "../facts";
+import * as api from "../lib/api";
+import { addAsset } from "../lib/assets";
+import { t } from "../lib/i18n";
+import { errorMessage, rpc } from "../lib/rpc";
+import { toast } from "../shell/toasts";
+import { useLocale } from "../state/language";
+import { useNav } from "../state/nav";
+import type { Infobox, InfoboxField, InfoboxFieldKind } from "../lib/types";
 
-const IMAGE_TYPES = 'image/png,image/jpeg,image/gif,image/webp,image/avif';
-const CUSTOM_FIELD = '__custom';
+const IMAGE_TYPES = "image/png,image/jpeg,image/gif,image/webp,image/avif";
+const CUSTOM_FIELD = "__custom";
 
 /**
  * Saving one of these keeps relationships and the other page's field in step. That waits
  * until the writer leaves the field, so a pause in the middle of a name links nobody.
  */
-const FAMILY_KEYS = new Set(['parents', 'spouse', 'children']);
+const FAMILY_KEYS = new Set(["parents", "spouse", "children"]);
 
 /** What goes to the page's saver: the infobox, and which family field is still being typed in. */
 type SentInfobox = Infobox & { familyTyping?: string[] };
@@ -56,16 +56,19 @@ function toRow(field: InfoboxField): Row {
   return { ...field, uid: nextUid };
 }
 
-function FieldValueInput(props: { row: Pick<InfoboxField, 'kind' | 'label' | 'value'>; onChange: (value: string) => void }) {
+function FieldValueInput(props: {
+  row: Pick<InfoboxField, "kind" | "label" | "value">;
+  onChange: (value: string) => void;
+}) {
   const { row, onChange } = props;
   useLocale();
-  const label = row.label || t('Field value');
+  const label = row.label || t("Field value");
   switch (row.kind) {
-    case 'page':
+    case "page":
       return <TitleInput value={row.value} onChange={onChange} label={label} />;
-    case 'pages':
+    case "pages":
       return <TitlesInput value={row.value} onChange={onChange} label={label} />;
-    case 'longtext':
+    case "longtext":
       return (
         <textarea
           className="textarea"
@@ -75,23 +78,23 @@ function FieldValueInput(props: { row: Pick<InfoboxField, 'kind' | 'label' | 'va
           onChange={(e) => onChange(e.target.value)}
         />
       );
-    case 'number':
+    case "number":
       return (
         <input
           className="input"
           inputMode="decimal"
           aria-label={label}
-          aria-invalid={row.value.trim() !== '' && Number.isNaN(Number(row.value))}
+          aria-invalid={row.value.trim() !== "" && Number.isNaN(Number(row.value))}
           value={row.value}
           onChange={(e) => onChange(e.target.value)}
         />
       );
-    case 'date':
+    case "date":
       return (
         <input
           className="input"
           aria-label={label}
-          placeholder={t('Such as Year 312')}
+          placeholder={t("Such as Year 312")}
           value={row.value}
           onChange={(e) => onChange(e.target.value)}
         />
@@ -130,14 +133,16 @@ export function InfoboxEditor(props: {
   // Only a page's own route edits it, so this is the page shown here.
   const route = useNav((s) => s.route);
   const pageId = useRef<string | null>(null);
-  if (route.view === 'page') pageId.current = route.id;
+  if (route.view === "page") pageId.current = route.id;
 
   /** The family field the writer is typing in, whose sync waits until they leave it. */
   const typing = useRef<string | null>(null);
 
   const send = (next: Infobox) => {
     const { familyTyping: _earlier, ...infobox } = next as SentInfobox;
-    const sent: SentInfobox = typing.current ? { ...infobox, familyTyping: [typing.current] } : infobox;
+    const sent: SentInfobox = typing.current
+      ? { ...infobox, familyTyping: [typing.current] }
+      : infobox;
     latest.current.onChange(sent);
   };
 
@@ -149,7 +154,7 @@ export function InfoboxEditor(props: {
     // What was typed is saved first, and so is anything waiting in other open pages, so the
     // sync reads the last word and nothing about to be saved can land on top of what it writes.
     void flushAllEditors()
-      .then(() => rpc('pages.settleFamily', { id }))
+      .then(() => rpc("pages.settleFamily", { id }))
       .catch(() => {
         // The project closed, and with it everything there was to keep in step.
       });
@@ -219,14 +224,24 @@ export function InfoboxEditor(props: {
     const taken = rows.map((r) => r.key);
     const base =
       choice === CUSTOM_FIELD
-        ? { key: keyFromLabel('New field', taken), label: t('New field'), kind: 'text' as InfoboxFieldKind }
-        : { key: choice, ...SEMANTIC_FIELDS[choice]!, label: fieldLabel(SEMANTIC_FIELDS[choice]!.label) };
-    const row = toRow({ ...base, value: '' });
+        ? {
+            key: keyFromLabel("New field", taken),
+            label: t("New field"),
+            kind: "text" as InfoboxFieldKind,
+          }
+        : {
+            key: choice,
+            ...SEMANTIC_FIELDS[choice]!,
+            label: fieldLabel(SEMANTIC_FIELDS[choice]!.label),
+          };
+    const row = toRow({ ...base, value: "" });
     if (choice === CUSTOM_FIELD) {
       setArranging(true);
       focusAfter.current = `[data-row="${row.uid}"] .wiki-ibe-label`;
     } else {
-      focusAfter.current = arranging ? `[data-row="${row.uid}"] .wiki-ibe-label` : `[data-row="${row.uid}"] input, [data-row="${row.uid}"] textarea`;
+      focusAfter.current = arranging
+        ? `[data-row="${row.uid}"] .wiki-ibe-label`
+        : `[data-row="${row.uid}"] input, [data-row="${row.uid}"] textarea`;
     }
     commitRows([...rows, row]);
   };
@@ -242,10 +257,10 @@ export function InfoboxEditor(props: {
       if (mounted.current) send({ ...latest.current.value, imageAssetId });
       else if (id) await attachImage(id, imageAssetId);
     } catch (e) {
-      toast(t('Could not add that image: {reason}', { reason: errorMessage(e) }), 'error');
+      toast(t("Could not add that image: {reason}", { reason: errorMessage(e) }), "error");
     } finally {
       if (mounted.current) setUploading(false);
-      if (fileRef.current) fileRef.current.value = '';
+      if (fileRef.current) fileRef.current.value = "";
     }
   };
 
@@ -261,33 +276,44 @@ export function InfoboxEditor(props: {
   );
 
   return (
-    <aside className="wiki-infobox wiki-infobox-edit" aria-label={t('Infobox editor')} ref={rootRef}>
-      <div className="wiki-infobox-title">{t('Infobox')}</div>
+    <aside
+      className="wiki-infobox wiki-infobox-edit"
+      aria-label={t("Infobox editor")}
+      ref={rootRef}
+    >
+      <div className="wiki-infobox-title">{t("Infobox")}</div>
 
       <div className="wiki-ibe-image">
-        {value.imageAssetId && image && <img src={image} alt={value.caption || t('Infobox')} />}
+        {value.imageAssetId && image && <img src={image} alt={value.caption || t("Infobox")} />}
         <div className="wiki-ibe-image-actions">
-          <button type="button" className="btn btn-sm" disabled={uploading} onClick={() => fileRef.current?.click()}>
-            {uploading ? t('Adding…') : value.imageAssetId ? t('Change image') : t('Add image')}
+          <button
+            type="button"
+            className="btn btn-sm"
+            disabled={uploading}
+            onClick={() => fileRef.current?.click()}
+          >
+            {uploading ? t("Adding…") : value.imageAssetId ? t("Change image") : t("Add image")}
           </button>
           {value.imageAssetId && (
-            <button type="button" className="btn btn-sm" onClick={removeImage}>{t('Remove image')}</button>
+            <button type="button" className="btn btn-sm" onClick={removeImage}>
+              {t("Remove image")}
+            </button>
           )}
           <input
             ref={fileRef}
             type="file"
             accept={IMAGE_TYPES}
             hidden
-            aria-label={t('Infobox image file')}
+            aria-label={t("Infobox image file")}
             onChange={(e) => void uploadImage(e.target.files?.[0])}
           />
         </div>
         {value.imageAssetId && (
           <input
             className="input"
-            aria-label={t('Image caption')}
-            placeholder={t('Caption')}
-            value={value.caption ?? ''}
+            aria-label={t("Image caption")}
+            placeholder={t("Caption")}
+            value={value.caption ?? ""}
             onChange={(e) => send({ ...value, caption: e.target.value })}
           />
         )}
@@ -296,7 +322,7 @@ export function InfoboxEditor(props: {
       {rows.length > 0 && (
         <ul className="wiki-ibe-rows">
           {rows.map((row, index) => {
-            const name = row.label || t('this field');
+            const name = row.label || t("this field");
             if (!arranging) {
               return (
                 <li
@@ -312,7 +338,9 @@ export function InfoboxEditor(props: {
                   <FieldValueInput row={row} onChange={(v) => typeValue(row, v)} />
                   <FieldChangesEditor
                     field={row}
-                    onChange={(changes) => changeRow(row.uid, { changes: changes.length > 0 ? changes : undefined })}
+                    onChange={(changes) =>
+                      changeRow(row.uid, { changes: changes.length > 0 ? changes : undefined })
+                    }
                     renderValue={(v, label, set) => (
                       <FieldValueInput row={{ kind: row.kind, label, value: v }} onChange={set} />
                     )}
@@ -321,34 +349,43 @@ export function InfoboxEditor(props: {
               );
             }
             return (
-              <li key={row.uid} className="wiki-ibe-row is-arranging" data-row={row.uid} data-key={row.key}>
+              <li
+                key={row.uid}
+                className="wiki-ibe-row is-arranging"
+                data-row={row.uid}
+                data-key={row.key}
+              >
                 <input
                   className="input wiki-ibe-label"
-                  aria-label={t('Name of field {number}', { number: index + 1 })}
+                  aria-label={t("Name of field {number}", { number: index + 1 })}
                   value={row.label}
                   onChange={(e) => changeLabel(row, e.target.value)}
                 />
                 <select
                   className="select wiki-ibe-kind"
-                  aria-label={t('Kind of {name}', { name })}
+                  aria-label={t("Kind of {name}", { name })}
                   value={row.kind}
                   onChange={(e) => changeRow(row.uid, { kind: e.target.value as InfoboxFieldKind })}
                 >
                   {FIELD_KINDS.map((k) => (
-                    <option key={k.kind} value={k.kind}>{k.label}</option>
+                    <option key={k.kind} value={k.kind}>
+                      {k.label}
+                    </option>
                   ))}
                 </select>
                 <span className="wiki-ibe-buttons">
                   <button
                     type="button"
                     className="icon-btn"
-                    aria-label={t('Move {name} up', { name })}
-                    title={t('Move up')}
+                    aria-label={t("Move {name} up", { name })}
+                    title={t("Move up")}
                     disabled={index === 0}
                     data-action="up"
                     onClick={() => {
                       focusAfter.current =
-                        index > 1 ? `[data-row="${row.uid}"] [data-action="up"]` : `[data-row="${row.uid}"] [data-action="down"]`;
+                        index > 1
+                          ? `[data-row="${row.uid}"] [data-action="up"]`
+                          : `[data-row="${row.uid}"] [data-action="down"]`;
                       commitRows(moved(rows, index, -1));
                     }}
                   >
@@ -357,13 +394,15 @@ export function InfoboxEditor(props: {
                   <button
                     type="button"
                     className="icon-btn"
-                    aria-label={t('Move {name} down', { name })}
-                    title={t('Move down')}
+                    aria-label={t("Move {name} down", { name })}
+                    title={t("Move down")}
                     disabled={index === rows.length - 1}
                     data-action="down"
                     onClick={() => {
                       focusAfter.current =
-                        index < rows.length - 2 ? `[data-row="${row.uid}"] [data-action="down"]` : `[data-row="${row.uid}"] [data-action="up"]`;
+                        index < rows.length - 2
+                          ? `[data-row="${row.uid}"] [data-action="down"]`
+                          : `[data-row="${row.uid}"] [data-action="up"]`;
                       commitRows(moved(rows, index, 1));
                     }}
                   >
@@ -372,11 +411,13 @@ export function InfoboxEditor(props: {
                   <button
                     type="button"
                     className="icon-btn"
-                    aria-label={t('Remove {name}', { name })}
-                    title={t('Remove')}
+                    aria-label={t("Remove {name}", { name })}
+                    title={t("Remove")}
                     onClick={() => {
                       const neighbor = rows[index + 1] ?? rows[index - 1];
-                      focusAfter.current = neighbor ? `[data-row="${neighbor.uid}"] .wiki-ibe-label` : '.wiki-ibe-add';
+                      focusAfter.current = neighbor
+                        ? `[data-row="${neighbor.uid}"] .wiki-ibe-label`
+                        : ".wiki-ibe-add";
                       commitRows(rows.filter((r) => r.uid !== row.uid));
                     }}
                   >
@@ -392,28 +433,32 @@ export function InfoboxEditor(props: {
       <div className="wiki-ibe-footer">
         <select
           className="select wiki-ibe-add"
-          aria-label={t('Add a field')}
+          aria-label={t("Add a field")}
           value=""
           onChange={(e) => {
             if (e.target.value) addField(e.target.value);
           }}
         >
-          <option value="">{t('Add a field…')}</option>
+          <option value="">{t("Add a field…")}</option>
           {suggested.length > 0 && (
-            <optgroup label={t('For this type of page')}>
+            <optgroup label={t("For this type of page")}>
               {suggested.map((f) => (
-                <option key={f.key} value={f.key}>{fieldLabel(f.label)}</option>
+                <option key={f.key} value={f.key}>
+                  {fieldLabel(f.label)}
+                </option>
               ))}
             </optgroup>
           )}
           {otherKnown.length > 0 && (
-            <optgroup label={t('Other known fields')}>
+            <optgroup label={t("Other known fields")}>
               {otherKnown.map(([key, f]) => (
-                <option key={key} value={key}>{fieldLabel(f.label)}</option>
+                <option key={key} value={key}>
+                  {fieldLabel(f.label)}
+                </option>
               ))}
             </optgroup>
           )}
-          <option value={CUSTOM_FIELD}>{t('A field of your own')}</option>
+          <option value={CUSTOM_FIELD}>{t("A field of your own")}</option>
         </select>
         {rows.length > 0 && (
           <button
@@ -422,7 +467,7 @@ export function InfoboxEditor(props: {
             aria-pressed={arranging}
             onClick={() => setArranging(!arranging)}
           >
-            {arranging ? t('Done arranging') : t('Arrange fields')}
+            {arranging ? t("Done arranging") : t("Arrange fields")}
           </button>
         )}
       </div>

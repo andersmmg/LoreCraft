@@ -54,8 +54,8 @@ export class Sha256 {
     view.setUint32(padding.length - 8, Math.floor(totalBits / 2 ** 32));
     view.setUint32(padding.length - 4, totalBits >>> 0);
     this.update(padding);
-    let out = '';
-    for (const word of this.state) out += word.toString(16).padStart(8, '0');
+    let out = "";
+    for (const word of this.state) out += word.toString(16).padStart(8, "0");
     return out;
   }
 

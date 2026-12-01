@@ -4,16 +4,16 @@
  * statuses the run or the decision changed, unless the writer has changed them since.
  */
 
-import { t } from '../../lib/i18n';
-import { errorMessage } from '../../lib/rpc';
-import { useLocale } from '../../state/language';
-import { findings } from '../../consistency/api';
-import { runRules, useConsistency } from '../../consistency/store';
-import { isNodeLocalOnly, type World } from '../../consistency/rules/world';
-import type { Finding, FindingStatus } from '../../consistency/types';
-import type { AnyProposal } from '../api';
-import { changedSince, goneSince, useOpenRoute, withElement } from './shared';
-import { defineKind, type ApplyResult, type UndoResult } from './types';
+import { t } from "../../lib/i18n";
+import { errorMessage } from "../../lib/rpc";
+import { useLocale } from "../../state/language";
+import { findings } from "../../consistency/api";
+import { runRules, useConsistency } from "../../consistency/store";
+import { isNodeLocalOnly, type World } from "../../consistency/rules/world";
+import type { Finding, FindingStatus } from "../../consistency/types";
+import type { AnyProposal } from "../api";
+import { changedSince, goneSince, useOpenRoute, withElement } from "./shared";
+import { defineKind, type ApplyResult, type UndoResult } from "./types";
 
 type Statuses = Record<string, FindingStatus>;
 
@@ -32,7 +32,7 @@ function statusesOf(list: Finding[]): Statuses {
 function touchesLocalOnly(world: World | null, finding: Finding): boolean {
   if (!world) return false;
   return finding.evidence.some((e) => {
-    if (e.sourceKind === 'page') return !!world.pageById.get(e.sourceId)?.localOnly;
+    if (e.sourceKind === "page") return !!world.pageById.get(e.sourceId)?.localOnly;
     const node = world.nodeById.get(e.sourceId);
     return !!node && isNodeLocalOnly(world, node);
   });
@@ -40,14 +40,18 @@ function touchesLocalOnly(world: World | null, finding: Finding): boolean {
 
 /** For the outside AI, in English like every tool reply. */
 export function runReport(open: Finding[]): string {
-  if (open.length === 0) return 'There are no open findings.';
+  if (open.length === 0) return "There are no open findings.";
   const count = (severity: string, one: string, many: string) => {
     const n = open.filter((f) => f.severity === severity).length;
     return n === 0 ? null : `${n} ${n === 1 ? one : many}`;
   };
-  const parts = [count('error', 'error', 'errors'), count('warning', 'warning', 'warnings'), count('info', 'note', 'notes')].filter(Boolean);
-  const noun = open.length === 1 ? 'open finding' : 'open findings';
-  return `${open.length} ${noun}: ${parts.join(', ')}. Read them with list_findings.`;
+  const parts = [
+    count("error", "error", "errors"),
+    count("warning", "warning", "warnings"),
+    count("info", "note", "notes"),
+  ].filter(Boolean);
+  const noun = open.length === 1 ? "open finding" : "open findings";
+  return `${open.length} ${noun}: ${parts.join(", ")}. Read them with list_findings.`;
 }
 
 function RunCard() {
@@ -56,10 +60,14 @@ function RunCard() {
   return (
     <p className="mcp-proposal-title">
       {withElement(
-        t('Run the rule checks and update {findings}'),
-        'findings',
-        <button type="button" className="link-button" onClick={() => openRoute({ view: 'consistency' })}>
-          {t('the findings')}
+        t("Run the rule checks and update {findings}"),
+        "findings",
+        <button
+          type="button"
+          className="link-button"
+          onClick={() => openRoute({ view: "consistency" })}
+        >
+          {t("the findings")}
         </button>,
       )}
     </p>
@@ -73,7 +81,7 @@ async function applyRun(): Promise<ApplyResult> {
     const { rulesError, world } = useConsistency.getState();
     if (rulesError) return { ok: false, reason: rulesError };
     const all = await findings.list();
-    const open = all.filter((f) => f.status === 'open' && !touchesLocalOnly(world, f));
+    const open = all.filter((f) => f.status === "open" && !touchesLocalOnly(world, f));
     const undo: RunUndo = { before, after: statusesOf(all), report: runReport(open) };
     return { ok: true, undo };
   } catch (error) {
@@ -90,18 +98,18 @@ async function undoRun(_p: AnyProposal, raw: unknown): Promise<UndoResult> {
   }
   for (const [id, status] of Object.entries(undo.after)) {
     // What the run found new goes away as closed; what it reopened or closed goes back.
-    const back: FindingStatus = undo.before[id] ?? (status === 'open' ? 'fixed' : status);
+    const back: FindingStatus = undo.before[id] ?? (status === "open" ? "fixed" : status);
     if (now[id] !== undefined && back !== status) await findings.setStatus(id, back);
   }
   return { ok: true };
 }
 
 export const consistencyRunKind = defineKind<object>({
-  kind: 'consistencyRun',
+  kind: "consistencyRun",
   Card: RunCard,
   apply: applyRun,
   undo: undoRun,
-  accepted: () => t('Rule checks run.'),
+  accepted: () => t("Rule checks run."),
 });
 
 // ---- A decision about one finding ------------------------------------------------------
@@ -114,14 +122,14 @@ export interface FindingStatusPayload {
 
 function statusName(status: FindingStatus): string {
   switch (status) {
-    case 'open':
-      return t('Open');
-    case 'fixed':
-      return t('Fixed');
-    case 'intentional':
-      return t('Intentional');
-    case 'ignored':
-      return t('Ignored');
+    case "open":
+      return t("Open");
+    case "fixed":
+      return t("Fixed");
+    case "intentional":
+      return t("Intentional");
+    case "ignored":
+      return t("Ignored");
   }
 }
 
@@ -130,8 +138,12 @@ function FindingCard({ proposal }: { proposal: AnyProposal<FindingStatusPayload>
   const { status, before } = proposal.payload;
   return (
     <>
-      <p className="mcp-proposal-title">{withElement(t('Finding: {title}'), 'title', <strong>{proposal.title}</strong>)}</p>
-      <p className="muted small">{t('From {before} to {after}', { before: statusName(before), after: statusName(status) })}</p>
+      <p className="mcp-proposal-title">
+        {withElement(t("Finding: {title}"), "title", <strong>{proposal.title}</strong>)}
+      </p>
+      <p className="muted small">
+        {t("From {before} to {after}", { before: statusName(before), after: statusName(status) })}
+      </p>
     </>
   );
 }
@@ -141,7 +153,7 @@ async function findingNow(id: string): Promise<Finding | undefined> {
 }
 
 export const findingStatusKind = defineKind<FindingStatusPayload>({
-  kind: 'findingStatus',
+  kind: "findingStatus",
   Card: FindingCard,
   apply: async (p) => {
     try {
@@ -159,5 +171,5 @@ export const findingStatusKind = defineKind<FindingStatusPayload>({
     await findings.setStatus(p.payload.findingId, p.payload.before);
     return { ok: true };
   },
-  accepted: () => t('Finding updated.'),
+  accepted: () => t("Finding updated."),
 });

@@ -3,14 +3,14 @@
  * ProseMirror documents, so the same code serves an open editor and a stored document.
  */
 
-import { getSchema } from '@tiptap/core';
-import type { Node as ProseNode, Schema } from '@tiptap/pm/model';
-import { Transform } from '@tiptap/pm/transform';
+import { getSchema } from "@tiptap/core";
+import type { Node as ProseNode, Schema } from "@tiptap/pm/model";
+import { Transform } from "@tiptap/pm/transform";
 
-import type { PmNode } from '../../lib/types';
-import { documentExtensions } from '../schema';
+import type { PmNode } from "../../lib/types";
+import { documentExtensions } from "../schema";
 
-export const COMMENT_MARK = 'comment';
+export const COMMENT_MARK = "comment";
 
 export interface TextRange {
   from: number;
@@ -45,7 +45,7 @@ export function commentRanges(doc: ProseNode): Map<string, TextRange[]> {
 
 /** The words a stretch of a document holds, as a comment would quote them. */
 export function quoteOf(doc: ProseNode, from: number, to: number): string {
-  return doc.textBetween(from, to, ' ', ' ').replace(/\s+/g, ' ').trim();
+  return doc.textBetween(from, to, " ", " ").replace(/\s+/g, " ").trim();
 }
 
 // ---- Finding quoted text --------------------------------------------------------
@@ -53,36 +53,36 @@ export function quoteOf(doc: ProseNode, from: number, to: number): string {
 /** One unit of text as compared. Typed and typeset punctuation count as the same thing. */
 function foldChar(c: string): string {
   switch (c) {
-    case '‘':
-    case '’':
-    case '‚':
-    case '′':
+    case "‘":
+    case "’":
+    case "‚":
+    case "′":
       return "'";
-    case '“':
-    case '”':
-    case '„':
-    case '″':
+    case "“":
+    case "”":
+    case "„":
+    case "″":
       return '"';
-    case '–':
-    case '—':
-    case '‒':
-    case '―':
-      return '-';
-    case '…':
-      return '...';
+    case "–":
+    case "—":
+    case "‒":
+    case "―":
+      return "-";
+    case "…":
+      return "...";
     default:
-      return /\s/.test(c) ? ' ' : c;
+      return /\s/.test(c) ? " " : c;
   }
 }
 
 function foldQuote(quote: string): string {
-  let out = '';
+  let out = "";
   for (const c of quote.trim()) {
     const folded = foldChar(c);
-    if (folded === ' ' && out.endsWith(' ')) continue;
+    if (folded === " " && out.endsWith(" ")) continue;
     out += folded;
   }
-  return out.replace(/-{2,}/g, '-');
+  return out.replace(/-{2,}/g, "-");
 }
 
 /**
@@ -92,25 +92,25 @@ function foldQuote(quote: string): string {
 export function findQuote(doc: ProseNode, quote: string): TextRange | null {
   const wanted = foldQuote(quote);
   if (!wanted) return null;
-  let text = '';
+  let text = "";
   const positions: number[] = [];
   const push = (value: string, pos: number) => {
     for (const c of value) {
-      if (c === ' ' && (text.endsWith(' ') || text === '')) continue;
+      if (c === " " && (text.endsWith(" ") || text === "")) continue;
       text += c;
       positions.push(pos);
     }
   };
   doc.descendants((node, pos) => {
     if (!node.isTextblock) return true;
-    push(' ', pos);
+    push(" ", pos);
     node.forEach((child, offset) => {
       const start = pos + 1 + offset;
       if (child.isText) {
-        const value = child.text ?? '';
+        const value = child.text ?? "";
         for (let i = 0; i < value.length; i += 1) push(foldChar(value[i]!), start + i);
-      } else if (child.type.name === 'hardBreak') {
-        push(' ', start);
+      } else if (child.type.name === "hardBreak") {
+        push(" ", start);
       }
     });
     return false;
@@ -162,7 +162,12 @@ export function markQuoteInStored(content: PmNode, id: string, quote: string): P
  * A stored document with this stretch marked, or null if it holds other words there by
  * now. The positions come from a read-only copy of the same document.
  */
-export function markRangeInStored(content: PmNode, id: string, range: TextRange, quote: string): PmNode | null {
+export function markRangeInStored(
+  content: PmNode,
+  id: string,
+  range: TextRange,
+  quote: string,
+): PmNode | null {
   const doc = documentSchema().nodeFromJSON(content);
   const size = doc.content.size;
   if (range.from < 0 || range.to > size || quoteOf(doc, range.from, range.to) !== quote) {

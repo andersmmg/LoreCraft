@@ -2,7 +2,7 @@
 
 /** Runs `mammoth` away from the window, because a long book takes it a while. */
 
-import { docxBytesToHtml } from './mammoth';
+import { docxBytesToHtml } from "./mammoth";
 
 self.onmessage = async (event: MessageEvent<ArrayBuffer>) => {
   try {

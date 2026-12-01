@@ -4,14 +4,14 @@
  * The text is read from the editor as each sentence comes up, so edits are followed.
  */
 
-import type { Editor } from '@tiptap/core';
-import type { Transaction } from '@tiptap/pm/state';
-import { create } from 'zustand';
+import type { Editor } from "@tiptap/core";
+import type { Transaction } from "@tiptap/pm/state";
+import { create } from "zustand";
 
-import { segmentsFromDoc, sentenceRanges } from './analyze';
-import { setReadingRange, type ProseRange } from './highlights';
-import { scrollToPos } from '../editor/comments/extension';
-import type { PmNode } from '../lib/types';
+import { segmentsFromDoc, sentenceRanges } from "./analyze";
+import { setReadingRange, type ProseRange } from "./highlights";
+import { scrollToPos } from "../editor/comments/extension";
+import type { PmNode } from "../lib/types";
 
 export interface VoiceChoice {
   uri: string;
@@ -27,19 +27,22 @@ interface ReadAloudState {
   voicesKnown: boolean;
   voiceUri: string | null;
   rate: number;
-  status: 'idle' | 'speaking' | 'paused';
+  status: "idle" | "speaking" | "paused";
   /** The speech engine's error code, put into words where it is shown. */
   problem: string | null;
 }
 
-const PREFS_KEY = 'prose.speech';
+const PREFS_KEY = "prose.speech";
 export const RATES = [0.75, 1, 1.25, 1.5, 1.75, 2];
 /** How long to wait for voices before saying there are none. */
 const VOICES_WAIT_MS = 3000;
 
 function loadPrefs(): { voiceUri: string | null; rate: number } {
   try {
-    const stored = JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') as { voiceUri?: string; rate?: number };
+    const stored = JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}") as {
+      voiceUri?: string;
+      rate?: number;
+    };
     return {
       voiceUri: stored.voiceUri ?? null,
       rate: stored.rate && RATES.includes(stored.rate) ? stored.rate : 1,
@@ -59,11 +62,11 @@ function savePrefs() {
 }
 
 export const useReadAloud = create<ReadAloudState>(() => ({
-  supported: typeof window !== 'undefined' && 'speechSynthesis' in window,
+  supported: typeof window !== "undefined" && "speechSynthesis" in window,
   voices: [],
   voicesKnown: false,
   ...loadPrefs(),
-  status: 'idle',
+  status: "idle",
   problem: null,
 }));
 
@@ -77,11 +80,13 @@ export function watchVoices() {
   }
   watchingVoices = true;
   const read = () => {
-    const voices = window.speechSynthesis.getVoices().map((v) => ({ uri: v.voiceURI, name: v.name, lang: v.lang }));
+    const voices = window.speechSynthesis
+      .getVoices()
+      .map((v) => ({ uri: v.voiceURI, name: v.name, lang: v.lang }));
     useReadAloud.setState(voices.length > 0 ? { voices, voicesKnown: true } : { voices });
   };
   read();
-  window.speechSynthesis.addEventListener('voiceschanged', read);
+  window.speechSynthesis.addEventListener("voiceschanged", read);
   window.setTimeout(() => useReadAloud.setState({ voicesKnown: true }), VOICES_WAIT_MS);
 }
 
@@ -114,15 +119,20 @@ function finish() {
   const current = reading;
   reading = null;
   if (current) {
-    current.editor.off('transaction', current.onTransaction);
-    current.editor.off('destroy', current.onDestroy);
+    current.editor.off("transaction", current.onTransaction);
+    current.editor.off("destroy", current.onDestroy);
     if (!current.editor.isDestroyed) setReadingRange(current.editor, null);
   }
-  useReadAloud.setState({ status: 'idle' });
+  useReadAloud.setState({ status: "idle" });
 }
 
 /** The sentences from the cursor, or those inside the selection, in document positions. */
-export function rangesToRead(doc: PmNode, from: number, to: number, hasSelection: boolean): ProseRange[] {
+export function rangesToRead(
+  doc: PmNode,
+  from: number,
+  to: number,
+  hasSelection: boolean,
+): ProseRange[] {
   const out: ProseRange[] = [];
   for (const range of sentenceRanges(segmentsFromDoc(doc))) {
     if (range.to <= from || range.from >= to) continue;
@@ -142,7 +152,10 @@ function speakNext(session: Reading) {
   if (reading !== session || session.editor.isDestroyed) return;
   while (session.index < session.ranges.length) {
     const range = session.ranges[session.index];
-    const text = range!.from < range!.to ? session.editor.state.doc.textBetween(range!.from, range!.to, ' ', ' ').trim() : '';
+    const text =
+      range!.from < range!.to
+        ? session.editor.state.doc.textBetween(range!.from, range!.to, " ", " ").trim()
+        : "";
     if (text) {
       const utterance = new SpeechSynthesisUtterance(text);
       const voice = chosenVoice();
@@ -161,7 +174,7 @@ function speakNext(session: Reading) {
       utterance.onerror = (event) => {
         if (reading !== session) return;
         // Stopping a voice reports itself as an error too.
-        if (event.error !== 'canceled' && event.error !== 'interrupted') {
+        if (event.error !== "canceled" && event.error !== "interrupted") {
           useReadAloud.setState({ problem: event.error });
         }
         finish();
@@ -200,9 +213,9 @@ export function startReading(editor: Editor): boolean {
     onDestroy: () => stopReading(),
   };
   reading = session;
-  editor.on('transaction', session.onTransaction);
-  editor.on('destroy', session.onDestroy);
-  useReadAloud.setState({ status: 'speaking', problem: null });
+  editor.on("transaction", session.onTransaction);
+  editor.on("destroy", session.onDestroy);
+  useReadAloud.setState({ status: "speaking", problem: null });
   speakNext(session);
   return true;
 }
@@ -210,13 +223,13 @@ export function startReading(editor: Editor): boolean {
 export function pauseReading() {
   if (!reading) return;
   window.speechSynthesis.pause();
-  useReadAloud.setState({ status: 'paused' });
+  useReadAloud.setState({ status: "paused" });
 }
 
 export function resumeReading() {
   if (!reading) return;
   window.speechSynthesis.resume();
-  useReadAloud.setState({ status: 'speaking' });
+  useReadAloud.setState({ status: "speaking" });
 }
 
 export function stopReading() {
@@ -226,8 +239,8 @@ export function stopReading() {
   const current = reading;
   reading = null;
   if (current) {
-    current.editor.off('transaction', current.onTransaction);
-    current.editor.off('destroy', current.onDestroy);
+    current.editor.off("transaction", current.onTransaction);
+    current.editor.off("destroy", current.onDestroy);
     if (!current.editor.isDestroyed) setReadingRange(current.editor, null);
   }
   if (wasReading) {
@@ -235,5 +248,5 @@ export function stopReading() {
     window.speechSynthesis.resume();
     window.speechSynthesis.cancel();
   }
-  useReadAloud.setState({ status: 'idle' });
+  useReadAloud.setState({ status: "idle" });
 }

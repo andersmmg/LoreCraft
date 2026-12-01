@@ -1,12 +1,12 @@
 /** What the AI checks need from the rest of the app, so that tests can stand in for it. */
 
-import type { AiTask } from '../../lib/settings';
-import type { CloseScope } from '../api';
-import type { FindingDraft, UpsertSummary } from '../types';
-import type { CachedSource } from './claims';
+import type { AiTask } from "../../lib/settings";
+import type { CloseScope } from "../api";
+import type { FindingDraft, UpsertSummary } from "../types";
+import type { CachedSource } from "./claims";
 
 export interface JsonRequest {
-  task: Extract<AiTask, 'extract' | 'consistency'>;
+  task: Extract<AiTask, "extract" | "consistency">;
   system: string;
   prompt: string;
   schema: { name: string; schema: Record<string, unknown> };
@@ -16,8 +16,16 @@ export interface JsonRequest {
 export interface AiBackend {
   /** One model request that returns JSON which has passed the validator. */
   json: <T>(request: JsonRequest, validate: (value: unknown) => T) => Promise<T>;
-  getClaims: (kind: 'node' | 'page', id: string) => Promise<{ contentHash: string; claims: CachedSource | null } | null>;
-  putClaims: (kind: 'node' | 'page', id: string, hash: string, value: CachedSource) => Promise<unknown>;
+  getClaims: (
+    kind: "node" | "page",
+    id: string,
+  ) => Promise<{ contentHash: string; claims: CachedSource | null } | null>;
+  putClaims: (
+    kind: "node" | "page",
+    id: string,
+    hash: string,
+    value: CachedSource,
+  ) => Promise<unknown>;
   upsert: (drafts: FindingDraft[], close?: CloseScope) => Promise<UpsertSummary>;
   /** What a run remembers, kept with the project so that it can be resumed. */
   saveRun: (record: RunRecord) => Promise<unknown>;
@@ -78,9 +86,9 @@ export function emptyStats(): RunStats {
   };
 }
 
-export type RunScopeKind = 'scene' | 'chapter' | 'book' | 'page';
+export type RunScopeKind = "scene" | "chapter" | "book" | "page";
 
-export type RunState = 'running' | 'cancelled' | 'failed' | 'finished';
+export type RunState = "running" | "cancelled" | "failed" | "finished";
 
 /** One run over some scenes. Saved after every scene. */
 export interface RunRecord {

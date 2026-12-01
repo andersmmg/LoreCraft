@@ -1,7 +1,7 @@
 /** Puts a field's changes into words, for the infobox and for the AI. */
 
-import { orderedChanges, type FieldChange, type MomentResolver } from '../lib/facts';
-import type { InfoboxField } from '../lib/types';
+import { orderedChanges, type FieldChange, type MomentResolver } from "../lib/facts";
+import type { InfoboxField } from "../lib/types";
 
 export interface StoryNames {
   resolve: MomentResolver;
@@ -10,7 +10,7 @@ export interface StoryNames {
 }
 
 /** When a change happens, as in "Chapter 10" or "15 Frostmoot 312". Null if nothing says. */
-export function whenOf(change: FieldChange, nodeLabel: StoryNames['nodeLabel']): string | null {
+export function whenOf(change: FieldChange, nodeLabel: StoryNames["nodeLabel"]): string | null {
   const scene = change.nodeId ? nodeLabel(change.nodeId) : null;
   const date = change.date?.trim() || null;
   if (scene && date) return `${scene} (${date})`;
@@ -38,9 +38,9 @@ export function historySteps(field: InfoboxField, names: StoryNames): HistorySte
 export function historyText(field: InfoboxField, names: StoryNames): string {
   const start = field.value.trim();
   const steps = historySteps(field, names).map(({ change, from }) => {
-    const note = change.note?.trim() ? ` (${change.note.trim()})` : '';
-    return `${change.value}${from ? ` ${from}` : ' (not yet placed in the story)'}${note}`;
+    const note = change.note?.trim() ? ` (${change.note.trim()})` : "";
+    return `${change.value}${from ? ` ${from}` : " (not yet placed in the story)"}${note}`;
   });
   const [first, ...rest] = start ? [start, ...steps] : steps;
-  return [first ?? '', ...rest.map((step) => `then ${step}`)].filter(Boolean).join(', ');
+  return [first ?? "", ...rest.map((step) => `then ${step}`)].filter(Boolean).join(", ");
 }

@@ -1,18 +1,18 @@
 /** Settings > Language: the language of the interface, of new projects and of this project. */
 
-import { INTERFACE_LANGUAGES, t } from '../lib/i18n';
-import { WRITING_LANGUAGES, hasDictionary, languageInfo } from '../lib/languages';
+import { INTERFACE_LANGUAGES, t } from "../lib/i18n";
+import { WRITING_LANGUAGES, hasDictionary, languageInfo } from "../lib/languages";
 import {
   changeInterfaceLanguage,
   setProjectLanguage,
   useLocale,
   useProjectLanguage,
   useWritingLanguage,
-} from '../state/language';
-import { useProject } from '../state/project';
-import { useSettings } from '../state/settings';
-import { toast } from '../shell/toasts';
-import { errorMessage } from '../lib/rpc';
+} from "../state/language";
+import { useProject } from "../state/project";
+import { useSettings } from "../state/settings";
+import { toast } from "../shell/toasts";
+import { errorMessage } from "../lib/rpc";
 
 function languageOptions() {
   return WRITING_LANGUAGES.map((language) => (
@@ -30,7 +30,7 @@ export function SpellcheckLanguageNote() {
   if (!spellcheck || hasDictionary(language)) return null;
   return (
     <span className="field-hint language-note" data-testid="spellcheck-off-note">
-      {t('Spellcheck is off, because LoreCraft has no dictionary for {language} yet.', {
+      {t("Spellcheck is off, because LoreCraft has no dictionary for {language} yet.", {
         language: languageInfo(language)?.nativeName ?? language,
       })}
     </span>
@@ -48,7 +48,7 @@ export function LanguageSettings() {
   return (
     <section>
       <label className="field language-field">
-        <span className="field-label">{t('Interface language')}</span>
+        <span className="field-label">{t("Interface language")}</span>
         <select
           className="select"
           data-testid="interface-language"
@@ -63,34 +63,39 @@ export function LanguageSettings() {
         </select>
         <span className="field-hint">
           {t(
-            'The menus and messages are being translated a part at a time. These translations were made by machine, and anyone can improve them: they are plain files in src/locales, in the project on GitHub.',
+            "The menus and messages are being translated a part at a time. These translations were made by machine, and anyone can improve them: they are plain files in src/locales, in the project on GitHub.",
           )}
         </span>
       </label>
       {projectOpen && (
         <label className="field language-field">
-          <span className="field-label">{t('Language of this project')}</span>
+          <span className="field-label">{t("Language of this project")}</span>
           <select
             className="select"
             data-testid="project-language"
-            value={projectLanguage ?? ''}
+            value={projectLanguage ?? ""}
             onChange={(e) => {
               setProjectLanguage(e.target.value).catch((error) => {
-                toast(t('Could not change the language: {reason}', { reason: errorMessage(error) }), 'error');
+                toast(
+                  t("Could not change the language: {reason}", { reason: errorMessage(error) }),
+                  "error",
+                );
               });
             }}
           >
-            <option value="">{t('The default: {language}', { language: defaultName })}</option>
+            <option value="">{t("The default: {language}", { language: defaultName })}</option>
             {languageOptions()}
           </select>
           <span className="field-hint">
-            {t('Spellcheck uses this language, and the AI writes in it unless you ask for another.')}
+            {t(
+              "Spellcheck uses this language, and the AI writes in it unless you ask for another.",
+            )}
           </span>
           <SpellcheckLanguageNote />
         </label>
       )}
       <label className="field language-field">
-        <span className="field-label">{t('Default language for projects')}</span>
+        <span className="field-label">{t("Default language for projects")}</span>
         <select
           className="select"
           data-testid="default-language"
@@ -99,7 +104,9 @@ export function LanguageSettings() {
         >
           {languageOptions()}
         </select>
-        <span className="field-hint">{t('Any project that has not chosen its own language uses this one.')}</span>
+        <span className="field-hint">
+          {t("Any project that has not chosen its own language uses this one.")}
+        </span>
         {!projectOpen && <SpellcheckLanguageNote />}
       </label>
     </section>

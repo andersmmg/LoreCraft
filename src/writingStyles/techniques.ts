@@ -1,10 +1,10 @@
-import type { TechniqueData } from './types';
+import type { TechniqueData } from "./types";
 
 export const TECHNIQUE_DATA: TechniqueData[] = [
   {
-    id: 'deep-third-person',
-    name: 'Deep third person',
-    genres: ['pov', 'voice'],
+    id: "deep-third-person",
+    name: "Deep third person",
+    genres: ["pov", "voice"],
     summary:
       "Deep third person erases the distance between reader and viewpoint character, so the narration sounds like that character's own thinking even in the third person. There is no narrator above the scene: no filter words, no information they lack, no phrasing they would not use. It gives first-person intimacy while keeping the flexibility of third.",
     traits: {
@@ -27,9 +27,9 @@ export const TECHNIQUE_DATA: TechniqueData[] = [
     },
   },
   {
-    id: 'first-person-retrospective',
-    name: 'First-person retrospective',
-    genres: ['pov', 'voice'],
+    id: "first-person-retrospective",
+    name: "First-person retrospective",
+    genres: ["pov", "voice"],
     summary:
       "A first-person retrospective is told by an older self looking back, so two versions of one person share the page: the one who lived it and the one who now knows better. The gap between them supplies irony, foreshadowing and regret. It suits coming-of-age stories, memoirs of disaster and any tale where the telling is itself a reckoning.",
     traits: {
@@ -52,9 +52,9 @@ export const TECHNIQUE_DATA: TechniqueData[] = [
     },
   },
   {
-    id: 'omniscient-narrator',
-    name: 'Omniscient narrator',
-    genres: ['pov', 'voice', 'classics'],
+    id: "omniscient-narrator",
+    name: "Omniscient narrator",
+    genres: ["pov", "voice", "classics"],
     summary:
       "An omniscient narrator knows everything and is a presence in its own right, telling the reader what anyone thinks, what will happen next and what it all means. Done well it is not head-hopping, because a single personality controls every move between minds. This is the voice of many classic novels and of a good storyteller holding a room.",
     traits: {
@@ -77,9 +77,9 @@ export const TECHNIQUE_DATA: TechniqueData[] = [
     },
   },
   {
-    id: 'unreliable-narrator',
-    name: 'Unreliable narrator',
-    genres: ['pov', 'voice', 'literary'],
+    id: "unreliable-narrator",
+    name: "Unreliable narrator",
+    genres: ["pov", "voice", "literary"],
     summary:
       "An unreliable narrator tells the story in ways the reader gradually learns not to trust, through self-deception, madness, vanity, youth or outright lying. The pleasure is reading past the teller to what really happened. Clues sit in contradictions, in other characters' reactions and in what the narrator hurries past.",
     traits: {
@@ -102,9 +102,9 @@ export const TECHNIQUE_DATA: TechniqueData[] = [
     },
   },
   {
-    id: 'hardboiled',
-    name: 'Hardboiled',
-    genres: ['voice', 'crime', 'mystery'],
+    id: "hardboiled",
+    name: "Hardboiled",
+    genres: ["voice", "crime", "mystery"],
     summary:
       "Hardboiled writing is the tough, street-level voice of American crime fiction: a cynical, self-reliant person moving through a corrupt city and reporting it in hard, dry language. Sentiment is concealed, violence is frequent, and the wit is defensive. The moral center is a private code that nobody else respects, and it rarely pays.",
     traits: {
@@ -127,9 +127,9 @@ export const TECHNIQUE_DATA: TechniqueData[] = [
     },
   },
   {
-    id: 'minimalist',
-    name: 'Minimalist',
-    genres: ['voice', 'literary'],
+    id: "minimalist",
+    name: "Minimalist",
+    genres: ["voice", "literary"],
     summary:
       "Minimalism strips prose to surface facts: what people do and say, in plain words, with the feeling left underneath. Working-class kitchens, failing marriages and unfinished conversations are typical ground, though the method travels anywhere. The reader does the emotional work, and what is missing from the page is the real subject.",
     traits: {
@@ -152,9 +152,9 @@ export const TECHNIQUE_DATA: TechniqueData[] = [
     },
   },
   {
-    id: 'lyrical',
-    name: 'Lyrical',
-    genres: ['voice', 'literary'],
+    id: "lyrical",
+    name: "Lyrical",
+    genres: ["voice", "literary"],
     summary:
       "Lyrical prose borrows the tools of poetry, rhythm, sound and image, so that the language itself carries emotion alongside or ahead of the plot. Its sentences are meant to be heard, and metaphors often build into larger patterns over a book. At its best the beauty serves the feeling, and it works especially well for memory, grief, nature and longing.",
     traits: {
@@ -177,9 +177,9 @@ export const TECHNIQUE_DATA: TechniqueData[] = [
     },
   },
   {
-    id: 'cozy',
-    name: 'Cozy',
-    genres: ['voice', 'mystery', 'fantasy'],
+    id: "cozy",
+    name: "Cozy",
+    genres: ["voice", "mystery", "fantasy"],
     summary:
       "Cozy fiction promises comfort: a small community, a beloved routine, low-level peril and the certainty that things will come right. Whether a village mystery or a gentle fantasy, it takes pleasure in food, friendship, craft and pets. Violence, if any, happens offstage, and the reader is invited to settle in among likable people.",
     traits: {
@@ -202,9 +202,9 @@ export const TECHNIQUE_DATA: TechniqueData[] = [
     },
   },
   {
-    id: 'cinematic',
-    name: 'Cinematic',
-    genres: ['voice', 'structure', 'thriller'],
+    id: "cinematic",
+    name: "Cinematic",
+    genres: ["voice", "structure", "thriller"],
     summary:
       "Cinematic prose writes what a camera could record: external action, striking images, quick cuts and scenes entered late. Interior thought is kept short, and meaning is shown through behavior and staging. It suits thrillers and action, and makes a reader see a sequence as clearly as if it were on screen.",
     traits: {
@@ -227,9 +227,9 @@ export const TECHNIQUE_DATA: TechniqueData[] = [
     },
   },
   {
-    id: 'epistolary',
-    name: 'Epistolary',
-    genres: ['structure'],
+    id: "epistolary",
+    name: "Epistolary",
+    genres: ["structure"],
     summary:
       "Epistolary fiction is told through documents: letters, diaries, emails, transcripts, reports. Each piece has a writer, a reader and a reason, so what gets left out or slanted is part of the story. Gaps between documents create suspense, and the reader plays detective, assembling events no one narrator sees whole.",
     traits: {
@@ -252,9 +252,9 @@ export const TECHNIQUE_DATA: TechniqueData[] = [
     },
   },
   {
-    id: 'stream-of-consciousness',
-    name: 'Stream of consciousness',
-    genres: ['pov', 'literary'],
+    id: "stream-of-consciousness",
+    name: "Stream of consciousness",
+    genres: ["pov", "literary"],
     summary:
       "Stream of consciousness tries to put the flow of a mind on the page: perceptions, memories, half-thoughts and associations arriving in the order they occur to a person rather than the order a story would want. Little happens outwardly, and a single day can hold a lifetime. The reader learns a person from inside, by their mental habits.",
     traits: {
@@ -277,9 +277,9 @@ export const TECHNIQUE_DATA: TechniqueData[] = [
     },
   },
   {
-    id: 'present-tense-urgency',
-    name: 'Present-tense urgency',
-    genres: ['voice', 'thriller', 'young-adult'],
+    id: "present-tense-urgency",
+    name: "Present-tense urgency",
+    genres: ["voice", "thriller", "young-adult"],
     summary:
       "Writing in present tense denies the comfort of a narrator who survived to tell the tale; everything is happening now, with no hindsight. Combined with tight viewpoint and short paragraphs, it creates constant forward pressure and a sense that anything could happen next. It is common in thrillers and young adult fiction.",
     traits: {
@@ -302,9 +302,9 @@ export const TECHNIQUE_DATA: TechniqueData[] = [
     },
   },
   {
-    id: 'grimdark',
-    name: 'Grimdark',
-    genres: ['voice', 'epic-fantasy', 'fantasy'],
+    id: "grimdark",
+    name: "Grimdark",
+    genres: ["voice", "epic-fantasy", "fantasy"],
     summary:
       "Grimdark fantasy takes away the comforts of heroic tales: power corrupts, quests fail, institutions are rotten, and the person holding the sword is seldom better than the one under it. Bleakness is usually leavened with black humor. The reader is asked to care about people in a world that won't reward them for being good.",
     traits: {
@@ -327,9 +327,9 @@ export const TECHNIQUE_DATA: TechniqueData[] = [
     },
   },
   {
-    id: 'comedy-of-manners',
-    name: 'Comedy of manners',
-    genres: ['voice', 'humor', 'classics', 'romance'],
+    id: "comedy-of-manners",
+    name: "Comedy of manners",
+    genres: ["voice", "humor", "classics", "romance"],
     summary:
       "A comedy of manners finds its drama in drawing rooms: rules of class, courtship and politeness, and those who bend or misunderstand them. Wit is the main weapon, and hypocrisy the main target. Plots turn on a snub, an invitation or a letter, and no one is ever quite allowed to say what they mean.",
     traits: {
@@ -352,9 +352,9 @@ export const TECHNIQUE_DATA: TechniqueData[] = [
     },
   },
   {
-    id: 'fairy-tale-voice',
-    name: 'Fairy-tale voice',
-    genres: ['voice', 'fantasy', 'childrens'],
+    id: "fairy-tale-voice",
+    name: "Fairy-tale voice",
+    genres: ["voice", "fantasy", "childrens"],
     summary:
       "The fairy-tale voice speaks with calm authority of things that could never happen, as if they were common knowledge. Characters are types, magic needs no explanation, and the world runs on rules of three, promises and prices. Its plain surface lets cruelty and wonder sit side by side, unexplained, in a story that feels very old.",
     traits: {
@@ -377,9 +377,9 @@ export const TECHNIQUE_DATA: TechniqueData[] = [
     },
   },
   {
-    id: 'technical-realism',
-    name: 'Technical realism',
-    genres: ['voice', 'hard-sf', 'technothriller'],
+    id: "technical-realism",
+    name: "Technical realism",
+    genres: ["voice", "hard-sf", "technothriller"],
     summary:
       "Technical realism treats how things actually work as the core of the drama. Procedures, materials, numbers and failure modes are accurate and specific, so that readers believe the stakes and solve along with the characters. It runs on the pleasure of expertise, whether the subject is a reactor, a surgical ward or a sailing rig.",
     traits: {
@@ -402,9 +402,9 @@ export const TECHNIQUE_DATA: TechniqueData[] = [
     },
   },
   {
-    id: 'gallows-humor',
-    name: 'Gallows humor',
-    genres: ['voice', 'humor'],
+    id: "gallows-humor",
+    name: "Gallows humor",
+    genres: ["voice", "humor"],
     summary:
       "Gallows humor jokes in the face of death, disaster or despair, not to make light of it but to survive it. It is the sound of soldiers, medics, prisoners and anyone else who cannot leave the room. The jokes gain force from the danger, and the best of them stop abruptly when something truly hurts.",
     traits: {
@@ -427,9 +427,9 @@ export const TECHNIQUE_DATA: TechniqueData[] = [
     },
   },
   {
-    id: 'slow-burn-tension',
-    name: 'Slow-burn tension',
-    genres: ['structure', 'thriller', 'horror', 'romance'],
+    id: "slow-burn-tension",
+    name: "Slow-burn tension",
+    genres: ["structure", "thriller", "horror", "romance"],
     summary:
       "Slow-burn writing builds pressure by accumulation rather than by event: small wrong details, delayed outcomes, desires or threats held just out of reach for a long time. Little overtly happens at first, which makes the eventual release hit hard. It works for dread, romance and mystery alike.",
     traits: {
@@ -452,9 +452,9 @@ export const TECHNIQUE_DATA: TechniqueData[] = [
     },
   },
   {
-    id: 'multi-pov-ensemble',
-    name: 'Multi-POV ensemble',
-    genres: ['pov', 'structure'],
+    id: "multi-pov-ensemble",
+    name: "Multi-POV ensemble",
+    genres: ["pov", "structure"],
     summary:
       "An ensemble novel spreads the story across many viewpoints, each with a stake, a secret and a partial view of the truth. Interest comes from dramatic irony, since the reader sees what each one misses, and from the way separate lines cross. Clear chapter-by-chapter switches and strong individual voices keep a large cast manageable.",
     traits: {
@@ -477,9 +477,9 @@ export const TECHNIQUE_DATA: TechniqueData[] = [
     },
   },
   {
-    id: 'second-person',
-    name: 'Second person',
-    genres: ['pov', 'literary'],
+    id: "second-person",
+    name: "Second person",
+    genres: ["pov", "literary"],
     summary:
       "Second person addresses the protagonist as you, which makes the reader a participant, an accused, or someone being remembered. It may be a person talking to themselves, a narrator speaking to a beloved, or instructions for a life. The effect is intimate and slightly coercive, so it works best with a clear reason for being used.",
     traits: {
@@ -502,9 +502,9 @@ export const TECHNIQUE_DATA: TechniqueData[] = [
     },
   },
   {
-    id: 'nested-frame-story',
-    name: 'Nested frame story',
-    genres: ['structure', 'gothic', 'classics'],
+    id: "nested-frame-story",
+    name: "Nested frame story",
+    genres: ["structure", "gothic", "classics"],
     summary:
       "A frame story holds another story inside it: a stranger's tale at an inn, a manuscript found in a trunk, a confession to a visiting doctor. Each layer has its own teller and audience, and the distance raises questions about what can be believed. Outer and inner stories comment on each other and often meet at the end.",
     traits: {
@@ -527,9 +527,9 @@ export const TECHNIQUE_DATA: TechniqueData[] = [
     },
   },
   {
-    id: 'mock-scholarly-with-footnotes',
-    name: 'Mock-scholarly with footnotes',
-    genres: ['voice', 'structure', 'humor'],
+    id: "mock-scholarly-with-footnotes",
+    name: "Mock-scholarly with footnotes",
+    genres: ["voice", "structure", "humor"],
     summary:
       "The mock-scholarly manner presents fiction as research: invented histories, annotations, citations of books that do not exist, an editor's corrections. Footnotes become a second voice that jokes, digresses, disputes the text or slowly tells another story. The deadpan academic tone makes the impossible feel documented and provides much of the comedy.",
     traits: {
@@ -552,9 +552,9 @@ export const TECHNIQUE_DATA: TechniqueData[] = [
     },
   },
   {
-    id: 'picaresque',
-    name: 'Picaresque',
-    genres: ['structure', 'humor', 'classics'],
+    id: "picaresque",
+    name: "Picaresque",
+    genres: ["structure", "humor", "classics"],
     summary:
       "A picaresque follows a low-born rogue on the road through episode after episode, surviving on wits and seeing every class of society from below. The structure is loose, with masters, scams and disasters coming one after another. It gives a wide comic survey of a whole world, and satire comes naturally because a poor outsider sees through everybody.",
     traits: {
@@ -577,9 +577,9 @@ export const TECHNIQUE_DATA: TechniqueData[] = [
     },
   },
   {
-    id: 'dual-timeline',
-    name: 'Dual timeline',
-    genres: ['structure', 'historical'],
+    id: "dual-timeline",
+    name: "Dual timeline",
+    genres: ["structure", "historical"],
     summary:
       "A dual timeline novel alternates between two periods, usually a past and a present, whose links gradually come clear. Each strand raises questions the other answers, and the reader enjoys finding echoes: an object, a place or a family secret. The tension lies in the gap, since we know part of how things turn out before we learn how they got there.",
     traits: {
@@ -602,9 +602,9 @@ export const TECHNIQUE_DATA: TechniqueData[] = [
     },
   },
   {
-    id: 'satire',
-    name: 'Satire',
-    genres: ['voice', 'humor', 'literary'],
+    id: "satire",
+    name: "Satire",
+    genres: ["voice", "humor", "literary"],
     summary:
       "Satire exaggerates a real folly until it is plain to see, using a straight face and a precise target. An institution or belief is followed logically to absurd conclusions, often through a naive hero or an enthusiastic defender. The comedy has a point, and the book gets sharper as readers recognize their own world in it.",
     traits: {

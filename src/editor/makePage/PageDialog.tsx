@@ -4,19 +4,19 @@
  * leaves it open with what was typed.
  */
 
-import { useState } from 'react';
+import { useState } from "react";
 
-import { useAiEnabled } from '../../ai/enabled';
-import { t } from '../../lib/i18n';
-import { errorMessage } from '../../lib/rpc';
-import { titleKey } from '../../lib/text';
-import type { Page, TitleEntry } from '../../lib/types';
-import { showDialog } from '../../shell/dialogs';
-import { toast } from '../../shell/toasts';
-import { useLocale } from '../../state/language';
-import { useTitles } from '../../state/project';
-import { usePageTypes } from '../../wiki/pageTypes';
-import { DEFAULT_TYPE, templateFor } from '../../wiki/templates';
+import { useAiEnabled } from "../../ai/enabled";
+import { t } from "../../lib/i18n";
+import { errorMessage } from "../../lib/rpc";
+import { titleKey } from "../../lib/text";
+import type { Page, TitleEntry } from "../../lib/types";
+import { showDialog } from "../../shell/dialogs";
+import { toast } from "../../shell/toasts";
+import { useLocale } from "../../state/language";
+import { useTitles } from "../../state/project";
+import { usePageTypes } from "../../wiki/pageTypes";
+import { DEFAULT_TYPE, templateFor } from "../../wiki/templates";
 
 export interface NewPageChoice {
   title: string;
@@ -44,7 +44,17 @@ export interface NewPageOptions {
 let lastType = DEFAULT_TYPE;
 
 function PageForm(props: NewPageOptions & { close: (page: Page | null) => void }) {
-  const { heading, initialTitle, initialType, confirmLabel, mentions = 0, offerDraft = false, useExisting, create, close } = props;
+  const {
+    heading,
+    initialTitle,
+    initialType,
+    confirmLabel,
+    mentions = 0,
+    offerDraft = false,
+    useExisting,
+    create,
+    close,
+  } = props;
   useLocale();
   const aiOn = useAiEnabled();
   const [title, setTitle] = useState(initialTitle);
@@ -69,7 +79,12 @@ function PageForm(props: NewPageOptions & { close: (page: Page | null) => void }
   const submit = async () => {
     if (blocked) return;
     setBusy(true);
-    const choice: NewPageChoice = { title: title.trim(), type, alsoLink, draftWithAi: aiOn && draftWithAi && !existing };
+    const choice: NewPageChoice = {
+      title: title.trim(),
+      type,
+      alsoLink,
+      draftWithAi: aiOn && draftWithAi && !existing,
+    };
     try {
       if (existing && useExisting) {
         await useExisting(existing, choice);
@@ -78,7 +93,7 @@ function PageForm(props: NewPageOptions & { close: (page: Page | null) => void }
         close(await create(choice));
       }
     } catch (e) {
-      toast(errorMessage(e), 'error');
+      toast(errorMessage(e), "error");
       setBusy(false);
     }
   };
@@ -91,15 +106,17 @@ function PageForm(props: NewPageOptions & { close: (page: Page | null) => void }
       }}
       onKeyDown={(e) => {
         // A focused select would otherwise do nothing, and Enter should do the obvious.
-        if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'SELECT') {
+        if (e.key === "Enter" && (e.target as HTMLElement).tagName === "SELECT") {
           e.preventDefault();
           void submit();
         }
       }}
     >
-      <h2 id="dialog-title" className="dialog-title">{heading}</h2>
+      <h2 id="dialog-title" className="dialog-title">
+        {heading}
+      </h2>
       <label className="field">
-        <span className="field-label">{t('Title')}</span>
+        <span className="field-label">{t("Title")}</span>
         <input
           className="input"
           autoFocus
@@ -107,50 +124,75 @@ function PageForm(props: NewPageOptions & { close: (page: Page | null) => void }
           onFocus={(e) => e.currentTarget.select()}
           onChange={(e) => setTitle(e.target.value)}
           onKeyDown={(e) => {
-            if ((e.key !== 'ArrowDown' && e.key !== 'ArrowUp') || e.altKey || e.ctrlKey) return;
+            if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || e.altKey || e.ctrlKey) return;
             e.preventDefault();
             const index = types.findIndex((option) => option.type === type);
-            const step = e.key === 'ArrowDown' ? 1 : -1;
+            const step = e.key === "ArrowDown" ? 1 : -1;
             changeType(types[(index + step + types.length) % types.length]!.type);
           }}
         />
       </label>
       <label className="field">
-        <span className="field-label">{t('Type')}</span>
-        <select className="select" aria-label={t('Type')} value={type} onChange={(e) => changeType(e.target.value)}>
+        <span className="field-label">{t("Type")}</span>
+        <select
+          className="select"
+          aria-label={t("Type")}
+          value={type}
+          onChange={(e) => changeType(e.target.value)}
+        >
           {types.map((option) => (
-            <option key={option.type} value={option.type}>{option.label}</option>
+            <option key={option.type} value={option.type}>
+              {option.label}
+            </option>
           ))}
         </select>
       </label>
-      {templateFor(type).description && <p className="field-hint">{templateFor(type).description}</p>}
+      {templateFor(type).description && (
+        <p className="field-hint">{templateFor(type).description}</p>
+      )}
       {existing && (
         <p className="wiki-form-note" role="status">
           {useExisting
-            ? t('“{title}” already exists, so this will link to it.', { title: existing.title })
-            : t('A page called “{title}” already exists. Choose another title.', { title: existing.title })}
+            ? t("“{title}” already exists, so this will link to it.", { title: existing.title })
+            : t("A page called “{title}” already exists. Choose another title.", {
+                title: existing.title,
+              })}
         </p>
       )}
       {mentions > 0 && (
         <label className="checkbox">
-          <input type="checkbox" checked={alsoLink} onChange={(e) => setAlsoLink(e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={alsoLink}
+            onChange={(e) => setAlsoLink(e.target.checked)}
+          />
           <span>
             {mentions === 1
-              ? t('Also link the other mention in this document')
-              : t('Also link the other {count} mentions in this document', { count: mentions.toLocaleString() })}
+              ? t("Also link the other mention in this document")
+              : t("Also link the other {count} mentions in this document", {
+                  count: mentions.toLocaleString(),
+                })}
           </span>
         </label>
       )}
       {offerDraft && aiOn && !existing && (
         <label className="checkbox">
-          <input type="checkbox" checked={draftWithAi} onChange={(e) => setDraftWithAi(e.target.checked)} />
-          <span>{t('Draft it with AI, which opens the new page and suggests text for you to review')}</span>
+          <input
+            type="checkbox"
+            checked={draftWithAi}
+            onChange={(e) => setDraftWithAi(e.target.checked)}
+          />
+          <span>
+            {t("Draft it with AI, which opens the new page and suggests text for you to review")}
+          </span>
         </label>
       )}
       <div className="dialog-actions">
-        <button type="button" className="btn" onClick={() => close(null)}>{t('Cancel')}</button>
+        <button type="button" className="btn" onClick={() => close(null)}>
+          {t("Cancel")}
+        </button>
         <button type="submit" className="btn btn-primary" disabled={blocked}>
-          {existing && useExisting ? t('Link to it') : confirmLabel}
+          {existing && useExisting ? t("Link to it") : confirmLabel}
         </button>
       </div>
     </form>

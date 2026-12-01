@@ -4,35 +4,48 @@
  * neither goes to the model, and it cannot find a contradiction with them.
  */
 
-import { canSendTo } from '../../ai/limits/localOnly';
-import { pmToPlainText } from '../../editor/convert';
-import { fieldValueAt, type StoryMoment } from '../../lib/facts';
-import { titleKey } from '../../lib/text';
-import type { InfoboxField } from '../../lib/types';
-import { namesInText, textBlocks } from '../rules/docText';
-import { isNodeLocalOnly, statesFacts, type World, type WorldNode, type WorldPage } from '../rules/world';
+import { canSendTo } from "../../ai/limits/localOnly";
+import { pmToPlainText } from "../../editor/convert";
+import { fieldValueAt, type StoryMoment } from "../../lib/facts";
+import { titleKey } from "../../lib/text";
+import type { InfoboxField } from "../../lib/types";
+import { namesInText, textBlocks } from "../rules/docText";
+import {
+  isNodeLocalOnly,
+  statesFacts,
+  type World,
+  type WorldNode,
+  type WorldPage,
+} from "../rules/world";
 
 /** A field's earlier and later values, for a model reading it at one moment. */
 function historyLine(world: World, field: InfoboxField, cloud: boolean): string {
-  const changes = (field.changes ?? []).filter((change) => change.value.trim() || change.date || change.nodeId);
-  if (changes.length === 0) return '';
+  const changes = (field.changes ?? []).filter(
+    (change) => change.value.trim() || change.date || change.nodeId,
+  );
+  if (changes.length === 0) return "";
   const steps = changes.map((change) => {
     const node = change.nodeId ? world.nodeById.get(change.nodeId) : undefined;
     // A local-only scene's title stays here too.
-    const scene = node && usableScene(world, node, cloud) ? node.title : '';
-    const when = [change.date, scene ? `the scene "${scene}"` : ''].filter(Boolean).join(', ');
-    return `${change.value.trim() || 'nothing'}${when ? ` from ${when}` : ''}${change.note ? ` (${change.note})` : ''}`;
+    const scene = node && usableScene(world, node, cloud) ? node.title : "";
+    const when = [change.date, scene ? `the scene "${scene}"` : ""].filter(Boolean).join(", ");
+    return `${change.value.trim() || "nothing"}${when ? ` from ${when}` : ""}${change.note ? ` (${change.note})` : ""}`;
   });
-  return `${field.label} changes during the story: first ${field.value.trim() || 'nothing'}, then ${steps.join(', then ')}.`;
+  return `${field.label} changes during the story: first ${field.value.trim() || "nothing"}, then ${steps.join(", then ")}.`;
 }
 
 /**
  * A page as the model reads it at a moment, which is also what its quotes are checked against.
  * Without a moment, each field shows its starting value and its history.
  */
-export function renderPage(world: World, page: WorldPage, moment: StoryMoment | null, cloud = false): string {
+export function renderPage(
+  world: World,
+  page: WorldPage,
+  moment: StoryMoment | null,
+  cloud = false,
+): string {
   const lines: string[] = [];
-  if (page.aliases?.length) lines.push(`Also known as: ${page.aliases.join(', ')}`);
+  if (page.aliases?.length) lines.push(`Also known as: ${page.aliases.join(", ")}`);
   if (page.summary?.trim()) lines.push(`Summary: ${page.summary.trim()}`);
   for (const field of page.infobox?.fields ?? []) {
     const value = moment ? fieldValueAt(field, moment, world.resolver) : field.value;
@@ -42,7 +55,7 @@ export function renderPage(world: World, page: WorldPage, moment: StoryMoment | 
   }
   const body = pmToPlainText(page.content);
   if (body) lines.push(body);
-  return lines.join('\n');
+  return lines.join("\n");
 }
 
 /** Everything a page says, at any moment. For checking that an old quote still stands. */
@@ -53,7 +66,7 @@ export function everythingOnPage(world: World, page: WorldPage): string {
       if (change.value.trim()) parts.push(`${field.label}: ${change.value.trim()}`);
     }
   }
-  return parts.join('\n');
+  return parts.join("\n");
 }
 
 function namesOf(page: WorldPage): string[] {
@@ -62,15 +75,38 @@ function namesOf(page: WorldPage): string[] {
 
 /** Words in many titles, which say nothing about which page is meant. */
 const TITLE_WORDS = new Set([
-  'the', 'and', 'for', 'lord', 'lady', 'king', 'queen', 'prince', 'princess', 'sir', 'dame', 'duke', 'duchess', 'captain',
-  'master', 'mistress', 'house', 'city', 'town', 'old', 'new', 'great', 'high', 'first', 'last',
+  "the",
+  "and",
+  "for",
+  "lord",
+  "lady",
+  "king",
+  "queen",
+  "prince",
+  "princess",
+  "sir",
+  "dame",
+  "duke",
+  "duchess",
+  "captain",
+  "master",
+  "mistress",
+  "house",
+  "city",
+  "town",
+  "old",
+  "new",
+  "great",
+  "high",
+  "first",
+  "last",
 ]);
 
 function wordsOf(text: string): string[] {
   return text
     .toLowerCase()
     .split(/[^\p{L}\p{N}'’]+/u)
-    .map((word) => word.replace(/['’]s?$/, ''))
+    .map((word) => word.replace(/['’]s?$/, ""))
     .filter((word) => word.length >= 3 && !TITLE_WORDS.has(word));
 }
 
@@ -96,7 +132,9 @@ export function subjectPage(world: World, subject: string): WorldPage | undefine
   if (best) return best;
   const words = new Set(wordsOf(subject));
   if (words.size === 0) return undefined;
-  const matches = world.pages.filter((page) => !page.isHome && wordsOf(page.title).some((word) => words.has(word)));
+  const matches = world.pages.filter(
+    (page) => !page.isHome && wordsOf(page.title).some((word) => words.has(word)),
+  );
   return matches.length === 1 ? matches[0] : undefined;
 }
 
@@ -114,10 +152,16 @@ export function usableScene(world: World, node: WorldNode, cloud: boolean): bool
  * The pages a scene should be checked against, most relevant first: who and where the scene
  * says it is about, then what it links to, then what it names, then what its claims are about.
  */
-export function pagesForScene(world: World, node: WorldNode, subjects: string[], cloud: boolean): WorldPage[] {
+export function pagesForScene(
+  world: World,
+  node: WorldNode,
+  subjects: string[],
+  cloud: boolean,
+): WorldPage[] {
   const chosen = new Map<string, WorldPage>();
   const add = (page: WorldPage | undefined) => {
-    if (page && statesFacts(page) && !page.isHome && usablePage(page, cloud)) chosen.set(page.id, page);
+    if (page && statesFacts(page) && !page.isHome && usablePage(page, cloud))
+      chosen.set(page.id, page);
   };
   if (node.povPageId) add(world.pageById.get(node.povPageId));
   for (const id of node.castPageIds ?? []) add(world.pageById.get(id));
@@ -134,17 +178,29 @@ export function pagesForScene(world: World, node: WorldNode, subjects: string[],
 }
 
 /** The canon pages a wiki page should agree with: those it links to, names or makes claims about. */
-export function pagesForPage(world: World, page: WorldPage, subjects: string[], cloud: boolean): WorldPage[] {
+export function pagesForPage(
+  world: World,
+  page: WorldPage,
+  subjects: string[],
+  cloud: boolean,
+): WorldPage[] {
   const chosen = new Map<string, WorldPage>();
   const add = (other: WorldPage | undefined) => {
-    if (other && other.id !== page.id && other.status === 'canon' && !other.isHome && usablePage(other, cloud)) chosen.set(other.id, other);
+    if (
+      other &&
+      other.id !== page.id &&
+      other.status === "canon" &&
+      !other.isHome &&
+      usablePage(other, cloud)
+    )
+      chosen.set(other.id, other);
   };
   for (const block of textBlocks(page.content)) {
     for (const link of block.links) add(world.pageByName.get(titleKey(link.target)));
   }
   for (const field of page.infobox?.fields ?? []) {
-    if (field.kind === 'page' || field.kind === 'pages') {
-      for (const name of field.value.split(',')) add(world.pageByName.get(titleKey(name)));
+    if (field.kind === "page" || field.kind === "pages") {
+      for (const name of field.value.split(",")) add(world.pageByName.get(titleKey(name)));
     }
   }
   const text = renderPage(world, page, null, cloud);
@@ -156,7 +212,7 @@ export function pagesForPage(world: World, page: WorldPage, subjects: string[], 
 }
 
 /** A short stable fingerprint of some text, with its length to make a clash less likely. */
-export function contentHash(text: string, salt = ''): string {
+export function contentHash(text: string, salt = ""): string {
   let hash = 0x811c9dc5;
   const value = `${salt}\u0000${text}`;
   for (let i = 0; i < value.length; i += 1) {

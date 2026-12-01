@@ -1,32 +1,32 @@
-import { useEffect, useMemo, useRef } from 'react';
-import { EditorContent, useEditor, type Editor } from '@tiptap/react';
-import { Placeholder, CharacterCount, Focus } from '@tiptap/extensions';
-import Typography from '@tiptap/extension-typography';
-import { getSchema, type Extensions } from '@tiptap/core';
+import { useEffect, useMemo, useRef } from "react";
+import { EditorContent, useEditor, type Editor } from "@tiptap/react";
+import { Placeholder, CharacterCount, Focus } from "@tiptap/extensions";
+import Typography from "@tiptap/extension-typography";
+import { getSchema, type Extensions } from "@tiptap/core";
 
-import { contentProblem, readableCopy } from './contentCheck';
-import { documentExtensions } from './schema';
-import { wikiDecorations, refreshWikiDecorations } from './wikiDecorations';
-import { linkAutocomplete } from './linkAutocomplete';
-import { pageListViews } from './pageListView';
-import { canvasEmbedViews } from '../canvas/embedView';
-import { spellcheck } from './spellcheck';
-import { flushAllEditors } from './saving';
-import { editorAiExtensions, SelectionMenu } from './ai';
-import { findInPage, FindBar } from './find';
-import { figureExtensions } from './figure';
-import { Toolbar } from './Toolbar';
-import { useIsDocClaimed } from '../state/docs';
-import { CommentMargin, Comments } from './comments';
-import { ProseHighlights } from '../prose/highlights';
-import { useTitles } from '../state/project';
-import { followRoute } from '../state/nav';
-import * as api from '../lib/api';
-import { t } from '../lib/i18n';
-import type { PmNode } from '../lib/types';
+import { contentProblem, readableCopy } from "./contentCheck";
+import { documentExtensions } from "./schema";
+import { wikiDecorations, refreshWikiDecorations } from "./wikiDecorations";
+import { linkAutocomplete } from "./linkAutocomplete";
+import { pageListViews } from "./pageListView";
+import { canvasEmbedViews } from "../canvas/embedView";
+import { spellcheck } from "./spellcheck";
+import { flushAllEditors } from "./saving";
+import { editorAiExtensions, SelectionMenu } from "./ai";
+import { findInPage, FindBar } from "./find";
+import { figureExtensions } from "./figure";
+import { Toolbar } from "./Toolbar";
+import { useIsDocClaimed } from "../state/docs";
+import { CommentMargin, Comments } from "./comments";
+import { ProseHighlights } from "../prose/highlights";
+import { useTitles } from "../state/project";
+import { followRoute } from "../state/nav";
+import * as api from "../lib/api";
+import { t } from "../lib/i18n";
+import type { PmNode } from "../lib/types";
 
 export interface EditorSource {
-  kind: 'page' | 'node' | 'notes';
+  kind: "page" | "node" | "notes";
   id: string;
   title: string;
 }
@@ -38,7 +38,7 @@ export interface RichEditorProps {
   editable: boolean;
   source: EditorSource;
   /** `article` for the wiki, `manuscript` for prose. */
-  variant?: 'article' | 'manuscript';
+  variant?: "article" | "manuscript";
   placeholder?: string;
   toolbar?: boolean;
   onChange?: (doc: PmNode, editor: Editor) => void;
@@ -54,26 +54,39 @@ export interface RichEditorProps {
  * waiting to be stored are written first. With Ctrl or Meta held, as passed in `event`, it
  * opens in a new tab.
  */
-export async function followWikiLink(target: string, event?: { ctrlKey?: boolean; metaKey?: boolean }) {
+export async function followWikiLink(
+  target: string,
+  event?: { ctrlKey?: boolean; metaKey?: boolean },
+) {
   await flushAllEditors();
   const entry = useTitles.getState().resolve(target);
-  followRoute(entry ? { view: 'page', id: entry.id } : { view: 'missing', title: target }, event);
+  followRoute(entry ? { view: "page", id: entry.id } : { view: "missing", title: target }, event);
 }
 
 /** What a screen reader calls an editor: what it holds, and whose it is. */
-export function editorName(source: EditorSource, variant: 'article' | 'manuscript'): string {
-  const title = source.title.trim() || t('Untitled');
-  if (source.kind === 'notes') return t('Notes: {title}', { title });
-  if (variant === 'manuscript' || source.kind === 'node') return t('Scene text: {title}', { title });
-  return t('Article text: {title}', { title });
+export function editorName(source: EditorSource, variant: "article" | "manuscript"): string {
+  const title = source.title.trim() || t("Untitled");
+  if (source.kind === "notes") return t("Notes: {title}", { title });
+  if (variant === "manuscript" || source.kind === "node")
+    return t("Scene text: {title}", { title });
+  return t("Article text: {title}", { title });
 }
 
 export function RichEditor(props: RichEditorProps) {
   const {
-    docKey, content, editable, source, variant = 'article', placeholder, toolbar = true,
-    onChange, onReady, extensions: extra, comments = true,
+    docKey,
+    content,
+    editable,
+    source,
+    variant = "article",
+    placeholder,
+    toolbar = true,
+    onChange,
+    onReady,
+    extensions: extra,
+    comments = true,
   } = props;
-  const withComments = comments && source.kind !== 'notes';
+  const withComments = comments && source.kind !== "notes";
 
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
@@ -84,10 +97,19 @@ export function RichEditor(props: RichEditorProps) {
   const extensions = useMemo<Extensions>(
     () => [
       ...documentExtensions(),
-      Typography.configure({ oneHalf: false, oneQuarter: false, threeQuarters: false, plusMinus: false, notEqual: false, laquo: false, raquo: false, multiplication: false }),
-      Placeholder.configure({ placeholder: () => placeholder ?? t('Start writing…') }),
+      Typography.configure({
+        oneHalf: false,
+        oneQuarter: false,
+        threeQuarters: false,
+        plusMinus: false,
+        notEqual: false,
+        laquo: false,
+        raquo: false,
+        multiplication: false,
+      }),
+      Placeholder.configure({ placeholder: () => placeholder ?? t("Start writing…") }),
       CharacterCount,
-      Focus.configure({ className: 'has-focus', mode: 'shallowest' }),
+      Focus.configure({ className: "has-focus", mode: "shallowest" }),
       wikiDecorations,
       ...figureExtensions(source),
       linkAutocomplete,
@@ -140,17 +162,17 @@ export function RichEditor(props: RichEditorProps) {
       editorProps: {
         attributes: {
           class: `prose prose-${variant}`,
-          'data-doc-key': docKey,
-          role: 'textbox',
-          'aria-multiline': 'true',
-          'aria-label': editorName(source, variant),
+          "data-doc-key": docKey,
+          role: "textbox",
+          "aria-multiline": "true",
+          "aria-label": editorName(source, variant),
         },
         handleClick: (_view, _pos, event) => {
           // Other buttons on a link are dealt with by `startLinkActions`.
           if (event.button !== 0) return false;
-          const el = (event.target as HTMLElement).closest('a');
+          const el = (event.target as HTMLElement).closest("a");
           if (!el) return false;
-          const target = el.getAttribute('data-wiki-target');
+          const target = el.getAttribute("data-wiki-target");
           if (target !== null) {
             // While editing, a plain click places the cursor. Alt+click opens here and
             // Ctrl+click opens a new tab.
@@ -161,7 +183,7 @@ export function RichEditor(props: RichEditorProps) {
             }
             return false;
           }
-          const href = el.getAttribute('href');
+          const href = el.getAttribute("href");
           if (href && (!editableRef.current || event.altKey || event.ctrlKey || event.metaKey)) {
             event.preventDefault();
             void api.app.openExternal(href).catch(() => {});
@@ -191,7 +213,7 @@ export function RichEditor(props: RichEditorProps) {
   // The title can change while the document stays open.
   const name = editorName(source, variant);
   useEffect(() => {
-    if (editor && !editor.isDestroyed) editor.view.dom.setAttribute('aria-label', name);
+    if (editor && !editor.isDestroyed) editor.view.dom.setAttribute("aria-label", name);
   }, [editor, name]);
 
   useEffect(() => {
@@ -207,15 +229,23 @@ export function RichEditor(props: RichEditorProps) {
   }, [editor, titlesVersion]);
 
   // A read-only copy of what another pane is editing must not take edits from the AI.
-  const isCopy = useIsDocClaimed(canEdit ? null : `${source.kind === 'node' ? 'node' : 'page'}:${source.id}`);
+  const isCopy = useIsDocClaimed(
+    canEdit ? null : `${source.kind === "node" ? "node" : "page"}:${source.id}`,
+  );
   const isUnreadable = unreadable || contentFailed.current !== null;
 
   return (
-    <div className={`editor editor-${variant}${canEdit ? ' is-editing' : ''}`}>
+    <div className={`editor editor-${variant}${canEdit ? " is-editing" : ""}`}>
       {isUnreadable && (
-        <div className="doc-copy-note doc-unreadable-note" role="note" data-testid="unreadable-note">
+        <div
+          className="doc-copy-note doc-unreadable-note"
+          role="note"
+          data-testid="unreadable-note"
+        >
           <span>
-            {t("This text uses something this version of LoreCraft can't show. Update LoreCraft to edit it. Nothing here will be changed.")}
+            {t(
+              "This text uses something this version of LoreCraft can't show. Update LoreCraft to edit it. Nothing here will be changed.",
+            )}
           </span>
         </div>
       )}

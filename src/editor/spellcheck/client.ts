@@ -4,16 +4,16 @@
  * new, and the cache is emptied only when the word list changes.
  */
 
-import { listen } from '@tauri-apps/api/event';
+import { listen } from "@tauri-apps/api/event";
 
-import { rpc } from '../../lib/rpc';
-import { hasDictionary, languageInfo } from '../../lib/languages';
-import { useProjectLanguage, writingLanguage } from '../../state/language';
-import { useProject, useTitles } from '../../state/project';
-import { useSettings } from '../../state/settings';
-import { loadDictionary } from './dictionaries';
-import type { SpellRange } from './engine';
-import type { FromWorker, ToWorker } from './protocol';
+import { rpc } from "../../lib/rpc";
+import { hasDictionary, languageInfo } from "../../lib/languages";
+import { useProjectLanguage, writingLanguage } from "../../state/language";
+import { useProject, useTitles } from "../../state/project";
+import { useSettings } from "../../state/settings";
+import { loadDictionary } from "./dictionaries";
+import type { SpellRange } from "./engine";
+import type { FromWorker, ToWorker } from "./protocol";
 
 /** A worker that has not answered by now is treated as failed. */
 const START_TIMEOUT_MS = 20_000;
@@ -22,7 +22,7 @@ const WORDS_DELAY_MS = 300;
 /** Stops the cache growing without limit in a very long session. */
 const MAX_CACHED_BLOCKS = 50_000;
 
-export type SpellState = 'off' | 'starting' | 'ready' | 'failed';
+export type SpellState = "off" | "starting" | "ready" | "failed";
 
 export interface SpellStats {
   /** Blocks sent to the worker since the app started. */
@@ -43,7 +43,7 @@ export interface SpellStats {
 
 class SpellClient {
   private worker: Worker | null = null;
-  private state: SpellState = 'off';
+  private state: SpellState = "off";
   private nextId = 1;
   private checks = new Map<number, string[]>();
   /** Callers waiting for blocks that are on their way to the worker. */
@@ -88,34 +88,45 @@ class SpellClient {
 
   /** Whether the custom checker is doing the job, so the browser's should stay out of it. */
   isActive(): boolean {
-    return useSettings.getState().settings.editor.spellcheck && this.state !== 'failed' && hasDictionary(writingLanguage());
+    return (
+      useSettings.getState().settings.editor.spellcheck &&
+      this.state !== "failed" &&
+      hasDictionary(writingLanguage())
+    );
   }
 
   /** Whether the browser's checker has to stand in. With no dictionary, nothing does. */
   useNativeFallback(): boolean {
-    return useSettings.getState().settings.editor.spellcheck && this.state === 'failed' && hasDictionary(writingLanguage());
+    return (
+      useSettings.getState().settings.editor.spellcheck &&
+      this.state === "failed" &&
+      hasDictionary(writingLanguage())
+    );
   }
 
   /** The worker is built on first use. A setting left off never costs anything. */
   start() {
-    if (this.state !== 'off') return;
+    if (this.state !== "off") return;
     const language = writingLanguage();
     const script = languageInfo(language)?.dictionaryScript;
     if (!script) return;
-    this.state = 'starting';
+    this.state = "starting";
     this.startFeeds();
     try {
       // Vite finds and bundles the worker from this exact form, with the same content
       // security policy as the rest of the app.
-      const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+      const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
       worker.onmessage = (event: MessageEvent<FromWorker>) => {
         // A message from a worker that has since been replaced says nothing about the new one.
         if (this.worker === worker) this.receive(event.data);
       };
-      worker.onerror = (event) => this.fail(event.message || 'The worker could not run.');
-      worker.onmessageerror = () => this.fail('The worker sent a message that could not be read.');
+      worker.onerror = (event) => this.fail(event.message || "The worker could not run.");
+      worker.onmessageerror = () => this.fail("The worker sent a message that could not be read.");
       this.worker = worker;
-      this.startTimer = window.setTimeout(() => this.fail('The worker did not start in time.'), START_TIMEOUT_MS);
+      this.startTimer = window.setTimeout(
+        () => this.fail("The worker did not start in time."),
+        START_TIMEOUT_MS,
+      );
       // Read here, because a worker cannot call Rust.
       const started = performance.now();
       loadDictionary(language).then(
@@ -123,7 +134,7 @@ class SpellClient {
           // A change of language since then has a worker of its own.
           if (this.worker !== worker) return;
           this.readMs = performance.now() - started;
-          worker.postMessage({ type: 'load', files, script } satisfies ToWorker);
+          worker.postMessage({ type: "load", files, script } satisfies ToWorker);
         },
         (e) => {
           if (this.worker === worker) this.fail(e instanceof Error ? e.message : String(e));
@@ -143,7 +154,7 @@ class SpellClient {
     window.clearTimeout(this.startTimer);
     this.worker?.terminate();
     this.worker = null;
-    this.state = 'off';
+    this.state = "off";
     this.sentNames = null;
     this.suggestions.forEach((resolve) => resolve([]));
     this.suggestions.clear();
@@ -155,11 +166,11 @@ class SpellClient {
   }
 
   private fail(reason: string) {
-    if (this.state === 'failed') return;
+    if (this.state === "failed") return;
     // Quiet by design: the writer still has the browser's checker, and can type.
     console.warn(`Spellcheck is using the browser's built-in checker instead: ${reason}`);
     window.clearTimeout(this.startTimer);
-    this.state = 'failed';
+    this.state = "failed";
     this.worker?.terminate();
     this.worker = null;
     this.waiting.forEach((resume) => resume());
@@ -173,19 +184,19 @@ class SpellClient {
 
   private receive(message: FromWorker) {
     switch (message.type) {
-      case 'ready':
+      case "ready":
         window.clearTimeout(this.startTimer);
         this.stats.loadMs = this.readMs + message.loadMs;
-        this.state = 'ready';
-        this.ignored.forEach((word) => this.post({ type: 'ignore', word }));
+        this.state = "ready";
+        this.ignored.forEach((word) => this.post({ type: "ignore", word }));
         this.publishWords();
         this.resumeIfReady();
         this.notify();
         break;
-      case 'failed':
+      case "failed":
         this.fail(message.message);
         break;
-      case 'checked': {
+      case "checked": {
         // Gone if the word list changed since it was sent, so its answers are out of date.
         const texts = this.checks.get(message.id);
         if (!texts) break;
@@ -199,7 +210,7 @@ class SpellClient {
         this.releaseWaiters();
         break;
       }
-      case 'suggested': {
+      case "suggested": {
         this.suggestions.get(message.id)?.(message.suggestions);
         this.suggestions.delete(message.id);
         break;
@@ -239,7 +250,7 @@ class SpellClient {
   check(texts: string[]): Promise<void> {
     return new Promise((resolve) => {
       const send = () => {
-        if (this.state !== 'ready') {
+        if (this.state !== "ready") {
           resolve();
           return;
         }
@@ -252,13 +263,13 @@ class SpellClient {
           this.checks.set(id, fresh);
           this.stats.blocksChecked += fresh.length;
           this.stats.batches += 1;
-          this.post({ type: 'check', id, texts: fresh });
+          this.post({ type: "check", id, texts: fresh });
         }
         if (texts.some((text) => this.queued.has(text))) this.afterNextBatch.push(resolve);
         else resolve();
       };
-      if (this.state === 'ready' && this.wordsReady) send();
-      else if (this.state === 'failed') resolve();
+      if (this.state === "ready" && this.wordsReady) send();
+      else if (this.state === "failed") resolve();
       else this.waiting.push(send);
     });
   }
@@ -270,19 +281,19 @@ class SpellClient {
   }
 
   private resumeIfReady() {
-    if (this.state !== 'ready' || !this.wordsReady) return;
+    if (this.state !== "ready" || !this.wordsReady) return;
     const waiting = this.waiting;
     this.waiting = [];
     waiting.forEach((resume) => resume());
   }
 
   suggest(word: string): Promise<string[]> {
-    if (this.state !== 'ready') return Promise.resolve([]);
+    if (this.state !== "ready") return Promise.resolve([]);
     return new Promise((resolve) => {
       const id = this.nextId;
       this.nextId += 1;
       this.suggestions.set(id, resolve);
-      this.post({ type: 'suggest', id, word });
+      this.post({ type: "suggest", id, word });
     });
   }
 
@@ -306,11 +317,11 @@ class SpellClient {
       if (!open) this.forgetProject();
     });
     // Not available outside the app, such as in unit tests.
-    void listen<{ entity: string }>('data://changed', (event) => {
+    void listen<{ entity: string }>("data://changed", (event) => {
       const { entity } = event.payload;
       // Opening a project over a saved one never passes through closed.
-      if (entity === 'all') this.forgetProject();
-      if (entity === 'dictionary' || entity === 'all') void this.loadDictionary();
+      if (entity === "all") this.forgetProject();
+      if (entity === "dictionary" || entity === "all") void this.loadDictionary();
     }).catch(() => {});
     void this.loadDictionary();
   }
@@ -321,7 +332,7 @@ class SpellClient {
    */
   private forgetProject() {
     this.ignored.clear();
-    this.post({ type: 'clearIgnored' });
+    this.post({ type: "clearIgnored" });
     this.dictionary = [];
     this.sentNames = null;
     this.invalidate();
@@ -330,7 +341,7 @@ class SpellClient {
   private async loadDictionary() {
     try {
       this.dictionary = useProject.getState().status.open
-        ? await rpc<string[]>('extras.dictionaryList')
+        ? await rpc<string[]>("extras.dictionaryList")
         : [];
     } catch {
       this.dictionary = [];
@@ -347,16 +358,16 @@ class SpellClient {
 
   /** Sends the word list if it changed, which voids every cached result. */
   private publishWords() {
-    if (this.state !== 'ready' || !this.wordsReady) return;
+    if (this.state !== "ready" || !this.wordsReady) return;
     window.clearTimeout(this.wordsTimer);
     const names: string[] = [...this.dictionary];
     for (const entry of useTitles.getState().entries) {
       names.push(entry.title, ...entry.aliases);
     }
-    const key = names.join('\n');
+    const key = names.join("\n");
     if (key === this.sentNames) return;
     this.sentNames = key;
-    this.post({ type: 'names', names });
+    this.post({ type: "names", names });
     this.invalidate();
   }
 
@@ -372,7 +383,7 @@ class SpellClient {
 
   /** Adds a word to the project's dictionary, for good. */
   async addWord(word: string): Promise<void> {
-    await rpc('extras.dictionaryAdd', { word });
+    await rpc("extras.dictionaryAdd", { word });
     // The change is announced to `loadDictionary`, but this makes it happen at once.
     await this.loadDictionary();
   }
@@ -380,7 +391,7 @@ class SpellClient {
   /** Accepts a word until the project closes. */
   ignoreWord(word: string) {
     this.ignored.add(word);
-    this.post({ type: 'ignore', word });
+    this.post({ type: "ignore", word });
     this.invalidate();
   }
 

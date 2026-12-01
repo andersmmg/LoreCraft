@@ -1,6 +1,6 @@
 /** Plain geometry for the canvas: boxes, the view, where edges attach, and fast hit-testing. */
 
-import type { CanvasNode, Side } from './model';
+import type { CanvasNode, Side } from "./model";
 
 export interface Point {
   x: number;
@@ -60,9 +60,19 @@ export function boundsOf(rects: Rect[]): Rect | null {
 }
 
 /** The view that shows `rect` whole in a `width` by `height` screen, with a margin. */
-export function fitView(rect: Rect, width: number, height: number, margin = 48, maxZoom = 1): Viewport {
+export function fitView(
+  rect: Rect,
+  width: number,
+  height: number,
+  margin = 48,
+  maxZoom = 1,
+): Viewport {
   const zoom = clampZoom(
-    Math.min(maxZoom, (width - margin * 2) / Math.max(1, rect.width), (height - margin * 2) / Math.max(1, rect.height)),
+    Math.min(
+      maxZoom,
+      (width - margin * 2) / Math.max(1, rect.width),
+      (height - margin * 2) / Math.max(1, rect.height),
+    ),
   );
   return {
     zoom,
@@ -91,19 +101,24 @@ export function containsPoint(r: Rect, p: Point): boolean {
 
 /** A box from two corners in any order. */
 export function rectFromPoints(a: Point, b: Point): Rect {
-  return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(a.x - b.x), height: Math.abs(a.y - b.y) };
+  return {
+    x: Math.min(a.x, b.x),
+    y: Math.min(a.y, b.y),
+    width: Math.abs(a.x - b.x),
+    height: Math.abs(a.y - b.y),
+  };
 }
 
 /** The middle of one side of a box, where an edge attaches. */
 export function anchor(r: Rect, side: Side): Point {
   switch (side) {
-    case 'top':
+    case "top":
       return { x: r.x + r.width / 2, y: r.y };
-    case 'bottom':
+    case "bottom":
       return { x: r.x + r.width / 2, y: r.y + r.height };
-    case 'left':
+    case "left":
       return { x: r.x, y: r.y + r.height / 2 };
-    case 'right':
+    case "right":
       return { x: r.x + r.width, y: r.y + r.height / 2 };
   }
 }
@@ -114,8 +129,8 @@ export function sideFacing(r: Rect, p: Point): Side {
   const cy = r.y + r.height / 2;
   const dx = (p.x - cx) / Math.max(1, r.width);
   const dy = (p.y - cy) / Math.max(1, r.height);
-  if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? 'right' : 'left';
-  return dy > 0 ? 'bottom' : 'top';
+  if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? "right" : "left";
+  return dy > 0 ? "bottom" : "top";
 }
 
 const NORMALS: Record<Side, Point> = {
@@ -152,7 +167,10 @@ export function edgeMidpoint(from: Point, fromSide: Side, to: Point, toSide: Sid
   const c1 = { x: from.x + n1.x * pull, y: from.y + n1.y * pull };
   const c2 = { x: to.x + n2.x * pull, y: to.y + n2.y * pull };
   // A cubic Bezier at t = 0.5.
-  return { x: (from.x + 3 * c1.x + 3 * c2.x + to.x) / 8, y: (from.y + 3 * c1.y + 3 * c2.y + to.y) / 8 };
+  return {
+    x: (from.x + 3 * c1.x + 3 * c2.x + to.x) / 8,
+    y: (from.y + 3 * c1.y + 3 * c2.y + to.y) / 8,
+  };
 }
 
 /**
@@ -190,15 +208,18 @@ export class SpatialIndex {
   query(r: Rect): CanvasNode[] {
     const found = new Map<string, CanvasNode>();
     this.cells(r, (key) => {
-      for (const node of this.buckets.get(key) ?? []) if (!found.has(node.id) && intersects(node, r)) found.set(node.id, node);
+      for (const node of this.buckets.get(key) ?? [])
+        if (!found.has(node.id) && intersects(node, r)) found.set(node.id, node);
     });
-    return [...found.values()].sort((a, b) => (this.order.get(a.id) ?? 0) - (this.order.get(b.id) ?? 0));
+    return [...found.values()].sort(
+      (a, b) => (this.order.get(a.id) ?? 0) - (this.order.get(b.id) ?? 0),
+    );
   }
 
   /** The topmost card under a point. Cards are drawn over groups, so a card wins. */
   hit(p: Point): CanvasNode | null {
     const under = this.query({ x: p.x, y: p.y, width: 0.01, height: 0.01 });
-    const cards = under.filter((n) => n.type !== 'group');
+    const cards = under.filter((n) => n.type !== "group");
     const pick = cards.length ? cards : under;
     return pick[pick.length - 1] ?? null;
   }
@@ -214,6 +235,8 @@ export function insideGroup(group: Rect & { id: string }, nodes: CanvasNode[]): 
 
 /** Groups drawn first, the largest first, so a nested group sits over the one around it. */
 export function drawingOrder(nodes: CanvasNode[]): CanvasNode[] {
-  const groups = nodes.filter((n) => n.type === 'group').sort((a, b) => b.width * b.height - a.width * a.height);
-  return [...groups, ...nodes.filter((n) => n.type !== 'group')];
+  const groups = nodes
+    .filter((n) => n.type === "group")
+    .sort((a, b) => b.width * b.height - a.width * a.height);
+  return [...groups, ...nodes.filter((n) => n.type !== "group")];
 }

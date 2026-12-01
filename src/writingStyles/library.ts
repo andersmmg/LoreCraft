@@ -1,7 +1,7 @@
 /** The built-in styles, how they sort, and how they are searched. */
 
-import { AUTHORS, TECHNIQUES } from './authors';
-import { genreName, type WritingStyle } from './types';
+import { AUTHORS, TECHNIQUES } from "./authors";
+import { genreName, type WritingStyle } from "./types";
 
 export const LIBRARY: WritingStyle[] = [...AUTHORS, ...TECHNIQUES];
 
@@ -13,24 +13,27 @@ export function builtInStyle(id: string): WritingStyle | undefined {
 
 /** Surnames of more than one word, or that do not come last. */
 const SURNAMES: Record<string, string> = {
-  'Ursula K. Le Guin': 'Le Guin',
-  'John le Carré': 'le Carré',
-  'Daphne du Maurier': 'du Maurier',
-  'Gabriel García Márquez': 'García Márquez',
-  'Arthur Conan Doyle': 'Conan Doyle',
-  'Liu Cixin': 'Liu',
-  'James S.A. Corey': 'Corey',
-  'Lois McMaster Bujold': 'Bujold',
+  "Ursula K. Le Guin": "Le Guin",
+  "John le Carré": "le Carré",
+  "Daphne du Maurier": "du Maurier",
+  "Gabriel García Márquez": "García Márquez",
+  "Arthur Conan Doyle": "Conan Doyle",
+  "Liu Cixin": "Liu",
+  "James S.A. Corey": "Corey",
+  "Lois McMaster Bujold": "Bujold",
 };
 
 /** Accents and case do not count in search or sort, so Garcia finds García. */
 export function plainText(text: string): string {
-  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
 
 /** Authors sort by surname, as in a bookshop. Everything else sorts by name. */
 export function sortName(style: WritingStyle): string {
-  const name = style.kind === 'author' ? (SURNAMES[style.name] ?? style.name.split(' ').pop() ?? style.name) : style.name;
+  const name =
+    style.kind === "author"
+      ? (SURNAMES[style.name] ?? style.name.split(" ").pop() ?? style.name)
+      : style.name;
   return plainText(name);
 }
 
@@ -47,10 +50,10 @@ function haystack(style: WritingStyle): string {
       [
         style.name,
         ...style.genres.map(genreName),
-        style.kind === 'author' ? style.knownFor.join(' ') : '',
+        style.kind === "author" ? style.knownFor.join(" ") : "",
         style.summary,
         ...Object.values(style.traits),
-      ].join(' '),
+      ].join(" "),
     );
     haystacks.set(style, text);
   }

@@ -5,8 +5,8 @@
  * say, and the rules here must agree with it.
  */
 
-import { t } from '../lib/i18n';
-import type { NodeKind, NodeMeta, NodeStatus } from '../lib/types';
+import { t } from "../lib/i18n";
+import type { NodeKind, NodeMeta, NodeStatus } from "../lib/types";
 
 export interface TreeIndex {
   byId: Map<string, NodeMeta>;
@@ -44,10 +44,10 @@ export function indexTree(nodes: NodeMeta[]): TreeIndex {
   const chapters: NodeMeta[] = [];
   const parts: NodeMeta[] = [];
   const visit = (node: NodeMeta): number => {
-    if (node.kind === 'scene') scenes.push(node);
-    else if (node.kind === 'chapter') chapters.push(node);
+    if (node.kind === "scene") scenes.push(node);
+    else if (node.kind === "chapter") chapters.push(node);
     else parts.push(node);
-    let total = node.kind === 'scene' ? node.wordCount : 0;
+    let total = node.kind === "scene" ? node.wordCount : 0;
     for (const child of childrenOf.get(node.id) ?? NO_CHILDREN) total += visit(child);
     totals.set(node.id, total);
     return total;
@@ -89,15 +89,15 @@ export function isInside(index: TreeIndex, id: string, ancestorId: string): bool
 export function chapterOf(index: TreeIndex, id: string): NodeMeta | undefined {
   const node = index.byId.get(id);
   if (!node) return undefined;
-  if (node.kind === 'chapter') return node;
-  return ancestorsOf(index, id).find((a) => a.kind === 'chapter');
+  if (node.kind === "chapter") return node;
+  return ancestorsOf(index, id).find((a) => a.kind === "chapter");
 }
 
 /** The scenes under any node, in reading order. */
 export function scenesUnder(index: TreeIndex, id: string): NodeMeta[] {
   const node = index.byId.get(id);
   if (!node) return [];
-  if (node.kind === 'scene') return [node];
+  if (node.kind === "scene") return [node];
   const out: NodeMeta[] = [];
   for (const child of childrenOf(index, id)) out.push(...scenesUnder(index, child.id));
   return out;
@@ -108,12 +108,16 @@ export function chaptersUnder(index: TreeIndex, id: string | null): NodeMeta[] {
   if (id === null) return index.chapters;
   const node = index.byId.get(id);
   if (!node) return [];
-  if (node.kind === 'part') return childrenOf(index, id).filter((c) => c.kind === 'chapter');
+  if (node.kind === "part") return childrenOf(index, id).filter((c) => c.kind === "chapter");
   const chapter = chapterOf(index, id);
   return chapter ? [chapter] : [];
 }
 
-export function neighborScene(index: TreeIndex, id: string, direction: 1 | -1): NodeMeta | undefined {
+export function neighborScene(
+  index: TreeIndex,
+  id: string,
+  direction: 1 | -1,
+): NodeMeta | undefined {
   const at = index.scenes.findIndex((s) => s.id === id);
   return at < 0 ? undefined : index.scenes[at + direction];
 }
@@ -171,55 +175,55 @@ export function visibleRows(index: TreeIndex, collapsed: ReadonlySet<string>): B
 /** Must match `check_placement` in `manuscript.rs`. */
 export function canContain(parent: NodeKind | null, child: NodeKind): boolean {
   switch (child) {
-    case 'part':
+    case "part":
       return parent === null;
-    case 'chapter':
-      return parent === null || parent === 'part';
-    case 'scene':
-      return parent === 'chapter';
+    case "chapter":
+      return parent === null || parent === "part";
+    case "scene":
+      return parent === "chapter";
   }
 }
 
-export type DropZone = 'before' | 'inside' | 'after';
+export type DropZone = "before" | "inside" | "after";
 
 /** Which part of a row the pointer is over, from 0 at its top to 1 at its bottom. */
 export function zoneAt(fraction: number, canDropInside: boolean): DropZone {
   if (canDropInside) {
-    if (fraction < 0.25) return 'before';
-    return fraction > 0.75 ? 'after' : 'inside';
+    if (fraction < 0.25) return "before";
+    return fraction > 0.75 ? "after" : "inside";
   }
-  return fraction < 0.5 ? 'before' : 'after';
+  return fraction < 0.5 ? "before" : "after";
 }
 
 /** Where the drop line is drawn: at an edge of a row, or around a row. */
 export interface DropMarker {
   rowId: string;
-  edge: 'top' | 'bottom' | 'inside';
+  edge: "top" | "bottom" | "inside";
   depth: number;
 }
 
 export type DropPlan =
-  | { kind: 'move'; parentId: string | null; index: number; marker: DropMarker }
+  | { kind: "move"; parentId: string | null; index: number; marker: DropMarker }
   /** Dropping here would change nothing. */
-  | { kind: 'none' }
-  | { kind: 'refused'; reason: string; marker: DropMarker };
+  | { kind: "none" }
+  | { kind: "refused"; reason: string; marker: DropMarker };
 
-export const NOT_INSIDE_SELF = 'An item cannot be moved inside itself.';
-export const SCENE_NEEDS_CHAPTER = 'A scene must go inside a chapter.';
-export const CHAPTER_PLACE = 'A chapter can go in a part or at the top of the book.';
-export const PART_PLACE = 'A part can only go at the top of the book.';
+export const NOT_INSIDE_SELF = "An item cannot be moved inside itself.";
+export const SCENE_NEEDS_CHAPTER = "A scene must go inside a chapter.";
+export const CHAPTER_PLACE = "A chapter can go in a part or at the top of the book.";
+export const PART_PLACE = "A part can only go at the top of the book.";
 
 /** Why a drop was refused, in the interface language. */
 export function refusalText(reason: string): string {
   switch (reason) {
     case NOT_INSIDE_SELF:
-      return t('An item cannot be moved inside itself.');
+      return t("An item cannot be moved inside itself.");
     case SCENE_NEEDS_CHAPTER:
-      return t('A scene must go inside a chapter.');
+      return t("A scene must go inside a chapter.");
     case CHAPTER_PLACE:
-      return t('A chapter can go in a part or at the top of the book.');
+      return t("A chapter can go in a part or at the top of the book.");
     case PART_PLACE:
-      return t('A part can only go at the top of the book.');
+      return t("A part can only go at the top of the book.");
     default:
       return reason;
   }
@@ -244,21 +248,21 @@ function moveTo(
   index: TreeIndex,
   dragged: NodeMeta,
   parentId: string | null,
-  place: { before: string } | { after: string } | { at: number } | 'end',
+  place: { before: string } | { after: string } | { at: number } | "end",
   marker: DropMarker,
 ): DropPlan {
   const others = childrenOf(index, parentId).filter((n) => n.id !== dragged.id);
   let at: number;
-  if (place === 'end') at = others.length;
-  else if ('at' in place) at = Math.min(place.at, others.length);
-  else if ('before' in place) at = others.findIndex((n) => n.id === place.before);
+  if (place === "end") at = others.length;
+  else if ("at" in place) at = Math.min(place.at, others.length);
+  else if ("before" in place) at = others.findIndex((n) => n.id === place.before);
   else at = others.findIndex((n) => n.id === place.after) + 1;
 
   if (parentKey(index, dragged) === parentId) {
     const current = childrenOf(index, parentId).findIndex((n) => n.id === dragged.id);
-    if (current === at) return { kind: 'none' };
+    if (current === at) return { kind: "none" };
   }
-  return { kind: 'move', parentId, index: at, marker };
+  return { kind: "move", parentId, index: at, marker };
 }
 
 /**
@@ -275,76 +279,97 @@ export function planDrop(
 ): DropPlan {
   const dragged = index.byId.get(draggedId);
   const over = index.byId.get(overId);
-  if (!dragged || !over || dragged.id === over.id) return { kind: 'none' };
+  if (!dragged || !over || dragged.id === over.id) return { kind: "none" };
 
   const depth = depthOf(index, over.id);
   const refuse = (reason: string): DropPlan => ({
-    kind: 'refused',
+    kind: "refused",
     reason,
-    marker: { rowId: over.id, edge: zone === 'before' ? 'top' : zone === 'after' ? 'bottom' : 'inside', depth },
+    marker: {
+      rowId: over.id,
+      edge: zone === "before" ? "top" : zone === "after" ? "bottom" : "inside",
+      depth,
+    },
   });
   if (isInside(index, over.id, dragged.id)) return refuse(NOT_INSIDE_SELF);
 
   const parent = parentKey(index, over);
   const opened = childrenOf(index, over.id).length > 0 && !collapsed.has(over.id);
-  const below = { rowId: over.id, edge: 'bottom' as const };
-  const above = { rowId: over.id, edge: 'top' as const };
+  const below = { rowId: over.id, edge: "bottom" as const };
+  const above = { rowId: over.id, edge: "top" as const };
 
   switch (dragged.kind) {
-    case 'scene': {
-      if (over.kind === 'scene') {
-        const place = zone === 'before' ? { before: over.id } : { after: over.id };
-        return moveTo(index, dragged, parent, place, { ...(zone === 'before' ? above : below), depth });
+    case "scene": {
+      if (over.kind === "scene") {
+        const place = zone === "before" ? { before: over.id } : { after: over.id };
+        return moveTo(index, dragged, parent, place, {
+          ...(zone === "before" ? above : below),
+          depth,
+        });
       }
-      if (over.kind !== 'chapter') return refuse(SCENE_NEEDS_CHAPTER);
-      if (zone === 'inside') {
-        return moveTo(index, dragged, over.id, 'end', { rowId: over.id, edge: 'inside', depth });
+      if (over.kind !== "chapter") return refuse(SCENE_NEEDS_CHAPTER);
+      if (zone === "inside") {
+        return moveTo(index, dragged, over.id, "end", { rowId: over.id, edge: "inside", depth });
       }
-      if (zone === 'after') {
-        if (opened) return moveTo(index, dragged, over.id, { at: 0 }, { ...below, depth: depth + 1 });
-        return moveTo(index, dragged, over.id, 'end', { ...below, depth: depth + 1 });
+      if (zone === "after") {
+        if (opened)
+          return moveTo(index, dragged, over.id, { at: 0 }, { ...below, depth: depth + 1 });
+        return moveTo(index, dragged, over.id, "end", { ...below, depth: depth + 1 });
       }
       // A line above a chapter is the end of whichever chapter comes before it.
       const at = index.chapters.findIndex((c) => c.id === over.id);
       const previous = index.chapters[at - 1];
       if (!previous) return refuse(SCENE_NEEDS_CHAPTER);
-      return moveTo(index, dragged, previous.id, 'end', { ...above, depth: depthOf(index, previous.id) + 1 });
+      return moveTo(index, dragged, previous.id, "end", {
+        ...above,
+        depth: depthOf(index, previous.id) + 1,
+      });
     }
 
-    case 'chapter': {
-      if (over.kind === 'part') {
-        if (zone === 'inside') {
-          return moveTo(index, dragged, over.id, 'end', { rowId: over.id, edge: 'inside', depth });
+    case "chapter": {
+      if (over.kind === "part") {
+        if (zone === "inside") {
+          return moveTo(index, dragged, over.id, "end", { rowId: over.id, edge: "inside", depth });
         }
-        if (zone === 'before') return moveTo(index, dragged, null, { before: over.id }, { ...above, depth });
-        if (opened) return moveTo(index, dragged, over.id, { at: 0 }, { ...below, depth: depth + 1 });
+        if (zone === "before")
+          return moveTo(index, dragged, null, { before: over.id }, { ...above, depth });
+        if (opened)
+          return moveTo(index, dragged, over.id, { at: 0 }, { ...below, depth: depth + 1 });
         return moveTo(index, dragged, null, { after: over.id }, { ...below, depth });
       }
-      if (over.kind === 'chapter') {
-        if (zone === 'before') return moveTo(index, dragged, parent, { before: over.id }, { ...above, depth });
+      if (over.kind === "chapter") {
+        if (zone === "before")
+          return moveTo(index, dragged, parent, { before: over.id }, { ...above, depth });
         const rowId = lastVisibleRow(index, collapsed, over.id);
-        return moveTo(index, dragged, parent, { after: over.id }, { rowId, edge: 'bottom', depth });
+        return moveTo(index, dragged, parent, { after: over.id }, { rowId, edge: "bottom", depth });
       }
       // Over a scene: only the line below a chapter's last scene is a place for a chapter.
       const siblings = childrenOf(index, parent);
-      if (zone === 'after' && parent !== null && siblings[siblings.length - 1]?.id === over.id) {
+      if (zone === "after" && parent !== null && siblings[siblings.length - 1]?.id === over.id) {
         const chapter = index.byId.get(parent);
         if (chapter) {
-          return moveTo(index, dragged, parentKey(index, chapter), { after: chapter.id }, { ...below, depth: depth - 1 });
+          return moveTo(
+            index,
+            dragged,
+            parentKey(index, chapter),
+            { after: chapter.id },
+            { ...below, depth: depth - 1 },
+          );
         }
       }
       return refuse(CHAPTER_PLACE);
     }
 
-    case 'part': {
+    case "part": {
       if (parent === null) {
-        if (zone === 'before') return moveTo(index, dragged, null, { before: over.id }, { ...above, depth });
+        if (zone === "before")
+          return moveTo(index, dragged, null, { before: over.id }, { ...above, depth });
         const rowId = lastVisibleRow(index, collapsed, over.id);
-        return moveTo(index, dragged, null, { after: over.id }, { rowId, edge: 'bottom', depth });
+        return moveTo(index, dragged, null, { after: over.id }, { rowId, edge: "bottom", depth });
       }
       // Below the very last row of a top-level node is still the top level.
       const top = ancestorsOf(index, over.id).at(-1);
-      if (zone === 'after' && top && lastVisibleRow(index, collapsed, top.id) === over.id) {
+      if (zone === "after" && top && lastVisibleRow(index, collapsed, top.id) === over.id) {
         return moveTo(index, dragged, null, { after: top.id }, { ...below, depth: 0 });
       }
       return refuse(PART_PLACE);
@@ -357,7 +382,7 @@ export interface CardDrop {
   index: number;
   /** The card the line is drawn beside, or none for an empty chapter. */
   cardId: string | null;
-  side: 'before' | 'after';
+  side: "before" | "after";
 }
 
 /** Where a dragged card lands beside another card, or at the end of a chapter if none. */
@@ -366,7 +391,7 @@ export function planCardDrop(
   draggedId: string,
   chapterId: string,
   overCardId: string | null,
-  side: 'before' | 'after',
+  side: "before" | "after",
 ): CardDrop | null {
   const dragged = index.byId.get(draggedId);
   if (!dragged || overCardId === draggedId) return null;
@@ -377,14 +402,20 @@ export function planCardDrop(
   if (overCardId) {
     const overAt = others.findIndex((n) => n.id === overCardId);
     if (overAt < 0) return null;
-    at = side === 'before' ? overAt : overAt + 1;
+    at = side === "before" ? overAt : overAt + 1;
     drop = { parentId: chapterId, index: at, cardId: overCardId, side };
   } else {
     at = others.length;
-    drop = { parentId: chapterId, index: at, cardId: others[others.length - 1]?.id ?? null, side: 'after' };
+    drop = {
+      parentId: chapterId,
+      index: at,
+      cardId: others[others.length - 1]?.id ?? null,
+      side: "after",
+    };
   }
   // Dropping a card back where it is changes nothing.
-  if (dragged.parentId === chapterId && all.findIndex((n) => n.id === draggedId) === at) return null;
+  if (dragged.parentId === chapterId && all.findIndex((n) => n.id === draggedId) === at)
+    return null;
   return drop;
 }
 
@@ -410,19 +441,32 @@ export function restorableNodes(trash: NodeMeta[]): (NodeMeta & { carried: numbe
 }
 
 /** A drop on the empty space under the last row. */
-export function planDropAtEnd(index: TreeIndex, collapsed: ReadonlySet<string>, draggedId: string): DropPlan {
+export function planDropAtEnd(
+  index: TreeIndex,
+  collapsed: ReadonlySet<string>,
+  draggedId: string,
+): DropPlan {
   const dragged = index.byId.get(draggedId);
-  if (!dragged) return { kind: 'none' };
+  if (!dragged) return { kind: "none" };
   const top = childrenOf(index, null);
   const lastTop = top[top.length - 1];
-  if (!lastTop) return { kind: 'none' };
+  if (!lastTop) return { kind: "none" };
   const rowId = lastVisibleRow(index, collapsed, lastTop.id);
-  if (dragged.kind === 'scene') {
+  if (dragged.kind === "scene") {
     const chapter = index.chapters[index.chapters.length - 1];
-    if (!chapter) return { kind: 'refused', reason: SCENE_NEEDS_CHAPTER, marker: { rowId, edge: 'bottom', depth: 0 } };
-    return moveTo(index, dragged, chapter.id, 'end', { rowId, edge: 'bottom', depth: depthOf(index, chapter.id) + 1 });
+    if (!chapter)
+      return {
+        kind: "refused",
+        reason: SCENE_NEEDS_CHAPTER,
+        marker: { rowId, edge: "bottom", depth: 0 },
+      };
+    return moveTo(index, dragged, chapter.id, "end", {
+      rowId,
+      edge: "bottom",
+      depth: depthOf(index, chapter.id) + 1,
+    });
   }
-  return moveTo(index, dragged, null, 'end', { rowId, edge: 'bottom', depth: 0 });
+  return moveTo(index, dragged, null, "end", { rowId, edge: "bottom", depth: 0 });
 }
 
 export interface MoveStep {
@@ -442,7 +486,7 @@ export function moveStep(index: TreeIndex, id: string, direction: 1 | -1): MoveS
   const at = siblings.findIndex((n) => n.id === id);
   const neighbor = siblings[at + direction];
 
-  if (node.kind === 'scene') {
+  if (node.kind === "scene") {
     if (neighbor) return { parentId: parent, index: at + direction };
     const chapterAt = index.chapters.findIndex((c) => c.id === parent);
     const nextChapter = index.chapters[chapterAt + direction];
@@ -453,10 +497,13 @@ export function moveStep(index: TreeIndex, id: string, direction: 1 | -1): MoveS
     };
   }
 
-  if (node.kind === 'chapter') {
-    if (neighbor?.kind === 'part') {
+  if (node.kind === "chapter") {
+    if (neighbor?.kind === "part") {
       // Into the part, at the near end.
-      return { parentId: neighbor.id, index: direction === 1 ? 0 : childrenOf(index, neighbor.id).length };
+      return {
+        parentId: neighbor.id,
+        index: direction === 1 ? 0 : childrenOf(index, neighbor.id).length,
+      };
     }
     if (neighbor) return { parentId: parent, index: at + direction };
     if (parent === null) return null;
@@ -470,7 +517,12 @@ export function moveStep(index: TreeIndex, id: string, direction: 1 | -1): MoveS
 }
 
 /** Applies a move to the rows, so the screen can change before the native side answers. */
-export function applyMove(nodes: NodeMeta[], id: string, parentId: string | null, at: number): NodeMeta[] {
+export function applyMove(
+  nodes: NodeMeta[],
+  id: string,
+  parentId: string | null,
+  at: number,
+): NodeMeta[] {
   const moved = nodes.find((n) => n.id === id);
   if (!moved) return nodes;
   const sameParent = (a: string | null, b: string | null) => (a ?? null) === (b ?? null);
@@ -479,16 +531,24 @@ export function applyMove(nodes: NodeMeta[], id: string, parentId: string | null
   const byPosition = (a: NodeMeta, b: NodeMeta) => a.position - b.position;
 
   if (!sameParent(moved.parentId, parentId)) {
-    write(nodes.filter((n) => n.id !== id && sameParent(n.parentId, moved.parentId)).sort(byPosition));
+    write(
+      nodes.filter((n) => n.id !== id && sameParent(n.parentId, moved.parentId)).sort(byPosition),
+    );
   }
-  const order = nodes.filter((n) => n.id !== id && sameParent(n.parentId, parentId)).sort(byPosition);
+  const order = nodes
+    .filter((n) => n.id !== id && sameParent(n.parentId, parentId))
+    .sort(byPosition);
   order.splice(Math.min(at, order.length), 0, moved);
   write(order);
 
   return nodes.map((n) => {
     const position = positions.get(n.id);
     if (position === undefined) return n;
-    return n.id === id ? { ...n, parentId, position } : position === n.position ? n : { ...n, position };
+    return n.id === id
+      ? { ...n, parentId, position }
+      : position === n.position
+        ? n
+        : { ...n, position };
   });
 }
 
@@ -504,12 +564,12 @@ export interface NewChapterPlan {
 /** A new chapter follows the chapter in use, or goes at the end of the selected part. */
 export function planNewChapter(index: TreeIndex, currentId: string | null): NewChapterPlan {
   const current = currentId ? index.byId.get(currentId) : undefined;
-  if (current?.kind === 'part') return { parentId: current.id };
+  if (current?.kind === "part") return { parentId: current.id };
   const chapter = currentId ? chapterOf(index, currentId) : undefined;
   if (chapter) return { parentId: parentKey(index, chapter), afterId: chapter.id };
   // With nothing selected, a book made of parts grows in its last part.
   const lastTop = childrenOf(index, null).at(-1);
-  if (lastTop?.kind === 'part') return { parentId: lastTop.id };
+  if (lastTop?.kind === "part") return { parentId: lastTop.id };
   return { parentId: null, afterId: lastTop?.id };
 }
 
@@ -521,12 +581,14 @@ export type NewScenePlan =
 /** A new scene follows the scene in use, or ends the selected or the last chapter. */
 export function planNewScene(index: TreeIndex, currentId: string | null): NewScenePlan {
   const current = currentId ? index.byId.get(currentId) : undefined;
-  if (current?.kind === 'scene' && current.parentId) {
+  if (current?.kind === "scene" && current.parentId) {
     return { chapterId: current.parentId, afterId: current.id };
   }
-  if (current?.kind === 'chapter') return { chapterId: current.id };
-  if (current?.kind === 'part') {
-    const last = childrenOf(index, current.id).filter((c) => c.kind === 'chapter').at(-1);
+  if (current?.kind === "chapter") return { chapterId: current.id };
+  if (current?.kind === "part") {
+    const last = childrenOf(index, current.id)
+      .filter((c) => c.kind === "chapter")
+      .at(-1);
     return last ? { chapterId: last.id } : { chapter: { parentId: current.id } };
   }
   const last = index.chapters.at(-1);
@@ -535,12 +597,14 @@ export function planNewScene(index: TreeIndex, currentId: string | null): NewSce
 
 export function nextTitle(index: TreeIndex, kind: NodeKind, parentId: string | null): string {
   switch (kind) {
-    case 'part':
-      return t('Part {number}', { number: index.parts.length + 1 });
-    case 'chapter':
-      return t('Chapter {number}', { number: index.chapters.length + 1 });
-    case 'scene':
-      return t('Scene {number}', { number: childrenOf(index, parentId).filter((c) => c.kind === 'scene').length + 1 });
+    case "part":
+      return t("Part {number}", { number: index.parts.length + 1 });
+    case "chapter":
+      return t("Chapter {number}", { number: index.chapters.length + 1 });
+    case "scene":
+      return t("Scene {number}", {
+        number: childrenOf(index, parentId).filter((c) => c.kind === "scene").length + 1,
+      });
   }
 }
 
@@ -557,7 +621,7 @@ export function unsentFields<T extends object>(collected: T, sent: T): T {
 export function displayTitle(node: { title: string; kind: NodeKind }): string {
   const title = node.title.trim();
   if (title) return title;
-  if (node.kind === 'part') return t('Untitled part');
-  if (node.kind === 'chapter') return t('Untitled chapter');
-  return t('Untitled scene');
+  if (node.kind === "part") return t("Untitled part");
+  if (node.kind === "chapter") return t("Untitled chapter");
+  return t("Untitled scene");
 }

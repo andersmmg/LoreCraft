@@ -1,83 +1,89 @@
-import type { Route } from '../state/nav';
-import * as wiki from '../wiki';
-import * as write from '../write';
-import * as consistency from '../consistency';
-import * as extras from '../extras';
-import * as exporters from '../exporters';
-import { ProposalsView } from '../mcp';
-import { BrainstormView } from '../brainstorm';
-import * as inbox from '../inbox';
-import { CanvasView } from '../canvas';
-import { NotesView } from '../notes';
-import { SettingsView } from '../settings';
-import { StylesView } from '../writingStyles';
-import { MediaLibraryView } from '../media/library';
-import { PlanView } from '../plan';
+import type { Route } from "../state/nav";
+import * as wiki from "../wiki";
+import * as write from "../write";
+import * as consistency from "../consistency";
+import * as extras from "../extras";
+import * as exporters from "../exporters";
+import { ProposalsView } from "../mcp";
+import { BrainstormView } from "../brainstorm";
+import * as inbox from "../inbox";
+import { CanvasView } from "../canvas";
+import { NotesView } from "../notes";
+import { SettingsView } from "../settings";
+import { StylesView } from "../writingStyles";
+import { MediaLibraryView } from "../media/library";
+import { PlanView } from "../plan";
 
 /** Maps a route to its screen. Keys reset a screen's state when its subject changes. */
 export function RouteView({ route }: { route: Route }) {
   switch (route.view) {
-    case 'home':
+    case "home":
       return <wiki.HomeView />;
-    case 'page':
-      return <wiki.PageView key={route.id} id={route.id} tab={route.tab ?? 'read'} />;
-    case 'missing':
+    case "page":
+      return <wiki.PageView key={route.id} id={route.id} tab={route.tab ?? "read"} />;
+    case "missing":
       return <wiki.MissingPageView key={route.title} title={route.title} />;
-    case 'allPages':
-      return <wiki.AllPagesView category={route.category} pageType={route.pageType} status={route.status} />;
-    case 'categories':
+    case "allPages":
+      return (
+        <wiki.AllPagesView
+          category={route.category}
+          pageType={route.pageType}
+          status={route.status}
+        />
+      );
+    case "categories":
       return <wiki.CategoriesView />;
-    case 'recent':
+    case "recent":
       return <wiki.RecentView />;
-    case 'wanted':
+    case "wanted":
       return <wiki.WantedView />;
-    case 'orphans':
+    case "orphans":
       return <wiki.OrphansView />;
-    case 'stubs':
+    case "stubs":
       return <wiki.StubsView />;
-    case 'trash':
+    case "trash":
       return <wiki.TrashView />;
-    case 'inbox':
+    case "inbox":
       return <inbox.InboxView />;
-    case 'search':
+    case "search":
       return <wiki.SearchView key={route.q} q={route.q} />;
-    case 'replace':
+    case "replace":
       return <wiki.ReplaceView />;
-    case 'write':
+    case "write":
       return <write.WriteView bookId={route.bookId} nodeId={route.nodeId} />;
-    case 'stats':
+    case "stats":
       return <write.StatsView bookId={route.bookId} />;
-    case 'consistency':
+    case "consistency":
       return <consistency.ConsistencyView />;
-    case 'timeline':
+    case "timeline":
       return <extras.TimelineView />;
-    case 'graph':
+    case "graph":
       return <extras.GraphView pageId={route.pageId} />;
-    case 'familyTree':
-      return <extras.FamilyTreeView key={route.pageId ?? ''} pageId={route.pageId} />;
-    case 'maps':
+    case "familyTree":
+      return <extras.FamilyTreeView key={route.pageId ?? ""} pageId={route.pageId} />;
+    case "maps":
       return <extras.MapsView mapId={route.mapId} />;
-    case 'canvas':
+    case "canvas":
       return <CanvasView key={route.id} id={route.id} />;
-    case 'notes':
+    case "notes":
       return <NotesView />;
-    case 'export':
+    case "export":
       return <exporters.ExportView />;
-    case 'import':
+    case "import":
       return <exporters.ImportView />;
-    case 'proposals':
+    case "proposals":
       return <ProposalsView />;
-    case 'brainstorm':
+    case "brainstorm":
       return <BrainstormView />;
-    case 'styles':
+    case "styles":
       return <StylesView tab={route.tab} />;
-    case 'publishing':
+    case "publishing":
       return <exporters.PublishingView bookId={route.bookId} />;
-    case 'settings':
+    case "settings":
       return <SettingsView tab={route.tab} />;
-    case 'media':
+    case "media":
       return <MediaLibraryView />;
-    case 'plan':
+    case "plan":
       return <PlanView bookId={route.bookId} />;
   }
 }

@@ -3,14 +3,14 @@
  * on Undo, never deleted for good, so nothing the writer added since is lost.
  */
 
-import * as api from '../lib/api';
-import { purgeNode } from '../write/api';
-import { flushAllEditors } from '../editor/saving';
-import { t } from '../lib/i18n';
-import type { PmNode } from '../lib/types';
-import { templateBody, templateFor, templateInfobox } from '../wiki/templates';
-import { nameKey, resolveName, type CreationPlan, type ExistingPage } from './plan';
-import type { Beat } from './templates';
+import * as api from "../lib/api";
+import { purgeNode } from "../write/api";
+import { flushAllEditors } from "../editor/saving";
+import { t } from "../lib/i18n";
+import type { PmNode } from "../lib/types";
+import { templateBody, templateFor, templateInfobox } from "../wiki/templates";
+import { nameKey, resolveName, type CreationPlan, type ExistingPage } from "./plan";
+import type { Beat } from "./templates";
 
 export interface Created {
   bookId: string;
@@ -27,26 +27,45 @@ function bodyWith(description: string, pageType: string): PmNode {
   const body = templateBody(templateFor(pageType));
   if (!description) return body;
   const [first, ...rest] = body.content ?? [];
-  const lead: PmNode = { type: 'paragraph', content: [{ type: 'text', text: description }] };
-  return { ...body, content: first?.type === 'paragraph' && !first.content?.length ? [lead, ...rest] : [lead, ...(body.content ?? [])] };
+  const lead: PmNode = { type: "paragraph", content: [{ type: "text", text: description }] };
+  return {
+    ...body,
+    content:
+      first?.type === "paragraph" && !first.content?.length
+        ? [lead, ...rest]
+        : [lead, ...(body.content ?? [])],
+  };
 }
 
 /** The last top-level item of a book, to add after. */
 async function lastTopLevel(bookId: string): Promise<string | undefined> {
   const tree = await api.nodes.tree(bookId);
-  return tree.filter((n) => n.parentId === null).sort((a, b) => a.position - b.position).at(-1)?.id;
+  return tree
+    .filter((n) => n.parentId === null)
+    .sort((a, b) => a.position - b.position)
+    .at(-1)?.id;
 }
 
 /**
  * Makes the pages, then the chapters and scenes at the end of the book. If something fails
  * part way, what was made so far is returned with the error, so it can be taken back.
  */
-export async function createFromPlan(plan: CreationPlan, existing: ExistingPage[]): Promise<Created> {
+export async function createFromPlan(
+  plan: CreationPlan,
+  existing: ExistingPage[],
+): Promise<Created> {
   await flushAllEditors();
-  const created: Created = { bookId: '', newBook: false, pageIds: [], chapterIds: [], sceneCount: 0, linkedCount: plan.linked.length };
+  const created: Created = {
+    bookId: "",
+    newBook: false,
+    pageIds: [],
+    chapterIds: [],
+    sceneCount: 0,
+    linkedCount: plan.linked.length,
+  };
   try {
-    if (plan.target.kind === 'new') {
-      const { id } = await api.books.create(plan.target.title.trim() || t('Untitled book'));
+    if (plan.target.kind === "new") {
+      const { id } = await api.books.create(plan.target.title.trim() || t("Untitled book"));
       created.bookId = id;
       created.newBook = true;
       // A new book starts with an empty chapter and scene. The plan's chapters take their place.
@@ -67,7 +86,7 @@ export async function createFromPlan(plan: CreationPlan, existing: ExistingPage[
       const result = await api.pages.create({
         title: page.name,
         pageType: page.pageType,
-        status: 'draft',
+        status: "draft",
         summary: page.summary,
         content: bodyWith(page.description, page.pageType),
         infobox: templateInfobox(template),
@@ -81,7 +100,7 @@ export async function createFromPlan(plan: CreationPlan, existing: ExistingPage[
       const node = await api.nodes.create({
         bookId: created.bookId,
         parentId: null,
-        kind: 'chapter',
+        kind: "chapter",
         title: chapter.title,
         synopsis: chapter.synopsis,
         afterId: after,
@@ -93,17 +112,24 @@ export async function createFromPlan(plan: CreationPlan, existing: ExistingPage[
         const made_ = await api.nodes.create({
           bookId: created.bookId,
           parentId: node.id,
-          kind: 'scene',
+          kind: "scene",
           title: scene.title,
           synopsis: scene.synopsis,
-          status: 'outline',
+          status: "outline",
           afterId: sceneAfter,
         });
         sceneAfter = made_.id;
         created.sceneCount += 1;
         const pov = resolveName(scene.pov, made, existing);
         if (pov) await api.nodes.update(made_.id, { povPageId: pov });
-        const cast = [...new Set([...(pov ? [pov] : []), ...scene.cast.map((n) => resolveName(n, made, existing)).filter((id): id is string => !!id)])];
+        const cast = [
+          ...new Set([
+            ...(pov ? [pov] : []),
+            ...scene.cast
+              .map((n) => resolveName(n, made, existing))
+              .filter((id): id is string => !!id),
+          ]),
+        ];
         if (cast.length > 0) await api.nodes.setCast(made_.id, cast);
       }
     }
@@ -130,7 +156,14 @@ export async function applyBeats(bookId: string, beats: Beat[]): Promise<string[
   let after = await lastTopLevel(bookId);
   const ids: string[] = [];
   for (const beat of beats) {
-    const node = await api.nodes.create({ bookId, parentId: null, kind: 'chapter', title: beat.name, synopsis: beat.guidance, afterId: after });
+    const node = await api.nodes.create({
+      bookId,
+      parentId: null,
+      kind: "chapter",
+      title: beat.name,
+      synopsis: beat.guidance,
+      afterId: after,
+    });
     ids.push(node.id);
     after = node.id;
   }

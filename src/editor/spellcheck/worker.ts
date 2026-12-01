@@ -4,11 +4,11 @@
  * dictionary it had.
  */
 
-import type { DictionaryFiles } from './dictionaries';
-import { SpellEngine } from './engine';
-import { Hunspell } from './hunspell';
-import type { FromWorker, ToWorker } from './protocol';
-import type { SpellScript } from './tokenize';
+import type { DictionaryFiles } from "./dictionaries";
+import { SpellEngine } from "./engine";
+import { Hunspell } from "./hunspell";
+import type { FromWorker, ToWorker } from "./protocol";
+import type { SpellScript } from "./tokenize";
 
 function send(message: FromWorker) {
   (self as unknown as { postMessage: (message: FromWorker) => void }).postMessage(message);
@@ -21,37 +21,37 @@ function load(files: DictionaryFiles, script: SpellScript) {
   try {
     const started = performance.now();
     engine = new SpellEngine(new Hunspell(files), script);
-    send({ type: 'ready', loadMs: performance.now() - started });
+    send({ type: "ready", loadMs: performance.now() - started });
   } catch (e) {
-    send({ type: 'failed', message: e instanceof Error ? e.message : String(e) });
+    send({ type: "failed", message: e instanceof Error ? e.message : String(e) });
   }
 }
 
 self.onmessage = (event: MessageEvent<ToWorker>) => {
   const message = event.data;
-  if (message.type === 'load') {
+  if (message.type === "load") {
     load(message.files, message.script);
     return;
   }
   if (!engine) return;
   switch (message.type) {
-    case 'names':
+    case "names":
       engine.setNames(message.names);
       break;
-    case 'ignore':
+    case "ignore":
       engine.ignore(message.word);
       break;
-    case 'clearIgnored':
+    case "clearIgnored":
       engine.clearIgnored();
       break;
-    case 'check': {
+    case "check": {
       const started = performance.now();
       const results = message.texts.map((text) => (engine as SpellEngine).check(text));
-      send({ type: 'checked', id: message.id, results, workerMs: performance.now() - started });
+      send({ type: "checked", id: message.id, results, workerMs: performance.now() - started });
       break;
     }
-    case 'suggest':
-      send({ type: 'suggested', id: message.id, suggestions: engine.suggest(message.word) });
+    case "suggest":
+      send({ type: "suggested", id: message.id, suggestions: engine.suggest(message.word) });
       break;
   }
 };

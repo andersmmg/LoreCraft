@@ -4,15 +4,21 @@
  * writing it to the project file would mark the project as changed.
  */
 
-import { create } from 'zustand';
+import { create } from "zustand";
 
-import { allPlaces, resetPlaces, rememberTabScroll, subscribePlaces, tabScrollOf } from '../state/docs';
-import { useNav, type Route } from '../state/nav';
-import { useProject, useTitles } from '../state/project';
-import { useSettings } from '../state/settings';
-import { restoreLayout, saveLayout } from '../state/tabs';
-import * as api from '../lib/api';
-import type { SavedWorkspace } from '../lib/settings';
+import {
+  allPlaces,
+  resetPlaces,
+  rememberTabScroll,
+  subscribePlaces,
+  tabScrollOf,
+} from "../state/docs";
+import { useNav, type Route } from "../state/nav";
+import { useProject, useTitles } from "../state/project";
+import { useSettings } from "../state/settings";
+import { restoreLayout, saveLayout } from "../state/tabs";
+import * as api from "../lib/api";
+import type { SavedWorkspace } from "../lib/settings";
 
 /** Tabs changing is rare and worth keeping soon. A cursor moves with every key typed. */
 const LAYOUT_DELAY_MS = 800;
@@ -31,7 +37,7 @@ export function setProjectSwitching(switching: boolean) {
 }
 
 let projectKey: string | null = null;
-let lastSaved = '';
+let lastSaved = "";
 let timer: number | undefined;
 let timerDue = 0;
 
@@ -60,12 +66,14 @@ export async function saveWorkspace(): Promise<void> {
   const others = session.workspaces.filter((w) => w.key !== projectKey);
   const workspaces = [entry, ...others].slice(0, MAX_PROJECTS);
   // Not through `update`, which also applies the theme. This can run while someone is typing.
-  useSettings.setState((s) => ({ settings: { ...s.settings, session: { ...s.settings.session, workspaces } } }));
+  useSettings.setState((s) => ({
+    settings: { ...s.settings, session: { ...s.settings.session, workspaces } },
+  }));
   try {
     await api.settings.update({ session: { workspaces } });
   } catch {
     // Only a convenience. The next change tries again.
-    lastSaved = '';
+    lastSaved = "";
   }
 }
 
@@ -81,11 +89,11 @@ function saveSoon(delayMs: number) {
 function stillThere(route: Route): boolean {
   // A page that was deleted is not worth a message. Its tab just does not come back. Other
   // screens check for themselves, as they do when anything disappears from under them.
-  return route.view !== 'page' || useTitles.getState().byId.has(route.id);
+  return route.view !== "page" || useTitles.getState().byId.has(route.id);
 }
 
 async function currentKey(): Promise<string | null> {
-  const id = await api.project.getMeta('project_id').catch(() => null);
+  const id = await api.project.getMeta("project_id").catch(() => null);
   return id || useProject.getState().status.path;
 }
 
@@ -99,11 +107,14 @@ export async function startWorkspace(restore: boolean): Promise<void> {
   projectKey = null;
   const key = await currentKey();
   const { settings } = useSettings.getState();
-  const saved = restore && settings.save.reopenLast ? settings.session.workspaces.find((w) => w.key === key) : undefined;
+  const saved =
+    restore && settings.save.reopenLast
+      ? settings.session.workspaces.find((w) => w.key === key)
+      : undefined;
   resetPlaces(saved?.places);
   const layout = saved ? restoreLayout(saved.layout, stillThere, rememberTabScroll) : null;
   useNav.getState().resetLayout(layout ?? undefined);
-  lastSaved = '';
+  lastSaved = "";
   projectKey = key;
 }
 
@@ -120,12 +131,18 @@ export function startWorkspaceTracking() {
       });
     }
     if (open && path !== useSettings.getState().settings.session.lastProject) {
-      void useSettings.getState().update({ session: { lastProject: path } }).catch(() => {});
+      void useSettings
+        .getState()
+        .update({ session: { lastProject: path } })
+        .catch(() => {});
     }
   });
 }
 
 /** The writer closed the project on purpose, so the next start begins at the start screen. */
 export function forgetLastProject() {
-  void useSettings.getState().update({ session: { lastProject: null } }).catch(() => {});
+  void useSettings
+    .getState()
+    .update({ session: { lastProject: null } })
+    .catch(() => {});
 }

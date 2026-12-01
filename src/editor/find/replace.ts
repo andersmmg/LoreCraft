@@ -4,11 +4,11 @@
  * when the whole of it is replaced.
  */
 
-import { Fragment, Slice, type Node as ProseNode } from '@tiptap/pm/model';
-import { TextSelection, type Transaction } from '@tiptap/pm/state';
-import { ReplaceStep } from '@tiptap/pm/transform';
+import { Fragment, Slice, type Node as ProseNode } from "@tiptap/pm/model";
+import { TextSelection, type Transaction } from "@tiptap/pm/state";
+import { ReplaceStep } from "@tiptap/pm/transform";
 
-import type { FindMatch } from './search';
+import type { FindMatch } from "./search";
 
 /**
  * How many replacements get a step each, which keeps every position that follows the text
@@ -81,7 +81,12 @@ class Rewriter {
 }
 
 /** Replaces every match in one undo step. `matches` must be in document order. */
-export function replaceAllMatches(tr: Transaction, matches: FindMatch[], text: string, maxSteps = MAX_SEPARATE_STEPS) {
+export function replaceAllMatches(
+  tr: Transaction,
+  matches: FindMatch[],
+  text: string,
+  maxSteps = MAX_SEPARATE_STEPS,
+) {
   if (matches.length === 0) return;
   if (matches.length <= maxSteps) {
     // From the end, so the positions of matches still to come stay true.

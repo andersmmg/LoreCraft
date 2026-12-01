@@ -1,11 +1,11 @@
-import type { AuthorData } from '../types';
+import type { AuthorData } from "../types";
 
 export const ROMANCE_HISTORICAL: AuthorData[] = [
   {
-    id: 'nora-roberts',
-    name: 'Nora Roberts',
-    genres: ['romance', 'thriller'],
-    knownFor: ['Montana Sky', 'Northern Lights', 'The Witness'],
+    id: "nora-roberts",
+    name: "Nora Roberts",
+    genres: ["romance", "thriller"],
+    knownFor: ["Montana Sky", "Northern Lights", "The Witness"],
     summary:
       "Roberts writes warm, brisk contemporary romance about capable women with absorbing trades, in family and small-community settings that carry across linked trilogies. Banter does most of the courtship, and the narration moves freely between both lovers' heads within a scene so that the reader enjoys each misreading the other. Many books braid in a suspense plot, with a real threat testing a relationship already built through talk and shared work.",
     traits: {
@@ -28,10 +28,10 @@ export const ROMANCE_HISTORICAL: AuthorData[] = [
     },
   },
   {
-    id: 'colleen-hoover',
-    name: 'Colleen Hoover',
-    genres: ['romance', 'thriller'],
-    knownFor: ['It Ends with Us', 'Verity', 'Ugly Love'],
+    id: "colleen-hoover",
+    name: "Colleen Hoover",
+    genres: ["romance", "thriller"],
+    knownFor: ["It Ends with Us", "Verity", "Ugly Love"],
     summary:
       "Hoover writes emotionally raw contemporary romance and domestic suspense in immediate, plainspoken first person. Love stories are inseparable from trauma, so a charming meet-cute can open onto abuse, grief or a family secret. Short chapters, inserted letters, journals or past timelines, and reversals built to devastate keep readers turning pages, and her narrators say exactly what they feel.",
     traits: {
@@ -54,10 +54,10 @@ export const ROMANCE_HISTORICAL: AuthorData[] = [
     },
   },
   {
-    id: 'diana-gabaldon',
-    name: 'Diana Gabaldon',
-    genres: ['historical', 'romance', 'fantasy'],
-    knownFor: ['Outlander', 'Dragonfly in Amber', 'Voyager'],
+    id: "diana-gabaldon",
+    name: "Diana Gabaldon",
+    genres: ["historical", "romance", "fantasy"],
+    knownFor: ["Outlander", "Dragonfly in Amber", "Voyager"],
     summary:
       "Gabaldon writes huge, genre-blending historical sagas with a wry, earthy first-person narrator: a modern nurse dropped among people two centuries behind her. Digressions are welcome, and the books range from surgery and herb lore to bawdy jokes and clan politics, trusting research and voice to hold the reader. A long marriage, rather than a courtship, is the romantic center.",
     traits: {
@@ -80,10 +80,10 @@ export const ROMANCE_HISTORICAL: AuthorData[] = [
     },
   },
   {
-    id: 'julia-quinn',
-    name: 'Julia Quinn',
-    genres: ['romance', 'historical', 'humor'],
-    knownFor: ['The Duke and I', 'The Viscount Who Loved Me', 'Romancing Mister Bridgerton'],
+    id: "julia-quinn",
+    name: "Julia Quinn",
+    genres: ["romance", "historical", "humor"],
+    knownFor: ["The Duke and I", "The Viscount Who Loved Me", "Romancing Mister Bridgerton"],
     summary:
       "Quinn writes light, witty Regency romance in which clever people of good family talk their way into love. The voice is period in setting but modern in comic timing, with inner monologues that argue with themselves and big sibling families who interfere. Gossip and reputation supply pressure, while chapter-opening items from a fictional society column provide a sly chorus.",
     traits: {
@@ -106,10 +106,10 @@ export const ROMANCE_HISTORICAL: AuthorData[] = [
     },
   },
   {
-    id: 'bernard-cornwell',
-    name: 'Bernard Cornwell',
-    genres: ['historical'],
-    knownFor: ["Sharpe's Eagle", 'The Last Kingdom', 'The Winter King'],
+    id: "bernard-cornwell",
+    name: "Bernard Cornwell",
+    genres: ["historical"],
+    knownFor: ["Sharpe's Eagle", "The Last Kingdom", "The Winter King"],
     summary:
       "Cornwell writes muscular historical adventure, taking readers into the shield wall, the firing line or a siege through a tough, insubordinate fighter. Tactics are laid out so clearly that a battle reads like a thriller, and the hero must survive his own superiors as well as the enemy. An author's note at the end sorts the invented from the documented.",
     traits: {
@@ -132,10 +132,10 @@ export const ROMANCE_HISTORICAL: AuthorData[] = [
     },
   },
   {
-    id: 'hilary-mantel',
-    name: 'Hilary Mantel',
-    genres: ['historical', 'literary'],
-    knownFor: ['Wolf Hall', 'Bring Up the Bodies', 'A Place of Greater Safety'],
+    id: "hilary-mantel",
+    name: "Hilary Mantel",
+    genres: ["historical", "literary"],
+    knownFor: ["Wolf Hall", "Bring Up the Bodies", "A Place of Greater Safety"],
     summary:
       "Mantel writes historical fiction from deep inside a shrewd, watchful mind, in a present tense that makes settled history feel undecided. Her best-known novels follow a low-born fixer at the sixteenth-century English court, often referred to simply by a bare pronoun that the reader must learn to track. Politics happens through sly talk and memory, and the dead are never quite gone.",
     traits: {
@@ -158,10 +158,10 @@ export const ROMANCE_HISTORICAL: AuthorData[] = [
     },
   },
   {
-    id: 'patrick-obrian',
+    id: "patrick-obrian",
     name: "Patrick O'Brian",
-    genres: ['historical', 'literary'],
-    knownFor: ['Master and Commander', 'Post Captain', 'The Far Side of the World'],
+    genres: ["historical", "literary"],
+    knownFor: ["Master and Commander", "Post Captain", "The Far Side of the World"],
     summary:
       "O'Brian writes sea novels of the Napoleonic wars in a leisurely, ironic English that could pass for the period itself. At their center is a friendship between a bluff naval captain and a learned ship's surgeon, and their music, dinners and quarrels matter as much as the battles. Nautical detail is total and unexplained, and the comedy is as strong as the seamanship.",
     traits: {
@@ -184,10 +184,10 @@ export const ROMANCE_HISTORICAL: AuthorData[] = [
     },
   },
   {
-    id: 'ken-follett',
-    name: 'Ken Follett',
-    genres: ['historical', 'thriller'],
-    knownFor: ['The Pillars of the Earth', 'Eye of the Needle', 'Fall of Giants'],
+    id: "ken-follett",
+    name: "Ken Follett",
+    genres: ["historical", "thriller"],
+    knownFor: ["The Pillars of the Earth", "Eye of the Needle", "Fall of Giants"],
     summary:
       "Follett writes big, clear, propulsive storytelling that turns long stretches of history into a page-turner, following ordinary people at the turning points of their age. His epics cycle through ambition, ruin and recovery, with builders and traders pitted against greedy, vicious enemies. How a great building is raised or how a spy is caught gets explained so plainly that the craft itself becomes suspense.",
     traits: {
@@ -210,10 +210,10 @@ export const ROMANCE_HISTORICAL: AuthorData[] = [
     },
   },
   {
-    id: 'georgette-heyer',
-    name: 'Georgette Heyer',
-    genres: ['romance', 'historical', 'humor'],
-    knownFor: ['The Grand Sophy', 'Arabella', 'Frederica'],
+    id: "georgette-heyer",
+    name: "Georgette Heyer",
+    genres: ["romance", "historical", "humor"],
+    knownFor: ["The Grand Sophy", "Arabella", "Frederica"],
     summary:
       "Heyer's Regency comedies are built from sparkling dialogue, meticulous period knowledge and the slang of fashionable young men. An ironic narrator presides as sensible heroines and bored aristocrats collide, and the plots wind up into farce, with a whole cast of comic relatives arriving at an inn or a drawing room. The romance proceeds through raillery, and many conventions of the genre trace back to these books.",
     traits: {
@@ -236,10 +236,10 @@ export const ROMANCE_HISTORICAL: AuthorData[] = [
     },
   },
   {
-    id: 'philippa-gregory',
-    name: 'Philippa Gregory',
-    genres: ['historical', 'romance'],
-    knownFor: ['The Other Boleyn Girl', 'The White Queen', "The Queen's Fool"],
+    id: "philippa-gregory",
+    name: "Philippa Gregory",
+    genres: ["historical", "romance"],
+    knownFor: ["The Other Boleyn Girl", "The White Queen", "The Queen's Fool"],
     summary:
       "Gregory writes court intrigue from the inside of women's lives, in a first-person present tense that makes each dynastic crisis feel like gossip overheard in the next room. Ambitious families use their daughters as pieces in a game, and narrators know it even as they play. Childbirth, rivalry and rumor count for as much as battles, which mostly arrive as news.",
     traits: {
@@ -262,10 +262,10 @@ export const ROMANCE_HISTORICAL: AuthorData[] = [
     },
   },
   {
-    id: 'emily-henry',
-    name: 'Emily Henry',
-    genres: ['romance', 'humor'],
-    knownFor: ['Beach Read', 'People We Meet on Vacation', 'Book Lovers'],
+    id: "emily-henry",
+    name: "Emily Henry",
+    genres: ["romance", "humor"],
+    knownFor: ["Beach Read", "People We Meet on Vacation", "Book Lovers"],
     summary:
       "Henry writes contemporary romantic comedies in a quick, self-mocking first person, with heroines whose jokes keep a real grief at arm's length. Two sharp people spar over work, a shared history or a bad vacation, and the banter is the pleasure. Underneath, the books take seriously a lost parent or a stalled life, so laughter gives way to an honest emotional reckoning before the happy ending.",
     traits: {
@@ -288,10 +288,10 @@ export const ROMANCE_HISTORICAL: AuthorData[] = [
     },
   },
   {
-    id: 'robert-harris',
-    name: 'Robert Harris',
-    genres: ['historical', 'thriller'],
-    knownFor: ['Fatherland', 'Pompeii', 'An Officer and a Spy'],
+    id: "robert-harris",
+    name: "Robert Harris",
+    genres: ["historical", "thriller"],
+    knownFor: ["Fatherland", "Pompeii", "An Officer and a Spy"],
     summary:
       "Harris writes intelligent historical thrillers in clean, reporter-sharp prose, often through an insider of modest rank who sees how power really operates, such as a secretary or a junior officer. The reader often knows how history ends, so suspense comes from how and at what cost. Research is worn lightly and conveyed through procedure, documents and a dry sense of institutional absurdity.",
     traits: {
@@ -314,10 +314,10 @@ export const ROMANCE_HISTORICAL: AuthorData[] = [
     },
   },
   {
-    id: 'louis-lamour',
+    id: "louis-lamour",
     name: "Louis L'Amour",
-    genres: ['western', 'historical'],
-    knownFor: ['Hondo', 'The Daybreakers', 'Flint'],
+    genres: ["western", "historical"],
+    knownFor: ["Hondo", "The Daybreakers", "Flint"],
     summary:
       "L'Amour writes fast, plainspoken frontier adventure, with capable men who know the land and live by a code. His narrators, often first-person and largely self-taught, explain how to find water or read a trail, and his landscapes are described by someone who knows exactly where the spring is. Justice is personal, violence is quick, and family loyalty holds everything together.",
     traits: {
@@ -340,10 +340,10 @@ export const ROMANCE_HISTORICAL: AuthorData[] = [
     },
   },
   {
-    id: 'larry-mcmurtry',
-    name: 'Larry McMurtry',
-    genres: ['western', 'literary'],
-    knownFor: ['Lonesome Dove', 'Terms of Endearment', 'The Last Picture Show'],
+    id: "larry-mcmurtry",
+    name: "Larry McMurtry",
+    genres: ["western", "literary"],
+    knownFor: ["Lonesome Dove", "Terms of Endearment", "The Last Picture Show"],
     summary:
       "McMurtry writes the American West and its small towns with rueful comedy, using a relaxed omniscience that drifts from one character's head to the next. Talkers and loners get equal affection, and minor figures may get a full history just before they die. Death comes suddenly and carelessly, and the epic scale comes from the accumulation of ordinary days rather than myth.",
     traits: {
@@ -366,10 +366,10 @@ export const ROMANCE_HISTORICAL: AuthorData[] = [
     },
   },
   {
-    id: 'charles-portis',
-    name: 'Charles Portis',
-    genres: ['western', 'humor', 'literary'],
-    knownFor: ['True Grit', 'Norwood', 'The Dog of the South'],
+    id: "charles-portis",
+    name: "Charles Portis",
+    genres: ["western", "humor", "literary"],
+    knownFor: ["True Grit", "Norwood", "The Dog of the South"],
     summary:
       "Portis writes deadpan American comedy in the voices of literal-minded narrators who have no idea how funny they are. Formal, unhurried speech and solemn attention to small facts make eccentric people seem entirely reasonable. Whether the story is a frontier manhunt or an aimless road trip, the humor lies in the gap between how a narrator sounds and what is happening around them.",
     traits: {

@@ -14,13 +14,13 @@ import {
   type Simulation,
   type SimulationLinkDatum,
   type SimulationNodeDatum,
-} from 'd3-force';
+} from "d3-force";
 
-import { t } from '../../lib/i18n';
-import { ATLAS_TOKENS, shapePoints, typeStyle, type TypeShape } from '../common/pageTypes';
-import { observeTheme, remPx, resolveCssColors, uiFontFamily } from '../common/theme';
-import { neighborMap, type GraphEdgeView, type GraphViewData } from './graphData';
-import { isSymmetric, kindLabel } from './relationKinds';
+import { t } from "../../lib/i18n";
+import { ATLAS_TOKENS, shapePoints, typeStyle, type TypeShape } from "../common/pageTypes";
+import { observeTheme, remPx, resolveCssColors, uiFontFamily } from "../common/theme";
+import { neighborMap, type GraphEdgeView, type GraphViewData } from "./graphData";
+import { isSymmetric, kindLabel } from "./relationKinds";
 
 interface SimNode extends SimulationNodeDatum {
   id: string;
@@ -43,11 +43,11 @@ interface SimLink extends SimulationLinkDatum<SimNode> {
 
 const THEME_TOKENS = [
   ...ATLAS_TOKENS,
-  '--bg',
-  '--text',
-  '--text-muted',
-  '--border-strong',
-  '--accent',
+  "--bg",
+  "--text",
+  "--text-muted",
+  "--border-strong",
+  "--accent",
 ] as const;
 
 type ThemeColors = Record<(typeof THEME_TOKENS)[number], string>;
@@ -108,7 +108,7 @@ export class GraphEngine {
   private followFits = false;
 
   private colors: ThemeColors;
-  private font = 'sans-serif';
+  private font = "sans-serif";
   private rem = 16;
 
   private simRunning = false;
@@ -137,8 +137,8 @@ export class GraphEngine {
   constructor(canvas: HTMLCanvasElement, events: GraphEngineEvents) {
     this.canvas = canvas;
     this.events = events;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error(t('This window cannot draw on a canvas.'));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error(t("This window cannot draw on a canvas."));
     this.ctx = ctx;
     this.colors = resolveCssColors(THEME_TOKENS);
     this.font = uiFontFamily();
@@ -198,7 +198,7 @@ export class GraphEngine {
       if (!source || !target) return [];
       const rel = edge.relationships.find((r) => !isSymmetric(r));
       const arrowTo = rel ? (rel.toPageId === target.id ? target : source) : null;
-      const label = edge.relationships.map((r) => kindLabel(r.kind)).join(', ');
+      const label = edge.relationships.map((r) => kindLabel(r.kind)).join(", ");
       return [{ source, target, edge, label, arrowTo }];
     });
     this.neighbors = neighborMap(view.edges);
@@ -220,16 +220,16 @@ export class GraphEngine {
     const repulsion = -Math.min(220, Math.max(40, 1400 / Math.sqrt(Math.max(1, count))));
     const newShare = count ? 1 - placed.size / count : 0;
     const sim = forceSimulation<SimNode, SimLink>(this.nodes)
-      .force('charge', forceManyBody<SimNode>().strength(repulsion).theta(0.9).distanceMax(700))
+      .force("charge", forceManyBody<SimNode>().strength(repulsion).theta(0.9).distanceMax(700))
       .force(
-        'link',
+        "link",
         forceLink<SimNode, SimLink>(this.links)
           .id((node) => node.id)
           .distance((link) => 34 + link.source.radius + link.target.radius),
       )
-      .force('collide', forceCollide<SimNode>((node) => node.radius + 4).iterations(1))
-      .force('x', forceX<SimNode>(0).strength(0.05))
-      .force('y', forceY<SimNode>(0).strength(0.05))
+      .force("collide", forceCollide<SimNode>((node) => node.radius + 4).iterations(1))
+      .force("x", forceX<SimNode>(0).strength(0.05))
+      .force("y", forceY<SimNode>(0).strength(0.05))
       .alpha(newShare > 0.02 ? 1 : 0.12)
       .alphaDecay(1 - Math.pow(0.001, 1 / 180))
       .velocityDecay(0.42)
@@ -336,7 +336,7 @@ export class GraphEngine {
 
   private startSimulation() {
     this.simRunning = true;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches && this.sim) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches && this.sim) {
       // No animation: work the layout out at once and show the result.
       while (this.sim.alpha() >= this.sim.alphaMin()) {
         this.sim.tick();
@@ -378,7 +378,8 @@ export class GraphEngine {
 
   private remember() {
     for (const node of this.nodes) {
-      if (node.x !== undefined && node.y !== undefined) layoutMemory.set(node.id, { x: node.x, y: node.y });
+      if (node.x !== undefined && node.y !== undefined)
+        layoutMemory.set(node.id, { x: node.x, y: node.y });
     }
   }
 
@@ -428,13 +429,14 @@ export class GraphEngine {
 
   // ---- Drawing ----------------------------------------------------------------
 
-  private emphasis(node: SimNode): 'dim' | 'normal' | 'strong' {
+  private emphasis(node: SimNode): "dim" | "normal" | "strong" {
     if (this.hovered) {
-      if (node === this.hovered || this.neighbors.get(this.hovered.id)?.has(node.id)) return 'strong';
-      return 'dim';
+      if (node === this.hovered || this.neighbors.get(this.hovered.id)?.has(node.id))
+        return "strong";
+      return "dim";
     }
-    if (this.matches) return this.matches.has(node.id) ? 'strong' : 'dim';
-    return 'normal';
+    if (this.matches) return this.matches.has(node.id) ? "strong" : "dim";
+    return "normal";
   }
 
   private edgeIsStrong(link: SimLink): boolean {
@@ -447,7 +449,7 @@ export class GraphEngine {
     const { ctx } = this;
     const x = node.x ?? 0;
     const y = node.y ?? 0;
-    if (node.shape === 'circle') {
+    if (node.shape === "circle") {
       ctx.moveTo(x + node.radius, y);
       ctx.arc(x, y, node.radius, 0, Math.PI * 2);
       return;
@@ -492,7 +494,12 @@ export class GraphEngine {
     const unit = 1 / k;
     const focused = !!this.hovered || !!this.matches;
 
-    const strokeLinks = (keep: (link: SimLink) => boolean, color: string, weight: number, alpha: number) => {
+    const strokeLinks = (
+      keep: (link: SimLink) => boolean,
+      color: string,
+      weight: number,
+      alpha: number,
+    ) => {
       ctx.globalAlpha = alpha;
       ctx.strokeStyle = color;
       ctx.lineWidth = weight * unit;
@@ -508,12 +515,17 @@ export class GraphEngine {
     };
     const isRelationship = (link: SimLink) => link.edge.relationships.length > 0;
     if (focused) {
-      strokeLinks((l) => !this.edgeIsStrong(l), colors['--border-strong'], 1, DIMMED_ALPHA);
-      strokeLinks((l) => this.edgeIsStrong(l) && !isRelationship(l), colors['--text-muted'], 1.25, 1);
-      strokeLinks((l) => this.edgeIsStrong(l) && isRelationship(l), colors['--accent'], 2, 1);
+      strokeLinks((l) => !this.edgeIsStrong(l), colors["--border-strong"], 1, DIMMED_ALPHA);
+      strokeLinks(
+        (l) => this.edgeIsStrong(l) && !isRelationship(l),
+        colors["--text-muted"],
+        1.25,
+        1,
+      );
+      strokeLinks((l) => this.edgeIsStrong(l) && isRelationship(l), colors["--accent"], 2, 1);
     } else {
-      strokeLinks((l) => !isRelationship(l), colors['--border-strong'], 1, 1);
-      strokeLinks(isRelationship, colors['--text-muted'], 1.75, 1);
+      strokeLinks((l) => !isRelationship(l), colors["--border-strong"], 1, 1);
+      strokeLinks(isRelationship, colors["--text-muted"], 1.75, 1);
     }
 
     // Arrows only mean something once they are big enough to see.
@@ -523,20 +535,20 @@ export class GraphEngine {
         if (!focused || this.edgeIsStrong(link)) this.drawArrow(link, unit);
       }
       ctx.globalAlpha = 1;
-      ctx.fillStyle = focused ? colors['--accent'] : colors['--text-muted'];
+      ctx.fillStyle = focused ? colors["--accent"] : colors["--text-muted"];
       ctx.fill();
     }
 
-    for (const pass of ['dim', 'normal', 'strong'] as const) {
-      ctx.globalAlpha = pass === 'dim' ? DIMMED_ALPHA : 1;
+    for (const pass of ["dim", "normal", "strong"] as const) {
+      ctx.globalAlpha = pass === "dim" ? DIMMED_ALPHA : 1;
       for (const node of this.nodes) {
         if (this.emphasis(node) !== pass) continue;
         ctx.beginPath();
         this.tracePath(node);
-        ctx.fillStyle = colors[node.token as keyof ThemeColors] ?? colors['--text-muted'];
+        ctx.fillStyle = colors[node.token as keyof ThemeColors] ?? colors["--text-muted"];
         ctx.fill();
         ctx.lineWidth = 1.5 * unit;
-        ctx.strokeStyle = colors['--bg'];
+        ctx.strokeStyle = colors["--bg"];
         ctx.stroke();
       }
     }
@@ -544,7 +556,7 @@ export class GraphEngine {
 
     const ringed = [this.hovered, this.centerId ? this.byId.get(this.centerId) : null];
     ctx.lineWidth = 2 * unit;
-    ctx.strokeStyle = colors['--text'];
+    ctx.strokeStyle = colors["--text"];
     for (const node of ringed) {
       if (!node) continue;
       ctx.beginPath();
@@ -562,9 +574,9 @@ export class GraphEngine {
     const { ctx, colors, k, tx, ty } = this;
     const fontPx = 0.75 * this.rem;
     const lineHeight = fontPx * 1.35;
-    ctx.textBaseline = 'top';
-    ctx.textAlign = 'center';
-    ctx.lineJoin = 'round';
+    ctx.textBaseline = "top";
+    ctx.textAlign = "center";
+    ctx.lineJoin = "round";
 
     // A grid of taken space keeps labels from landing on each other.
     const cellW = this.rem * 0.75;
@@ -587,12 +599,12 @@ export class GraphEngine {
 
     ctx.font = `${fontPx}px ${this.font}`;
     ctx.lineWidth = 3;
-    ctx.strokeStyle = colors['--bg'];
-    ctx.fillStyle = colors['--text'];
+    ctx.strokeStyle = colors["--bg"];
+    ctx.fillStyle = colors["--text"];
 
     const ranked = [...this.nodes].sort((a, b) => {
-      const pa = this.emphasis(a) === 'strong' ? 1 : 0;
-      const pb = this.emphasis(b) === 'strong' ? 1 : 0;
+      const pa = this.emphasis(a) === "strong" ? 1 : 0;
+      const pb = this.emphasis(b) === "strong" ? 1 : 0;
       return pb - pa || b.linkCount - a.linkCount;
     });
     const limit = this.simRunning ? MAX_LABELS_WHILE_MOVING : ranked.length;
@@ -600,15 +612,15 @@ export class GraphEngine {
     for (const node of ranked) {
       if (drawn >= limit) break;
       const emphasis = this.emphasis(node);
-      if (emphasis === 'dim') continue;
+      if (emphasis === "dim") continue;
       const sx = (node.x ?? 0) * k + tx;
       const sy = (node.y ?? 0) * k + ty;
       if (sx < -80 || sx > width + 80 || sy < -20 || sy > height + 20) continue;
       const labelY = sy + node.radius * 1.2 * k + 3;
       const text = node.title.length > 28 ? `${node.title.slice(0, 27)}…` : node.title;
       const textWidth = ctx.measureText(text).width;
-      if (!claim(sx, labelY, textWidth, lineHeight) && emphasis !== 'strong') continue;
-      if (emphasis === 'strong' || !this.simRunning) ctx.strokeText(text, sx, labelY);
+      if (!claim(sx, labelY, textWidth, lineHeight) && emphasis !== "strong") continue;
+      if (emphasis === "strong" || !this.simRunning) ctx.strokeText(text, sx, labelY);
       ctx.fillText(text, sx, labelY);
       drawn += 1;
     }
@@ -617,11 +629,12 @@ export class GraphEngine {
     if (this.simRunning) return;
     const edgeFontPx = 0.6875 * this.rem;
     ctx.font = `${edgeFontPx}px ${this.font}`;
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = colors['--text-muted'];
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = colors["--text-muted"];
     for (const link of this.links) {
       if (!link.label) continue;
-      const hoverEdge = !!this.hovered && (link.source === this.hovered || link.target === this.hovered);
+      const hoverEdge =
+        !!this.hovered && (link.source === this.hovered || link.target === this.hovered);
       if (!hoverEdge && (k < 0.75 || this.hovered || this.matches)) continue;
       const mx = (((link.source.x ?? 0) + (link.target.x ?? 0)) / 2) * k + tx;
       const my = (((link.source.y ?? 0) + (link.target.y ?? 0)) / 2) * k + ty;
@@ -659,7 +672,7 @@ export class GraphEngine {
   private setHovered(node: SimNode | null) {
     if (node === this.hovered) return;
     this.hovered = node;
-    this.canvas.style.cursor = node ? 'pointer' : 'grab';
+    this.canvas.style.cursor = node ? "pointer" : "grab";
     this.events.onHover(node?.id ?? null);
     this.requestFrame();
   }
@@ -675,15 +688,23 @@ export class GraphEngine {
       this.cleanups.push(() => canvas.removeEventListener(type, handler, options));
     };
 
-    on('pointerdown', (e) => {
+    on("pointerdown", (e) => {
       if (e.button !== 0) return;
       canvas.setPointerCapture(e.pointerId);
       const { x, y } = this.toLocal(e);
-      this.press = { id: e.pointerId, x, y, moved: false, node: this.nodeAt(x, y), tx: this.tx, ty: this.ty };
-      canvas.style.cursor = 'grabbing';
+      this.press = {
+        id: e.pointerId,
+        x,
+        y,
+        moved: false,
+        node: this.nodeAt(x, y),
+        tx: this.tx,
+        ty: this.ty,
+      };
+      canvas.style.cursor = "grabbing";
     });
 
-    on('pointermove', (e) => {
+    on("pointermove", (e) => {
       const { x, y } = this.toLocal(e);
       const { press } = this;
       if (!press || press.id !== e.pointerId) {
@@ -715,24 +736,24 @@ export class GraphEngine {
         press.node.fx = null;
         press.node.fy = null;
         this.sim?.alphaTarget(0);
-        if (!press.moved && e.type === 'pointerup') {
+        if (!press.moved && e.type === "pointerup") {
           this.events.onOpen(press.node.id);
           return;
         }
         this.requestFrame();
       }
       const { x, y } = this.toLocal(e);
-      this.canvas.style.cursor = 'grab';
+      this.canvas.style.cursor = "grab";
       this.setHovered(this.nodeAt(x, y));
     };
-    on('pointerup', release);
-    on('pointercancel', release);
-    on('pointerleave', () => {
+    on("pointerup", release);
+    on("pointercancel", release);
+    on("pointerleave", () => {
       if (!this.press) this.setHovered(null);
     });
 
     on(
-      'wheel',
+      "wheel",
       (e) => {
         // Keeps the wheel from scrolling or zooming the page behind the canvas.
         e.preventDefault();
@@ -742,7 +763,7 @@ export class GraphEngine {
       { passive: false },
     );
 
-    on('contextmenu', (e) => {
+    on("contextmenu", (e) => {
       const { x, y } = this.toLocal(e);
       const node = this.nodeAt(x, y);
       if (!node) return;
@@ -750,7 +771,7 @@ export class GraphEngine {
       this.events.onContextMenu(node.id, e.clientX, e.clientY);
     });
 
-    on('keydown', (e) => {
+    on("keydown", (e) => {
       if (e.ctrlKey || e.altKey || e.metaKey) return;
       const pan = (dx: number, dy: number) => {
         this.tx += dx;
@@ -759,27 +780,27 @@ export class GraphEngine {
         this.requestFrame();
       };
       switch (e.key) {
-        case 'ArrowLeft':
+        case "ArrowLeft":
           pan(KEY_PAN_PX, 0);
           break;
-        case 'ArrowRight':
+        case "ArrowRight":
           pan(-KEY_PAN_PX, 0);
           break;
-        case 'ArrowUp':
+        case "ArrowUp":
           pan(0, KEY_PAN_PX);
           break;
-        case 'ArrowDown':
+        case "ArrowDown":
           pan(0, -KEY_PAN_PX);
           break;
-        case '+':
-        case '=':
+        case "+":
+        case "=":
           this.zoomBy(KEY_ZOOM_FACTOR);
           break;
-        case '-':
-        case '_':
+        case "-":
+        case "_":
           this.zoomBy(1 / KEY_ZOOM_FACTOR);
           break;
-        case '0':
+        case "0":
           this.fit();
           break;
         default:
@@ -821,8 +842,8 @@ export class GraphEngine {
         stop();
         watchScale();
       };
-      const stop = () => query.removeEventListener('change', onChange);
-      query.addEventListener('change', onChange);
+      const stop = () => query.removeEventListener("change", onChange);
+      query.addEventListener("change", onChange);
       this.cleanups.push(stop);
     };
     watchScale();
@@ -853,7 +874,7 @@ export class GraphEngine {
       hovered: this.hovered?.id ?? null,
       pixelWidth: this.canvas.width,
       cssWidth: this.width,
-      background: this.colors['--bg'],
+      background: this.colors["--bg"],
     };
   }
 }

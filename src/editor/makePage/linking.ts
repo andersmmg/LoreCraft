@@ -3,10 +3,10 @@
  * document the same name appears. Plain logic over the document, so it can be tested alone.
  */
 
-import type { MarkType, Node as ProseNode } from '@tiptap/pm/model';
-import type { Transaction } from '@tiptap/pm/state';
+import type { MarkType, Node as ProseNode } from "@tiptap/pm/model";
+import type { Transaction } from "@tiptap/pm/state";
 
-import { findMatches, type FindMatch } from '../find/search';
+import { findMatches, type FindMatch } from "../find/search";
 
 export interface LinkRange {
   from: number;
@@ -20,7 +20,7 @@ export const MAX_NAME_CHARS = 80;
 /** Names this short make too many false matches. The same rule as automatic name detection. */
 const MIN_MENTION_CHARS = 3;
 
-const NOT_TEXT = '￼';
+const NOT_TEXT = "￼";
 const LEADING_NOISE = /^[\s"'“‘«([]+/u;
 const TRAILING_NOISE = /[\s"'”’»)\].,;:!?…—–-]+$/u;
 
@@ -67,7 +67,7 @@ export function linkedTarget(doc: ProseNode, range: { from: number; to: number }
 
 /** The names to try when looking up a selection: as written, then without a possessive. */
 export function nameCandidates(text: string): string[] {
-  const without = text.replace(/['’]s$/u, '');
+  const without = text.replace(/['’]s$/u, "");
   return without !== text && without ? [text, without] : [text];
 }
 
@@ -77,8 +77,14 @@ export function nameCandidates(text: string): string[] {
  * heading is a label for its section rather than a mention. Where names overlap the longest
  * wins, so "Silver Vale" is one link and not a link around "Vale".
  */
-export function otherMentions(doc: ProseNode, names: string[], skip: { from: number; to: number } | null): FindMatch[] {
-  const linkTypes = ['wikiLink', 'link', 'code'].map((name) => doc.type.schema.marks[name]).filter(Boolean);
+export function otherMentions(
+  doc: ProseNode,
+  names: string[],
+  skip: { from: number; to: number } | null,
+): FindMatch[] {
+  const linkTypes = ["wikiLink", "link", "code"]
+    .map((name) => doc.type.schema.marks[name])
+    .filter(Boolean);
   const wikiLink = wikiLinkType(doc);
   const found: FindMatch[] = [];
   for (const name of new Set(names)) {
@@ -86,7 +92,7 @@ export function otherMentions(doc: ProseNode, names: string[], skip: { from: num
     for (const match of findMatches(doc, { query: name, matchCase: true, wholeWord: true })) {
       if (skip && match.from < skip.to && match.to > skip.from) continue;
       const parent = doc.resolve(match.from).parent;
-      if (parent.type.name === 'heading' || !parent.type.allowsMarkType(wikiLink)) continue;
+      if (parent.type.name === "heading" || !parent.type.allowsMarkType(wikiLink)) continue;
       if (linkTypes.some((type) => doc.rangeHasMark(match.from, match.to, type!))) continue;
       found.push(match);
     }
@@ -104,7 +110,11 @@ export function otherMentions(doc: ProseNode, names: string[], skip: { from: num
 }
 
 /** Adds the links to a transaction. Typing straight after one should not extend it. */
-export function addLinks(tr: Transaction, ranges: { from: number; to: number }[], target: string): Transaction {
+export function addLinks(
+  tr: Transaction,
+  ranges: { from: number; to: number }[],
+  target: string,
+): Transaction {
   const type = wikiLinkType(tr.doc);
   const mark = type.create({ target });
   for (const range of ranges) tr.addMark(range.from, range.to, mark);

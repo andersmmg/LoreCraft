@@ -3,23 +3,23 @@
  * editor, so it is always current, and other scenes come from storage as they change.
  */
 
-import type { Editor } from '@tiptap/core';
-import { create } from 'zustand';
+import type { Editor } from "@tiptap/core";
+import { create } from "zustand";
 
-import { CHECKS, type CheckId, type ProseMatch, type ProseReport } from './analyze';
-import { proseClient } from './client';
-import { clearProseHighlights, setCurrentMatch, setProseHighlights } from './highlights';
-import { stopReading } from './readAloud';
-import { waitForEditor } from '../editor/ai/registry';
-import { scrollToPos } from '../editor/comments/extension';
-import * as api from '../lib/api';
-import { errorMessage } from '../lib/rpc';
-import type { PmNode } from '../lib/types';
-import { useTitles } from '../state/project';
-import { openScene, useWrite } from '../write/store';
-import { chapterOf, scenesUnder, type TreeIndex } from '../write/tree';
+import { CHECKS, type CheckId, type ProseMatch, type ProseReport } from "./analyze";
+import { proseClient } from "./client";
+import { clearProseHighlights, setCurrentMatch, setProseHighlights } from "./highlights";
+import { stopReading } from "./readAloud";
+import { waitForEditor } from "../editor/ai/registry";
+import { scrollToPos } from "../editor/comments/extension";
+import * as api from "../lib/api";
+import { errorMessage } from "../lib/rpc";
+import type { PmNode } from "../lib/types";
+import { useTitles } from "../state/project";
+import { openScene, useWrite } from "../write/store";
+import { chapterOf, scenesUnder, type TreeIndex } from "../write/tree";
 
-export type ProseScope = 'scene' | 'chapter' | 'book';
+export type ProseScope = "scene" | "chapter" | "book";
 
 interface ProseState {
   open: boolean;
@@ -34,7 +34,7 @@ interface ProseState {
   steps: Record<string, number>;
 }
 
-const PREFS_KEY = 'prose.prefs';
+const PREFS_KEY = "prose.prefs";
 
 /** On at first are the ones that are nearly always worth a look. */
 const DEFAULT_ENABLED: Record<CheckId, boolean> = {
@@ -49,13 +49,16 @@ const DEFAULT_ENABLED: Record<CheckId, boolean> = {
 
 function loadPrefs(): { scope: ProseScope; enabled: Record<CheckId, boolean> } {
   try {
-    const stored = JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') as { scope?: ProseScope; enabled?: Partial<Record<CheckId, boolean>> };
+    const stored = JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}") as {
+      scope?: ProseScope;
+      enabled?: Partial<Record<CheckId, boolean>>;
+    };
     return {
-      scope: stored.scope === 'chapter' || stored.scope === 'book' ? stored.scope : 'scene',
+      scope: stored.scope === "chapter" || stored.scope === "book" ? stored.scope : "scene",
       enabled: { ...DEFAULT_ENABLED, ...stored.enabled },
     };
   } catch {
-    return { scope: 'scene', enabled: DEFAULT_ENABLED };
+    return { scope: "scene", enabled: DEFAULT_ENABLED };
   }
 }
 
@@ -111,8 +114,8 @@ function namesNow(): string[] {
 }
 
 function scopeScenes(index: TreeIndex, sceneId: string, scope: ProseScope): string[] {
-  if (scope === 'scene') return [sceneId];
-  if (scope === 'chapter') {
+  if (scope === "scene") return [sceneId];
+  if (scope === "chapter") {
     const chapter = chapterOf(index, sceneId);
     return chapter ? scenesUnder(index, chapter.id).map((s) => s.id) : [sceneId];
   }
@@ -131,7 +134,8 @@ async function loadScenes(index: TreeIndex, ids: string[], cancelled: () => bool
       const id = missing[next];
       next += 1;
       const node = await api.nodes.get(id!);
-      if (!cancelled()) proseClient.setScene(id!, index.byId.get(id!)?.updatedAt ?? node.updatedAt, node.content);
+      if (!cancelled())
+        proseClient.setScene(id!, index.byId.get(id!)?.updatedAt ?? node.updatedAt, node.content);
     }
   };
   await Promise.all(Array.from({ length: 6 }, worker));
@@ -152,7 +156,11 @@ export async function runChecks(sceneId: string, editor: Editor): Promise<void> 
   const rest = allScenes.filter((id) => !inScope.includes(id));
   useProse.setState({ busy: true });
   try {
-    await loadScenes(index, allScenes.filter((id) => id !== sceneId), cancelled);
+    await loadScenes(
+      index,
+      allScenes.filter((id) => id !== sceneId),
+      cancelled,
+    );
     if (cancelled()) return;
     const doc = editor.state.doc;
     liveVersion += 1;
@@ -195,7 +203,12 @@ export function stepKey(check: CheckId, term?: string): string {
 }
 
 /** Moves to the next or previous match, opening its scene if it is in another one. */
-export async function stepMatch(check: CheckId, direction: 1 | -1, currentScene: string, term?: string): Promise<void> {
+export async function stepMatch(
+  check: CheckId,
+  direction: 1 | -1,
+  currentScene: string,
+  term?: string,
+): Promise<void> {
   const { report, steps } = useProse.getState();
   if (!report) return;
   const list = matchesFor(report, check, term);
@@ -207,7 +220,7 @@ export async function stepMatch(check: CheckId, direction: 1 | -1, currentScene:
   const match = list[index];
   const scene = match!.scene ?? currentScene;
   if (scene !== currentScene) openScene(scene, { keepFocus: true });
-  const entry = await waitForEditor('node', scene);
+  const entry = await waitForEditor("node", scene);
   if (!entry) return;
   setCurrentMatch(entry.editor, { from: match!.from, to: match!.to });
   window.requestAnimationFrame(() => scrollToPos(entry.editor, match!.from));

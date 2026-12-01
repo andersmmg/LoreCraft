@@ -4,12 +4,12 @@
  * needs to set `data-wiki-target`, as it already does for hover cards.
  */
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { create } from 'zustand';
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { create } from "zustand";
 
-import { useNav, type Route } from '../state/nav';
-import { useTitles } from '../state/project';
-import { t } from '../lib/i18n';
+import { useNav, type Route } from "../state/nav";
+import { useTitles } from "../state/project";
+import { t } from "../lib/i18n";
 
 export interface ContextMenuItem {
   label: string;
@@ -29,7 +29,9 @@ interface Open {
 const useMenu = create<{ open: Open | null }>(() => ({ open: null }));
 
 export function openContextMenu(x: number, y: number, label: string, items: ContextMenuItem[]) {
-  useMenu.setState({ open: { x, y, label, items, returnTo: document.activeElement as HTMLElement | null } });
+  useMenu.setState({
+    open: { x, y, label, items, returnTo: document.activeElement as HTMLElement | null },
+  });
 }
 
 function closeMenu() {
@@ -57,11 +59,11 @@ function OpenMenu({ menu }: { menu: Open }) {
     const onDown = (e: MouseEvent) => {
       if (!ref.current?.contains(e.target as Node)) closeMenu();
     };
-    window.addEventListener('mousedown', onDown);
-    window.addEventListener('blur', closeMenu);
+    window.addEventListener("mousedown", onDown);
+    window.addEventListener("blur", closeMenu);
     return () => {
-      window.removeEventListener('mousedown', onDown);
-      window.removeEventListener('blur', closeMenu);
+      window.removeEventListener("mousedown", onDown);
+      window.removeEventListener("blur", closeMenu);
     };
   }, []);
 
@@ -71,16 +73,18 @@ function OpenMenu({ menu }: { menu: Open }) {
       className="menu-popup context-menu"
       role="menu"
       aria-label={menu.label}
-      style={{ position: 'fixed', left: position.left, top: position.top, right: 'auto' }}
+      style={{ position: "fixed", left: position.left, top: position.top, right: "auto" }}
       onKeyDown={(e) => {
-        if (e.key === 'Escape') {
+        if (e.key === "Escape") {
           e.stopPropagation();
           closeMenu();
-        } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
           e.preventDefault();
-          const items = [...(ref.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
+          const items = [
+            ...(ref.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []),
+          ];
           const at = items.indexOf(document.activeElement as HTMLElement);
-          items[(at + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+          items[(at + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus();
         }
       }}
     >
@@ -113,41 +117,50 @@ export function ContextMenuHost() {
 
 function routeForTarget(target: string): Route {
   const entry = useTitles.getState().resolve(target);
-  return entry ? { view: 'page', id: entry.id } : { view: 'missing', title: target };
+  return entry ? { view: "page", id: entry.id } : { view: "missing", title: target };
 }
 
 /** The same choices for a link to any screen, from its own context menu event. */
-export function showRouteMenu(e: { clientX: number; clientY: number; currentTarget: Element }, route: Route, label: string) {
+export function showRouteMenu(
+  e: { clientX: number; clientY: number; currentTarget: Element },
+  route: Route,
+  label: string,
+) {
   // The menu key reports no position, so it opens under the link.
   const box = e.currentTarget.getBoundingClientRect();
   const fromKeyboard = e.clientX === 0 && e.clientY === 0;
   const nav = useNav.getState;
-  openContextMenu(fromKeyboard ? box.left : e.clientX, fromKeyboard ? box.bottom : e.clientY, label, [
-    { label: t('Open'), run: () => nav().go(route) },
-    { label: t('Open in new tab'), run: () => nav().openTab(route) },
-    { label: t('Open beside'), run: () => nav().openBeside(route, { keepFocus: true }) },
-  ]);
+  openContextMenu(
+    fromKeyboard ? box.left : e.clientX,
+    fromKeyboard ? box.bottom : e.clientY,
+    label,
+    [
+      { label: t("Open"), run: () => nav().go(route) },
+      { label: t("Open in new tab"), run: () => nav().openTab(route) },
+      { label: t("Open beside"), run: () => nav().openBeside(route, { keepFocus: true }) },
+    ],
+  );
 }
 
 function linkAt(target: EventTarget | null): HTMLElement | null {
-  return target instanceof Element ? target.closest<HTMLElement>('[data-wiki-target]') : null;
+  return target instanceof Element ? target.closest<HTMLElement>("[data-wiki-target]") : null;
 }
 
 function targetOf(link: HTMLElement | null): string | null {
-  return link?.getAttribute('data-wiki-target') || null;
+  return link?.getAttribute("data-wiki-target") || null;
 }
 
 /** Puts middle-click and right-click on every page link. Call once at startup. */
 export function startLinkActions() {
   // A middle-click would otherwise start the browser's scrolling mode first.
   window.addEventListener(
-    'mousedown',
+    "mousedown",
     (e) => {
       if (e.button === 1 && linkAt(e.target)) e.preventDefault();
     },
     true,
   );
-  window.addEventListener('auxclick', (e) => {
+  window.addEventListener("auxclick", (e) => {
     const target = e.button === 1 ? targetOf(linkAt(e.target)) : null;
     if (!target) return;
     e.preventDefault();
@@ -156,19 +169,19 @@ export function startLinkActions() {
   // Ahead of whatever a screen does with an ordinary click on its links. Documents see to their
   // own links, because a click there also places the cursor.
   window.addEventListener(
-    'click',
+    "click",
     (e) => {
       if (!(e.ctrlKey || e.metaKey) || e.button !== 0) return;
       const link = linkAt(e.target);
       const target = targetOf(link);
-      if (!target || link?.closest('.ProseMirror')) return;
+      if (!target || link?.closest(".ProseMirror")) return;
       e.preventDefault();
       e.stopPropagation();
       useNav.getState().openTab(routeForTarget(target));
     },
     true,
   );
-  window.addEventListener('contextmenu', (e) => {
+  window.addEventListener("contextmenu", (e) => {
     // The spelling menu or a screen's own menu came first. With text selected, the ordinary
     // menu for cut and copy is what is wanted.
     if (e.defaultPrevented) return;
@@ -179,7 +192,7 @@ export function startLinkActions() {
     showRouteMenu(
       { clientX: e.clientX, clientY: e.clientY, currentTarget: link },
       routeForTarget(target),
-      t('Open {target}', { target }),
+      t("Open {target}", { target }),
     );
   });
 }

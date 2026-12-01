@@ -1,11 +1,11 @@
-import type { AuthorData } from '../types';
+import type { AuthorData } from "../types";
 
 export const FANTASY: AuthorData[] = [
   {
-    id: 'j-r-r-tolkien',
-    name: 'J.R.R. Tolkien',
-    genres: ['epic-fantasy', 'fantasy', 'classics'],
-    knownFor: ['The Hobbit', 'The Lord of the Rings', 'The Silmarillion'],
+    id: "j-r-r-tolkien",
+    name: "J.R.R. Tolkien",
+    genres: ["epic-fantasy", "fantasy", "classics"],
+    knownFor: ["The Hobbit", "The Lord of the Rings", "The Silmarillion"],
     summary:
       "Tolkien writes as a chronicler of a real, ancient world, with a philologist's love of language and a deep sense of history behind each hill. The register moves from homely comedy among humble folk to high, saga-like grandeur. Songs, genealogies and old names give the story its depth, and journeys through closely observed landscape take as much space as battles.",
     traits: {
@@ -28,10 +28,10 @@ export const FANTASY: AuthorData[] = [
     },
   },
   {
-    id: 'george-r-r-martin',
-    name: 'George R.R. Martin',
-    genres: ['epic-fantasy', 'fantasy'],
-    knownFor: ['A Game of Thrones', 'A Clash of Kings', 'A Storm of Swords'],
+    id: "george-r-r-martin",
+    name: "George R.R. Martin",
+    genres: ["epic-fantasy", "fantasy"],
+    knownFor: ["A Game of Thrones", "A Clash of Kings", "A Storm of Swords"],
     summary:
       "Martin writes epic fantasy as dynastic history, in rotating close third chapters where each viewpoint character is headlined and biased. Honorable people die for reasonable-seeming mistakes, and nobody is safe. Feasts, heraldry and sharp court talk build a world of concrete texture, while each character's voice colors the narration enough that the reader learns to distrust them all.",
     traits: {
@@ -54,10 +54,10 @@ export const FANTASY: AuthorData[] = [
     },
   },
   {
-    id: 'brandon-sanderson',
-    name: 'Brandon Sanderson',
-    genres: ['epic-fantasy', 'fantasy'],
-    knownFor: ['Mistborn: The Final Empire', 'The Way of Kings', 'Elantris'],
+    id: "brandon-sanderson",
+    name: "Brandon Sanderson",
+    genres: ["epic-fantasy", "fantasy"],
+    knownFor: ["Mistborn: The Final Empire", "The Way of Kings", "Elantris"],
     summary:
       "Sanderson writes clean, propulsive fantasy built around rule-based magic systems the reader can learn and then watch used cleverly. Characters work through problems step by step, and the climax is a huge cascade of revelations in which earlier details suddenly pay off. Prose is deliberately transparent, leaving focus on plot, on system and on protagonists overcoming their self-doubt.",
     traits: {
@@ -80,10 +80,10 @@ export const FANTASY: AuthorData[] = [
     },
   },
   {
-    id: 'robert-jordan',
-    name: 'Robert Jordan',
-    genres: ['epic-fantasy', 'fantasy'],
-    knownFor: ['The Eye of the World', 'The Great Hunt', 'The Shadow Rising'],
+    id: "robert-jordan",
+    name: "Robert Jordan",
+    genres: ["epic-fantasy", "fantasy"],
+    knownFor: ["The Eye of the World", "The Great Hunt", "The Shadow Rising"],
     summary:
       "Jordan writes immense, slow-unfolding epic fantasy with a very large cast, dense cultural detail and prophecy pressing on village youngsters who become world-shaking. Each nation has its own dress, customs and politics, described closely. Men and women constantly misread each other, in a running comedy, and the buildup across many books pays off in vast multi-threaded battles.",
     traits: {
@@ -106,10 +106,10 @@ export const FANTASY: AuthorData[] = [
     },
   },
   {
-    id: 'robin-hobb',
-    name: 'Robin Hobb',
-    genres: ['epic-fantasy', 'fantasy'],
-    knownFor: ["Assassin's Apprentice", 'Royal Assassin', 'Ship of Magic'],
+    id: "robin-hobb",
+    name: "Robin Hobb",
+    genres: ["epic-fantasy", "fantasy"],
+    knownFor: ["Assassin's Apprentice", "Royal Assassin", "Ship of Magic"],
     summary:
       "Hobb writes intimate fantasy from the inside of suffering, often as long, patient first-person memoirs of people used by their families and their duty. Plot moves slowly, because the interest is emotional consequence and loyalty tested until it hurts. Animal bonds and court politics are both felt deeply, and heroes pay dearly and repeatedly, without rescue.",
     traits: {
@@ -132,10 +132,10 @@ export const FANTASY: AuthorData[] = [
     },
   },
   {
-    id: 'patrick-rothfuss',
-    name: 'Patrick Rothfuss',
-    genres: ['epic-fantasy', 'fantasy'],
-    knownFor: ['The Name of the Wind', "The Wise Man's Fear"],
+    id: "patrick-rothfuss",
+    name: "Patrick Rothfuss",
+    genres: ["epic-fantasy", "fantasy"],
+    knownFor: ["The Name of the Wind", "The Wise Man's Fear"],
     summary:
       "Rothfuss writes lyrical, musical fantasy in which a legendary figure tells his own story to a recorder, deflating the myths told about him as he goes. Language itself is a pleasure, with rhythm, repetition and word games. Magic is a university subject, and a good deal of the book is about tuition, music, hunger and showing off.",
     traits: {
@@ -158,10 +158,10 @@ export const FANTASY: AuthorData[] = [
     },
   },
   {
-    id: 'joe-abercrombie',
-    name: 'Joe Abercrombie',
-    genres: ['epic-fantasy', 'fantasy'],
-    knownFor: ['The Blade Itself', 'Best Served Cold', 'The Heroes'],
+    id: "joe-abercrombie",
+    name: "Joe Abercrombie",
+    genres: ["epic-fantasy", "fantasy"],
+    knownFor: ["The Blade Itself", "Best Served Cold", "The Heroes"],
     summary:
       "Abercrombie writes grimdark fantasy with a vicious sense of humor. Each viewpoint character has an unmistakable interior voice, and the narration in a chapter sounds like them, right down to the swearing. Heroes are vain or broken, torturers are the most likable people around, and battles are confused, filthy and ironic in their consequences.",
     traits: {
@@ -184,10 +184,10 @@ export const FANTASY: AuthorData[] = [
     },
   },
   {
-    id: 'terry-pratchett',
-    name: 'Terry Pratchett',
-    genres: ['fantasy', 'humor'],
-    knownFor: ['Guards! Guards!', 'Small Gods', 'Going Postal'],
+    id: "terry-pratchett",
+    name: "Terry Pratchett",
+    genres: ["fantasy", "humor"],
+    knownFor: ["Guards! Guards!", "Small Gods", "Going Postal"],
     summary:
       "Pratchett writes comic fantasy in which the jokes are a vehicle for humane, angry good sense about how people really behave. An all-seeing, amused narrator interrupts with footnotes, and a rich world grows through parody of ours. Beneath the wordplay, each book takes on a real subject such as belief, war or banking, and its people find their decency.",
     traits: {
@@ -210,10 +210,10 @@ export const FANTASY: AuthorData[] = [
     },
   },
   {
-    id: 'neil-gaiman',
-    name: 'Neil Gaiman',
-    genres: ['fantasy', 'horror'],
-    knownFor: ['American Gods', 'Neverwhere', 'Coraline'],
+    id: "neil-gaiman",
+    name: "Neil Gaiman",
+    genres: ["fantasy", "horror"],
+    knownFor: ["American Gods", "Neverwhere", "Coraline"],
     summary:
       "Gaiman writes modern fairy tales in a soft, clear, storytelling voice: myths and gods turn up in motels and on the Underground, and the strange is reported calmly. Simple words and bedtime rhythms lull the reader, and then something dark and cold appears. Dry English humor and a love of old stories make the wonder feel familiar.",
     traits: {
@@ -236,10 +236,10 @@ export const FANTASY: AuthorData[] = [
     },
   },
   {
-    id: 'steven-erikson',
-    name: 'Steven Erikson',
-    genres: ['epic-fantasy', 'fantasy'],
-    knownFor: ['Gardens of the Moon', 'Deadhouse Gates', 'Memories of Ice'],
+    id: "steven-erikson",
+    name: "Steven Erikson",
+    genres: ["epic-fantasy", "fantasy"],
+    knownFor: ["Gardens of the Moon", "Deadhouse Gates", "Memories of Ice"],
     summary:
       "Erikson writes vast, dense military fantasy that drops the reader into the middle of ancient conflicts with no explanation. Ground-level soldiers and near-immortal powers share the same chapters, and history runs over hundreds of thousands of years. Philosophical passages on compassion and suffering sit among apocalyptic battles, and understanding comes only on re-reading.",
     traits: {
@@ -262,10 +262,10 @@ export const FANTASY: AuthorData[] = [
     },
   },
   {
-    id: 'n-k-jemisin',
-    name: 'N.K. Jemisin',
-    genres: ['epic-fantasy', 'fantasy'],
-    knownFor: ['The Fifth Season', 'The Obelisk Gate', 'The Hundred Thousand Kingdoms'],
+    id: "n-k-jemisin",
+    name: "N.K. Jemisin",
+    genres: ["epic-fantasy", "fantasy"],
+    knownFor: ["The Fifth Season", "The Obelisk Gate", "The Hundred Thousand Kingdoms"],
     summary:
       "Jemisin writes bold fantasy in formally daring voices, including sections in second person, where the narrator's identity is itself a secret. Geology, caste and enslavement are worked out as a real system, and the prose is direct, angry and intimate. The world's cataclysm and a mother's grief are treated with the same seriousness, and the narrator talks back to the reader.",
     traits: {
@@ -288,10 +288,10 @@ export const FANTASY: AuthorData[] = [
     },
   },
   {
-    id: 'andrzej-sapkowski',
-    name: 'Andrzej Sapkowski',
-    genres: ['fantasy', 'epic-fantasy'],
-    knownFor: ['The Last Wish', 'Blood of Elves', 'Sword of Destiny'],
+    id: "andrzej-sapkowski",
+    name: "Andrzej Sapkowski",
+    genres: ["fantasy", "epic-fantasy"],
+    knownFor: ["The Last Wish", "Blood of Elves", "Sword of Destiny"],
     summary:
       "Sapkowski, read in English translation, writes fantasy built from folk tales turned sour: a monster hunter goes from job to job and finds that the people who hired him are often worse than the monsters. Dialogue is the showpiece, long and witty, full of insults and philosophy. Slavic folklore, cynical politics and comic everyday bargaining undercut the romance of the genre.",
     traits: {
@@ -314,10 +314,10 @@ export const FANTASY: AuthorData[] = [
     },
   },
   {
-    id: 'jim-butcher',
-    name: 'Jim Butcher',
-    genres: ['fantasy', 'mystery', 'thriller'],
-    knownFor: ['Storm Front', 'Grave Peril', 'Changes'],
+    id: "jim-butcher",
+    name: "Jim Butcher",
+    genres: ["fantasy", "mystery", "thriller"],
+    knownFor: ["Storm Front", "Grave Peril", "Changes"],
     summary:
       "Butcher writes urban fantasy as a hardboiled detective series, with a smart-mouthed wizard for hire narrating the supernatural underside of modern Chicago. Everything gets worse at a steady rate, and the hero meets each new catastrophe with geek references, stubborn chivalry and escalating magical firepower. The books are fast, funny and increasingly high in stakes.",
     traits: {
@@ -340,10 +340,10 @@ export const FANTASY: AuthorData[] = [
     },
   },
   {
-    id: 'glen-cook',
-    name: 'Glen Cook',
-    genres: ['fantasy', 'epic-fantasy'],
-    knownFor: ['The Black Company', 'Shadows Linger', 'The White Rose'],
+    id: "glen-cook",
+    name: "Glen Cook",
+    genres: ["fantasy", "epic-fantasy"],
+    knownFor: ["The Black Company", "Shadows Linger", "The White Rose"],
     summary:
       "Cook writes fantasy from the ranks: a mercenary company's annalist records the war in a laconic, soldier's voice, in which sorcerers are distant terrors and the troops mostly want to get paid. The prose is compressed and elliptical, leaving huge events to be inferred. The moral lines are blurred, because the narrators work for the bad side and know it.",
     traits: {
@@ -366,10 +366,10 @@ export const FANTASY: AuthorData[] = [
     },
   },
   {
-    id: 'guy-gavriel-kay',
-    name: 'Guy Gavriel Kay',
-    genres: ['fantasy', 'historical', 'literary'],
-    knownFor: ['Tigana', 'The Lions of Al-Rassan', 'Under Heaven'],
+    id: "guy-gavriel-kay",
+    name: "Guy Gavriel Kay",
+    genres: ["fantasy", "historical", "literary"],
+    knownFor: ["Tigana", "The Lions of Al-Rassan", "Under Heaven"],
     summary:
       "Kay writes elegiac historical fantasy, with invented worlds closely modeled on real cultures such as medieval Spain or Tang China and only a slight touch of magic. A graceful, omniscient narrator keeps stepping forward to reflect on how chance shapes lives and what later generations will remember. Sentences carry a sorrowful music, and endings are bittersweet.",
     traits: {
@@ -392,10 +392,10 @@ export const FANTASY: AuthorData[] = [
     },
   },
   {
-    id: 'scott-lynch',
-    name: 'Scott Lynch',
-    genres: ['fantasy'],
-    knownFor: ['The Lies of Locke Lamora', 'Red Seas Under Red Skies', 'The Republic of Thieves'],
+    id: "scott-lynch",
+    name: "Scott Lynch",
+    genres: ["fantasy"],
+    knownFor: ["The Lies of Locke Lamora", "Red Seas Under Red Skies", "The Republic of Thieves"],
     summary:
       "Lynch writes fantasy heists full of baroque profanity, elaborate cons and exuberant worldbuilding, in a canal city rich in alchemy and gang politics. The structure alternates the present scam with interludes from the thieves' childhood training, and the fun of watching a clever plan turns abruptly into real grief when it goes wrong.",
     traits: {
@@ -418,10 +418,10 @@ export const FANTASY: AuthorData[] = [
     },
   },
   {
-    id: 'china-mieville',
-    name: 'China Miéville',
-    genres: ['fantasy', 'horror', 'literary'],
-    knownFor: ['Perdido Street Station', 'The Scar', 'The City & the City'],
+    id: "china-mieville",
+    name: "China Miéville",
+    genres: ["fantasy", "horror", "literary"],
+    knownFor: ["Perdido Street Station", "The Scar", "The City & the City"],
     summary:
       "Miéville writes weird fiction with a dense, baroque vocabulary and an almost tactile delight in the monstrous. His cities are crowded, filthy, politically charged organisms, full of hybrid species, industrial waste and labor unrest. Genre shapes such as the detective story or the sea adventure are bent around an impossible central conceit, and the language is itself a large part of the strangeness.",
     traits: {
@@ -444,10 +444,10 @@ export const FANTASY: AuthorData[] = [
     },
   },
   {
-    id: 'susanna-clarke',
-    name: 'Susanna Clarke',
-    genres: ['fantasy', 'historical', 'literary', 'humor'],
-    knownFor: ['Jonathan Strange & Mr Norrell', 'The Ladies of Grace Adieu', 'Piranesi'],
+    id: "susanna-clarke",
+    name: "Susanna Clarke",
+    genres: ["fantasy", "historical", "literary", "humor"],
+    knownFor: ["Jonathan Strange & Mr Norrell", "The Ladies of Grace Adieu", "Piranesi"],
     summary:
       "Clarke writes historical fantasy in a perfectly judged imitation of early nineteenth-century English prose, dry and ironic as if the author had read Austen and old folklore in equal measure. Long scholarly footnotes tell whole invented legends and argue with the main text. Magic is treated as an academic discipline with quarrelsome practitioners, until something truly uncanny and cold breaks through.",
     traits: {
@@ -470,10 +470,10 @@ export const FANTASY: AuthorData[] = [
     },
   },
   {
-    id: 'naomi-novik',
-    name: 'Naomi Novik',
-    genres: ['fantasy', 'historical', 'young-adult'],
-    knownFor: ['His Majesty\'s Dragon', 'Uprooted', 'A Deadly Education'],
+    id: "naomi-novik",
+    name: "Naomi Novik",
+    genres: ["fantasy", "historical", "young-adult"],
+    knownFor: ["His Majesty's Dragon", "Uprooted", "A Deadly Education"],
     summary:
       "Novik adapts her voice to her premise with unusual skill: Napoleonic-era naval adventure in a polite period register, Eastern European fairy tale in a brisk first person, and a sardonic magical-school narrator who explains the rules at length. Common to them all is careful thinking about how magic or dragons would really change a society, along with close, loyal bonds.",
     traits: {
@@ -496,10 +496,10 @@ export const FANTASY: AuthorData[] = [
     },
   },
   {
-    id: 'mervyn-peake',
-    name: 'Mervyn Peake',
-    genres: ['fantasy', 'gothic', 'literary', 'classics'],
-    knownFor: ['Titus Groan', 'Gormenghast', 'Titus Alone'],
+    id: "mervyn-peake",
+    name: "Mervyn Peake",
+    genres: ["fantasy", "gothic", "literary", "classics"],
+    knownFor: ["Titus Groan", "Gormenghast", "Titus Alone"],
     summary:
       "Peake writes grotesque, painterly gothic fantasy with no magic at all: just a vast crumbling castle, ruled by ritual nobody remembers the reason for. His characters are caricatures drawn by an illustrator's eye, with extravagant bodies and names. The prose is thick, slow and sumptuous, and an ambitious kitchen boy's rise through this stagnant world supplies the dread.",
     traits: {
@@ -522,10 +522,10 @@ export const FANTASY: AuthorData[] = [
     },
   },
   {
-    id: 'david-eddings',
-    name: 'David Eddings',
-    genres: ['fantasy', 'epic-fantasy', 'humor'],
-    knownFor: ['Pawn of Prophecy', 'Magician\'s Gambit', 'The Diamond Throne'],
+    id: "david-eddings",
+    name: "David Eddings",
+    genres: ["fantasy", "epic-fantasy", "humor"],
+    knownFor: ["Pawn of Prophecy", "Magician's Gambit", "The Diamond Throne"],
     summary:
       "Eddings writes comfortable, chatty quest fantasy carried by the banter of a party of old friends. A farm boy with a hidden destiny travels with bickering immortals, a wisecracking thief and a stoic knight, while each nation stands for one easily remembered trait. The plot is unashamedly a prophecy being fulfilled, and the fun is in the company and the running jokes.",
     traits: {
@@ -548,10 +548,10 @@ export const FANTASY: AuthorData[] = [
     },
   },
   {
-    id: 'madeline-miller',
-    name: 'Madeline Miller',
-    genres: ['fantasy', 'historical', 'literary'],
-    knownFor: ['The Song of Achilles', 'Circe', 'Galatea'],
+    id: "madeline-miller",
+    name: "Madeline Miller",
+    genres: ["fantasy", "historical", "literary"],
+    knownFor: ["The Song of Achilles", "Circe", "Galatea"],
     summary:
       "Miller retells Greek myth from the inside, through marginal or overlooked figures whose voices feel startlingly intimate. Her first-person prose is clear, lyric and restrained, and it brings the gods down to the scale of a single longing person. The ancient outcome is known, so the tension is in how love and pride will walk toward it.",
     traits: {
@@ -574,10 +574,10 @@ export const FANTASY: AuthorData[] = [
     },
   },
   {
-    id: 'robert-e-howard',
-    name: 'Robert E. Howard',
-    genres: ['fantasy', 'classics'],
-    knownFor: ['The People of the Black Circle', 'Red Nails', 'The Hour of the Dragon'],
+    id: "robert-e-howard",
+    name: "Robert E. Howard",
+    genres: ["fantasy", "classics"],
+    knownFor: ["The People of the Black Circle", "Red Nails", "The Hour of the Dragon"],
     summary:
       "Howard writes pounding, headlong sword-and-sorcery in which a barbarian's raw vitality meets decadent, sorcerous civilizations. The prose has a hammering rhythm, full of strong verbs and physical color, and its violence is immediate. Short tales rush from a tense opening to a frenzied fight with something ancient and unclean, with the sense of a lost age of the world behind them.",
     traits: {
@@ -600,10 +600,10 @@ export const FANTASY: AuthorData[] = [
     },
   },
   {
-    id: 'mark-lawrence',
-    name: 'Mark Lawrence',
-    genres: ['fantasy', 'epic-fantasy'],
-    knownFor: ['Prince of Thorns', 'Prince of Fools', 'Red Sister'],
+    id: "mark-lawrence",
+    name: "Mark Lawrence",
+    genres: ["fantasy", "epic-fantasy"],
+    knownFor: ["Prince of Thorns", "Prince of Fools", "Red Sister"],
     summary:
       "Lawrence writes dark fantasy in terse, stylish first person, most notoriously through a teenage prince who narrates atrocity with bored, philosophical swagger. The narrators are witty, quotable and morally compromised, and the charm of the voice implicates the reader. Worlds that look medieval hide buried traces of a lost technological past, and timelines interleave to withhold what really happened.",
     traits: {
