@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import type { GraphData, GraphPage, Relationship } from '../api';
 import { buildGraph, graphCategories, graphTypes, matchNodes, neighborMap, type GraphFilter } from './graphData';
 import { isFamilyKind, isSymmetric, kindSides, kindSuggestions, readRelationship } from './relationKinds';

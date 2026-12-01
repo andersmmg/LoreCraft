@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { briefLines, draftInstruction, draftParts, DRAFT_WORDS, isDraftLength, tailWords } from './prompts';
 import { joinParts } from './run';
 

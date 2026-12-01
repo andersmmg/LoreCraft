@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { strFromU8 } from 'fflate';
 
 import { FONT_COPYRIGHTS, SITE_FONTS, siteFontFiles } from './siteFonts';

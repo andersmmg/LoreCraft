@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { getSchema } from '@tiptap/core';
 import { DOMParser as PmDOMParser, DOMSerializer, type Node as ProseNode } from '@tiptap/pm/model';
 import {

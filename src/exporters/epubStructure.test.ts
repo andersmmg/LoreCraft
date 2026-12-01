@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 /**
  * The EPUB read back the way a validator reads it: the zip container (OCF 3.3), then the
  * package document, spine, navigation, every content document and the NCX (EPUB 3.3).

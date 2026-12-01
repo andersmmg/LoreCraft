@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { parseWebUrl, recognizeVideoUrl, singleUrlFrom, videoSiteName } from './urls';
 
 describe('recognizeVideoUrl', () => {

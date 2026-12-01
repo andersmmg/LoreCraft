@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { familyNotices, type FamilyChange } from './syncNotice';
 
 function change(partial: Partial<FamilyChange>): FamilyChange {

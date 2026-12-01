@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { activePath, childrenOf, newestLeaf, stepVersion, versionsOf, type VersionNode } from './versions';
 
 /** A chat built the way the store builds one: each message added after its parent. */

@@ -1,4 +1,4 @@
-import { afterEach } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { DEFAULT_SETTINGS } from '../lib/settings';
 import { hasDictionary, languageInstruction, WRITING_LANGUAGES } from '../lib/languages';

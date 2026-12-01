@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import type { FieldChange } from '../../lib/facts';
 import type { InfoboxField, PageStatus, PmNode } from '../../lib/types';
 import { AiError } from '../../ai/client';

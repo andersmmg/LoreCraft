@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { answerOpenCalls, prepareHistory } from './history';
 import type { AiMessage, ContentBlock, StoredMessage } from './types';
 

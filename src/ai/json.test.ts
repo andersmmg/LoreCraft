@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { extractJson } from './json';
 
 const value = (text: string) => extractJson(text)?.value;

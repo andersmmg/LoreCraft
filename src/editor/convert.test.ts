@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { getSchema } from '@tiptap/core';
 import { Node as ProseNode } from '@tiptap/pm/model';
 

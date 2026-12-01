@@ -1,3 +1,4 @@
+import { beforeAll, describe, expect, it } from 'vitest';
 /** Every novel format, read back: DOCX with mammoth, EPUB and PDF source by their structure. */
 
 import { strFromU8, unzipSync } from 'fflate';

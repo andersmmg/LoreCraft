@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 /** What each importer makes of its source. The native side is tested in `rpc/import.rs`. */
 
 import { readFileSync } from 'node:fs';

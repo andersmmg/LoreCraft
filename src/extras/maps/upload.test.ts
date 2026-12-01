@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { refusalFor, sniffImageType, titleFromFileName } from './upload';
 
 const text = (value: string) => new TextEncoder().encode(value);

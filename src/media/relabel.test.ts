@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import type { PmNode } from '../lib/types';
 import { relabelFigures, type LabelChange } from './relabel';
 

@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { glyphSampleText, marginBoxFonts, namedPageRules, pageNamesFromMarkers } from './native';
 
 const CSS = `

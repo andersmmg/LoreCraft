@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { relativeTime, snippetParts, titleKey, wordCount } from './text';
 import wordCountCases from './wordCountCases.json';
 

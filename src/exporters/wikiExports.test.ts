@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 /** Every wiki data format, read back with a real parser. */
 
 import { createHash } from 'node:crypto';

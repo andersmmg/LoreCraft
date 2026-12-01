@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 // @vitest-environment node
 
 import { hashBlob, Sha256 } from './sha256';

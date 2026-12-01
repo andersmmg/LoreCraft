@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { cleanQuote, normalizeForQuote, originalWords, quoteOccurs, quoteProblem, sentenceHolding } from './quotes';
 
 describe('normalizeForQuote', () => {

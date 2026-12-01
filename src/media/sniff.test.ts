@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { CARD_KINDS, mightBeMedia, refusalFor, reportedKind, sniffMedia } from './sniff';
 
 /** The same cases as `sniffing_recognizes_each_allowed_type_and_nothing_else` in rpc/media.rs. */

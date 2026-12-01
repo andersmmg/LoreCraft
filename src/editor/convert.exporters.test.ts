@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 /** What the exporters and importers need from the converter, beyond its everyday use. */
 
 import { getSchema } from '@tiptap/core';

@@ -1,3 +1,4 @@
+import { beforeAll, describe, expect, it } from 'vitest';
 /**
  * The Word export checked against the file format itself rather than read back: the
  * package's parts and relationships, the order WordprocessingML gives child elements,

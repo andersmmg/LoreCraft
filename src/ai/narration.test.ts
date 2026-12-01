@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { assembleContext, contextToBlocks, narrationFor, type LoreSource } from './context';
 import { narrationInstruction } from './prompts';
 import { cleanVoice, parseVoices, type BookVoice } from '../write/bookVoice';

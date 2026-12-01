@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import type { FieldChange } from '../../lib/facts';
 import type { Era } from '../../lib/storyDate';
 import type { InfoboxField, InfoboxFieldKind, PageStatus, PmNode } from '../../lib/types';

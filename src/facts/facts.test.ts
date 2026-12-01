@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import type { Calendar } from '../lib/storyDate';
 import type { Infobox, InfoboxField, NodeMeta } from '../lib/types';
 import { historySteps, historyText, whenOf } from './history';

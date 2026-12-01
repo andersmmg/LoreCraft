@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { afterEach } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { INTERFACE_LANGUAGES, currentLocale, setLocale, subscribeLocale, t } from './i18n';
 import { relativeTime } from './text';

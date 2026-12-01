@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { filterLibrary, type LibraryItem } from './libraryData';
 
 const item = (fields: Partial<LibraryItem>): LibraryItem => ({

@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { layoutText, plainInline, wrapWords } from './exportText';
 
 /** Every character is as wide as its font size times 0.5, so widths are easy to reason about. */

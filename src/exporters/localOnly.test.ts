@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 /**
  * The local-only mark in exports. Formats that come back, and raw data, carry it. Formats
  * for other AI tools leave marked things out unless the writer asks, as the MCP server does.

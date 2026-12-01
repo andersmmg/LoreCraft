@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { buildReadingOrder, spoilerLimit, type LoreSource } from './context';
 import { LORE_TOOLS, runTool, validateToolInput, type ToolContext } from './tools';
 import { markdownToPm } from '../editor/convert';
