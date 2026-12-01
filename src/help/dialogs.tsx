@@ -267,7 +267,9 @@ function GettingStartedBody({ close }: { close: () => void }) {
           </p>
         ) : (
           <p>
-            {t('AI features are turned off, so the AI pane, the AI menu and AI help on selected text are hidden. Turn them on any time under Settings, AI.')}
+            {t(
+              'AI features are turned off, so the AI pane, the AI menu and AI help on selected text are hidden. Turn them on any time under Settings, AI. Search by meaning has its own setting.',
+            )}
           </p>
         )}
         <h3>{t('Save your work')}</h3>
