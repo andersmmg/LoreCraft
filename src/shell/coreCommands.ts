@@ -95,6 +95,7 @@ export function registerCoreCommands() {
     {
       id: "file.close",
       title: t("Close project"),
+      shortcut: "Ctrl+Q",
       menu: "File",
       order: 30,
       when: hasProject,
