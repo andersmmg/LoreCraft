@@ -108,7 +108,8 @@ function registerWikiCommands() {
         if (!openFindInCurrentEditor()) focusSearch();
       },
     },
-    { id: 'wiki.focusSearch2', title: t('Search this project'), shortcut: 'Ctrl+L', menu: 'Edit', order: 22, when: hasProject, run: focusSearch },
+    { id: 'wiki.focusSearch2', title: t('Search this project'), shortcut: 'Ctrl+/', menu: 'Edit', order: 22, when: hasProject, run: focusSearch },
+    { id: 'wiki.focusSearch3', title: t('Search this project'), shortcut: 'Ctrl+L', palette: false, when: hasProject, run: focusSearch },
 
     {
       id: 'wiki.insertLink',

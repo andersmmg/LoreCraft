@@ -126,6 +126,7 @@ npm run app:dev
 | Ctrl+Shift+A | Show or hide the AI pane |
 | Ctrl+Shift+K | Ask the AI about selected text |
 | Ctrl+F / Ctrl+H | Find / replace in the page |
+| Ctrl+/ or Ctrl+L | Search the whole project |
 | F11 | Focus mode |
 | Alt or F10 | Open the menus from the keyboard |
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { ContextMenuHost } from './ContextMenu';
+import { getCommand } from './commands';
 import { MenuBar } from './MenuBar';
 import { NavButtons, useMouseNavigation } from './NavButtons';
 import { Panes } from './Panes';
@@ -29,6 +30,7 @@ const TABS: { area: Area; label: () => string; route: Route }[] = [
 
 function TopSearch() {
   useLocale();
+  const searchShortcut = getCommand('wiki.focusSearch2')?.shortcut ?? 'Ctrl+/';
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -67,7 +69,7 @@ function TopSearch() {
       <input
         className="input top-search-input"
         type="search"
-        placeholder={t('Search this project')}
+        placeholder={t('Search this project ({shortcut})', { shortcut: searchShortcut })}
         aria-label={t('Search this project')}
         role="combobox"
         aria-expanded={showing}
