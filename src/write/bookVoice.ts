@@ -5,20 +5,13 @@
  */
 
 import * as api from "../lib/api";
-import { t } from "../lib/i18n";
 import { useProject } from "../state/project";
+import { POV_CHOICES, TENSE_CHOICES, choiceLabel, type PovId } from "../writingStyles/choices";
 
-export const POV_OPTIONS = [
-  "first",
-  "second",
-  "close-third",
-  "distant-third",
-  "omniscient",
-  "multiple",
-] as const;
+export const POV_OPTIONS: readonly PovId[] = POV_CHOICES.map((choice) => choice.id);
 export const TENSE_OPTIONS = ["past", "present"] as const;
 
-export type BookPov = (typeof POV_OPTIONS)[number];
+export type BookPov = PovId;
 export type BookTense = (typeof TENSE_OPTIONS)[number];
 
 export interface BookVoice {
@@ -30,31 +23,29 @@ export interface BookVoice {
 export const VOICE_KEY = "books.voice";
 
 export function povLabel(pov: BookPov): string {
-  switch (pov) {
-    case "first":
-      return t("First person");
-    case "second":
-      return t("Second person");
-    case "close-third":
-      return t("Close third person");
-    case "distant-third":
-      return t("Distant third person");
-    case "omniscient":
-      return t("Omniscient");
-    case "multiple":
-      return t("Third person, changing by scene");
-  }
+  const value = POV_CHOICES.find((choice) => choice.id === pov)?.value;
+  return value ? choiceLabel(value) : pov;
 }
 
 export function tenseLabel(tense: BookTense): string {
-  return tense === "past" ? t("Past") : t("Present");
+  const value = TENSE_CHOICES.find((choice) => choice.id === tense)?.value;
+  return value ? choiceLabel(value) : tense;
 }
+
+/** Legacy povs to handle. */
+const LEGACY_POV: Record<string, BookPov> = {
+  "close-third": "third",
+  "distant-third": "third",
+  omniscient: "third",
+};
 
 /** Only known values survive, so a damaged or newer value reads as "not set". */
 export function cleanVoice(value: unknown): BookVoice {
   const raw = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
   const voice: BookVoice = {};
-  if (POV_OPTIONS.includes(raw.pov as BookPov)) voice.pov = raw.pov as BookPov;
+  const pov = raw.pov as BookPov;
+  if (POV_OPTIONS.includes(pov)) voice.pov = pov;
+  else if (Object.hasOwn(LEGACY_POV, pov)) voice.pov = LEGACY_POV[pov];
   if (TENSE_OPTIONS.includes(raw.tense as BookTense)) voice.tense = raw.tense as BookTense;
   return voice;
 }

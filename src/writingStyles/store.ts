@@ -8,7 +8,7 @@
 import * as api from "../lib/api";
 import { useProject } from "../state/project";
 import { useSettings } from "../state/settings";
-import { hasGuide } from "./guide";
+import { hasGuide, mergeGuides } from "./guide";
 import { LIBRARY, builtInStyle, compareStyles } from "./library";
 import { buildStylePrompt } from "./prompt";
 import { parseRecent, pushRecent, rewriteDefault } from "./defaults";
@@ -295,6 +295,14 @@ export function loadGuideAfterSaves(): Promise<StoredGuide> {
   return inOrder(loadGuide);
 }
 
+export async function resolveGuide(
+  request: { bookId?: string | null; nodeId?: string | null } = {},
+): Promise<StyleGuide> {
+  if (!hasProject()) return {};
+  const [stored, bookId] = await Promise.all([loadGuide(), bookIdFor(request)]);
+  return mergeGuides(stored.project ?? {}, (bookId && stored.books?.[bookId]) || {});
+}
+
 /** Replaces the rules for the project, or for one book when `bookId` is given. */
 export async function saveGuide(guide: StyleGuide, bookId?: string | null): Promise<void> {
   await inOrder(async () => {
@@ -310,6 +318,7 @@ export async function saveGuide(guide: StyleGuide, bookId?: string | null): Prom
     await api.project.setMeta(GUIDE_KEY, JSON.stringify(stored));
     if (!bookId) await writeResolvedText();
   });
+  announce();
 }
 
 // ---------------------------------------------------------------------------

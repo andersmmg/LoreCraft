@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useAiEnabled } from "../ai/enabled";
 import * as api from "../lib/api";
 import { t } from "../lib/i18n";
 import { errorMessage } from "../lib/rpc";
@@ -10,6 +11,7 @@ import { useDataVersion, useLoad } from "../state/events";
 import { useLocale } from "../state/language";
 import { useProject } from "../state/project";
 import type { Book } from "../lib/types";
+import { choiceLabel } from "./choices";
 import { GUIDE_FIELDS, SAMPLE_WORD_LIMIT, type GuideFieldInfo } from "./guide";
 import { countWords } from "./prompt";
 import { loadGuideAfterSaves, resolveStyleInstructions, saveGuide } from "./store";
@@ -59,58 +61,6 @@ function fieldHint(key: GuideField): string | undefined {
   }
 }
 
-/** A common answer on screen. The stored value, which the AI reads, stays in English. */
-function optionText(option: string): string {
-  switch (option) {
-    case "Past tense":
-      return t("Past tense");
-    case "Present tense":
-      return t("Present tense");
-    case "Future tense":
-      return t("Future tense");
-    case "First person":
-      return t("First person");
-    case "Second person":
-      return t("Second person");
-    case "Third person limited":
-      return t("Third person limited");
-    case "Third person omniscient":
-      return t("Third person omniscient");
-    case "Multiple viewpoints, one per chapter":
-      return t("Multiple viewpoints, one per chapter");
-    case "Deep, right inside one mind":
-      return t("Deep, right inside one mind");
-    case "Close, with some narration of its own":
-      return t("Close, with some narration of its own");
-    case "Moderate, like a storyteller nearby":
-      return t("Moderate, like a storyteller nearby");
-    case "Distant, like a historian":
-      return t("Distant, like a historian");
-    case "US English":
-      return t("US English");
-    case "UK English":
-      return t("UK English");
-    case "Canadian English":
-      return t("Canadian English");
-    case "Australian English":
-      return t("Australian English");
-    case "Irish English":
-      return t("Irish English");
-    case "Indian English":
-      return t("Indian English");
-    case "Double quotation marks":
-      return t("Double quotation marks");
-    case "Single quotation marks, double inside":
-      return t("Single quotation marks, double inside");
-    case "Em dashes to open speech":
-      return t("Em dashes to open speech");
-    case "No quotation marks":
-      return t("No quotation marks");
-    default:
-      return option;
-  }
-}
-
 /** A list of common answers, with a text box for anything else. */
 function ChoiceField(props: {
   info: GuideFieldInfo;
@@ -122,12 +72,14 @@ function ChoiceField(props: {
   useLocale();
   const { info, value, inherited, bookScope, onChange } = props;
   const options = info.options ?? [];
+  const hasOther = options.includes("Other");
+  const listed = hasOther ? options.filter((option) => option !== "Other") : options;
   const isListed = value === "" || options.includes(value);
   const [typing, setTyping] = useState(!isListed);
   const showBox = typing || !isListed;
   const emptyLabel = bookScope
     ? inherited
-      ? t("Same as the project: {value}", { value: optionText(inherited) })
+      ? t("Same as the project: {value}", { value: choiceLabel(inherited) })
       : t("Same as the project: not set")
     : t("Not set");
   const label = fieldLabel(info.key);
@@ -140,6 +92,7 @@ function ChoiceField(props: {
         onChange={(e) => {
           if (e.target.value === OTHER) {
             setTyping(true);
+            if (hasOther) onChange("");
           } else {
             setTyping(false);
             onChange(e.target.value);
@@ -147,12 +100,12 @@ function ChoiceField(props: {
         }}
       >
         <option value="">{emptyLabel}</option>
-        {options.map((option) => (
+        {listed.map((option) => (
           <option key={option} value={option}>
-            {optionText(option)}
+            {choiceLabel(option)}
           </option>
         ))}
-        <option value={OTHER}>{t("Other…")}</option>
+        <option value={OTHER}>{hasOther ? t("Other") : t("Other…")}</option>
       </select>
       {showBox && (
         <input
@@ -177,6 +130,7 @@ function GuideForm({
   inherited: StyleGuide;
 }) {
   useLocale();
+  const aiOn = useAiEnabled();
   const [guide, setGuide] = useState<StyleGuide>(initial);
   const [state, setState] = useState<"saved" | "saving">("saved");
   const latest = useRef(guide);
@@ -231,34 +185,35 @@ function GuideForm({
           />
         ))}
       </div>
-      {GUIDE_FIELDS.filter((f) => f.control !== "choice").map((info) => {
-        const hint = fieldHint(info.key);
-        return (
-          <label key={info.key} className="field">
-            <span className="field-label">{fieldLabel(info.key)}</span>
-            <textarea
-              className="textarea"
-              rows={info.key === "sample" ? 6 : 3}
-              value={guide[info.key] ?? ""}
-              placeholder={
-                bookId && inherited[info.key]
-                  ? t("Same as the project: {value}", { value: inherited[info.key] ?? "" })
-                  : undefined
-              }
-              onChange={(e) => change(info.key, e.target.value)}
-            />
-            {hint && <span className="field-hint">{hint}</span>}
-            {info.key === "sample" && sampleWords > SAMPLE_WORD_LIMIT && (
-              <span className="field-hint styles-over">
-                {t("This is {count} words, so only the first {limit} are sent.", {
-                  count: sampleWords,
-                  limit: SAMPLE_WORD_LIMIT,
-                })}
-              </span>
-            )}
-          </label>
-        );
-      })}
+      {aiOn &&
+        GUIDE_FIELDS.filter((f) => f.control !== "choice").map((info) => {
+          const hint = fieldHint(info.key);
+          return (
+            <label key={info.key} className="field">
+              <span className="field-label">{fieldLabel(info.key)}</span>
+              <textarea
+                className="textarea"
+                rows={info.key === "sample" ? 6 : 3}
+                value={guide[info.key] ?? ""}
+                placeholder={
+                  bookId && inherited[info.key]
+                    ? t("Same as the project: {value}", { value: inherited[info.key] ?? "" })
+                    : undefined
+                }
+                onChange={(e) => change(info.key, e.target.value)}
+              />
+              {hint && <span className="field-hint">{hint}</span>}
+              {info.key === "sample" && sampleWords > SAMPLE_WORD_LIMIT && (
+                <span className="field-hint styles-over">
+                  {t("This is {count} words, so only the first {limit} are sent.", {
+                    count: sampleWords,
+                    limit: SAMPLE_WORD_LIMIT,
+                  })}
+                </span>
+              )}
+            </label>
+          );
+        })}
       <p className="faint small" role="status" data-testid="guide-save-state">
         {state === "saved" ? t("Saved in this project") : t("Saving…")}
       </p>
@@ -307,6 +262,7 @@ function Preview({ bookId }: { bookId: string | null }) {
 
 export function GuideTab() {
   useLocale();
+  const aiOn = useAiEnabled();
   const isOpen = useProject((s) => s.status.open);
   const bookVersion = useDataVersion("books");
   const [bookId, setBookId] = useState<string>("");
@@ -353,12 +309,14 @@ export function GuideTab() {
 
   return (
     <div className="styles-scroll">
-      <div className="styles-guide">
+      <div className={`styles-guide${aiOn ? "" : " is-solo"}`}>
         <div className="styles-guide-main">
           <p className="muted styles-intro">
-            {t(
-              "Your rules for this project. The AI follows them over any style. Empty fields add nothing.",
-            )}
+            {aiOn
+              ? t(
+                  "Your rules for this project. The AI follows them over any style. Empty fields add nothing.",
+                )
+              : t("How this project is written.")}
           </p>
           <label className="field styles-guide-scope">
             <span className="field-label">{t("Rules for")}</span>
@@ -385,7 +343,7 @@ export function GuideTab() {
             />
           )}
         </div>
-        <Preview bookId={bookId || null} />
+        {aiOn && <Preview bookId={bookId || null} />}
       </div>
     </div>
   );

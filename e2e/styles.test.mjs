@@ -163,7 +163,7 @@ describe("writing styles", () => {
     const bookId = books[0].id;
 
     await openStyles(page, "Your style guide…");
-    await page.getByRole("tab", { name: "Your style guide" }).waitFor();
+    await page.getByRole("tab", { name: "Style guide" }).waitFor();
     await page.getByText("Nothing yet. Fill in a rule").waitFor();
 
     await page.getByRole("combobox", { name: "Tense" }).selectOption("Past tense");
@@ -218,7 +218,7 @@ describe("writing styles", () => {
       .getByRole("option", { name: /Jane Austen/ })
       .locator('[data-testid="style-active-badge"]')
       .waitFor();
-    await openTab(page, "Your style guide");
+    await openTab(page, "Style guide");
     await page.getByRole("combobox", { name: "Rules for" }).selectOption(bookId);
     await waitUntil(
       async () =>
@@ -321,7 +321,7 @@ describe("writing styles", () => {
       true,
     );
     assert.equal(await page.getByRole("button", { name: "Use for this book" }).isDisabled(), true);
-    await openTab(page, "Your style guide");
+    await openTab(page, "Style guide");
     await page.getByText("A style guide belongs to a project.").waitFor();
     await openTab(page, "My styles");
     await page.getByRole("button", { name: "Edit Telegram voice" }).waitFor();

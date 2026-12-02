@@ -1272,7 +1272,7 @@ html.write-drag-refused * {
   max-width: none;
 }
 .stats-view > * {
-  max-width: 70rem;
+  max-width: 68rem;
 }
 .stats-header {
   display: flex;

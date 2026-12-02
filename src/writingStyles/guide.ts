@@ -1,5 +1,14 @@
 /** The writer's own rules for a project or book, and how they read to the AI. */
 
+import {
+  DIALOGUE_CHOICES,
+  DISTANCE_CHOICES,
+  POV_CHOICES,
+  SPELLING_CHOICES,
+  TENSE_CHOICES,
+  distanceModifier,
+  povShort,
+} from "./choices";
 import { countWords } from "./prompt";
 import type { GuideField, StyleGuide } from "./types";
 
@@ -17,54 +26,31 @@ export const GUIDE_FIELDS: GuideFieldInfo[] = [
     key: "tense",
     label: "Tense",
     control: "choice",
-    options: ["Past tense", "Present tense", "Future tense"],
+    options: TENSE_CHOICES.map((choice) => choice.value),
   },
   {
     key: "pov",
     label: "Point of view",
     control: "choice",
-    options: [
-      "First person",
-      "Second person",
-      "Third person limited",
-      "Third person omniscient",
-      "Multiple viewpoints, one per chapter",
-    ],
+    options: POV_CHOICES.map((choice) => choice.value),
   },
   {
     key: "distance",
     label: "Narrative distance",
     control: "choice",
-    options: [
-      "Deep, right inside one mind",
-      "Close, with some narration of its own",
-      "Moderate, like a storyteller nearby",
-      "Distant, like a historian",
-    ],
+    options: DISTANCE_CHOICES.map((choice) => choice.value),
   },
   {
     key: "spelling",
     label: "Spelling",
     control: "choice",
-    options: [
-      "US English",
-      "UK English",
-      "Canadian English",
-      "Australian English",
-      "Irish English",
-      "Indian English",
-    ],
+    options: [...SPELLING_CHOICES],
   },
   {
     key: "dialogue",
     label: "Dialogue punctuation",
     control: "choice",
-    options: [
-      "Double quotation marks",
-      "Single quotation marks, double inside",
-      "Em dashes to open speech",
-      "No quotation marks",
-    ],
+    options: [...DIALOGUE_CHOICES],
   },
   {
     key: "content",
@@ -112,6 +98,22 @@ export function mergeGuides(project: StyleGuide = {}, book: StyleGuide = {}): St
 
 export function hasGuide(guide: StyleGuide | undefined): boolean {
   return !!guide && GUIDE_FIELDS.some(({ key }) => guide[key]?.trim());
+}
+
+function lowerFirst(text: string): string {
+  return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
+/**
+ * For the status bar.
+ */
+export function narrationText(guide: StyleGuide): string | null {
+  const pov = guide.pov?.trim();
+  const narration = pov
+    ? [povShort(pov), lowerFirst(distanceModifier(guide.distance))].filter(Boolean).join(" ")
+    : "";
+  const parts = [narration, guide.tense?.trim()].filter((part): part is string => !!part);
+  return parts.length > 0 ? parts.map(lowerFirst).join(", ") : null;
 }
 
 /** One word or phrase per line or comma, in order, without repeats. */

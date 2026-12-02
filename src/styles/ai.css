@@ -1064,7 +1064,7 @@
 /* ---- The test bench, which only the E2E tests can open ----------------------------- */
 .ai-e2e-bench {
   padding: 1.5rem 2rem;
-  max-width: 70rem;
+  max-width: 68rem;
 }
 #ai-e2e-bench ~ * {
   display: none;

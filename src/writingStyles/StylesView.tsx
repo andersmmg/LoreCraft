@@ -13,7 +13,7 @@ import { GuideTab } from "./GuideTab";
 import { MineTab } from "./MineTab";
 import { goToTab, useStylesUi, type StylesTab } from "./uiStore";
 
-const AI_ONLY_TABS = new Set<StylesTab>(["blend", "mine", "build"]);
+const AI_ONLY_TABS = new Set<StylesTab>(["browse", "blend", "mine", "build"]);
 
 const TABS: { id: StylesTab; needsProject?: boolean }[] = [
   { id: "browse" },
@@ -32,7 +32,7 @@ function tabLabel(id: StylesTab): string {
     case "mine":
       return t("My styles");
     case "guide":
-      return t("Your style guide");
+      return t("Style guide");
     case "build":
       return t("Build from my writing");
   }
@@ -49,7 +49,11 @@ export function StylesScreen({ tab }: { tab?: string }) {
   const open = useProject((s) => s.status.open);
   const tabs = TABS.filter((item) => aiOn || !AI_ONLY_TABS.has(item.id));
   const wanted: StylesTab = isTab(tab) ? tab : stored;
-  const active: StylesTab = !aiOn && AI_ONLY_TABS.has(wanted) ? "browse" : wanted;
+  const active: StylesTab = tabs.some((item) => item.id === wanted)
+    ? wanted
+    : aiOn
+      ? "browse"
+      : "guide";
 
   useEffect(() => {
     if (isTab(tab) && tab !== stored && (aiOn || !AI_ONLY_TABS.has(tab)))
@@ -59,7 +63,7 @@ export function StylesScreen({ tab }: { tab?: string }) {
   return (
     <div className="styles-page" data-testid="styles-page">
       <header className="styles-head">
-        <h1 className="styles-title">{t("Writing styles")}</h1>
+        <h1 className="view-title styles-title">{t("Writing styles")}</h1>
         <div className="settings-tabs styles-tabs" role="tablist" aria-label={t("Writing styles")}>
           {tabs.map((item) => (
             <button

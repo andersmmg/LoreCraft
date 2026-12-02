@@ -42,9 +42,7 @@ describe("Linux AI off", () => {
     );
 
     await page.clickXPath(`//*[@role='menuitem' and normalize-space(.)='Help']`);
-    await page.clickXPath(
-      `//*[@role='menuitem' and contains(normalize-space(.), 'Show the first-run guide')]`,
-    );
+    await page.clickXPath(`//*[@role='menuitem' and normalize-space(.)='First-run guide']`);
     await page.waitFor(guide);
     await page.clickButton("Next");
     await page.clickButton("Next");

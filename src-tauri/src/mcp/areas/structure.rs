@@ -10,7 +10,9 @@ use super::{empty_schema, read, write, Tool};
 use crate::content::title_key;
 use crate::error::{AppError, AppResult};
 use crate::mcp::limits::check_meta_key;
-use crate::mcp::suggest::{check_size, label, node_ref, optional, reading_order, reason, resolve_book, MAX_LABEL, MAX_TEXT};
+use crate::mcp::suggest::{
+    check_size, label, node_ref, optional, reading_order, reason, resolve_book, MAX_LABEL, MAX_TEXT,
+};
 use crate::mcp::text::{cut, doc_to_text, find_all, needle_for, normalize_with_map};
 use crate::mcp::tools::{resolve_node, Ctx};
 use crate::mcp::write::{Draft, WriteCx};
@@ -20,7 +22,7 @@ use crate::rpc::manuscript::{self, NodeMeta, NODE_STATUSES};
 const VOICE_KEY: &str = "books.voice";
 const STYLE_KEY: &str = "writingStyles.choices";
 /// As `POV_OPTIONS` and `TENSE_OPTIONS` in `src/write/bookVoice.ts`.
-const POVS: [&str; 6] = ["first", "second", "close-third", "distant-third", "omniscient", "multiple"];
+const POVS: [&str; 5] = ["first", "second", "third", "multiple", "other"];
 const TENSES: [&str; 2] = ["past", "present"];
 const ANY_NODE: [&str; 3] = ["scene", "chapter", "part"];
 
@@ -36,7 +38,10 @@ fn schema(noun: &str, extra: Value, required: &[&str]) -> Value {
     if let Some(more) = extra.as_object() {
         props.extend(more.clone());
     }
-    props.insert("reason".into(), json!({ "type": "string", "description": "A short note to the writer saying why." }));
+    props.insert(
+        "reason".into(),
+        json!({ "type": "string", "description": "A short note to the writer saying why." }),
+    );
     json!({ "type": "object", "properties": props, "required": required })
 }
 
@@ -45,7 +50,7 @@ fn book_fields() -> Value {
         "subtitle": { "type": "string" },
         "author": { "type": "string" },
         "target_words": { "type": "integer", "minimum": 0, "description": "The book's word goal. 0 means none." },
-        "pov": { "type": "string", "enum": ["", "first", "second", "close-third", "distant-third", "omniscient", "multiple"], "description": "The book's point of view. Empty clears it." },
+        "pov": { "type": "string", "enum": ["", "first", "second", "third", "multiple", "other"], "description": "The book's point of view. Empty clears it." },
         "tense": { "type": "string", "enum": ["", "past", "present"], "description": "Empty clears it." },
         "style": { "type": "string", "description": "The book's default writing style, by name or id. Empty means the same as the project." },
         "reason": { "type": "string", "description": "A short note to the writer saying why." },
@@ -213,8 +218,9 @@ fn thread_link_schema() -> Value {
 // ---------------------------------------------------------------------------
 
 fn meta_json(conn: &Connection, key: &str) -> AppResult<Value> {
-    let stored: Option<String> =
-        conn.query_row("SELECT value FROM meta WHERE key = ?1", [key], |r| r.get(0)).optional()?;
+    let stored: Option<String> = conn
+        .query_row("SELECT value FROM meta WHERE key = ?1", [key], |r| r.get(0))
+        .optional()?;
     Ok(stored
         .and_then(|s| serde_json::from_str::<Value>(&s).ok())
         .filter(Value::is_object)
@@ -222,6 +228,13 @@ fn meta_json(conn: &Connection, key: &str) -> AppResult<Value> {
 }
 
 /// The settings the Book settings dialog shows, as the app stores them.
+fn pov_id(value: &str) -> &str {
+    match value {
+        "close-third" | "distant-third" | "omniscient" => "third",
+        other => other,
+    }
+}
+
 fn book_settings(conn: &Connection, book_id: &str) -> AppResult<Value> {
     let (title, subtitle, author, target): (String, String, String, i64) = conn.query_row(
         "SELECT title, subtitle, author, target_words FROM books WHERE id = ?1",
@@ -230,7 +243,19 @@ fn book_settings(conn: &Connection, book_id: &str) -> AppResult<Value> {
     )?;
     let voice = &meta_json(conn, VOICE_KEY)?[book_id];
     let known = |value: &Value, list: &[&str]| {
-        value.as_str().filter(|v| list.contains(v)).unwrap_or("").to_string()
+        value
+            .as_str()
+            .filter(|v| list.contains(v))
+            .unwrap_or("")
+            .to_string()
+    };
+    let known_pov = |value: &Value| {
+        value
+            .as_str()
+            .map(pov_id)
+            .filter(|v| POVS.contains(v))
+            .unwrap_or("")
+            .to_string()
     };
     let style = &meta_json(conn, STYLE_KEY)?["books"][book_id];
     Ok(json!({
@@ -238,7 +263,7 @@ fn book_settings(conn: &Connection, book_id: &str) -> AppResult<Value> {
         "subtitle": subtitle,
         "author": author,
         "targetWords": target,
-        "pov": known(&voice["pov"], &POVS),
+        "pov": known_pov(&voice["pov"]),
         "tense": known(&voice["tense"], &TENSES),
         "style": style["styleId"].as_str().unwrap_or(""),
         "styleName": style["name"].as_str().unwrap_or(""),
@@ -246,7 +271,11 @@ fn book_settings(conn: &Connection, book_id: &str) -> AppResult<Value> {
 }
 
 fn book_title(conn: &Connection, book_id: &str) -> AppResult<String> {
-    Ok(conn.query_row("SELECT title FROM books WHERE id = ?1", [book_id], |r| r.get(0))?)
+    Ok(
+        conn.query_row("SELECT title FROM books WHERE id = ?1", [book_id], |r| {
+            r.get(0)
+        })?,
+    )
 }
 
 /// True if anything under this node, or the node, is local only.
@@ -309,7 +338,9 @@ fn siblings(conn: &Connection, book_id: &str, parent: Option<&str>) -> AppResult
 }
 
 fn nothing_changes() -> AppError {
-    AppError::invalid("Nothing would change. Give at least one value that differs from what is there now.")
+    AppError::invalid(
+        "Nothing would change. Give at least one value that differs from what is there now.",
+    )
 }
 
 // ---------------------------------------------------------------------------
@@ -319,7 +350,10 @@ fn nothing_changes() -> AppError {
 fn get_book_settings(ctx: &Ctx, args: &Value) -> AppResult<String> {
     let (book_id, _) = resolve_book(ctx, optional(args, "book"))?;
     let s = book_settings(ctx.conn, &book_id)?;
-    let scenes: Vec<NodeMeta> = reading_order(ctx, &book_id)?.into_iter().filter(|n| n.kind == "scene").collect();
+    let scenes: Vec<NodeMeta> = reading_order(ctx, &book_id)?
+        .into_iter()
+        .filter(|n| n.kind == "scene")
+        .collect();
     let words: i64 = scenes.iter().map(|n| n.word_count).sum();
     let or_none = |v: &Value| match v.as_str() {
         Some("") | None => "(not set)".to_string(),
@@ -343,17 +377,27 @@ fn get_book_settings(ctx: &Ctx, args: &Value) -> AppResult<String> {
 }
 
 fn get_threads(ctx: &Ctx) -> AppResult<String> {
-    let mut stmt = ctx.conn.prepare("SELECT id, name, description FROM threads ORDER BY position, name")?;
-    let threads: Vec<(String, String, String)> =
-        stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect::<Result<_, _>>()?;
+    let mut stmt = ctx
+        .conn
+        .prepare("SELECT id, name, description FROM threads ORDER BY position, name")?;
+    let threads: Vec<(String, String, String)> = stmt
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+        .collect::<Result<_, _>>()?;
     if threads.is_empty() {
         return Ok("There are no plot threads yet. Use create_thread to add one.".into());
     }
     let mut order: Vec<(NodeMeta, String)> = Vec::new();
-    let mut books = ctx.conn.prepare("SELECT id, title FROM books WHERE deleted_at IS NULL ORDER BY position, created_at")?;
-    let list: Vec<(String, String)> = books.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_, _>>()?;
+    let mut books = ctx.conn.prepare(
+        "SELECT id, title FROM books WHERE deleted_at IS NULL ORDER BY position, created_at",
+    )?;
+    let list: Vec<(String, String)> = books
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<Result<_, _>>()?;
     for (book_id, title) in list {
-        for node in reading_order(ctx, &book_id)?.into_iter().filter(|n| n.kind == "scene") {
+        for node in reading_order(ctx, &book_id)?
+            .into_iter()
+            .filter(|n| n.kind == "scene")
+        {
             order.push((node, title.clone()));
         }
     }
@@ -363,8 +407,12 @@ fn get_threads(ctx: &Ctx) -> AppResult<String> {
         if !description.trim().is_empty() {
             out.push_str(&format!("Description: {}\n", description.trim()));
         }
-        let mut links = ctx.conn.prepare("SELECT node_id FROM node_threads WHERE thread_id = ?1")?;
-        let linked: Vec<String> = links.query_map([&id], |r| r.get(0))?.collect::<Result<_, _>>()?;
+        let mut links = ctx
+            .conn
+            .prepare("SELECT node_id FROM node_threads WHERE thread_id = ?1")?;
+        let linked: Vec<String> = links
+            .query_map([&id], |r| r.get(0))?
+            .collect::<Result<_, _>>()?;
         let scenes: Vec<String> = order
             .iter()
             .filter(|(n, _)| linked.contains(&n.id))
@@ -402,23 +450,41 @@ fn book_changes(args: &Value, before: Option<&Value>) -> AppResult<Map<String, V
         }
     }
     if let Some(v) = args.get("target_words") {
-        let n = v.as_i64().filter(|n| (0..=100_000_000).contains(n))
+        let n = v
+            .as_i64()
+            .filter(|n| (0..=100_000_000).contains(n))
             .ok_or_else(|| AppError::invalid("target_words must be a whole number, 0 or more."))?;
         put("targetWords", json!(n));
     }
-    for (arg, list) in [("pov", &POVS[..]), ("tense", &TENSES[..])] {
-        if let Some(v) = args.get(arg).and_then(Value::as_str).map(str::trim) {
-            if !v.is_empty() && !list.contains(&v) {
-                return Err(AppError::invalid(format!("{arg} must be one of {}, or empty.", list.join(", "))));
-            }
-            put(arg, json!(v));
+    if let Some(v) = args.get("pov").and_then(Value::as_str).map(str::trim) {
+        let v = pov_id(v);
+        if !v.is_empty() && !POVS.contains(&v) {
+            return Err(AppError::invalid(format!(
+                "pov must be one of {}, or empty.",
+                POVS.join(", ")
+            )));
         }
+        put("pov", json!(v));
+    }
+    if let Some(v) = args.get("tense").and_then(Value::as_str).map(str::trim) {
+        if !v.is_empty() && !TENSES.contains(&v) {
+            return Err(AppError::invalid(format!(
+                "tense must be one of {}, or empty.",
+                TENSES.join(", ")
+            )));
+        }
+        put("tense", json!(v));
     }
     if let Some(v) = args.get("style").and_then(Value::as_str).map(str::trim) {
         if v.len() > MAX_LABEL {
             return Err(AppError::invalid("style is too long."));
         }
-        if before.is_none_or(|b| b["style"].as_str() != Some(v) && !b["styleName"].as_str().is_some_and(|n| !n.is_empty() && title_key(n) == title_key(v))) {
+        if before.is_none_or(|b| {
+            b["style"].as_str() != Some(v)
+                && !b["styleName"]
+                    .as_str()
+                    .is_some_and(|n| !n.is_empty() && title_key(n) == title_key(v))
+        }) {
             changes.insert("style".into(), json!(v));
         }
     }
@@ -452,7 +518,11 @@ fn update_book(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
         if changes.is_empty() {
             return Err(nothing_changes());
         }
-        Ok((book_id, title, json!({ "changes": changes, "before": before, "reason": reason(args) })))
+        Ok((
+            book_id,
+            title,
+            json!({ "changes": changes, "before": before, "reason": reason(args) }),
+        ))
     })?;
     Ok(Draft::new("bookSettings", title.clone(), payload)
         .target("book", book_id)
@@ -546,7 +616,11 @@ fn move_node(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
 }
 
 /// A change to a node's own fields, with the old values kept.
-fn node_details(node: &manuscript::Node, changes: Map<String, Value>, args: &Value) -> AppResult<Draft> {
+fn node_details(
+    node: &manuscript::Node,
+    changes: Map<String, Value>,
+    args: &Value,
+) -> AppResult<Draft> {
     if changes.is_empty() {
         return Err(nothing_changes());
     }
@@ -557,9 +631,13 @@ fn node_details(node: &manuscript::Node, changes: Map<String, Value>, args: &Val
     });
     let title = m.title.clone();
     let what = noun(&m.kind);
-    Ok(Draft::new("nodeDetails", title.clone(), json!({ "kind": m.kind, "changes": changes, "before": before, "reason": reason(args) }))
-        .target("node", m.id.clone())
-        .done(format!("changed the {what} \"{title}\".")))
+    Ok(Draft::new(
+        "nodeDetails",
+        title.clone(),
+        json!({ "kind": m.kind, "changes": changes, "before": before, "reason": reason(args) }),
+    )
+    .target("node", m.id.clone())
+    .done(format!("changed the {what} \"{title}\".")))
 }
 
 fn rename_node(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
@@ -577,7 +655,10 @@ fn rename_node(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
 fn set_node_status(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
     let status = optional(args, "status");
     if !NODE_STATUSES.contains(&status) {
-        return Err(AppError::invalid(format!("status must be one of {}.", NODE_STATUSES.join(", "))));
+        return Err(AppError::invalid(format!(
+            "status must be one of {}.",
+            NODE_STATUSES.join(", ")
+        )));
     }
     cx.read(|ctx| {
         let node = resolve_node(ctx, args, &ANY_NODE)?;
@@ -608,8 +689,12 @@ fn set_chapter_details(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
             }
         }
         if let Some(v) = args.get("target_words") {
-            let n = v.as_i64().filter(|n| (0..=100_000_000).contains(n))
-                .ok_or_else(|| AppError::invalid("target_words must be a whole number, 0 or more."))?;
+            let n = v
+                .as_i64()
+                .filter(|n| (0..=100_000_000).contains(n))
+                .ok_or_else(|| {
+                    AppError::invalid("target_words must be a whole number, 0 or more.")
+                })?;
             if n != node.meta.target_words {
                 changes.insert("targetWords".into(), json!(n));
             }
@@ -629,9 +714,15 @@ fn trash_node(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
         Ok(node)
     })?;
     let title = node.title.clone();
-    Ok(Draft::new("nodeTrash", title.clone(), json!({ "op": "trash", "kind": node.kind, "bookId": node.book_id, "reason": reason(args) }))
-        .target("node", node.id)
-        .done(format!("moved \"{title}\" to the trash. The writer can restore it from there.")))
+    Ok(Draft::new(
+        "nodeTrash",
+        title.clone(),
+        json!({ "op": "trash", "kind": node.kind, "bookId": node.book_id, "reason": reason(args) }),
+    )
+    .target("node", node.id)
+    .done(format!(
+        "moved \"{title}\" to the trash. The writer can restore it from there."
+    )))
 }
 
 /// A node in the trash, by id or title, unless hidden.
@@ -639,20 +730,26 @@ fn in_trash(ctx: &Ctx, args: &Value) -> AppResult<NodeMeta> {
     let id = optional(args, "id");
     let title = optional(args, "title");
     if id.is_empty() && title.is_empty() {
-        return Err(AppError::invalid("Give the id or title of something in the trash."));
+        return Err(AppError::invalid(
+            "Give the id or title of something in the trash.",
+        ));
     }
     let mut stmt = ctx.conn.prepare(
         "SELECT n.id FROM nodes n JOIN books b ON b.id = n.book_id
          WHERE n.deleted_at IS NOT NULL AND b.deleted_at IS NULL ORDER BY n.deleted_at DESC",
     )?;
-    let ids: Vec<String> = stmt.query_map([], |r| r.get(0))?.collect::<Result<_, _>>()?;
+    let ids: Vec<String> = stmt
+        .query_map([], |r| r.get(0))?
+        .collect::<Result<_, _>>()?;
     let mut found = Vec::new();
     for candidate in ids {
         if ctx.node_hidden(&candidate) {
             continue;
         }
         let node = manuscript::get_node(ctx.conn, &candidate)?.meta;
-        if (!id.is_empty() && node.id == id) || (id.is_empty() && title_key(&node.title) == title_key(title)) {
+        if (!id.is_empty() && node.id == id)
+            || (id.is_empty() && title_key(&node.title) == title_key(title))
+        {
             found.push(node);
         }
     }
@@ -661,7 +758,11 @@ fn in_trash(ctx: &Ctx, args: &Value) -> AppResult<NodeMeta> {
         1 => Ok(found.remove(0)),
         _ => Err(AppError::invalid(format!(
             "More than one item in the trash is called \"{title}\". Use an id: {}",
-            found.iter().map(|n| n.id.as_str()).collect::<Vec<_>>().join(", ")
+            found
+                .iter()
+                .map(|n| n.id.as_str())
+                .collect::<Vec<_>>()
+                .join(", ")
         ))),
     }
 }
@@ -671,8 +772,14 @@ fn restore_node(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
         let node = in_trash(ctx, args)?;
         refuse_private(ctx, &node, "restore")?;
         if let Some(parent) = &node.parent_id {
-            if manuscript::get_node(ctx.conn, parent)?.meta.deleted_at.is_some() {
-                return Err(AppError::invalid("What held it is in the trash too. Restore that first."));
+            if manuscript::get_node(ctx.conn, parent)?
+                .meta
+                .deleted_at
+                .is_some()
+            {
+                return Err(AppError::invalid(
+                    "What held it is in the trash too. Restore that first.",
+                ));
             }
         }
         Ok(node)
@@ -707,7 +814,9 @@ fn split_scene(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
     let hay = normalize_with_map(&text);
     let needle = needle_for(quote, &hay.text);
     if needle.is_empty() {
-        return Err(AppError::invalid("The quote is empty. Copy a few words of the scene."));
+        return Err(AppError::invalid(
+            "The quote is empty. Copy a few words of the scene.",
+        ));
     }
     let found = find_all(&hay.text, &needle);
     let title = node.title.clone();
@@ -716,13 +825,23 @@ fn split_scene(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
         1 => {}
         n => return Err(AppError::new("QUOTE_NOT_UNIQUE", format!("The quote appears {n} times in \"{title}\". Quote more words so it is unique."))),
     }
-    let at = if position == "before" { found[0] } else { found[0] + needle.len() };
+    let at = if position == "before" {
+        found[0]
+    } else {
+        found[0] + needle.len()
+    };
     if hay.text[..at].trim().is_empty() || hay.text[at..].trim().is_empty() {
-        return Err(AppError::invalid("That point is at the very start or end of the scene, so one half would be empty."));
+        return Err(AppError::invalid(
+            "That point is at the very start or end of the scene, so one half would be empty.",
+        ));
     }
-    Ok(Draft::new("sceneSplit", title.clone(), json!({
-        "quote": quote, "position": position, "newTitle": new_title, "reason": reason(args),
-    }))
+    Ok(Draft::new(
+        "sceneSplit",
+        title.clone(),
+        json!({
+            "quote": quote, "position": position, "newTitle": new_title, "reason": reason(args),
+        }),
+    )
     .target("node", node.id)
     .done(format!("split the scene \"{title}\" in two.")))
 }
@@ -742,11 +861,18 @@ fn merge_scenes(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
         Ok((first, second))
     })?;
     let title = first.title.clone();
-    Ok(Draft::new("sceneMerge", title.clone(), json!({
-        "nextId": second.id, "nextTitle": second.title, "reason": reason(args),
-    }))
+    Ok(Draft::new(
+        "sceneMerge",
+        title.clone(),
+        json!({
+            "nextId": second.id, "nextTitle": second.title, "reason": reason(args),
+        }),
+    )
     .target("node", first.id)
-    .done(format!("merged \"{}\" into \"{title}\". The old scene is in the trash.", second.title)))
+    .done(format!(
+        "merged \"{}\" into \"{title}\". The old scene is in the trash.",
+        second.title
+    )))
 }
 
 // ---------------------------------------------------------------------------
@@ -765,23 +891,42 @@ fn find_thread(conn: &Connection, wanted: &str) -> AppResult<Thread> {
     if wanted.is_empty() {
         return Err(AppError::invalid("Give the thread's id or name."));
     }
-    let mut stmt = conn.prepare("SELECT id, name, color, description, position FROM threads ORDER BY position")?;
+    let mut stmt = conn
+        .prepare("SELECT id, name, color, description, position FROM threads ORDER BY position")?;
     let all: Vec<Thread> = stmt
-        .query_map([], |r| Ok(Thread { id: r.get(0)?, name: r.get(1)?, color: r.get(2)?, description: r.get(3)?, position: r.get(4)? }))?
+        .query_map([], |r| {
+            Ok(Thread {
+                id: r.get(0)?,
+                name: r.get(1)?,
+                color: r.get(2)?,
+                description: r.get(3)?,
+                position: r.get(4)?,
+            })
+        })?
         .collect::<Result<_, _>>()?;
     if let Some(i) = all.iter().position(|t| t.id == wanted) {
         return Ok(all.into_iter().nth(i).unwrap());
     }
-    let mut named: Vec<Thread> = all.into_iter().filter(|t| title_key(&t.name) == title_key(wanted)).collect();
+    let mut named: Vec<Thread> = all
+        .into_iter()
+        .filter(|t| title_key(&t.name) == title_key(wanted))
+        .collect();
     match named.len() {
-        0 => Err(AppError::not_found(format!("A plot thread called \"{wanted}\". See get_threads"))),
+        0 => Err(AppError::not_found(format!(
+            "A plot thread called \"{wanted}\". See get_threads"
+        ))),
         1 => Ok(named.remove(0)),
-        _ => Err(AppError::invalid(format!("More than one thread is called \"{wanted}\". Use an id from get_threads."))),
+        _ => Err(AppError::invalid(format!(
+            "More than one thread is called \"{wanted}\". Use an id from get_threads."
+        ))),
     }
 }
 
 fn thread_name(args: &Value, key: &str) -> AppResult<String> {
-    let name = optional(args, key).split_whitespace().collect::<Vec<_>>().join(" ");
+    let name = optional(args, key)
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
     if name.is_empty() {
         return Err(AppError::invalid("A thread needs a name."));
     }
@@ -794,8 +939,12 @@ fn thread_name(args: &Value, key: &str) -> AppResult<String> {
 fn create_thread(_cx: &WriteCx, args: &Value) -> AppResult<Draft> {
     let name = thread_name(args, "name")?;
     let description = cut(optional(args, "description"), 4000).to_string();
-    Ok(Draft::new("thread", name.clone(), json!({ "op": "create", "name": name, "description": description, "reason": reason(args) }))
-        .done(format!("created the plot thread \"{name}\".")))
+    Ok(Draft::new(
+        "thread",
+        name.clone(),
+        json!({ "op": "create", "name": name, "description": description, "reason": reason(args) }),
+    )
+    .done(format!("created the plot thread \"{name}\".")))
 }
 
 fn rename_thread(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
@@ -818,23 +967,37 @@ fn rename_thread(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
     }
     let before = json!({ "name": thread.name, "description": thread.description });
     let name = thread.name.clone();
-    Ok(Draft::new("thread", name.clone(), json!({ "op": "update", "changes": changes, "before": before, "reason": reason(args) }))
-        .target("meta", thread.id)
-        .done(format!("changed the plot thread \"{name}\".")))
+    Ok(Draft::new(
+        "thread",
+        name.clone(),
+        json!({ "op": "update", "changes": changes, "before": before, "reason": reason(args) }),
+    )
+    .target("meta", thread.id)
+    .done(format!("changed the plot thread \"{name}\".")))
 }
 
 fn delete_thread(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
     let (thread, links) = cx.read(|ctx| {
         let thread = find_thread(ctx.conn, optional(args, "thread"))?;
-        let mut stmt = ctx.conn.prepare("SELECT node_id FROM node_threads WHERE thread_id = ?1")?;
-        let links: Vec<String> = stmt.query_map([&thread.id], |r| r.get(0))?.collect::<Result<_, _>>()?;
+        let mut stmt = ctx
+            .conn
+            .prepare("SELECT node_id FROM node_threads WHERE thread_id = ?1")?;
+        let links: Vec<String> = stmt
+            .query_map([&thread.id], |r| r.get(0))?
+            .collect::<Result<_, _>>()?;
         Ok((thread, links))
     })?;
     let name = thread.name.clone();
     let before = json!({ "name": thread.name, "color": thread.color, "description": thread.description, "position": thread.position, "sceneIds": links });
-    Ok(Draft::new("thread", name.clone(), json!({ "op": "delete", "before": before, "reason": reason(args) }))
-        .target("meta", thread.id)
-        .done(format!("deleted the plot thread \"{name}\". Its scenes are unchanged.")))
+    Ok(Draft::new(
+        "thread",
+        name.clone(),
+        json!({ "op": "delete", "before": before, "reason": reason(args) }),
+    )
+    .target("meta", thread.id)
+    .done(format!(
+        "deleted the plot thread \"{name}\". Its scenes are unchanged."
+    )))
 }
 
 fn link_scene(cx: &WriteCx, args: &Value, on: bool) -> AppResult<Draft> {
@@ -847,15 +1010,25 @@ fn link_scene(cx: &WriteCx, args: &Value, on: bool) -> AppResult<Draft> {
             |r| r.get(0),
         )?;
         if linked == on {
-            return Err(AppError::invalid(if on { "That scene is already in that thread." } else { "That scene is not in that thread." }));
+            return Err(AppError::invalid(if on {
+                "That scene is already in that thread."
+            } else {
+                "That scene is not in that thread."
+            }));
         }
         Ok((thread, scene))
     })?;
     let title = format!("{} / {}", thread.name, scene.title);
     let done = if on {
-        format!("added \"{}\" to the thread \"{}\".", scene.title, thread.name)
+        format!(
+            "added \"{}\" to the thread \"{}\".",
+            scene.title, thread.name
+        )
     } else {
-        format!("took \"{}\" out of the thread \"{}\".", scene.title, thread.name)
+        format!(
+            "took \"{}\" out of the thread \"{}\".",
+            scene.title, thread.name
+        )
     };
     let book = cx.read(|ctx| book_title(ctx.conn, &scene.book_id))?;
     Ok(Draft::new("thread", title, json!({
@@ -871,7 +1044,10 @@ mod tests {
     use super::*;
     use crate::engine::Engine;
     use crate::mcp::config::PERMISSION_EDIT;
-    use crate::mcp::suggest::{call, call_as, list, resolve, resolve_with, STATUS_APPLIED, STATUS_APPLYING, STATUS_AUTO, STATUS_PENDING};
+    use crate::mcp::suggest::{
+        call, call_as, list, resolve, resolve_with, STATUS_APPLIED, STATUS_APPLYING, STATUS_AUTO,
+        STATUS_PENDING,
+    };
     use crate::mcp::write::Waits;
     use crate::rpc::call as rpc;
     use std::sync::Arc;
@@ -896,14 +1072,37 @@ mod tests {
     fn project() -> P {
         let (engine, _host, dir) = Engine::for_test();
         rpc(&engine, "project.new", json!({ "name": "Ashfall" }));
-        let book = rpc(&engine, "books.list", json!({}))[0]["id"].as_str().unwrap().to_string();
+        let book = rpc(&engine, "books.list", json!({}))[0]["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
         let tree = rpc(&engine, "nodes.tree", json!({ "bookId": book }));
-        let id_of = |kind: &str| tree.as_array().unwrap().iter().find(|n| n["kind"] == kind).unwrap()["id"].as_str().unwrap().to_string();
+        let id_of = |kind: &str| {
+            tree.as_array()
+                .unwrap()
+                .iter()
+                .find(|n| n["kind"] == kind)
+                .unwrap()["id"]
+                .as_str()
+                .unwrap()
+                .to_string()
+        };
         let chapter = id_of("chapter");
         let s1 = id_of("scene");
-        rpc(&engine, "nodes.update", json!({ "id": s1, "patch": { "content": doc("The gate is old. Rain fell.") } }));
+        rpc(
+            &engine,
+            "nodes.update",
+            json!({ "id": s1, "patch": { "content": doc("The gate is old. Rain fell.") } }),
+        );
         let make = |parent: Option<&str>, kind: &str, title: &str| {
-            rpc(&engine, "nodes.create", json!({ "bookId": book, "parentId": parent, "kind": kind, "title": title }))["id"].as_str().unwrap().to_string()
+            rpc(
+                &engine,
+                "nodes.create",
+                json!({ "bookId": book, "parentId": parent, "kind": kind, "title": title }),
+            )["id"]
+                .as_str()
+                .unwrap()
+                .to_string()
         };
         let s2 = make(Some(&chapter), "scene", "Scene 2");
         let ch2 = make(None, "chapter", "Chapter 2");
@@ -913,7 +1112,15 @@ mod tests {
             tx.execute("INSERT INTO threads (id, name, description) VALUES ('t1', 'The succession', 'Who rules.')", [])?;
             Ok(())
         }).unwrap();
-        P { engine, _dir: dir, book, chapter, s1, s2, secret }
+        P {
+            engine,
+            _dir: dir,
+            book,
+            chapter,
+            s1,
+            s2,
+            secret,
+        }
     }
 
     fn pending(p: &P) -> Vec<Value> {
@@ -921,7 +1128,8 @@ mod tests {
     }
 
     fn suggest(p: &P, tool: &str, args: Value) -> Value {
-        let said = call(&p.engine, "c", tool, &args, false).unwrap_or_else(|e| panic!("{tool}: {}", e.message));
+        let said = call(&p.engine, "c", tool, &args, false)
+            .unwrap_or_else(|e| panic!("{tool}: {}", e.message));
         assert!(said.contains("suggestion"), "{said}");
         pending(p).into_iter().last().unwrap()
     }
@@ -935,43 +1143,80 @@ mod tests {
     #[test]
     fn reads_book_settings_and_threads() {
         let p = project();
-        p.engine.write(|tx| {
-            tx.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('books.voice', ?1)", [json!({ p.book.clone(): { "pov": "first", "tense": "past" } }).to_string()])?;
-            tx.execute("INSERT INTO node_threads (node_id, thread_id) VALUES (?1, 't1'), (?2, 't1')", params![p.s1, p.secret])?;
-            Ok(())
-        }).unwrap();
+        p.engine
+            .write(|tx| {
+                tx.execute(
+                    "INSERT OR REPLACE INTO meta (key, value) VALUES ('books.voice', ?1)",
+                    [json!({ p.book.clone(): { "pov": "first", "tense": "past" } }).to_string()],
+                )?;
+                tx.execute(
+                    "INSERT INTO node_threads (node_id, thread_id) VALUES (?1, 't1'), (?2, 't1')",
+                    params![p.s1, p.secret],
+                )?;
+                Ok(())
+            })
+            .unwrap();
         let read = |name: &str, args: Value| {
-            p.engine.read(|c| {
-                let ctx = Ctx::new(c, String::new(), true, false)?;
-                crate::mcp::tools::call(&ctx, name, &args)
-            }).unwrap()
+            p.engine
+                .read(|c| {
+                    let ctx = Ctx::new(c, String::new(), true, false)?;
+                    crate::mcp::tools::call(&ctx, name, &args)
+                })
+                .unwrap()
         };
         let settings = read("get_book_settings", json!({}));
-        assert!(settings.contains("Point of view: first") && settings.contains("Tense: past"), "{settings}");
+        assert!(
+            settings.contains("Point of view: first") && settings.contains("Tense: past"),
+            "{settings}"
+        );
         let threads = read("get_threads", json!({}));
-        assert!(threads.contains("The succession") && threads.contains("Scene 1"), "{threads}");
+        assert!(
+            threads.contains("The succession") && threads.contains("Scene 1"),
+            "{threads}"
+        );
         assert!(!threads.contains("Secret"), "{threads}");
     }
 
     #[test]
     fn create_and_update_book_queue_with_old_values() {
         let p = project();
-        let row = suggest(&p, "create_book", json!({ "title": "Book Two", "pov": "first", "target_words": 80000 }));
+        let row = suggest(
+            &p,
+            "create_book",
+            json!({ "title": "Book Two", "pov": "first", "target_words": 80000 }),
+        );
         assert_eq!(row["kind"], "bookCreate");
         assert_eq!(row["payload"]["changes"]["pov"], "first");
-        assert_eq!(rpc(&p.engine, "books.list", json!({})).as_array().unwrap().len(), 1);
-        p.engine.write(|tx| resolve(tx, row["id"].as_str().unwrap(), "rejected")).unwrap();
+        assert_eq!(
+            rpc(&p.engine, "books.list", json!({}))
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
+        p.engine
+            .write(|tx| resolve(tx, row["id"].as_str().unwrap(), "rejected"))
+            .unwrap();
 
-        let row = suggest(&p, "update_book", json!({ "new_title": "The Ash", "tense": "present", "style": "Plain" }));
+        let row = suggest(
+            &p,
+            "update_book",
+            json!({ "new_title": "The Ash", "tense": "present", "style": "Plain" }),
+        );
         assert_eq!(row["kind"], "bookSettings");
         assert_eq!(row["targetId"], Value::String(p.book.clone()));
         assert_eq!(row["payload"]["changes"]["title"], "The Ash");
         assert_eq!(row["payload"]["before"]["title"], "Book One");
         assert_eq!(row["payload"]["before"]["tense"], "");
-        p.engine.write(|tx| resolve(tx, row["id"].as_str().unwrap(), "rejected")).unwrap();
+        p.engine
+            .write(|tx| resolve(tx, row["id"].as_str().unwrap(), "rejected"))
+            .unwrap();
 
-        assert!(fails(&p, "update_book", json!({ "book": "Nope", "author": "x" })).contains("Nope"));
-        assert!(fails(&p, "update_book", json!({ "new_title": "Book One" })).contains("Nothing would change"));
+        assert!(
+            fails(&p, "update_book", json!({ "book": "Nope", "author": "x" })).contains("Nope")
+        );
+        assert!(fails(&p, "update_book", json!({ "new_title": "Book One" }))
+            .contains("Nothing would change"));
         assert!(fails(&p, "update_book", json!({ "pov": "fourth" })).contains("pov"));
         assert!(fails(&p, "create_book", json!({ "title": "  " })).contains("title"));
     }
@@ -982,43 +1227,111 @@ mod tests {
         let row = suggest(&p, "move_node", json!({ "id": p.s2, "before": p.s1 }));
         assert_eq!(row["kind"], "nodeMove");
         assert_eq!(row["payload"]["from"]["index"], 1);
-        assert_eq!(row["payload"]["to"]["beforeId"], Value::String(p.s1.clone()));
-        assert_eq!(row["payload"]["to"]["parentId"], Value::String(p.chapter.clone()));
-        p.engine.write(|tx| resolve(tx, row["id"].as_str().unwrap(), "rejected")).unwrap();
-        let row = suggest(&p, "move_node", json!({ "title": "Chapter 1", "into": "book", "position": 2 }));
+        assert_eq!(
+            row["payload"]["to"]["beforeId"],
+            Value::String(p.s1.clone())
+        );
+        assert_eq!(
+            row["payload"]["to"]["parentId"],
+            Value::String(p.chapter.clone())
+        );
+        p.engine
+            .write(|tx| resolve(tx, row["id"].as_str().unwrap(), "rejected"))
+            .unwrap();
+        let row = suggest(
+            &p,
+            "move_node",
+            json!({ "title": "Chapter 1", "into": "book", "position": 2 }),
+        );
         assert_eq!(row["payload"]["to"]["index"], 1);
-        p.engine.write(|tx| resolve(tx, row["id"].as_str().unwrap(), "rejected")).unwrap();
+        p.engine
+            .write(|tx| resolve(tx, row["id"].as_str().unwrap(), "rejected"))
+            .unwrap();
 
         assert!(fails(&p, "move_node", json!({ "id": "nope", "before": p.s1 })).contains("id"));
-        assert!(fails(&p, "move_node", json!({ "id": p.s1, "into": "book" })).contains("cannot go"));
+        assert!(
+            fails(&p, "move_node", json!({ "id": p.s1, "into": "book" })).contains("cannot go")
+        );
         assert!(fails(&p, "move_node", json!({ "id": p.secret, "before": p.s1 })).contains("id"));
         // Chapter 2 holds a local-only scene.
-        assert!(fails(&p, "move_node", json!({ "title": "Chapter 2", "into": "book", "position": 1 })).contains("local only"));
-        assert!(fails(&p, "move_node", json!({ "id": p.s1, "before": p.secret })).contains(&p.secret));
+        assert!(fails(
+            &p,
+            "move_node",
+            json!({ "title": "Chapter 2", "into": "book", "position": 1 })
+        )
+        .contains("local only"));
+        assert!(
+            fails(&p, "move_node", json!({ "id": p.s1, "before": p.secret })).contains(&p.secret)
+        );
     }
 
     #[test]
     fn rename_status_and_chapter_details_keep_the_old_values() {
         let p = project();
-        let row = suggest(&p, "rename_node", json!({ "id": p.chapter, "new_title": "Opening" }));
+        let row = suggest(
+            &p,
+            "rename_node",
+            json!({ "id": p.chapter, "new_title": "Opening" }),
+        );
         assert_eq!(row["kind"], "nodeDetails");
         assert_eq!(row["payload"]["changes"]["title"], "Opening");
         assert_eq!(row["payload"]["before"]["title"], "Chapter 1");
-        p.engine.write(|tx| resolve(tx, row["id"].as_str().unwrap(), "rejected")).unwrap();
-        let row = suggest(&p, "set_node_status", json!({ "title": "Chapter 1", "status": "final" }));
+        p.engine
+            .write(|tx| resolve(tx, row["id"].as_str().unwrap(), "rejected"))
+            .unwrap();
+        let row = suggest(
+            &p,
+            "set_node_status",
+            json!({ "title": "Chapter 1", "status": "final" }),
+        );
         assert_eq!(row["payload"]["changes"]["status"], "final");
-        p.engine.write(|tx| resolve(tx, row["id"].as_str().unwrap(), "rejected")).unwrap();
-        let row = suggest(&p, "set_chapter_details", json!({ "id": p.chapter, "synopsis": "It begins.", "target_words": 5000 }));
+        p.engine
+            .write(|tx| resolve(tx, row["id"].as_str().unwrap(), "rejected"))
+            .unwrap();
+        let row = suggest(
+            &p,
+            "set_chapter_details",
+            json!({ "id": p.chapter, "synopsis": "It begins.", "target_words": 5000 }),
+        );
         assert_eq!(row["payload"]["changes"]["targetWords"], 5000);
-        p.engine.write(|tx| resolve(tx, row["id"].as_str().unwrap(), "rejected")).unwrap();
+        p.engine
+            .write(|tx| resolve(tx, row["id"].as_str().unwrap(), "rejected"))
+            .unwrap();
 
         assert!(fails(&p, "rename_node", json!({ "id": "nope", "new_title": "x" })).contains("id"));
-        assert!(fails(&p, "rename_node", json!({ "id": p.secret, "new_title": "x" })).contains("id"));
-        assert!(fails(&p, "set_node_status", json!({ "id": p.secret, "status": "final" })).contains("id"));
-        assert!(fails(&p, "set_node_status", json!({ "id": p.s1, "status": "done" })).contains("status"));
-        assert!(fails(&p, "set_chapter_details", json!({ "id": p.s1, "synopsis": "x" })).contains("id"));
+        assert!(fails(
+            &p,
+            "rename_node",
+            json!({ "id": p.secret, "new_title": "x" })
+        )
+        .contains("id"));
+        assert!(fails(
+            &p,
+            "set_node_status",
+            json!({ "id": p.secret, "status": "final" })
+        )
+        .contains("id"));
+        assert!(fails(
+            &p,
+            "set_node_status",
+            json!({ "id": p.s1, "status": "done" })
+        )
+        .contains("status"));
+        assert!(fails(
+            &p,
+            "set_chapter_details",
+            json!({ "id": p.s1, "synopsis": "x" })
+        )
+        .contains("id"));
         // Shared, the local-only scene can be renamed.
-        let said = call(&p.engine, "c", "rename_node", &json!({ "id": p.secret, "new_title": "Open" }), true).unwrap();
+        let said = call(
+            &p.engine,
+            "c",
+            "rename_node",
+            &json!({ "id": p.secret, "new_title": "Open" }),
+            true,
+        )
+        .unwrap();
         assert!(said.contains("suggestion"), "{said}");
     }
 
@@ -1026,9 +1339,14 @@ mod tests {
     fn trash_and_restore_never_purge() {
         let p = project();
         let row = suggest(&p, "trash_node", json!({ "id": p.s2 }));
-        assert_eq!((row["kind"].as_str(), row["payload"]["op"].as_str()), (Some("nodeTrash"), Some("trash")));
+        assert_eq!(
+            (row["kind"].as_str(), row["payload"]["op"].as_str()),
+            (Some("nodeTrash"), Some("trash"))
+        );
         assert!(rpc(&p.engine, "nodes.get", json!({ "id": p.s2 }))["deletedAt"].is_null());
-        p.engine.write(|tx| resolve(tx, row["id"].as_str().unwrap(), "rejected")).unwrap();
+        p.engine
+            .write(|tx| resolve(tx, row["id"].as_str().unwrap(), "rejected"))
+            .unwrap();
         assert!(fails(&p, "trash_node", json!({ "title": "Chapter 2" })).contains("local only"));
         assert!(fails(&p, "trash_node", json!({ "id": p.secret })).contains("id"));
         assert!(fails(&p, "trash_node", json!({ "id": "nope" })).contains("id"));
@@ -1037,7 +1355,9 @@ mod tests {
         rpc(&p.engine, "nodes.delete", json!({ "id": p.secret }));
         let row = suggest(&p, "restore_node", json!({ "title": "Scene 2" }));
         assert_eq!(row["payload"]["op"], "restore");
-        p.engine.write(|tx| resolve(tx, row["id"].as_str().unwrap(), "rejected")).unwrap();
+        p.engine
+            .write(|tx| resolve(tx, row["id"].as_str().unwrap(), "rejected"))
+            .unwrap();
         assert!(fails(&p, "restore_node", json!({ "id": p.secret })).contains("trash"));
         assert!(fails(&p, "restore_node", json!({ "title": "Scene 1" })).contains("trash"));
     }
@@ -1045,49 +1365,133 @@ mod tests {
     #[test]
     fn split_and_merge_check_their_scenes() {
         let p = project();
-        let row = suggest(&p, "split_scene", json!({ "id": p.s1, "quote": "Rain fell" }));
+        let row = suggest(
+            &p,
+            "split_scene",
+            json!({ "id": p.s1, "quote": "Rain fell" }),
+        );
         assert_eq!(row["kind"], "sceneSplit");
         assert_eq!(row["payload"]["position"], "before");
-        p.engine.write(|tx| resolve(tx, row["id"].as_str().unwrap(), "rejected")).unwrap();
-        assert!(fails(&p, "split_scene", json!({ "id": p.s1, "quote": "Snow" })).contains("not in"));
-        assert!(fails(&p, "split_scene", json!({ "id": p.s1, "quote": "The gate" })).contains("start or end"));
+        p.engine
+            .write(|tx| resolve(tx, row["id"].as_str().unwrap(), "rejected"))
+            .unwrap();
+        assert!(
+            fails(&p, "split_scene", json!({ "id": p.s1, "quote": "Snow" })).contains("not in")
+        );
+        assert!(fails(
+            &p,
+            "split_scene",
+            json!({ "id": p.s1, "quote": "The gate" })
+        )
+        .contains("start or end"));
         assert!(fails(&p, "split_scene", json!({ "id": p.secret, "quote": "x" })).contains("id"));
 
-        let row = suggest(&p, "merge_scenes", json!({ "first": p.s1, "second": "Scene 2" }));
+        let row = suggest(
+            &p,
+            "merge_scenes",
+            json!({ "first": p.s1, "second": "Scene 2" }),
+        );
         assert_eq!(row["payload"]["nextId"], Value::String(p.s2.clone()));
-        p.engine.write(|tx| resolve(tx, row["id"].as_str().unwrap(), "rejected")).unwrap();
-        assert!(fails(&p, "merge_scenes", json!({ "first": p.s2, "second": p.s1 })).contains("straight after"));
-        assert!(fails(&p, "merge_scenes", json!({ "first": p.s2, "second": p.secret })).contains(&p.secret));
-        assert!(fails(&p, "merge_scenes", json!({ "first": "nope", "second": p.s1 })).contains("nope"));
+        p.engine
+            .write(|tx| resolve(tx, row["id"].as_str().unwrap(), "rejected"))
+            .unwrap();
+        assert!(
+            fails(&p, "merge_scenes", json!({ "first": p.s2, "second": p.s1 }))
+                .contains("straight after")
+        );
+        assert!(fails(
+            &p,
+            "merge_scenes",
+            json!({ "first": p.s2, "second": p.secret })
+        )
+        .contains(&p.secret));
+        assert!(fails(
+            &p,
+            "merge_scenes",
+            json!({ "first": "nope", "second": p.s1 })
+        )
+        .contains("nope"));
     }
 
     #[test]
     fn threads_are_created_renamed_deleted_and_linked() {
         let p = project();
-        let row = suggest(&p, "create_thread", json!({ "name": "The war", "description": "Who wins." }));
+        let row = suggest(
+            &p,
+            "create_thread",
+            json!({ "name": "The war", "description": "Who wins." }),
+        );
         assert_eq!(row["payload"]["op"], "create");
-        p.engine.write(|tx| resolve(tx, row["id"].as_str().unwrap(), "rejected")).unwrap();
-        let row = suggest(&p, "rename_thread", json!({ "thread": "the succession", "new_name": "The crown" }));
+        p.engine
+            .write(|tx| resolve(tx, row["id"].as_str().unwrap(), "rejected"))
+            .unwrap();
+        let row = suggest(
+            &p,
+            "rename_thread",
+            json!({ "thread": "the succession", "new_name": "The crown" }),
+        );
         assert_eq!(row["payload"]["before"]["name"], "The succession");
-        p.engine.write(|tx| resolve(tx, row["id"].as_str().unwrap(), "rejected")).unwrap();
-        p.engine.write(|tx| {
-            tx.execute("INSERT INTO node_threads (node_id, thread_id) VALUES (?1, 't1')", [&p.s1])?;
-            Ok(())
-        }).unwrap();
+        p.engine
+            .write(|tx| resolve(tx, row["id"].as_str().unwrap(), "rejected"))
+            .unwrap();
+        p.engine
+            .write(|tx| {
+                tx.execute(
+                    "INSERT INTO node_threads (node_id, thread_id) VALUES (?1, 't1')",
+                    [&p.s1],
+                )?;
+                Ok(())
+            })
+            .unwrap();
         let row = suggest(&p, "delete_thread", json!({ "thread": "t1" }));
         assert_eq!(row["payload"]["before"]["sceneIds"], json!([p.s1]));
-        p.engine.write(|tx| resolve(tx, row["id"].as_str().unwrap(), "rejected")).unwrap();
-        let row = suggest(&p, "add_scene_to_thread", json!({ "thread": "t1", "scene": p.s2 }));
-        assert_eq!((row["payload"]["on"].as_bool(), row["payload"]["nodeId"].as_str()), (Some(true), Some(p.s2.as_str())));
-        p.engine.write(|tx| resolve(tx, row["id"].as_str().unwrap(), "rejected")).unwrap();
-        let row = suggest(&p, "remove_scene_from_thread", json!({ "thread": "t1", "scene": p.s1 }));
+        p.engine
+            .write(|tx| resolve(tx, row["id"].as_str().unwrap(), "rejected"))
+            .unwrap();
+        let row = suggest(
+            &p,
+            "add_scene_to_thread",
+            json!({ "thread": "t1", "scene": p.s2 }),
+        );
+        assert_eq!(
+            (
+                row["payload"]["on"].as_bool(),
+                row["payload"]["nodeId"].as_str()
+            ),
+            (Some(true), Some(p.s2.as_str()))
+        );
+        p.engine
+            .write(|tx| resolve(tx, row["id"].as_str().unwrap(), "rejected"))
+            .unwrap();
+        let row = suggest(
+            &p,
+            "remove_scene_from_thread",
+            json!({ "thread": "t1", "scene": p.s1 }),
+        );
         assert_eq!(row["payload"]["on"], false);
-        p.engine.write(|tx| resolve(tx, row["id"].as_str().unwrap(), "rejected")).unwrap();
+        p.engine
+            .write(|tx| resolve(tx, row["id"].as_str().unwrap(), "rejected"))
+            .unwrap();
 
-        assert!(fails(&p, "add_scene_to_thread", json!({ "thread": "t1", "scene": p.s1 })).contains("already"));
-        assert!(fails(&p, "add_scene_to_thread", json!({ "thread": "t1", "scene": p.secret })).contains(&p.secret));
+        assert!(fails(
+            &p,
+            "add_scene_to_thread",
+            json!({ "thread": "t1", "scene": p.s1 })
+        )
+        .contains("already"));
+        assert!(fails(
+            &p,
+            "add_scene_to_thread",
+            json!({ "thread": "t1", "scene": p.secret })
+        )
+        .contains(&p.secret));
         assert!(fails(&p, "delete_thread", json!({ "thread": "Nope" })).contains("Nope"));
-        assert!(fails(&p, "rename_thread", json!({ "thread": "t1", "new_name": "The succession" })).contains("Nothing"));
+        assert!(fails(
+            &p,
+            "rename_thread",
+            json!({ "thread": "t1", "new_name": "The succession" })
+        )
+        .contains("Nothing"));
     }
 
     #[test]
@@ -1100,21 +1504,47 @@ mod tests {
                 let waiting = engine.read(|c| list(c, STATUS_AUTO)).unwrap();
                 if let Some(row) = waiting.first() {
                     let id = row["id"].as_str().unwrap().to_string();
-                    assert!(engine.write(|tx| resolve(tx, &id, STATUS_APPLYING)).unwrap());
+                    assert!(engine
+                        .write(|tx| resolve(tx, &id, STATUS_APPLYING))
+                        .unwrap());
                     let mut extra = Map::new();
                     extra.insert("undo".into(), json!({ "index": 0 }));
-                    assert!(engine.write(|tx| resolve_with(tx, &id, STATUS_APPLIED, &extra)).unwrap());
+                    assert!(engine
+                        .write(|tx| resolve_with(tx, &id, STATUS_APPLIED, &extra))
+                        .unwrap());
                     return;
                 }
             }
         });
-        let waits = Waits { claim: Duration::from_millis(600), apply: Duration::from_millis(1500), poll: Duration::from_millis(20) };
-        let said = call_as(&p.engine, "c", "move_node", &json!({ "id": p.s2, "before": p.s1 }), false, PERMISSION_EDIT, waits).unwrap();
+        let waits = Waits {
+            claim: Duration::from_millis(600),
+            apply: Duration::from_millis(1500),
+            poll: Duration::from_millis(20),
+        };
+        let said = call_as(
+            &p.engine,
+            "c",
+            "move_node",
+            &json!({ "id": p.s2, "before": p.s1 }),
+            false,
+            PERMISSION_EDIT,
+            waits,
+        )
+        .unwrap();
         window.join().unwrap();
         assert!(said.starts_with("Done: moved \"Scene 2\""), "{said}");
         assert_eq!(p.engine.read(|c| list(c, STATUS_APPLIED)).unwrap().len(), 1);
         // Nothing waits for the window, so a later change goes back to the writer.
-        let said = call_as(&p.engine, "c", "trash_node", &json!({ "id": p.s2 }), false, PERMISSION_EDIT, waits).unwrap();
+        let said = call_as(
+            &p.engine,
+            "c",
+            "trash_node",
+            &json!({ "id": p.s2 }),
+            false,
+            PERMISSION_EDIT,
+            waits,
+        )
+        .unwrap();
         assert!(said.contains("did not respond"), "{said}");
         assert_eq!(pending(&p).len(), 1);
     }

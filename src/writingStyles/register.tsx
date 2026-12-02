@@ -17,7 +17,14 @@ import { useUi } from "../state/ui";
 import type { Book, Node } from "../lib/types";
 import { StyleSearchList } from "./StylePicker";
 import { StylesScreen } from "./StylesView";
-import { getStyle, onStyleChoicesChanged, resolveEffectiveStyle, setActiveStyle } from "./store";
+import { narrationText } from "./guide";
+import {
+  getStyle,
+  onStyleChoicesChanged,
+  resolveEffectiveStyle,
+  resolveGuide,
+  setActiveStyle,
+} from "./store";
 import type { StyleScope } from "./types";
 import { useStylesUi, type StylesTab } from "./uiStore";
 
@@ -199,12 +206,14 @@ async function refreshStatus() {
     return;
   }
   try {
-    const effective = await resolveEffectiveStyle(contextOf(useNav.getState().route));
+    const context = contextOf(useNav.getState().route);
+    const [effective, guide] = await Promise.all([
+      resolveEffectiveStyle(context),
+      resolveGuide(context),
+    ]);
     if (thisRefresh !== latestStatus) return;
-    setStatusItem(
-      STATUS_KEY,
-      effective?.name ? t("Style: {name}", { name: effective.name }) : t("Style: none"),
-    );
+    const name = narrationText(guide) ?? effective?.name ?? null;
+    setStatusItem(STATUS_KEY, name ? t("Style: {name}", { name }) : t("Style: none"));
   } catch {
     // A project closing mid-read. The next change puts this right.
   }

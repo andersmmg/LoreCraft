@@ -18,8 +18,8 @@ pub const GUIDE_KEY: &str = "writingStyles.guide";
 /// The guide's fields, as `GUIDE_FIELDS` in `src/writingStyles/guide.ts` names them.
 pub const FIELDS: &[(&str, &str)] = &[
     ("tense", "Tense, such as Past tense."),
-    ("pov", "Point of view, such as Third person limited."),
-    ("distance", "Narrative distance."),
+    ("pov", "Point of view, such as Third person."),
+    ("distance", "Narrative distance, such as Deep, right inside one mind."),
     ("spelling", "Spelling, such as UK English."),
     ("dialogue", "Dialogue punctuation."),
     ("content", "Content and tone, such as how dark it gets."),

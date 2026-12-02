@@ -59,12 +59,12 @@ describe("narrationInstruction", () => {
     expect(text).toContain("Point of view: first person.");
     expect(text).toContain("Tense: present tense.");
     expect(narrationInstruction({ tense: "past" })).not.toContain("Point of view");
-    expect(narrationInstruction({ pov: "omniscient" })).not.toContain("Tense");
+    expect(narrationInstruction({ pov: "third" })).not.toContain("Tense");
   });
 
   it("keeps the scene’s own point-of-view character", () => {
     expect(narrationInstruction({ pov: "first" }, "Mara")).toContain("first person, told by Mara");
-    expect(narrationInstruction({ pov: "close-third" }, "Mara")).toContain("staying with Mara");
+    expect(narrationInstruction({ pov: "third" }, "Mara")).toContain("staying with Mara");
     expect(narrationInstruction({ tense: "past" }, "Mara")).toContain("Point of view: Mara's.");
   });
 });
@@ -84,6 +84,10 @@ describe("stored voices", () => {
       pov: "second",
       tense: "present",
     });
+    // The old third-person flavors read as third person so old books keep their voice.
+    expect(cleanVoice({ pov: "close-third" }).pov).toBe("third");
+    expect(cleanVoice({ pov: "omniscient" }).pov).toBe("third");
+    expect(cleanVoice({ pov: "constructor" })).toEqual({});
   });
 });
 

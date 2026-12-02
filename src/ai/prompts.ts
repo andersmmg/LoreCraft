@@ -104,21 +104,17 @@ const POV_TEXT: Record<BookPov, { plain: string; through: (name: string) => stri
     plain: 'second person ("you")',
     through: (name) => `second person, with ${name} as "you"`,
   },
-  "close-third": {
-    plain: "close third person",
-    through: (name) => `close third person, staying with ${name}`,
-  },
-  "distant-third": {
-    plain: "distant third person",
-    through: (name) => `distant third person, following ${name}`,
-  },
-  omniscient: {
-    plain: "an omniscient narrator",
-    through: (name) => `an omniscient narrator, centred on ${name} in this scene`,
+  third: {
+    plain: "third person",
+    through: (name) => `third person, staying with ${name}`,
   },
   multiple: {
-    plain: "close third person, with the point-of-view character changing from scene to scene",
-    through: (name) => `close third person, through ${name} in this scene`,
+    plain: "third person, with the point-of-view character changing from scene to scene",
+    through: (name) => `third person, through ${name} in this scene`,
+  },
+  other: {
+    plain: "an unconventional point of view",
+    through: (name) => `an unconventional point of view, centred on ${name} in this scene`,
   },
 };
 
