@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useNav } from "../state/nav";
 import { MAX_SCALE, MIN_SCALE, useSettings } from "../state/settings";
@@ -52,12 +52,17 @@ function ScaleRow(props: {
   onChange: (v: number) => void;
 }) {
   useLocale();
+  const [draft, setDraft] = useState(props.value);
+  useEffect(() => setDraft(props.value), [props.value]);
+  const commit = () => {
+    if (draft !== props.value) props.onChange(draft);
+  };
   return (
     <label className="field">
       <span className="field-label">
         {t("{setting}: {percent}%", {
           setting: props.label,
-          percent: Math.round(props.value * 100),
+          percent: Math.round(draft * 100),
         })}
       </span>
       <input
@@ -65,10 +70,13 @@ function ScaleRow(props: {
         min={MIN_SCALE}
         max={MAX_SCALE}
         step={0.05}
-        value={props.value}
+        value={draft}
         aria-label={props.label}
         style={{ width: "20rem", accentColor: "var(--accent)" }}
-        onChange={(e) => props.onChange(Number(e.target.value))}
+        onChange={(e) => setDraft(Number(e.target.value))}
+        onPointerUp={commit}
+        onKeyUp={commit}
+        onBlur={commit}
       />
       <span className="field-hint">{props.hint}</span>
     </label>
