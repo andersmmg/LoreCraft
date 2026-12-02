@@ -176,7 +176,7 @@ describe("canvas", () => {
     await page.mouse.wheel(0, -400);
     await page.keyboard.up("Control");
     await waitUntil(async () => (await zoomText()) !== before, 3000, "the zoom to change");
-    const transform = () => page.locator(".canvas-world").evaluate((el) => el.style.transform);
+    const transform = () => page.locator(".canvas-cam").evaluate((el) => el.style.transform);
     const t1 = await transform();
     await page.mouse.wheel(0, 200);
     await waitUntil(async () => (await transform()) !== t1, 3000, "the view to scroll");

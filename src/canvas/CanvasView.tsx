@@ -1,10 +1,14 @@
 /**
  * The canvas board: an endless space of cards, groups and connections.
  *
- * The world layer moves with one CSS transform, so panning and zooming never lay out the
- * cards again, and only cards near the screen are drawn. Hit-testing for drops and boxes uses
- * `SpatialIndex`. Each change makes a new canvas, recorded for undo and saved through the same
- * queue as everything the writer types, so a force-close loses at most the last half second.
+ * The camera pans with one CSS transform and zooms with `zoom`, so board text is painted at
+ * its zoomed size instead of being stretched as a bitmap, and only cards near the screen are
+ * drawn. Hit-testing for drops and boxes uses `SpatialIndex`. Each change makes a new canvas,
+ * recorded for undo and saved through the same queue as everything the writer types, so a
+ * force-close loses at most the last half second.
+ *
+ * Web cards will scale with zoom but that's just the tradeoff for having everything else
+ * render clearer.
  */
 
 import {
@@ -1554,86 +1558,85 @@ function Board({ canvas }: { canvas: Canvas }) {
         onDragOver={(e) => e.preventDefault()}
         onDrop={onDrop}
       >
-        <div
-          className="canvas-world"
-          style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})` }}
-        >
-          <svg className="canvas-edges" aria-hidden="true">
-            <defs>
-              <marker
-                id="canvas-arrow"
-                viewBox="0 0 10 10"
-                refX="9"
-                refY="5"
-                markerWidth="7"
-                markerHeight="7"
-                orient="auto-start-reverse"
-              >
-                <path d="M0,0 L10,5 L0,10 z" className="canvas-arrowhead" />
-              </marker>
-              <marker
-                id="canvas-arrow-start"
-                viewBox="0 0 10 10"
-                refX="9"
-                refY="5"
-                markerWidth="7"
-                markerHeight="7"
-                orient="auto-start-reverse"
-              >
-                <path d="M0,0 L10,5 L0,10 z" className="canvas-arrowhead" />
-              </marker>
-            </defs>
-            <CanvasEdges
-              edges={data.edges}
-              byId={byId}
-              visibleRect={visibleRect}
-              selectedEdge={selectedEdge}
-              drag={drag?.kind === "connect" || drag?.kind === "reconnect" ? drag : null}
-            />
-            {guides.map((g, i) =>
-              g.axis === "x" ? (
-                <line
-                  key={i}
-                  className="canvas-guide"
-                  x1={g.at}
-                  x2={g.at}
-                  y1={g.from - 20}
-                  y2={g.to + 20}
-                />
-              ) : (
-                <line
-                  key={i}
-                  className="canvas-guide"
-                  y1={g.at}
-                  y2={g.at}
-                  x1={g.from - 20}
-                  x2={g.to + 20}
-                />
-              ),
+        <div className="canvas-cam" style={{ transform: `translate(${view.x}px, ${view.y}px)` }}>
+          <div className="canvas-world" style={{ zoom: view.zoom }}>
+            <svg className="canvas-edges" aria-hidden="true">
+              <defs>
+                <marker
+                  id="canvas-arrow"
+                  viewBox="0 0 10 10"
+                  refX="9"
+                  refY="5"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M0,0 L10,5 L0,10 z" className="canvas-arrowhead" />
+                </marker>
+                <marker
+                  id="canvas-arrow-start"
+                  viewBox="0 0 10 10"
+                  refX="9"
+                  refY="5"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M0,0 L10,5 L0,10 z" className="canvas-arrowhead" />
+                </marker>
+              </defs>
+              <CanvasEdges
+                edges={data.edges}
+                byId={byId}
+                visibleRect={visibleRect}
+                selectedEdge={selectedEdge}
+                drag={drag?.kind === "connect" || drag?.kind === "reconnect" ? drag : null}
+              />
+              {guides.map((g, i) =>
+                g.axis === "x" ? (
+                  <line
+                    key={i}
+                    className="canvas-guide"
+                    x1={g.at}
+                    x2={g.at}
+                    y1={g.from - 20}
+                    y2={g.to + 20}
+                  />
+                ) : (
+                  <line
+                    key={i}
+                    className="canvas-guide"
+                    y1={g.at}
+                    y2={g.at}
+                    x1={g.from - 20}
+                    x2={g.to + 20}
+                  />
+                ),
+              )}
+            </svg>
+            {shown.map((node) => (
+              <NodeView
+                key={node.id}
+                node={node}
+                selected={selected.has(node.id)}
+                editing={editing === node.id}
+                onEditText={callbacksFor(node.id).text}
+                onLabel={callbacksFor(node.id).label}
+                onStopEditing={stopEditing}
+                onOpen={open}
+              />
+            ))}
+            {box && (
+              <div
+                className="canvas-box"
+                style={{
+                  transform: `translate(${box.x}px, ${box.y}px)`,
+                  width: box.width,
+                  height: box.height,
+                }}
+              />
             )}
-          </svg>
-          {shown.map((node) => (
-            <NodeView
-              key={node.id}
-              node={node}
-              selected={selected.has(node.id)}
-              editing={editing === node.id}
-              onEditText={callbacksFor(node.id).text}
-              onLabel={callbacksFor(node.id).label}
-              onStopEditing={stopEditing}
-              onOpen={open}
-            />
-          ))}
-          {box && (
-            <div
-              className="canvas-box"
-              style={{
-                transform: `translate(${box.x}px, ${box.y}px)`,
-                width: box.width,
-                height: box.height,
-              }}
-            />
-          )}
+          </div>
         </div>
         {data.nodes.length === 0 && (
           <div className="canvas-empty">

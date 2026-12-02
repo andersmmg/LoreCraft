@@ -50,18 +50,30 @@
   background-image: radial-gradient(circle, var(--border) 1px, transparent 1.2px);
   cursor: default;
 }
-.canvas-board:focus-visible {
+.canvas-board:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
   box-shadow: inset 0 0 0 2px var(--accent);
 }
 .canvas-board.is-panning {
   cursor: grabbing;
 }
-.canvas-world {
+.canvas-cam {
   position: absolute;
   left: 0;
   top: 0;
   transform-origin: 0 0;
+}
+.canvas-board.is-panning .canvas-cam {
   will-change: transform;
+}
+.canvas-world {
+  position: absolute;
+  left: 0;
+  top: 0;
 }
 .canvas-edges {
   position: absolute;
