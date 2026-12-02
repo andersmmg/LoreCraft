@@ -4,7 +4,7 @@
  * the writer asks, because loading one contacts that site.
  */
 
-import { memo, useEffect, useState, type CSSProperties } from "react";
+import { memo, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 
 import * as api from "../lib/api";
 import { assetInfo, assetUrlNow, type AssetInfo } from "../lib/assets";
@@ -12,6 +12,7 @@ import { t } from "../lib/i18n";
 import type { PmNode } from "../lib/types";
 import { pmToHtml, renderMarkdownSafe } from "../editor/convert";
 import { followRenderedLink } from "../editor/renderedLinks";
+import { usePlaybackUrl } from "../media/usePlaybackUrl";
 import { useDataVersion } from "../state/events";
 import { useTitles } from "../state/project";
 import { canvases } from "./api";
@@ -199,23 +200,38 @@ function AssetCard({ id }: { id: string }) {
   const src = assetUrlNow(id);
   if (info.kind === "pdf") return <PdfCard info={info} />;
   if (info.kind === "audio") return <AudioCard info={info} />;
-  if (info.kind === "video")
-    return (
-      <video
+  const head = (
+    <div className="canvas-card-head">
+      <span className="canvas-kind">{info.kind === "video" ? t("Video") : t("Picture")}</span>
+      <span className="canvas-card-title truncate">{info.label || info.name}</span>
+    </div>
+  );
+  if (info.kind === "video") return <VideoCard info={info} head={head} />;
+  return (
+    <div className="canvas-media-card">
+      {head}
+      <img
         className="canvas-media"
         src={src}
-        controls
-        preload="metadata"
-        aria-label={info.label || info.name}
+        alt={info.description || info.label || info.name}
+        draggable={false}
       />
-    );
+    </div>
+  );
+}
+
+function VideoCard({ info, head }: { info: AssetInfo; head: ReactNode }) {
+  const src = usePlaybackUrl(info.id);
+  const name = info.label || info.name;
   return (
-    <img
-      className="canvas-media"
-      src={src}
-      alt={info.description || info.label || info.name}
-      draggable={false}
-    />
+    <div className="canvas-media-card">
+      {head}
+      {src ? (
+        <video className="canvas-media" src={src} controls preload="metadata" aria-label={name} />
+      ) : (
+        <div className="canvas-placeholder">{t("Loading…")}</div>
+      )}
+    </div>
   );
 }
 

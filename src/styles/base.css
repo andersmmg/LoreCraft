@@ -459,9 +459,22 @@ ol {
   flex-shrink: 0;
   max-width: 60%;
 }
+.menu-side {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+.menu-submenu-arrow {
+  color: var(--text-faint);
+  line-height: 1;
+}
 /* The faint color is too weak to read on a highlighted row. */
 .menu-item:hover:not(:disabled) .menu-shortcut,
 .menu-item.is-active .menu-shortcut,
+.menu-item.is-open .menu-shortcut,
+.menu-item:hover:not(:disabled) .menu-submenu-arrow,
+.menu-item.is-open .menu-submenu-arrow,
 .palette-item.is-selected .menu-shortcut {
   color: var(--text);
 }

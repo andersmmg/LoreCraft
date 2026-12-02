@@ -8,7 +8,14 @@ import type { Node as ProseNode } from "@tiptap/pm/model";
 import { NodeSelection } from "@tiptap/pm/state";
 import type { EditorView, NodeView } from "@tiptap/pm/view";
 
-import { assetInfo, assetUrl, onAssetChanged, relinkVideo, type AssetInfo } from "../../lib/assets";
+import {
+  assetInfo,
+  assetUrl,
+  onAssetChanged,
+  playbackUrl,
+  relinkVideo,
+  type AssetInfo,
+} from "../../lib/assets";
 import * as api from "../../lib/api";
 import { errorMessage, rpc } from "../../lib/rpc";
 import { parseWebUrl, videoSiteName } from "../../media/urls";
@@ -334,9 +341,10 @@ export class VideoView implements NodeView {
 
   private async attachSource(assetId: string) {
     if (!this.video) return;
-    const url = await assetUrl(assetId);
+    const url = new URL(await playbackUrl(assetId));
     // Relinking keeps the id, so a fresh address makes the media stack start over.
-    this.video.src = this.revision ? `${url}?r=${this.revision}` : url;
+    if (this.revision) url.searchParams.set("r", String(this.revision));
+    this.video.src = url.toString();
   }
 
   private async fillMeasure(assetId: string, video: HTMLVideoElement) {

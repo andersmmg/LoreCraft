@@ -9,6 +9,7 @@ pub mod error;
 pub mod indexing;
 pub mod logs;
 pub mod mcp;
+pub mod media_http;
 pub mod media_protocol;
 pub mod paths;
 pub mod rpc;
@@ -336,6 +337,11 @@ async fn media_read(
     Ok(tauri::ipc::Response::new(bytes))
 }
 
+#[tauri::command]
+fn media_http_base(base: State<'_, Option<media_http::Base>>) -> String {
+    base.as_ref().map(media_http::Base::url).unwrap_or_default()
+}
+
 /// A `.lorecraft` path among the launch arguments, from double-clicking a file.
 fn project_arg(args: impl IntoIterator<Item = String>) -> Option<PathBuf> {
     args.into_iter()
@@ -535,7 +541,8 @@ pub fn run() {
             ai::ai_stream,
             ai::ai_cancel,
             media_upload_chunk,
-            media_read
+            media_read,
+            media_http_base
         ])
         .register_asynchronous_uri_scheme_protocol(
             media_protocol::SCHEME,
@@ -582,8 +589,19 @@ pub fn run() {
                 .startup_file
                 .lock()
                 .unwrap_or_else(|e| e.into_inner()) = startup_file;
+            #[cfg(target_os = "linux")]
+            let media_http = match media_http::start(engine.clone()) {
+                Ok(server) => Some(server),
+                Err(error) => {
+                    logs::warn("media.http.start", &[], Some(&error.to_string()));
+                    None
+                }
+            };
+            #[cfg(not(target_os = "linux"))]
+            let media_http: Option<media_http::Base> = None;
             mcp::attach(&engine);
             app.manage(engine);
+            app.manage(media_http);
             build_window(app.handle(), webview_dir)?;
             if paths::is_e2e() {
                 e2e_print(app.handle());
@@ -693,10 +711,14 @@ mod navigation_tests {
         assert_eq!(csp["form-action"], "'none'");
         assert_eq!(csp["base-uri"], "'none'");
         assert_eq!(csp["connect-src"], "ipc: http://ipc.localhost");
+        assert_eq!(
+            csp["media-src"],
+            "'self' blob: http://lbasset.localhost lbasset: http://127.0.0.1:*"
+        );
         for (directive, value) in csp.as_object().unwrap() {
             let value = value.as_str().unwrap();
             assert!(!value.contains("unsafe-eval"), "{directive}");
-            if directive != "frame-src" {
+            if directive != "frame-src" && directive != "media-src" {
                 assert!(
                     !value.contains("https:") && !value.contains('*'),
                     "{directive}: {value}"

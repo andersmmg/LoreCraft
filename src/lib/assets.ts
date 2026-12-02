@@ -87,6 +87,18 @@ export function assetUrl(id: string): Promise<string> {
   return Promise.resolve(assetUrlNow(id));
 }
 
+/**
+ * A URL a sound or video element can play. WebKitGTK can't play media from the asset scheme
+ * apparently, so on Linux a loopback server will serve it (src-tauri/src/media_http.rs).
+ * Otherwise it's the ordinary asset URL
+ */
+export async function playbackUrl(id: string): Promise<string> {
+  const base = await invoke<string>("media_http_base").catch(() => "");
+  const url = base ? `${base}${id}` : convertFileSrc(id, SCHEME);
+  const revision = revisions.get(id);
+  return revision ? `${url}?v=${revision}` : url;
+}
+
 /** Kept for callers from when URLs were blobs. A URL now holds nothing that needs releasing. */
 export function clearAssetCache() {}
 

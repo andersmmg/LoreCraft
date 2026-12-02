@@ -9,6 +9,7 @@ const {
   assetUrlNow,
   noteAssetChanged,
   onAssetChanged,
+  playbackUrl,
   readAssetBase64,
   readAssetBytes,
   readAssetChunks,
@@ -29,6 +30,24 @@ describe("assetUrl", () => {
   it("names the asset on its own scheme", async () => {
     await expect(assetUrl("abc")).resolves.toBe("http://lbasset.localhost/abc");
     expect(convertFileSrc).toHaveBeenCalledWith("abc", "lbasset");
+  });
+});
+
+describe("playbackUrl", () => {
+  beforeEach(() => {
+    invoke.mockReset();
+    convertFileSrc.mockClear();
+  });
+
+  it("uses the loopback server when the native side has one", async () => {
+    invoke.mockResolvedValueOnce("http://127.0.0.1:43210/token/");
+    await expect(playbackUrl("clip")).resolves.toBe("http://127.0.0.1:43210/token/clip");
+    expect(invoke).toHaveBeenCalledWith("media_http_base");
+  });
+
+  it("falls back to the asset scheme where that server is not running", async () => {
+    invoke.mockRejectedValueOnce(new Error("no server"));
+    await expect(playbackUrl("clip")).resolves.toBe("http://lbasset.localhost/clip");
   });
 });
 

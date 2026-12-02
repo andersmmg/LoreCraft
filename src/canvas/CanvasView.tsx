@@ -533,23 +533,26 @@ function Board({ canvas }: { canvas: Canvas }) {
   );
 
   const setColor = useCallback(
-    (color: string | undefined) => {
+    (color: string | undefined, ids: Iterable<string>, edge: string | null) => {
       let next = dataRef.current;
-      if (selectedEdge) next = updateEdge(next, selectedEdge, { color });
-      for (const id of selected) next = updateNode(next, id, { color });
+      if (edge) next = updateEdge(next, edge, { color });
+      for (const id of ids) next = updateNode(next, id, { color });
       commit(next);
     },
-    [commit, selected, selectedEdge],
+    [commit],
   );
 
-  const customColor = useCallback(async () => {
-    const value = await promptText({
-      title: t("Custom color"),
-      label: t("Hex color, such as #3366cc"),
-      validate: (v) => (/^#[0-9a-f]{6}$/i.test(v.trim()) ? null : t("Use # and six hex digits.")),
-    });
-    if (value) setColor(value.trim().toLowerCase());
-  }, [setColor]);
+  const customColor = useCallback(
+    async (ids: Iterable<string>, edge: string | null) => {
+      const value = await promptText({
+        title: t("Custom color"),
+        label: t("Hex color, such as #3366cc"),
+        validate: (v) => (/^#[0-9a-f]{6}$/i.test(v.trim()) ? null : t("Use # and six hex digits.")),
+      });
+      if (value) setColor(value.trim().toLowerCase(), ids, edge);
+    },
+    [setColor],
+  );
 
   const editEdgeLabel = useCallback(
     async (edgeId: string) => {
@@ -635,9 +638,13 @@ function Board({ canvas }: { canvas: Canvas }) {
         return;
       }
       const ref = parseRef(node.file);
-      if (ref?.kind === "page" || ref?.kind === "scene") {
+      if (ref?.kind === "scene") {
+        const id = await pickScene();
+        if (id)
+          commit(updateNode(dataRef.current, nodeId, { file: formatRef({ kind: "scene", id }) }));
+      } else if (ref?.kind === "page") {
         const byKey = useTitles.getState().byKey;
-        const current = ref.kind === "page" ? useTitles.getState().byId.get(ref.id)?.title : "";
+        const current = useTitles.getState().byId.get(ref.id)?.title;
         const name = await promptText({
           title: t("Show another page"),
           label: t("Page title"),
@@ -725,7 +732,10 @@ function Board({ canvas }: { canvas: Canvas }) {
         )
       ) {
         if (!e.ctrlKey && !space.current) {
-          const scroller = (e.target as HTMLElement).closest<HTMLElement>(".canvas-card-body");
+          const target = e.target as HTMLElement;
+          const area = target.closest<HTMLElement>(".canvas-text-editor");
+          if (area && area.scrollHeight > area.clientHeight) return;
+          const scroller = target.closest<HTMLElement>(".canvas-card-body");
           if (scroller && scroller.scrollHeight > scroller.clientHeight) return;
         }
       }
@@ -1013,13 +1023,13 @@ function Board({ canvas }: { canvas: Canvas }) {
 
   // ---- Menus ---------------------------------------------------------------------------------
 
-  const colorItems = (): ContextMenuItem[] => [
+  const colorItems = (ids: Iterable<string>, edge: string | null = null): ContextMenuItem[] => [
     ...PRESETS.map((p) => ({
       label: t("Color: {name}", { name: presetName(p) }),
-      run: () => setColor(p),
+      run: () => setColor(p, ids, edge),
     })),
-    { label: t("Custom color…"), run: () => void customColor() },
-    { label: t("Remove color"), run: () => setColor(undefined) },
+    { label: t("Custom color…"), run: () => void customColor(ids, edge) },
+    { label: t("Remove color"), run: () => setColor(undefined, ids, edge) },
   ];
 
   const showMenu = (x: number, y: number, at: Point) => {
@@ -1029,23 +1039,31 @@ function Board({ canvas }: { canvas: Canvas }) {
     if (hit) {
       const ids = selected.has(hit.id) ? selected : new Set([hit.id]);
       if (!selected.has(hit.id)) select(ids);
+      const ref = hit.type === "file" ? parseRef(hit.file) : null;
+      const changeSourceLabel =
+        ref?.kind === "scene"
+          ? t("Change scene…")
+          : ref?.kind === "asset"
+            ? t("Change media…")
+            : null;
       items = [
         {
           label: t("Edit"),
           shortcut: "Enter",
           run: () => (hit.type === "link" ? void changeSource(hit.id) : editOrOpen(hit)),
         },
-        ...(hit.type === "file" && parseRef(hit.file)
-          ? [{ label: t("Open"), run: () => open(parseRef(hit.file)!) }]
+        ...(ref?.kind === "page"
+          ? [{ label: t("Change page…"), run: () => void changeSource(hit.id) }]
           : []),
+        ...(ref ? [{ label: t("Open"), run: () => open(ref) }] : []),
         { label: t("Fit to content"), run: () => fitToContent(ids) },
         { label: t("Copy"), shortcut: "Ctrl+C", run: () => void copySelection(false) },
         { label: t("Cut"), shortcut: "Ctrl+X", run: () => void copySelection(true) },
         ...(hit.type === "text"
-          ? [{ label: t("Turn into a wiki page…"), run: () => void turnIntoPage(hit.id) }]
+          ? [{ label: t("Turn into page…"), run: () => void turnIntoPage(hit.id) }]
           : []),
-        ...(hit.type === "file" || hit.type === "link"
-          ? [{ label: t("Change what it shows…"), run: () => void changeSource(hit.id) }]
+        ...(changeSourceLabel
+          ? [{ label: changeSourceLabel, run: () => void changeSource(hit.id) }]
           : []),
         { label: t("Group"), shortcut: "Ctrl+G", run: groupSelected },
         { label: t("Duplicate"), shortcut: "Ctrl+D", run: duplicateSelected },
@@ -1063,7 +1081,7 @@ function Board({ canvas }: { canvas: Canvas }) {
               { label: t("Arrange in a grid"), run: () => arrange("grid") },
             ]
           : []),
-        ...colorItems(),
+        { label: t("Color"), items: colorItems(ids) },
         { label: t("Delete"), shortcut: "Delete", run: removeSelected },
       ];
     } else if (edgeHit) {
@@ -1072,7 +1090,7 @@ function Board({ canvas }: { canvas: Canvas }) {
         { label: t("Copy"), shortcut: "Ctrl+C", run: () => void copySelection(false) },
         { label: t("Arrow at start"), run: () => toggleArrow(edgeHit, "from") },
         { label: t("Arrow at end"), run: () => toggleArrow(edgeHit, "to") },
-        ...colorItems(),
+        { label: t("Color"), items: colorItems([], edgeHit) },
         { label: t("Delete"), shortcut: "Delete", run: removeSelected },
       ];
     } else {

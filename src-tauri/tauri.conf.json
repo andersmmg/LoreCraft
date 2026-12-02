@@ -18,7 +18,7 @@
         "worker-src": "'self'",
         "style-src": "'self' 'unsafe-inline'",
         "img-src": "'self' data: blob: http://lbasset.localhost lbasset:",
-        "media-src": "'self' blob: http://lbasset.localhost lbasset:",
+        "media-src": "'self' blob: http://lbasset.localhost lbasset: http://127.0.0.1:*",
         "font-src": "'self' data:",
         "connect-src": "ipc: http://ipc.localhost",
         "object-src": "'none'",

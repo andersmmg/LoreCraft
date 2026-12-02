@@ -14,7 +14,8 @@ import { t } from "../lib/i18n";
 export interface ContextMenuItem {
   label: string;
   shortcut?: string;
-  run: () => void;
+  run?: () => void;
+  items?: ContextMenuItem[];
 }
 
 interface Open {
@@ -24,6 +25,18 @@ interface Open {
   items: ContextMenuItem[];
   /** Where keyboard focus goes back to. */
   returnTo: HTMLElement | null;
+}
+
+interface Submenu {
+  index: number;
+  label: string;
+  items: ContextMenuItem[];
+  anchorLeft: number;
+  anchorRight: number;
+  anchorTop: number;
+  left: number;
+  top: number;
+  focus: boolean;
 }
 
 const useMenu = create<{ open: Open | null }>(() => ({ open: null }));
@@ -42,7 +55,9 @@ function closeMenu() {
 
 function OpenMenu({ menu }: { menu: Open }) {
   const ref = useRef<HTMLDivElement>(null);
+  const submenuRef = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState({ left: menu.x, top: menu.y });
+  const [submenu, setSubmenu] = useState<Submenu | null>(null);
 
   useLayoutEffect(() => {
     const box = ref.current?.getBoundingClientRect();
@@ -55,9 +70,25 @@ function OpenMenu({ menu }: { menu: Open }) {
     ref.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
   }, [menu]);
 
+  useLayoutEffect(() => {
+    const el = submenuRef.current;
+    if (!submenu || !el) return;
+    const box = el.getBoundingClientRect();
+    let left = submenu.anchorRight - 2;
+    if (left + box.width > window.innerWidth - 8) left = submenu.anchorLeft - box.width + 2;
+    left = Math.max(8, left);
+    const top = Math.max(8, Math.min(submenu.anchorTop, window.innerHeight - box.height - 8));
+    if (left !== submenu.left || top !== submenu.top) {
+      setSubmenu({ ...submenu, left, top });
+      return;
+    }
+    if (submenu.focus) el.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+  }, [submenu]);
+
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) closeMenu();
+      const target = e.target as Node;
+      if (!ref.current?.contains(target) && !submenuRef.current?.contains(target)) closeMenu();
     };
     window.addEventListener("mousedown", onDown);
     window.addEventListener("blur", closeMenu);
@@ -67,44 +98,144 @@ function OpenMenu({ menu }: { menu: Open }) {
     };
   }, []);
 
+  const rows = () => [...(ref.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
+
+  const focusRow = (index: number) => rows()[index]?.focus();
+
+  const showSubmenu = (index: number, row: HTMLElement, focus: boolean) => {
+    const items = menu.items[index]?.items;
+    if (!items?.length) return;
+    const box = row.getBoundingClientRect();
+    setSubmenu({
+      index,
+      label: menu.items[index]!.label,
+      items,
+      anchorLeft: box.left,
+      anchorRight: box.right,
+      anchorTop: box.top,
+      left: box.right - 2,
+      top: box.top,
+      focus,
+    });
+  };
+
+  const move = (list: HTMLElement[], step: number) => {
+    const at = list.indexOf(document.activeElement as HTMLElement);
+    list[(at + step + list.length) % list.length]?.focus();
+  };
+
   return (
-    <div
-      ref={ref}
-      className="menu-popup context-menu"
-      role="menu"
-      aria-label={menu.label}
-      style={{ position: "fixed", left: position.left, top: position.top, right: "auto" }}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          e.stopPropagation();
-          closeMenu();
-        } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-          e.preventDefault();
-          const items = [
-            ...(ref.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []),
-          ];
-          const at = items.indexOf(document.activeElement as HTMLElement);
-          items[(at + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus();
-        }
-      }}
-    >
-      {menu.items.map((item, index) => (
-        <button
-          // A history list can name one page twice.
-          key={`${index}:${item.label}`}
-          type="button"
-          className="menu-item"
-          role="menuitem"
-          onClick={() => {
-            closeMenu();
-            item.run();
+    <>
+      <div
+        ref={ref}
+        className="menu-popup context-menu"
+        role="menu"
+        aria-label={menu.label}
+        style={{ position: "fixed", left: position.left, top: position.top, right: "auto" }}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            e.stopPropagation();
+            if (submenu) {
+              setSubmenu(null);
+              focusRow(submenu.index);
+            } else closeMenu();
+          } else if (e.key === "ArrowRight") {
+            const list = rows();
+            const at = list.indexOf(document.activeElement as HTMLElement);
+            const row = list[at];
+            if (!row || !menu.items[at]?.items?.length) return;
+            e.preventDefault();
+            showSubmenu(at, row, true);
+          } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            const list = rows();
+            const at = list.indexOf(document.activeElement as HTMLElement);
+            const next = (at + (e.key === "ArrowDown" ? 1 : -1) + list.length) % list.length;
+            const row = list[next];
+            row?.focus();
+            if (row && menu.items[next]?.items?.length) showSubmenu(next, row, false);
+            else setSubmenu(null);
+          }
+        }}
+      >
+        {menu.items.map((item, index) => {
+          const hasSubmenu = !!item.items?.length;
+          return (
+            <button
+              // A history list can name one page twice.
+              key={`${index}:${item.label}`}
+              type="button"
+              className={`menu-item${submenu?.index === index ? " is-open" : ""}`}
+              role="menuitem"
+              aria-haspopup={hasSubmenu ? "menu" : undefined}
+              aria-expanded={hasSubmenu ? submenu?.index === index : undefined}
+              onMouseEnter={(e) => {
+                if (hasSubmenu) showSubmenu(index, e.currentTarget, false);
+                else setSubmenu(null);
+              }}
+              onClick={(e) => {
+                if (hasSubmenu) {
+                  showSubmenu(index, e.currentTarget, true);
+                  return;
+                }
+                closeMenu();
+                item.run?.();
+              }}
+            >
+              <span>{item.label}</span>
+              <span className="menu-side">
+                {item.shortcut && <span className="menu-shortcut">{item.shortcut}</span>}
+                {hasSubmenu && (
+                  <span className="menu-submenu-arrow" aria-hidden="true">
+                    ›
+                  </span>
+                )}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {submenu && (
+        <div
+          ref={submenuRef}
+          className="menu-popup context-submenu"
+          role="menu"
+          aria-label={submenu.label}
+          style={{ position: "fixed", left: submenu.left, top: submenu.top, right: "auto" }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" || e.key === "ArrowLeft") {
+              e.preventDefault();
+              e.stopPropagation();
+              const index = submenu.index;
+              setSubmenu(null);
+              focusRow(index);
+            } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+              e.preventDefault();
+              const list = [
+                ...(submenuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []),
+              ];
+              move(list, e.key === "ArrowDown" ? 1 : -1);
+            }
           }}
         >
-          <span>{item.label}</span>
-          {item.shortcut && <span className="menu-shortcut">{item.shortcut}</span>}
-        </button>
-      ))}
-    </div>
+          {submenu.items.map((item, index) => (
+            <button
+              key={`${index}:${item.label}`}
+              type="button"
+              className="menu-item"
+              role="menuitem"
+              onClick={() => {
+                closeMenu();
+                item.run?.();
+              }}
+            >
+              <span>{item.label}</span>
+              {item.shortcut && <span className="menu-shortcut">{item.shortcut}</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </>
   );
 }
 

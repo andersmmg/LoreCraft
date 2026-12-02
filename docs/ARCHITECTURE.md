@@ -37,7 +37,7 @@ React UI (WebView2)                    Rust engine (src-tauri)
 | `src-tauri/src/rpc/extras.rs` | extras | Maps, relationships, dictionary |
 | `src-tauri/src/rpc/ideas.rs` | inbox | The idea inbox |
 | `src-tauri/src/rpc/family.rs` | extras | Relationship kinds, family fields kept in step, family tree data |
-| `src-tauri/src/rpc/media.rs`, `media_protocol.rs` | media | Asset storage, uploads, the `lbasset` scheme |
+| `src-tauri/src/rpc/media.rs`, `media_protocol.rs`, `media_http.rs` | media | Asset storage, uploads, the `lbasset` scheme, and Linux's loopback player |
 | `src/canvas/`, `src-tauri/src/rpc/canvas.rs` | canvas | Canvases (JSON Canvas boards) and the `canvasEmbed` preview |
 | `src-tauri/src/rpc/comments.rs` | notes | Comments and to-dos attached to text |
 | `src-tauri/src/mcp/`, `src-tauri/src/rpc/mcp.rs`, `src/mcp/` | mcp | Server for AI tools outside the app, and the Outside suggestions screen. See `docs/MCP.md` |
@@ -394,6 +394,12 @@ Each chunk is its own transaction, so the rest of the app saves between them. A 
 ranges, so video seeking works. A URL holds only an asset id. Reads use their own read-only
 connection beside the session's, which WAL allows, so they never wait on or hold the
 session lock. Get a URL from `assetUrl(id)`, never by building one.
+
+WebKitGTK's media player can't play from a custom scheme, it reports 
+`MEDIA_ERR_SRC_NOT_SUPPORTED` no matter what. On Linux, sounds and videos will load from 
+`media_http.rs`, a loopback HTTP server the GStreamer source can play from. Everything else 
+keeps using the normal scheme. `playbackUrl(id)` in `src/lib/assets.ts` picks the right 
+one to use.
 
 **Linked videos.** `assets.external_path` holds the path, and the file is streamed from disk
 through its asset id. A path must come from a dialog to be linked. A project file can come

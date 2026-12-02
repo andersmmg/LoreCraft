@@ -29,6 +29,7 @@ import { describeFigures, type FigureInfo } from "../editor/convert";
 import { flushAllEditors } from "../editor/saving";
 import * as api from "../lib/api";
 import { assetUrlNow, noteAssetChanged, uploadAsset } from "../lib/assets";
+import { usePlaybackUrl } from "./usePlaybackUrl";
 import { t } from "../lib/i18n";
 import { errorMessage, rpc } from "../lib/rpc";
 import { confirm, showDialog } from "../shell/dialogs";
@@ -199,6 +200,7 @@ function PdfFirstPage({ id, name }: { id: string; name: string }) {
 function Preview({ item }: { item: LibraryItem }) {
   useLocale();
   const [failed, setFailed] = useState(false);
+  const playbackSrc = usePlaybackUrl(item.id);
   if (item.missing || failed) {
     return (
       <div className="media-notice" role="status">
@@ -232,7 +234,7 @@ function Preview({ item }: { item: LibraryItem }) {
     return (
       <audio
         className="media-detail-audio"
-        src={url}
+        src={playbackSrc ?? undefined}
         controls
         preload="metadata"
         aria-label={item.label || item.name}
@@ -250,7 +252,7 @@ function Preview({ item }: { item: LibraryItem }) {
   ) : (
     <video
       className="media-detail-preview"
-      src={url}
+      src={playbackSrc ?? undefined}
       controls
       preload="metadata"
       onError={onError}
