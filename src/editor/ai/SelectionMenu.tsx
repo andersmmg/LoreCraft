@@ -765,6 +765,14 @@ export function SelectionMenu({ editor, source }: { editor: Editor; source: Edit
       pointerDown.current = true;
       setSelected(null);
     };
+    const outsideDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node) || dom.contains(target)) return;
+      if (target instanceof Element && target.closest(".ai-menu")) return;
+      pointerDown.current = false;
+      window.clearTimeout(timer.current);
+      setSelected(null);
+    };
     const up = () => {
       if (pointerDown.current) {
         pointerDown.current = false;
@@ -781,11 +789,13 @@ export function SelectionMenu({ editor, source }: { editor: Editor; source: Edit
     editor.on("selectionUpdate", refresh);
     editor.on("transaction", changed);
     dom.addEventListener("pointerdown", down);
+    window.addEventListener("pointerdown", outsideDown);
     window.addEventListener("pointerup", up);
     return () => {
       editor.off("selectionUpdate", refresh);
       editor.off("transaction", changed);
       dom.removeEventListener("pointerdown", down);
+      window.removeEventListener("pointerdown", outsideDown);
       window.removeEventListener("pointerup", up);
       window.clearTimeout(timer.current);
     };
