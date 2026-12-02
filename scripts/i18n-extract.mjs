@@ -10,13 +10,13 @@
  * language, add a catalog and a line to INTERFACE_LANGUAGES in src/lib/i18n.ts.
  */
 
-import { readdirSync, readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const SOURCE = join(ROOT, 'src');
-const LOCALES = join(SOURCE, 'locales');
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const SOURCE = join(ROOT, "src");
+const LOCALES = join(SOURCE, "locales");
 
 function sourceFiles(dir) {
   const files = [];
@@ -32,19 +32,20 @@ function sourceFiles(dir) {
 }
 
 /** The first argument of each `t(...)` call, when it is a plain string as it must be. */
-const CALL = /(?<![\w$.])t\(\s*(?:'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\$]|\\.)*)`)/g;
+const CALL =
+  /(?<![\w$.])t\(\s*(?:'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\$]|\\.)*)`)/g;
 
 function unescape(text) {
-  return text.replace(/\\(.)/gs, (_, c) => ({ n: '\n', t: '\t' })[c] ?? c);
+  return text.replace(/\\(.)/gs, (_, c) => ({ n: "\n", t: "\t" })[c] ?? c);
 }
 
 export function extract() {
   const found = new Map();
   for (const file of sourceFiles(SOURCE)) {
-    const code = readFileSync(file, 'utf8');
+    const code = readFileSync(file, "utf8");
     for (const match of code.matchAll(CALL)) {
       const text = unescape(match[1] ?? match[2] ?? match[3]);
-      if (!found.has(text)) found.set(text, file.slice(ROOT.length + 1).replaceAll('\\', '/'));
+      if (!found.has(text)) found.set(text, file.slice(ROOT.length + 1).replaceAll("\\", "/"));
     }
   }
   return found;
@@ -53,16 +54,21 @@ export function extract() {
 /** What each catalog lacks, what it holds for no reason, and placeholders that do not match. */
 export function report() {
   const texts = extract();
-  const placeholders = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',');
+  const placeholders = (text) =>
+    [...text.matchAll(/\{(\w+)\}/g)]
+      .map((m) => m[1])
+      .sort()
+      .join(",");
   const languages = {};
   for (const name of readdirSync(LOCALES)) {
-    if (!name.endsWith('.json')) continue;
+    if (!name.endsWith(".json")) continue;
     const code = name.slice(0, -5);
-    const catalog = JSON.parse(readFileSync(join(LOCALES, name), 'utf8'));
+    const catalog = JSON.parse(readFileSync(join(LOCALES, name), "utf8"));
     // Module catalogs in locales/<code>/ add to the main one.
     try {
       for (const part of readdirSync(join(LOCALES, code))) {
-        if (part.endsWith('.json')) Object.assign(catalog, JSON.parse(readFileSync(join(LOCALES, code, part), 'utf8')));
+        if (part.endsWith(".json"))
+          Object.assign(catalog, JSON.parse(readFileSync(join(LOCALES, code, part), "utf8")));
       }
     } catch {
       // No module catalogs for this language.
@@ -70,7 +76,9 @@ export function report() {
     languages[code] = {
       missing: [...texts.keys()].filter((text) => !catalog[text]),
       unused: Object.keys(catalog).filter((text) => !texts.has(text)),
-      badPlaceholders: Object.keys(catalog).filter((text) => texts.has(text) && placeholders(catalog[text]) !== placeholders(text)),
+      badPlaceholders: Object.keys(catalog).filter(
+        (text) => texts.has(text) && placeholders(catalog[text]) !== placeholders(text),
+      ),
     };
   }
   return { texts, languages };
@@ -78,7 +86,7 @@ export function report() {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { texts, languages } = report();
-  if (process.argv.includes('--list')) {
+  if (process.argv.includes("--list")) {
     for (const [text, file] of texts) console.log(`${file}\t${text}`);
   } else {
     console.log(`${texts.size} texts to translate`);
@@ -90,6 +98,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       for (const text of badPlaceholders) console.log(`  different placeholders: ${text}`);
       problems += missing.length + badPlaceholders.length;
     }
-    if (process.argv.includes('--check') && problems > 0) process.exit(1);
+    if (process.argv.includes("--check") && problems > 0) process.exit(1);
   }
 }

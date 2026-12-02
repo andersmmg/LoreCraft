@@ -6,13 +6,13 @@
 //
 // `--exe <path>` zips a different build, `--out <path>` writes the zip somewhere else.
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, resolve, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { crc32, deflateRawSync } from 'node:zlib';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { crc32, deflateRawSync } from "node:zlib";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const TAURI = join(ROOT, 'src-tauri');
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const TAURI = join(ROOT, "src-tauri");
 
 function option(name) {
   const at = process.argv.indexOf(name);
@@ -20,16 +20,19 @@ function option(name) {
 }
 
 function findExe() {
-  const given = option('--exe');
+  const given = option("--exe");
   const candidates = given
     ? [resolve(given)]
     : [
-        process.env.CARGO_TARGET_DIR && join(process.env.CARGO_TARGET_DIR, 'release', 'lorecraft.exe'),
-        join(TAURI, 'target', 'release', 'lorecraft.exe'),
+        process.env.CARGO_TARGET_DIR &&
+          join(process.env.CARGO_TARGET_DIR, "release", "lorecraft.exe"),
+        join(TAURI, "target", "release", "lorecraft.exe"),
       ].filter(Boolean);
   const found = candidates.find((p) => existsSync(p));
   if (!found) {
-    console.error(`No release build. Run "npm run app:release" first. Looked in:\n${candidates.join('\n')}`);
+    console.error(
+      `No release build. Run "npm run app:release" first. Looked in:\n${candidates.join("\n")}`,
+    );
     process.exit(1);
   }
   return found;
@@ -62,24 +65,28 @@ function collect(exe, version) {
   const files = new Map();
   const addFrom = (zipPath, diskPath) => {
     if (statSync(diskPath).isDirectory()) {
-      for (const name of readdirSync(diskPath).sort()) addFrom(`${zipPath}/${name}`, join(diskPath, name));
+      for (const name of readdirSync(diskPath).sort())
+        addFrom(`${zipPath}/${name}`, join(diskPath, name));
     } else {
-      files.set(zipPath.replace(/^\/+/, '').replace(/\/+/g, '/'), readFileSync(diskPath));
+      files.set(zipPath.replace(/^\/+/, "").replace(/\/+/g, "/"), readFileSync(diskPath));
     }
   };
-  addFrom('lorecraft.exe', exe);
-  const config = JSON.parse(readFileSync(join(TAURI, 'tauri.conf.json'), 'utf8'));
+  addFrom("lorecraft.exe", exe);
+  const config = JSON.parse(readFileSync(join(TAURI, "tauri.conf.json"), "utf8"));
   const resources = config.bundle?.resources ?? {};
-  const entries = Array.isArray(resources) ? resources.map((p) => [p, p]) : Object.entries(resources);
-  for (const [from, to] of entries) addFrom(to.replace(/\/$/, ''), join(TAURI, from));
-  addFrom('LICENSE', join(ROOT, 'LICENSE'));
-  files.set('README.txt', Buffer.from(README(version).replace(/\n/g, '\r\n')));
-  files.set('portable', Buffer.alloc(0));
+  const entries = Array.isArray(resources)
+    ? resources.map((p) => [p, p])
+    : Object.entries(resources);
+  for (const [from, to] of entries) addFrom(to.replace(/\/$/, ""), join(TAURI, from));
+  addFrom("LICENSE", join(ROOT, "LICENSE"));
+  files.set("README.txt", Buffer.from(README(version).replace(/\n/g, "\r\n")));
+  files.set("portable", Buffer.alloc(0));
   return files;
 }
 
 function dosTime(date) {
-  const time = (date.getHours() << 11) | (date.getMinutes() << 5) | Math.floor(date.getSeconds() / 2);
+  const time =
+    (date.getHours() << 11) | (date.getMinutes() << 5) | Math.floor(date.getSeconds() / 2);
   const day = ((date.getFullYear() - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate();
   return { time, day };
 }
@@ -91,7 +98,7 @@ export function zip(files, when = new Date()) {
   const central = [];
   let offset = 0;
   for (const [path, data] of files) {
-    const name = Buffer.from(path, 'utf8');
+    const name = Buffer.from(path, "utf8");
     const packed = deflateRawSync(data, { level: 9 });
     const deflate = packed.length < data.length;
     const body = deflate ? packed : data;
@@ -137,15 +144,22 @@ export function zip(files, when = new Date()) {
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
-  const version = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
+  const version = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).version;
   const exe = findExe();
   const out = resolve(
-    option('--out') ??
-      join(TAURI, 'target', 'release', 'bundle', 'portable', `LoreCraft_${version}_x64-portable.zip`),
+    option("--out") ??
+      join(
+        TAURI,
+        "target",
+        "release",
+        "bundle",
+        "portable",
+        `LoreCraft_${version}_x64-portable.zip`,
+      ),
   );
   const files = collect(exe, version);
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, zip(files));
-  const shown = relative(ROOT, out).split(sep).join('/');
+  const shown = relative(ROOT, out).split(sep).join("/");
   console.log(`${shown}: ${files.size} files, ${(statSync(out).size / 1e6).toFixed(1)} MB`);
 }

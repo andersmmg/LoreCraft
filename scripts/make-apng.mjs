@@ -7,12 +7,12 @@
 // with a few blended frames. Only the part of a frame that changed is stored, so held
 // screens cost almost nothing.
 
-import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { crc32, deflateSync, inflateSync } from 'node:zlib';
+import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { crc32, deflateSync, inflateSync } from "node:zlib";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 
 // ---------------------------------------------------------------------------
@@ -20,11 +20,11 @@ const SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 // ---------------------------------------------------------------------------
 
 function chunksOf(buf) {
-  if (!buf.subarray(0, 8).equals(SIGNATURE)) throw new Error('Not a PNG');
+  if (!buf.subarray(0, 8).equals(SIGNATURE)) throw new Error("Not a PNG");
   const out = [];
-  for (let at = 8; at < buf.length; ) {
+  for (let at = 8; at < buf.length;) {
     const length = buf.readUInt32BE(at);
-    const type = buf.toString('latin1', at + 4, at + 8);
+    const type = buf.toString("latin1", at + 4, at + 8);
     out.push({ type, data: buf.subarray(at + 8, at + 8 + length) });
     at += 12 + length;
   }
@@ -90,12 +90,13 @@ function toRgb(raw, width, height, colorType) {
 /** Reads an 8-bit, non-interlaced PNG as RGB. */
 export function readPng(buf) {
   const chunks = chunksOf(buf);
-  const ihdr = chunks.find((c) => c.type === 'IHDR').data;
+  const ihdr = chunks.find((c) => c.type === "IHDR").data;
   const width = ihdr.readUInt32BE(0);
   const height = ihdr.readUInt32BE(4);
   const [depth, colorType, , , interlace] = ihdr.subarray(8, 13);
-  if (depth !== 8 || interlace !== 0 || !CHANNELS[colorType]) throw new Error('Only 8-bit, non-interlaced grey or RGB(A) PNGs are read');
-  const idat = Buffer.concat(chunks.filter((c) => c.type === 'IDAT').map((c) => c.data));
+  if (depth !== 8 || interlace !== 0 || !CHANNELS[colorType])
+    throw new Error("Only 8-bit, non-interlaced grey or RGB(A) PNGs are read");
+  const idat = Buffer.concat(chunks.filter((c) => c.type === "IDAT").map((c) => c.data));
   const raw = unfilter(inflateSync(idat), width, height, CHANNELS[colorType]);
   return { width, height, rgb: toRgb(raw, width, height, colorType) };
 }
@@ -103,12 +104,12 @@ export function readPng(buf) {
 /** Decodes every frame of an APNG to full RGB images, with their delays in ms. */
 export function readApng(buf) {
   const chunks = chunksOf(buf);
-  const ihdr = chunks.find((c) => c.type === 'IHDR').data;
+  const ihdr = chunks.find((c) => c.type === "IHDR").data;
   const width = ihdr.readUInt32BE(0);
   const height = ihdr.readUInt32BE(4);
   const colorType = ihdr[9];
-  const actl = chunks.find((c) => c.type === 'acTL');
-  if (!actl) throw new Error('No acTL: not animated');
+  const actl = chunks.find((c) => c.type === "acTL");
+  if (!actl) throw new Error("No acTL: not animated");
   const declared = actl.data.readUInt32BE(0);
   const canvas = Buffer.alloc(width * height * 3);
   const frames = [];
@@ -119,29 +120,36 @@ export function readApng(buf) {
     const { fw, fh, fx, fy, delay, parts } = current;
     const raw = unfilter(inflateSync(Buffer.concat(parts)), fw, fh, CHANNELS[colorType]);
     const rgb = toRgb(raw, fw, fh, colorType);
-    for (let y = 0; y < fh; y += 1) rgb.copy(canvas, ((fy + y) * width + fx) * 3, y * fw * 3, (y + 1) * fw * 3);
+    for (let y = 0; y < fh; y += 1)
+      rgb.copy(canvas, ((fy + y) * width + fx) * 3, y * fw * 3, (y + 1) * fw * 3);
     frames.push({ delay, rgb: Buffer.from(canvas) });
     current = null;
   };
   for (const { type, data } of chunks) {
-    if (type === 'fcTL' || type === 'fdAT') {
+    if (type === "fcTL" || type === "fdAT") {
       const s = data.readUInt32BE(0);
       if (s !== seq + 1) throw new Error(`Sequence number ${s} after ${seq}`);
       seq = s;
     }
-    if (type === 'fcTL') {
+    if (type === "fcTL") {
       flush();
       const den = data.readUInt16BE(22) || 100;
       current = {
-        fw: data.readUInt32BE(4), fh: data.readUInt32BE(8), fx: data.readUInt32BE(12), fy: data.readUInt32BE(16),
-        delay: (data.readUInt16BE(20) * 1000) / den, parts: [],
+        fw: data.readUInt32BE(4),
+        fh: data.readUInt32BE(8),
+        fx: data.readUInt32BE(12),
+        fy: data.readUInt32BE(16),
+        delay: (data.readUInt16BE(20) * 1000) / den,
+        parts: [],
       };
-      if (current.fx + current.fw > width || current.fy + current.fh > height) throw new Error('Frame outside the image');
-    } else if (type === 'IDAT' && current) current.parts.push(data);
-    else if (type === 'fdAT') current.parts.push(data.subarray(4));
+      if (current.fx + current.fw > width || current.fy + current.fh > height)
+        throw new Error("Frame outside the image");
+    } else if (type === "IDAT" && current) current.parts.push(data);
+    else if (type === "fdAT") current.parts.push(data.subarray(4));
   }
   flush();
-  if (frames.length !== declared) throw new Error(`acTL says ${declared} frames, found ${frames.length}`);
+  if (frames.length !== declared)
+    throw new Error(`acTL says ${declared} frames, found ${frames.length}`);
   return { width, height, frames };
 }
 
@@ -152,7 +160,7 @@ export function readApng(buf) {
 function chunk(type, data) {
   const head = Buffer.alloc(8);
   head.writeUInt32BE(data.length, 0);
-  head.write(type, 4, 'latin1');
+  head.write(type, 4, "latin1");
   const crc = Buffer.alloc(4);
   crc.writeUInt32BE(crc32(Buffer.concat([head.subarray(4), data])) >>> 0);
   return Buffer.concat([head, data, crc]);
@@ -188,7 +196,7 @@ function filterRegion(rgb, width, x0, y0, w, h) {
         cand.copy(out, y * (stride + 1) + 1);
       }
     }
-    if (best < 0) throw new Error('unreachable');
+    if (best < 0) throw new Error("unreachable");
     line.copy(prev);
   }
   return deflateSync(out, { level: 9, memLevel: 9 });
@@ -230,14 +238,17 @@ export function writeApng(width, height, frames) {
   ihdr.writeUInt32BE(height, 4);
   ihdr[8] = 8;
   ihdr[9] = 2;
-  parts.push(chunk('IHDR', ihdr));
+  parts.push(chunk("IHDR", ihdr));
   const actl = Buffer.alloc(8);
   actl.writeUInt32BE(merged.length, 0);
   actl.writeUInt32BE(0, 4);
-  parts.push(chunk('acTL', actl));
+  parts.push(chunk("acTL", actl));
   let seq = 0;
   merged.forEach((f, index) => {
-    const box = index === 0 ? { x: 0, y: 0, w: width, h: height } : (changedBox(merged[index - 1].rgb, f.rgb, width, height) ?? { x: 0, y: 0, w: 1, h: 1 });
+    const box =
+      index === 0
+        ? { x: 0, y: 0, w: width, h: height }
+        : (changedBox(merged[index - 1].rgb, f.rgb, width, height) ?? { x: 0, y: 0, w: 1, h: 1 });
     const fctl = Buffer.alloc(26);
     fctl.writeUInt32BE(seq++, 0);
     fctl.writeUInt32BE(box.w, 4);
@@ -248,16 +259,16 @@ export function writeApng(width, height, frames) {
     fctl.writeUInt16BE(1000, 22);
     fctl[24] = 0; // dispose: none, the next frame draws over this one
     fctl[25] = 0; // blend: source, replace the box
-    parts.push(chunk('fcTL', fctl));
+    parts.push(chunk("fcTL", fctl));
     const data = filterRegion(f.rgb, width, box.x, box.y, box.w, box.h);
-    if (index === 0) parts.push(chunk('IDAT', data));
+    if (index === 0) parts.push(chunk("IDAT", data));
     else {
       const head = Buffer.alloc(4);
       head.writeUInt32BE(seq++, 0);
-      parts.push(chunk('fdAT', Buffer.concat([head, data])));
+      parts.push(chunk("fdAT", Buffer.concat([head, data])));
     }
   });
-  parts.push(chunk('IEND', Buffer.alloc(0)));
+  parts.push(chunk("IEND", Buffer.alloc(0)));
   return { buffer: Buffer.concat(parts), count: merged.length };
 }
 
@@ -268,7 +279,12 @@ export function writePng(width, height, rgb) {
   ihdr.writeUInt32BE(height, 4);
   ihdr[8] = 8;
   ihdr[9] = 2;
-  return Buffer.concat([SIGNATURE, chunk('IHDR', ihdr), chunk('IDAT', filterRegion(rgb, width, 0, 0, width, height)), chunk('IEND', Buffer.alloc(0))]);
+  return Buffer.concat([
+    SIGNATURE,
+    chunk("IHDR", ihdr),
+    chunk("IDAT", filterRegion(rgb, width, 0, 0, width, height)),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
 }
 
 // ---------------------------------------------------------------------------
@@ -330,12 +346,17 @@ function option(args, name, fallback) {
 function check(file, dumpDir) {
   const { width, height, frames } = readApng(readFileSync(file));
   const total = frames.reduce((sum, f) => sum + f.delay, 0);
-  console.log(`${file}: ${width}x${height}, ${frames.length} frames, ${(total / 1000).toFixed(1)} s, ${(statSync(file).size / 1e6).toFixed(2)} MB`);
+  console.log(
+    `${file}: ${width}x${height}, ${frames.length} frames, ${(total / 1000).toFixed(1)} s, ${(statSync(file).size / 1e6).toFixed(2)} MB`,
+  );
   if (dumpDir) {
     mkdirSync(dumpDir, { recursive: true });
     let at = 0;
     frames.forEach((f, i) => {
-      writeFileSync(join(dumpDir, `frame-${String(i).padStart(4, '0')}-${Math.round(at)}ms.png`), writePng(width, height, f.rgb));
+      writeFileSync(
+        join(dumpDir, `frame-${String(i).padStart(4, "0")}-${Math.round(at)}ms.png`),
+        writePng(width, height, f.rgb),
+      );
       at += f.delay;
     });
     console.log(`Wrote ${frames.length} frames to ${dumpDir}`);
@@ -343,12 +364,14 @@ function check(file, dumpDir) {
 }
 
 function make(args) {
-  const width = Number(option(args, '--width', 960));
-  const fadeFrames = Number(option(args, '--fade', 5));
-  const poster = option(args, '--poster', join(ROOT, 'docs', 'media', 'trailer-poster.png'));
-  const dir = args[0] ?? join(ROOT, 'e2e', 'artifacts', 'trailer');
-  const out = args[1] ?? join(ROOT, 'docs', 'media', 'trailer.png');
-  const { frames, poster: posterIndex } = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
+  const width = Number(option(args, "--width", 960));
+  const fadeFrames = Number(option(args, "--fade", 5));
+  const poster = option(args, "--poster", join(ROOT, "docs", "media", "trailer-poster.png"));
+  const dir = args[0] ?? join(ROOT, "e2e", "artifacts", "trailer");
+  const out = args[1] ?? join(ROOT, "docs", "media", "trailer.png");
+  const { frames, poster: posterIndex } = JSON.parse(
+    readFileSync(join(dir, "manifest.json"), "utf8"),
+  );
   if (!frames.length) throw new Error(`No frames in ${dir}`);
 
   let height = 0;
@@ -364,7 +387,8 @@ function make(args) {
   scaled.forEach((f, i) => {
     const prev = scaled[i - 1];
     if (prev && prev.scene !== f.scene && fadeFrames > 0) {
-      for (let k = 1; k <= fadeFrames; k += 1) timeline.push({ rgb: blend(prev.rgb, f.rgb, k / (fadeFrames + 1)), ms: 50 });
+      for (let k = 1; k <= fadeFrames; k += 1)
+        timeline.push({ rgb: blend(prev.rgb, f.rgb, k / (fadeFrames + 1)), ms: 50 });
     }
     timeline.push({ rgb: f.rgb, ms: f.ms });
   });
@@ -373,7 +397,9 @@ function make(args) {
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, buffer);
   const total = timeline.reduce((sum, f) => sum + f.ms, 0);
-  console.log(`Wrote ${out}: ${width}x${height}, ${count} frames, ${(total / 1000).toFixed(1)} s, ${(buffer.length / 1e6).toFixed(2)} MB`);
+  console.log(
+    `Wrote ${out}: ${width}x${height}, ${count} frames, ${(total / 1000).toFixed(1)} s, ${(buffer.length / 1e6).toFixed(2)} MB`,
+  );
 
   const still = scaled[posterIndex ?? 0];
   writeFileSync(poster, writePng(width, height, still.rgb));
@@ -381,6 +407,5 @@ function make(args) {
 }
 
 const args = process.argv.slice(2);
-if (args[0] === '--check') check(args[1], args[2]);
+if (args[0] === "--check") check(args[1], args[2]);
 else make(args);
-
