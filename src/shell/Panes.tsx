@@ -36,6 +36,7 @@ import { t } from "../lib/i18n";
 import { useLocale } from "../state/language";
 
 import { useCanvasList } from "../canvas/api";
+import { ICONS } from "../editor/figure/icons";
 
 import "../styles/tabs.css";
 
@@ -342,7 +343,11 @@ const DocTab = memo(function DocTab(props: {
           nav().closeTab(tab.id);
         }}
       >
-        ×
+        <span
+          className="doc-tab-icon"
+          aria-hidden="true"
+          dangerouslySetInnerHTML={{ __html: ICONS.close }}
+        />
       </span>
     </div>
   );
@@ -421,7 +426,11 @@ function TabBar({ pane, split }: { pane: NavPane; split: boolean }) {
         title={t("New tab ({shortcut})", { shortcut: "Ctrl+T" })}
         onClick={() => nav().openTab({ view: "home" })}
       >
-        +
+        <span
+          className="doc-tab-icon"
+          aria-hidden="true"
+          dangerouslySetInnerHTML={{ __html: ICONS.plus }}
+        />
       </button>
       <span className="doc-tabbar-spacer" />
       {pane.id === "main" && !split && (
@@ -432,7 +441,11 @@ function TabBar({ pane, split }: { pane: NavPane; split: boolean }) {
           title={t("Open a second pane ({shortcut})", { shortcut: "Ctrl+\\" })}
           onClick={() => nav().toggleSplit()}
         >
-          ◫
+          <span
+            className="doc-tab-icon"
+            aria-hidden="true"
+            dangerouslySetInnerHTML={{ __html: ICONS.split }}
+          />
         </button>
       )}
       {pane.id === "side" && (
@@ -445,7 +458,11 @@ function TabBar({ pane, split }: { pane: NavPane; split: boolean }) {
           })}
           onClick={() => nav().toggleSplit()}
         >
-          ×
+          <span
+            className="doc-tab-icon"
+            aria-hidden="true"
+            dangerouslySetInnerHTML={{ __html: ICONS.close }}
+          />
         </button>
       )}
     </div>
