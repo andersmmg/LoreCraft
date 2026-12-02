@@ -405,7 +405,7 @@
   width: auto;
   max-width: 100%;
   margin: 0.75em 0 1em;
-  padding: 0.5em 0.875em;
+  padding: 0.5em 0.625em;
   font-size: 0.875em;
   line-height: 1.5;
   font-family: var(--font-body);
@@ -443,6 +443,9 @@
 .wiki-contents-number {
   color: var(--text-muted);
   flex-shrink: 0;
+  width: var(--wiki-contents-number-width, 2ch);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---- Editing -------------------------------------------------------------------- */

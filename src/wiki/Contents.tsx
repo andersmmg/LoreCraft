@@ -1,6 +1,6 @@
 /** The collapsible Contents box, generated from an article's headings. */
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 
 import type { OutlineHeading } from "./outline";
 import { loadPref, savePref } from "./session";
@@ -17,6 +17,7 @@ export function ContentsBox(props: {
   useLocale();
   const [collapsed, setCollapsed] = useState(() => loadPref("contentsCollapsed", false));
   if (props.headings.length < MIN_HEADINGS_FOR_CONTENTS) return null;
+  const numberWidth = Math.max(...props.headings.map((heading) => heading.number.length));
   return (
     <nav className="wiki-contents" aria-label={t("Contents")}>
       <div className="wiki-contents-head">
@@ -34,7 +35,10 @@ export function ContentsBox(props: {
         </button>
       </div>
       {!collapsed && (
-        <ol className="wiki-contents-list">
+        <ol
+          className="wiki-contents-list"
+          style={{ "--wiki-contents-number-width": `${numberWidth}ch` } as CSSProperties}
+        >
           {props.headings.map((heading) => (
             <li key={heading.index} style={{ marginLeft: `${(heading.level - 1) * 1}em` }}>
               <a
