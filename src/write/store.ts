@@ -29,7 +29,8 @@ import { flushAllEditors } from "../editor/saving";
 import { t } from "../lib/i18n";
 import { errorMessage, RpcError } from "../lib/rpc";
 import type { Book, NodeKind, NodeMeta, PmNode, WritingStats } from "../lib/types";
-import { confirm, promptText } from "../shell/dialogs";
+import { startOver } from "../plan/store";
+import { confirm } from "../shell/dialogs";
 import { toast } from "../shell/toasts";
 import {
   docPlace,
@@ -41,6 +42,7 @@ import {
 import { useNav, type WriteMode } from "../state/nav";
 import { useProject } from "../state/project";
 import type { PaneId } from "../state/tabs";
+import { promptNewBook } from "./NewBookDialog";
 
 export interface UndoEntry {
   /** `node` and `book` come back from the trash. `split` joins `original` and `id` again. */
@@ -684,16 +686,17 @@ export async function newPart(): Promise<void> {
 }
 
 export async function newBook(): Promise<void> {
-  const title = await promptText({
-    title: t("New book"),
-    label: t("Title"),
-    confirmLabel: t("Create"),
-    validate: (v) => (v.trim() ? null : t("A book needs a title.")),
-  });
-  if (!title) return;
+  const choice = await promptNewBook();
+  if (!choice) return;
+  if (choice.action === "plan") {
+    await startOver(choice.title);
+    useNav.getState().go({ view: "plan" });
+    return;
+  }
   try {
     await flushAllEditors();
-    const { id } = await api.books.create(title.trim());
+    const { id } = await api.books.create(choice.title);
+    await startOver();
     selectBook(id);
     useNav.getState().go({ view: "write", bookId: id });
   } catch (e) {

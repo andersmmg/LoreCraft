@@ -50,8 +50,17 @@ export async function savePlanNow(): Promise<void> {
 /** True while a change is waiting to be saved. */
 export const planSavePending = () => saveTimer !== undefined;
 
-export async function startOver(): Promise<void> {
-  usePlan.setState({ plan: emptyPlan(), loaded: true });
+export async function forgetStoredPlan(): Promise<void> {
+  window.clearTimeout(saveTimer);
+  saveTimer = undefined;
+  await api.project.setMeta(PLAN_META_KEY, JSON.stringify(emptyPlan())).catch(() => {});
+}
+
+export async function startOver(title = ""): Promise<void> {
+  usePlan.setState({
+    plan: { ...emptyPlan(), target: { kind: "new", title } },
+    loaded: true,
+  });
   await savePlanNow();
 }
 

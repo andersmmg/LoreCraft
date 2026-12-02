@@ -35,7 +35,7 @@ import {
   type PlanState,
   type StepId,
 } from "./plan";
-import { loadPlan, savePlanNow, startOver, updatePlan, usePlan } from "./store";
+import { forgetStoredPlan, loadPlan, savePlanNow, startOver, updatePlan, usePlan } from "./store";
 import { structureById, structures } from "./templates";
 
 function stepTitle(step: StepId): string {
@@ -541,6 +541,7 @@ function Review({
       await useTitles.getState().refresh();
       await syncNow();
       onCreated(result);
+      await forgetStoredPlan();
     } catch (e) {
       const partial = (e as { created?: Created }).created;
       toast(t("Could not finish making the plan: {reason}", { reason: errorMessage(e) }), "error");
@@ -744,8 +745,13 @@ export function PlanView({ bookId }: { bookId?: string }) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const [created, setCreated] = useState<Created | null>(null);
+  const createdRef = useRef<Created | null>(null);
   const stopper = useRef<AbortController | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    createdRef.current = created;
+  }, [created]);
 
   useEffect(() => {
     void loadPlan().then(() => {
@@ -768,7 +774,8 @@ export function PlanView({ bookId }: { bookId?: string }) {
       .catch(() => {});
     return () => {
       stopper.current?.abort();
-      void savePlanNow();
+      if (createdRef.current) void startOver();
+      else void savePlanNow();
     };
   }, [bookId]);
 

@@ -23,11 +23,12 @@ import { errorMessage } from "../lib/rpc";
 import { t } from "../lib/i18n";
 import { formatNumber } from "../lib/text";
 import type { Book } from "../lib/types";
+import { startOver } from "../plan/store";
 import { openBackups } from "../shell/BackupsDialog";
-import { promptText } from "../shell/dialogs";
 import { saveProject, saveProjectAs } from "../shell/fileActions";
 import { toast } from "../shell/toasts";
 import { openBookSettings } from "../write/BookSettings";
+import { promptNewBook } from "../write/NewBookDialog";
 import { useLocale } from "../state/language";
 import { useNav } from "../state/nav";
 import { useProject } from "../state/project";
@@ -68,18 +69,18 @@ function useShelf(open: boolean) {
 }
 
 async function addBook(refresh: () => Promise<void>) {
-  const title = await promptText({
-    title: t("New book"),
-    label: t("Title"),
-    confirmLabel: t("Create"),
-    validate: (value) => (value.trim() ? null : t("A book needs a title.")),
-  });
-  const clean = title?.trim();
-  if (!clean) return;
+  const choice = await promptNewBook();
+  if (!choice) return;
+  if (choice.action === "plan") {
+    await startOver(choice.title);
+    useNav.getState().go({ view: "plan" });
+    return;
+  }
   try {
-    await api.books.create(clean);
+    await api.books.create(choice.title);
+    await startOver();
     await refresh();
-    toast(t("Added “{title}”.", { title: clean }));
+    toast(t("Added “{title}”.", { title: choice.title }));
   } catch (error) {
     toast(t("Could not add the book: {reason}", { reason: errorMessage(error) }), "error");
   }

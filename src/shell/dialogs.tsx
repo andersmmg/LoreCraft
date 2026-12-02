@@ -204,12 +204,17 @@ export function promptText(options: {
 export function showDialog<T>(
   render: (close: (value: T) => void) => ReactNode,
   dismissValue: T,
+  { wide = true }: { wide?: boolean } = {},
 ): Promise<T> {
   return new Promise((resolve) => {
     useDialogs.getState().open({
       onDismiss: () => resolve(dismissValue),
       render: (closeDialog) => (
-        <div className="dialog dialog-wide" role="dialog" aria-labelledby="dialog-title">
+        <div
+          className={wide ? "dialog dialog-wide" : "dialog"}
+          role="dialog"
+          aria-labelledby="dialog-title"
+        >
           {render((value) => {
             closeDialog();
             resolve(value);
