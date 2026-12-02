@@ -112,7 +112,8 @@
   padding: 0;
 }
 .canvas-card-file .canvas-doc,
-.canvas-card-file .canvas-card-head {
+.canvas-card-file .canvas-card-head,
+.canvas-card-link .canvas-card-head {
   padding: 0.375rem 0.75rem;
 }
 .canvas-card-head {
@@ -186,6 +187,21 @@
   display: block;
   border-radius: 6px;
   background: var(--bg);
+}
+.canvas-web {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.canvas-web .canvas-frame {
+  flex: 1;
+  min-height: 0;
+  border-radius: 0 0 6px 6px;
+}
+.canvas-web .canvas-card-title {
+  flex: 1;
+  min-width: 0;
+  cursor: default;
 }
 .canvas-web-gate,
 .canvas-nested {

@@ -400,7 +400,8 @@ fn navigation_guard(
     dev_url: Option<tauri::Url>,
 ) -> impl Fn(&tauri::Url) -> bool + Send + 'static {
     move |url| {
-        let allowed = is_app_page(url, dev_url.as_ref());
+        let frame = cfg!(target_os = "linux") && matches!(url.scheme(), "http" | "https");
+        let allowed = frame || is_app_page(url, dev_url.as_ref());
         if !allowed {
             // A made-up scheme could be a word from the story, so only common ones are named.
             let scheme = match url.scheme() {

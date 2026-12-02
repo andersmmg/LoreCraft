@@ -104,6 +104,7 @@ function TextCard({ node, editing, onEditText, onStopEditing }: CardProps) {
         className="canvas-text-editor"
         aria-label={t("Card text")}
         autoFocus
+        placeholder={"\u200b"}
         defaultValue={node.text ?? ""}
         onChange={(e) =>
           onEditText(e.target.value, Math.max(0, e.target.scrollHeight - e.target.clientHeight))
@@ -273,6 +274,7 @@ function LinkCard({ node }: CardProps) {
   const url = safeWebUrl(node.url);
   const video = youtubeEmbedUrl(node.url);
   const [loaded, setLoaded] = useState(() => loadedWeb.has(node.id));
+  const [reloads, setReloads] = useState(0);
   if (!url)
     return (
       <div className="canvas-placeholder">
@@ -301,15 +303,29 @@ function LinkCard({ node }: CardProps) {
     );
   }
   return (
-    <iframe
-      className="canvas-frame"
-      title={video ? t("YouTube video") : host}
-      src={video ?? url}
-      sandbox={video ? VIDEO_SANDBOX : WEB_SANDBOX}
-      referrerPolicy="no-referrer"
-      allow={video ? "encrypted-media; picture-in-picture; fullscreen" : ""}
-      loading="lazy"
-    />
+    <div className="canvas-web">
+      <div className="canvas-card-head">
+        <span className="canvas-kind">{video ? t("YouTube video") : t("Web page")}</span>
+        <span className="canvas-card-title truncate">{host}</span>
+        <button
+          type="button"
+          className="btn btn-sm"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={() => setReloads((n) => n + 1)}
+        >
+          {t("Reload")}
+        </button>
+      </div>
+      <iframe
+        key={reloads}
+        className="canvas-frame"
+        title={video ? t("YouTube video") : host}
+        src={video ?? url}
+        sandbox={video ? VIDEO_SANDBOX : WEB_SANDBOX}
+        referrerPolicy="no-referrer"
+        allow={video ? "encrypted-media; picture-in-picture; fullscreen" : ""}
+      />
+    </div>
   );
 }
 
