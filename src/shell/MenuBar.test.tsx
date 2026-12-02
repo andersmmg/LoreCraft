@@ -11,6 +11,7 @@ import { MenuBar } from "./MenuBar";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const ran: string[] = [];
+let activeTheme = "paper";
 
 registerCommands([
   { id: "test.new", title: "New page", menu: "File", order: 1, run: () => void ran.push("new") },
@@ -25,6 +26,33 @@ registerCommands([
   },
   { id: "test.undo", title: "Undo", menu: "Edit", order: 1, run: () => void ran.push("undo") },
   { id: "test.find", title: "Find", menu: "Edit", order: 2, run: () => void ran.push("find") },
+  {
+    id: "test.themePaper",
+    title: "Theme: Paper",
+    menuTitle: "Paper",
+    checked: () => activeTheme === "paper",
+    menu: "View",
+    submenu: "Theme",
+    order: 1,
+    run: () => void ran.push("paper"),
+  },
+  {
+    id: "test.themeInk",
+    title: "Theme: Ink",
+    menuTitle: "Ink",
+    checked: () => activeTheme === "ink",
+    menu: "View",
+    submenu: "Theme",
+    order: 2,
+    run: () => void ran.push("ink"),
+  },
+  {
+    id: "test.mode",
+    title: "Switch mode",
+    menu: "View",
+    order: 3,
+    run: () => void ran.push("mode"),
+  },
 ]);
 
 const active = () => document.activeElement as HTMLElement;
@@ -87,6 +115,8 @@ describe("menu bar from the keyboard", () => {
     press("ArrowRight");
     expect(label()).toBe("Edit");
     press("ArrowRight");
+    expect(label()).toBe("View");
+    press("ArrowRight");
     expect(label()).toBe("File");
 
     press("ArrowDown");
@@ -111,6 +141,49 @@ describe("menu bar from the keyboard", () => {
       (active() as HTMLButtonElement).click();
     });
     expect(ran).toEqual(["new"]);
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+    expect(active()).toBe(writing);
+  });
+
+  it("puts commands that share a submenu under it, reachable with the arrow keys", () => {
+    press("F10");
+    press("ArrowRight");
+    press("ArrowRight");
+    press("ArrowDown");
+    expect(label()).toContain("Theme");
+    expect(document.querySelectorAll('.menu-popup [role="menuitem"]')).toHaveLength(2);
+
+    press("ArrowRight");
+    expect(label()).toContain("Paper");
+    expect(label()).not.toContain("Theme:");
+    expect(active().getAttribute("aria-checked")).toBe("true");
+    press("ArrowDown");
+    expect(label()).toContain("Ink");
+    expect(active().getAttribute("aria-checked")).toBe("false");
+    press("ArrowUp");
+    expect(label()).toContain("Paper");
+
+    press("ArrowLeft");
+    expect(label()).toContain("Theme");
+    expect(label()).not.toContain("Paper");
+    press("Escape");
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+    expect(label()).toBe("View");
+    press("Escape");
+    expect(active()).toBe(writing);
+  });
+
+  it("runs a command from a submenu", () => {
+    press("F10");
+    press("ArrowRight");
+    press("ArrowRight");
+    press("ArrowDown");
+    press("ArrowRight");
+    press("ArrowDown");
+    act(() => {
+      (active() as HTMLButtonElement).click();
+    });
+    expect(ran).toEqual(["ink"]);
     expect(document.querySelector('[role="menu"]')).toBeNull();
     expect(active()).toBe(writing);
   });

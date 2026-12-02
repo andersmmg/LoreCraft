@@ -11,6 +11,8 @@ export const MENU_NAMES: MenuName[] = ["File", "Edit", "View", "Insert", "AI", "
 export interface Command {
   id: string;
   title: string;
+  menuTitle?: string;
+  checked?: () => boolean;
   /** For example `Ctrl+Shift+A`. Keys use their `KeyboardEvent.key` names. */
   shortcut?: string;
   run: () => void | Promise<void>;
@@ -19,6 +21,7 @@ export interface Command {
   /** Left out of menus while `when` is false instead of just being disabled. */
   hideWhenDisabled?: boolean;
   menu?: MenuName;
+  submenu?: string;
   /** Menu items are sorted by this, and a new tens digit starts a new section. */
   order?: number;
   /** Set false to keep it out of the command palette. */

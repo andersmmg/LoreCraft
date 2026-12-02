@@ -25,7 +25,10 @@ function themeCommand(id: ThemeId, name: string, order: number): Command {
     id: `view.theme.${id}`,
     // The names are in the catalogs, from the theme picker in Settings.
     title: t("Theme: {name}", { name: t(name) }),
+    menuTitle: t(name),
+    checked: () => useSettings.getState().settings.appearance.theme === id,
     menu: "View",
+    submenu: t("Theme"),
     order,
     run: () => useSettings.getState().update({ appearance: { theme: id } }),
   };
@@ -281,6 +284,7 @@ export function registerCoreCommands() {
       title: t("Switch between light and dark"),
       shortcut: "Ctrl+Shift+L",
       menu: "View",
+      submenu: t("Theme"),
       order: 50,
       keywords: "theme mode night day",
       run: () => {

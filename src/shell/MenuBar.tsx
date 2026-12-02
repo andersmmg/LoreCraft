@@ -6,6 +6,7 @@
 
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -45,6 +46,8 @@ function menuLabel(menu: MenuName): string {
   }
 }
 
+const MENU_ROW = ':is([role="menuitem"], [role="menuitemradio"]):not(:disabled)';
+
 function shortName(path: string): string {
   return path.split(/[\\/]/).pop() ?? path;
 }
@@ -55,19 +58,57 @@ function itemsFor(menu: MenuName): Command[] {
     .sort((a, b) => (a.order ?? 50) - (b.order ?? 50));
 }
 
+type MenuEntry =
+  | { kind: "command"; order: number; command: Command }
+  | { kind: "submenu"; order: number; label: string; commands: Command[] };
+
+function entriesFor(menu: MenuName): MenuEntry[] {
+  const items = itemsFor(menu);
+  const entries: MenuEntry[] = [];
+  for (const command of items) {
+    const order = command.order ?? 50;
+    if (!command.submenu) {
+      entries.push({ kind: "command", order, command });
+      continue;
+    }
+    if (entries.some((entry) => entry.kind === "submenu" && entry.label === command.submenu))
+      continue;
+    entries.push({
+      kind: "submenu",
+      order,
+      label: command.submenu,
+      commands: items.filter((c) => c.submenu === command.submenu && isEnabled(c)),
+    });
+  }
+  return entries;
+}
+
+interface Flyout {
+  label: string;
+  commands: Command[];
+  trigger: HTMLElement;
+  left: number;
+  top: number;
+  focus: boolean;
+}
+
 export function MenuBar() {
   useLocale();
   const [open, setOpen] = useState<MenuName | null>(null);
   // Which item of a menu opened from the keyboard takes focus once it is on screen.
   const [focusItem, setFocusItem] = useState<"first" | "last" | null>(null);
+  const [flyout, setFlyout] = useState<Flyout | null>(null);
   const ref = useRef<HTMLDivElement>(null);
+  const flyoutRef = useRef<HTMLDivElement>(null);
   const titles = useRef(new Map<MenuName, HTMLButtonElement>());
   // Where focus was before it came to the menu bar, to give it back.
   const returnTo = useRef<HTMLElement | null>(null);
   const openedByKey = useRef(false);
   useSyncExternalStore(subscribeCommands, commandsVersion);
   const recent = useSettings((s) => s.settings.recent);
+  useSettings((s) => s.settings.appearance.theme);
   const menus = MENU_NAMES.filter((menu) => itemsFor(menu).length > 0);
+  const flyoutCheckable = !!flyout?.commands.some((command) => command.checked);
 
   const giveFocusBack = () => {
     const back = returnTo.current;
@@ -78,9 +119,37 @@ export function MenuBar() {
   };
 
   const openMenu = (menu: MenuName, which: "first" | "last" | null) => {
+    setFlyout(null);
     setOpen(menu);
     setFocusItem(which);
   };
+
+  const openFlyout = (entry: MenuEntry, trigger: HTMLElement, focus: boolean) => {
+    if (entry.kind !== "submenu") return;
+    const box = trigger.getBoundingClientRect();
+    setFlyout({
+      label: entry.label,
+      commands: entry.commands,
+      trigger,
+      left: box.right - 2,
+      top: box.top,
+      focus,
+    });
+  };
+
+  /** Keeps the flyout on screen and moves focus into it when opened from the keyboard. */
+  useLayoutEffect(() => {
+    const el = flyoutRef.current;
+    if (!flyout || !el) return;
+    const box = el.getBoundingClientRect();
+    const anchor = flyout.trigger.getBoundingClientRect();
+    let left = flyout.left;
+    if (left + box.width > window.innerWidth - 8) left = anchor.left - box.width + 2;
+    left = Math.max(8, left);
+    const top = Math.max(8, Math.min(flyout.top, window.innerHeight - box.height - 8));
+    if (left !== flyout.left || top !== flyout.top) setFlyout({ ...flyout, left, top });
+    else if (flyout.focus) el.querySelector<HTMLElement>(MENU_ROW)?.focus();
+  }, [flyout]);
 
   useEffect(() => {
     if (!open) return;
@@ -102,9 +171,7 @@ export function MenuBar() {
   useEffect(() => {
     if (!open || !focusItem) return;
     const items = [
-      ...(ref.current?.querySelectorAll<HTMLButtonElement>(
-        '.menu-popup [role="menuitem"]:not(:disabled)',
-      ) ?? []),
+      ...(ref.current?.querySelectorAll<HTMLButtonElement>(`.menu-popup ${MENU_ROW}`) ?? []),
     ];
     (focusItem === "first" ? items[0] : items[items.length - 1])?.focus();
     setFocusItem(null);
@@ -163,9 +230,12 @@ export function MenuBar() {
     const inPopup = !!target.closest(".menu-popup");
     const neighbour = (step: number) =>
       menus[(menus.indexOf(menu) + step + menus.length) % menus.length];
+    const rowsOf = (root: HTMLElement | null) => [
+      ...(root?.querySelectorAll<HTMLButtonElement>(MENU_ROW) ?? []),
+    ];
     const items = () => [
       ...(ref.current?.querySelectorAll<HTMLButtonElement>(
-        '.menu-popup [role="menuitem"]:not(:disabled)',
+        `.menu-popup:not(.menu-submenu) ${MENU_ROW}`,
       ) ?? []),
     ];
     const moveWithin = (step: number) => {
@@ -174,9 +244,61 @@ export function MenuBar() {
       list[(index + step + list.length) % list.length]?.focus();
     };
     let handled = true;
+    if (target.closest(".menu-submenu")) {
+      const rows = rowsOf(flyoutRef.current);
+      switch (e.key) {
+        case "ArrowDown":
+        case "ArrowUp": {
+          const step = e.key === "ArrowDown" ? 1 : -1;
+          const at = rows.indexOf(target as HTMLButtonElement);
+          rows[(at + step + rows.length) % rows.length]?.focus();
+          break;
+        }
+        case "Home":
+          rows[0]?.focus();
+          break;
+        case "End":
+          rows[rows.length - 1]?.focus();
+          break;
+        case "ArrowLeft":
+        case "Escape": {
+          const trigger = flyout?.trigger;
+          setFlyout(null);
+          trigger?.focus();
+          break;
+        }
+        case "ArrowRight":
+          setFlyout(null);
+          openMenu(neighbour(1)!, "first");
+          break;
+        case "Tab":
+          setOpen(null);
+          setFlyout(null);
+          returnTo.current = null;
+          handled = false;
+          break;
+        default:
+          handled = false;
+      }
+      if (handled) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      return;
+    }
     switch (e.key) {
       case "ArrowRight":
       case "ArrowLeft": {
+        if (e.key === "ArrowRight" && inPopup) {
+          const trigger = target.closest<HTMLElement>("[data-submenu]");
+          const entry = entriesFor(menu).find(
+            (item) => item.kind === "submenu" && item.label === trigger?.dataset.submenu,
+          );
+          if (trigger && entry) {
+            openFlyout(entry, trigger, true);
+            break;
+          }
+        }
         // With a menu open, the next one opens in its place.
         const next = neighbour(e.key === "ArrowRight" ? 1 : -1);
         if (open) openMenu(next!, "first");
@@ -184,16 +306,21 @@ export function MenuBar() {
         break;
       }
       case "ArrowDown":
-        if (inPopup) moveWithin(1);
-        else openMenu(menu, "first");
+        if (inPopup) {
+          setFlyout(null);
+          moveWithin(1);
+        } else openMenu(menu, "first");
         break;
       case "ArrowUp":
-        if (inPopup) moveWithin(-1);
-        else openMenu(menu, "last");
+        if (inPopup) {
+          setFlyout(null);
+          moveWithin(-1);
+        } else openMenu(menu, "last");
         break;
       case "Home":
       case "End":
         if (inPopup) {
+          setFlyout(null);
           const list = items();
           (e.key === "Home" ? list[0] : list[list.length - 1])?.focus();
         } else {
@@ -212,7 +339,8 @@ export function MenuBar() {
         break;
       case "Escape":
         if (open) {
-          setOpen(null);
+          if (flyout) setFlyout(null);
+          else setOpen(null);
           titles.current.get(menu)?.focus();
         } else {
           giveFocusBack();
@@ -220,6 +348,7 @@ export function MenuBar() {
         break;
       case "Tab":
         setOpen(null);
+        setFlyout(null);
         returnTo.current = null;
         handled = false;
         break;
@@ -235,6 +364,7 @@ export function MenuBar() {
   /** Runs an item. From the keyboard, focus goes back first, so the command acts where it was. */
   const activate = (e: { detail: number }, run: () => void) => {
     setOpen(null);
+    setFlyout(null);
     if (e.detail === 0) giveFocusBack();
     else returnTo.current = null;
     run();
@@ -252,7 +382,10 @@ export function MenuBar() {
       }}
     >
       {menus.map((menu) => {
-        const items = itemsFor(menu);
+        const entries = entriesFor(menu);
+        const checkable = entries.some(
+          (entry) => entry.kind === "command" && entry.command.checked,
+        );
         return (
           <div key={menu} className="menu" data-menu={menu}>
             <button
@@ -268,33 +401,70 @@ export function MenuBar() {
               onClick={(e) => {
                 // Enter and Space already opened it.
                 if (openedByKey.current) return;
-                if (open === menu) setOpen(null);
+                if (open === menu) {
+                  setOpen(null);
+                  setFlyout(null);
+                }
                 // A click with no pointer, as from a screen reader, also moves into the menu.
                 else openMenu(menu, e.detail === 0 ? "first" : null);
               }}
-              onMouseEnter={() => open && setOpen(menu)}
+              onMouseEnter={() => open && openMenu(menu, null)}
             >
               {menuLabel(menu)}
             </button>
             {open === menu && (
               <div className="menu-popup" role="menu" aria-label={menuLabel(menu)}>
-                {items.map((item, i) => {
-                  const section = Math.floor((item.order ?? 50) / 10);
-                  const previous = items[i - 1];
-                  const newSection =
-                    previous && Math.floor((previous.order ?? 50) / 10) !== section;
+                {entries.map((entry, i) => {
+                  const section = Math.floor(entry.order / 10);
+                  const previous = entries[i - 1];
+                  const newSection = previous && Math.floor(previous.order / 10) !== section;
+                  if (entry.kind === "submenu") {
+                    const expanded = flyout?.label === entry.label;
+                    return (
+                      <div key={entry.label} role="none">
+                        {newSection && <div className="menu-sep" role="separator" />}
+                        <button
+                          type="button"
+                          className={`menu-item${expanded ? " is-open" : ""}`}
+                          role="menuitem"
+                          tabIndex={-1}
+                          aria-haspopup="menu"
+                          aria-expanded={expanded}
+                          data-submenu={entry.label}
+                          onMouseEnter={(e) => openFlyout(entry, e.currentTarget, false)}
+                          onClick={(e) => openFlyout(entry, e.currentTarget, true)}
+                        >
+                          <span>{entry.label}</span>
+                          <span className="menu-submenu-arrow" aria-hidden="true">
+                            ›
+                          </span>
+                        </button>
+                      </div>
+                    );
+                  }
+                  const item = entry.command;
+                  const checked = item.checked?.();
                   return (
                     <div key={item.id} role="none">
                       {newSection && <div className="menu-sep" role="separator" />}
                       <button
                         type="button"
                         className="menu-item"
-                        role="menuitem"
+                        role={item.checked ? "menuitemradio" : "menuitem"}
+                        aria-checked={item.checked ? checked : undefined}
                         tabIndex={-1}
                         disabled={!isEnabled(item)}
+                        onMouseEnter={() => setFlyout(null)}
                         onClick={(e) => activate(e, () => void item.run())}
                       >
-                        <span>{item.title}</span>
+                        <span>
+                          {checkable && (
+                            <span className="menu-check" aria-hidden="true">
+                              {checked ? "✓" : ""}
+                            </span>
+                          )}
+                          {item.menuTitle ?? item.title}
+                        </span>
                         {item.shortcut && <span className="menu-shortcut">{item.shortcut}</span>}
                       </button>
                     </div>
@@ -321,6 +491,41 @@ export function MenuBar() {
                     ))}
                   </>
                 )}
+              </div>
+            )}
+            {open === menu && flyout && (
+              <div
+                ref={flyoutRef}
+                className="menu-popup menu-submenu"
+                role="menu"
+                aria-label={flyout.label}
+                style={{ position: "fixed", left: flyout.left, top: flyout.top, right: "auto" }}
+              >
+                {flyout.commands.map((item) => {
+                  const checked = item.checked?.();
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className="menu-item"
+                      role={item.checked ? "menuitemradio" : "menuitem"}
+                      aria-checked={item.checked ? checked : undefined}
+                      tabIndex={-1}
+                      disabled={!isEnabled(item)}
+                      onClick={(e) => activate(e, () => void item.run())}
+                    >
+                      <span>
+                        {flyoutCheckable && (
+                          <span className="menu-check" aria-hidden="true">
+                            {checked ? "✓" : ""}
+                          </span>
+                        )}
+                        {item.menuTitle ?? item.title}
+                      </span>
+                      {item.shortcut && <span className="menu-shortcut">{item.shortcut}</span>}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
