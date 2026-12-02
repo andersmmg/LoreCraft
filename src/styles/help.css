@@ -75,6 +75,7 @@ kbd {
   font-family: var(--font-mono);
   font-size: 0.8125rem;
   user-select: text;
+  -webkit-user-select: text;
 }
 
 /* Getting started */

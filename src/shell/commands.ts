@@ -210,6 +210,56 @@ export function startShortcuts() {
   });
 }
 
+const draggingTab = () => document.documentElement.classList.contains("tab-dragging");
+
+function takesSelection(target: EventTarget | null): boolean {
+  const el = target instanceof Element ? target : ((target as Node | null)?.parentElement ?? null);
+  if (el?.closest("input, textarea, [contenteditable='true'], .ProseMirror")) return true;
+  if (!el) return false;
+  const style = getComputedStyle(el);
+  return style.userSelect === "text" || style.getPropertyValue("-webkit-user-select") === "text";
+}
+
+export function startSelectionGuard() {
+  let dragging = false;
+  window.addEventListener("pointerdown", () => (dragging = true), true);
+  window.addEventListener("pointerup", () => (dragging = false), true);
+  window.addEventListener("pointercancel", () => (dragging = false), true);
+  document.addEventListener("selectstart", (e) => {
+    if (draggingTab() || (dragging && !takesSelection(e.target))) e.preventDefault();
+  });
+  document.addEventListener("selectionchange", () => {
+    const selection = document.getSelection();
+    if (!selection || selection.isCollapsed || selection.rangeCount === 0) return;
+    if (draggingTab()) {
+      selection.removeAllRanges();
+      return;
+    }
+    const content =
+      document.querySelector<HTMLElement>(".pane.is-focused .content") ??
+      document.querySelector<HTMLElement>(".content");
+    if (!content) {
+      selection.removeAllRanges();
+      return;
+    }
+    const range = selection.getRangeAt(0);
+    if (content.contains(range.commonAncestorContainer)) return;
+    const starts = content.contains(range.startContainer);
+    const ends = content.contains(range.endContainer);
+    if (starts && ends) return;
+    if (!starts && !ends) {
+      if (dragging) selection.removeAllRanges();
+      else selection.selectAllChildren(content);
+      return;
+    }
+    const before = (node: Node) =>
+      (content.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_PRECEDING) !== 0;
+    if (starts) range.setEnd(content, before(range.endContainer) ? 0 : content.childNodes.length);
+    else if (before(range.startContainer)) range.setStart(content, 0);
+    else selection.selectAllChildren(content);
+  });
+}
+
 /** Keeps the browser's page menu away, but leaves cut, copy and paste in text fields. */
 export function startContextMenuGuard() {
   window.addEventListener("contextmenu", (e) => {

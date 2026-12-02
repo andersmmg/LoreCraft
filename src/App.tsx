@@ -6,7 +6,7 @@ import { StartScreen } from "./shell/StartScreen";
 import { DialogHost } from "./shell/dialogs";
 import { ToastHost, toast } from "./shell/toasts";
 import { CommandPalette } from "./shell/CommandPalette";
-import { startContextMenuGuard, startShortcuts } from "./shell/commands";
+import { startContextMenuGuard, startSelectionGuard, startShortcuts } from "./shell/commands";
 import { registerCoreCommands } from "./shell/coreCommands";
 import { registerModules } from "./shell/modules";
 import { startLinkActions } from "./shell/ContextMenu";
@@ -48,6 +48,7 @@ async function startup(): Promise<void> {
   subscribeLocale(registerCoreCommands);
   registerModules();
   startShortcuts();
+  startSelectionGuard();
   // Ahead of the guard, which marks every context menu as dealt with.
   startLinkActions();
   startContextMenuGuard();

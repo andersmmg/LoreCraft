@@ -90,6 +90,7 @@
   color: var(--text-faint);
   pointer-events: none;
   user-select: none;
+  -webkit-user-select: none;
 }
 .ProseMirror[contenteditable="false"] .figure-hint {
   display: none;
@@ -140,6 +141,7 @@
   border-radius: 0.3125rem;
   box-shadow: var(--shadow);
   user-select: none;
+  -webkit-user-select: none;
 }
 .figure[data-align="right"] > .figure-toolbar {
   right: 0.25rem;
@@ -223,6 +225,7 @@
 }
 .figure.is-resizing {
   user-select: none;
+  -webkit-user-select: none;
 }
 
 /* ---- The description popover ----------------------------------------------- */
@@ -257,6 +260,7 @@
   line-height: 1.3;
   color: var(--text);
   user-select: none;
+  -webkit-user-select: none;
 }
 .figure-upload-name {
   overflow: hidden;

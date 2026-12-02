@@ -8,6 +8,7 @@ import {
   Fragment,
   memo,
   useEffect,
+  useLayoutEffect,
   useRef,
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
@@ -60,64 +61,181 @@ function useTabTitle(route: Route): string {
 
 const DRAG_THRESHOLD_PX = 6;
 
-/** Follows a dragged tab. Within its pane it moves live. Across panes it moves on release. */
+let draggedAt = 0;
+
+const landingRects = new Map<string, { left: number; top: number }>();
+
+function stripTabs(strip: HTMLElement): HTMLElement[] {
+  return [...strip.querySelectorAll<HTMLElement>("[data-tab-id]")];
+}
+
+function stripGap(strip: HTMLElement): number {
+  return parseFloat(getComputedStyle(strip).columnGap) || 0;
+}
+
+/** where should the tab land */
+function slotAt(strip: HTMLElement, x: number, draggedId: string): number {
+  const box = strip.getBoundingClientRect();
+  const edge = box.right;
+  const tabs = stripTabs(strip).filter((tab) => tab.dataset.tabId !== draggedId);
+  let slot = 0;
+  for (const tab of tabs) {
+    const left = box.left + strip.clientLeft + tab.offsetLeft - strip.scrollLeft;
+    const width = tab.offsetWidth;
+    if (left >= edge - 1) return x >= edge - 2 ? tabs.length : slot;
+    if (x <= left + width / 2) break;
+    slot += 1;
+  }
+  return slot;
+}
+
 function startTabDrag(e: ReactPointerEvent, tabId: string, fromPane: PaneId) {
   if (e.button !== 0 || (e.target as HTMLElement).closest(".doc-tab-close")) return;
+  const el = e.currentTarget as HTMLElement;
+  const home = el.closest<HTMLElement>("[data-pane-tabs]");
+  if (!home) return;
+  landingRects.clear();
   const start = { x: e.clientX, y: e.clientY };
-  let dragging = false;
-  let drop: { paneId: PaneId; index: number } | null = null;
-  const mark = (strip: Element | null) => {
-    document
-      .querySelectorAll(".doc-tabs.is-drop-target")
-      .forEach((el) => el.classList.remove("is-drop-target"));
-    strip?.classList.add("is-drop-target");
+  const origin = stripTabs(home).findIndex((t) => t.dataset.tabId === tabId);
+  let anchor: DOMRect | null = null;
+  let grabX = 0;
+  let ghost: HTMLElement | null = null;
+  let landing = { strip: home, index: origin };
+  let marked: HTMLElement | null = null;
+  let padded: HTMLElement | null = null;
+
+  const clearSlides = (instant = false) => {
+    document.querySelectorAll<HTMLElement>(".doc-tabs .doc-tab").forEach((tab) => {
+      if (tab === el) return;
+      if (instant) {
+        tab.style.transition = "none";
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            tab.style.transition = "";
+          }),
+        );
+      }
+      tab.style.transform = "";
+    });
+    if (padded) padded.style.paddingRight = "";
+    padded = null;
   };
+
+  const slide = (strip: HTMLElement, index: number) => {
+    const size = anchor ?? el.getBoundingClientRect();
+    const step = size.width + stripGap(strip);
+    let other = 0;
+    for (const tab of stripTabs(strip)) {
+      if (tab === el) continue;
+      let shift = 0;
+      if (strip === home) {
+        if (other < index && other >= origin) shift = -step;
+        else if (other >= index && other < origin) shift = step;
+      } else if (other >= index) {
+        shift = step;
+      }
+      tab.style.transform = shift === 0 ? "" : `translateX(${shift}px)`;
+      other += 1;
+    }
+    padded = strip === home ? null : strip;
+    if (padded) padded.style.paddingRight = `${step}px`;
+    if (marked !== strip) marked?.classList.remove("is-drop-target");
+    marked = strip === home ? null : strip;
+    marked?.classList.add("is-drop-target");
+  };
+
   const move = (ev: PointerEvent) => {
     // The button came up outside the window, where no release could be seen.
     if (ev.buttons === 0) {
-      drop = null;
       up();
       return;
     }
-    if (!dragging) {
+    if (!ghost) {
       if (Math.abs(ev.clientX - start.x) + Math.abs(ev.clientY - start.y) < DRAG_THRESHOLD_PX)
         return;
-      dragging = true;
+      anchor = el.getBoundingClientRect();
+      grabX = start.x - anchor.left;
+      ghost = el.cloneNode(true) as HTMLElement;
+      ghost.classList.add("doc-tab-ghost");
+      ghost.removeAttribute("role");
+      ghost.removeAttribute("tabindex");
+      ghost.style.width = `${anchor.width}px`;
+      ghost.style.height = `${anchor.height}px`;
+      document.body.append(ghost);
+      el.classList.add("is-dragging");
       document.documentElement.classList.add("tab-dragging");
+      window.getSelection()?.removeAllRanges();
     }
-    const strip = document
+    const pane = document
       .elementFromPoint(ev.clientX, ev.clientY)
-      ?.closest<HTMLElement>("[data-pane-tabs]");
-    drop = null;
-    mark(null);
-    if (!strip) return;
-    const paneId = strip.dataset.paneTabs as PaneId;
-    const others = [...strip.querySelectorAll<HTMLElement>("[data-tab-id]")].filter(
-      (el) => el.dataset.tabId !== tabId,
-    );
-    const after = others.findIndex((el) => {
-      const box = el.getBoundingClientRect();
-      return ev.clientX < box.left + box.width / 2;
-    });
-    const index = after < 0 ? others.length : after;
-    if (paneId === fromPane) {
-      useNav.getState().moveTab(tabId, paneId, index);
-    } else {
-      drop = { paneId, index };
-      mark(strip);
-    }
+      ?.closest<HTMLElement>("[data-pane-id]");
+    const strip = pane?.querySelector<HTMLElement>("[data-pane-tabs]") ?? home;
+    clearSlides();
+    const box = strip.getBoundingClientRect();
+    const size = anchor ?? el.getBoundingClientRect();
+    const newTab = strip.parentElement?.querySelector<HTMLElement>("[data-new-tab]");
+    const rail = () => (newTab ?? strip).getBoundingClientRect();
+    const step = strip === home ? 0 : size.width + stripGap(strip);
+    const fit = (limit: number) =>
+      Math.min(limit - size.width, Math.max(box.left, ev.clientX - grabX));
+    const ahead = fit(rail().right + step);
+    const atStart = ev.clientX - grabX <= box.left + 1;
+    const firstVisibleSlot = () => {
+      let slot = 0;
+      for (const tab of stripTabs(strip)) {
+        if (tab.dataset.tabId === tabId) continue;
+        if (tab.getBoundingClientRect().right > box.left + 1) return slot;
+        slot += 1;
+      }
+      return slot;
+    };
+    landing = {
+      strip,
+      index: atStart ? firstVisibleSlot() : slotAt(strip, ahead + size.width / 2, tabId),
+    };
+    slide(strip, landing.index);
+    ghost.style.left = `${fit(rail().left)}px`;
+    ghost.style.top = `${box.top + Math.max(0, (box.height - size.height) / 2)}px`;
   };
-  const up = () => {
+
+  const finish = (cancelled: boolean) => {
     window.removeEventListener("pointermove", move);
     window.removeEventListener("pointerup", up);
-    window.removeEventListener("pointercancel", up);
+    window.removeEventListener("pointercancel", cancel);
     document.documentElement.classList.remove("tab-dragging");
-    mark(null);
-    if (drop) useNav.getState().moveTab(tabId, drop.paneId, drop.index);
+    if (!ghost) return;
+    const dropped = ghost.getBoundingClientRect();
+    ghost.remove();
+    el.classList.remove("is-dragging");
+    marked?.classList.remove("is-drop-target");
+    if (cancelled) {
+      clearSlides();
+      return;
+    }
+    const paneId = landing.strip.dataset.paneTabs as PaneId;
+    if (paneId === fromPane && landing.index === origin) {
+      clearSlides();
+      draggedAt = performance.now();
+      return;
+    }
+    document.querySelectorAll<HTMLElement>(".doc-tabs .doc-tab").forEach((tab) => {
+      const id = tab.dataset.tabId;
+      if (id) {
+        const box = tab.getBoundingClientRect();
+        landingRects.set(id, { left: box.left, top: box.top });
+      }
+    });
+    landingRects.set(tabId, { left: dropped.left, top: dropped.top });
+    clearSlides(true);
+    useNav.getState().moveTab(tabId, paneId, landing.index);
+    draggedAt = performance.now();
   };
+  const up = () => finish(false);
+  const cancel = () => finish(true);
+
   window.addEventListener("pointermove", move);
   window.addEventListener("pointerup", up);
-  window.addEventListener("pointercancel", up);
+  window.addEventListener("pointercancel", cancel);
 }
 
 function showTabMenu(x: number, y: number, tab: NavTab, title: string, paneTabs: number) {
@@ -187,7 +305,10 @@ const DocTab = memo(function DocTab(props: {
       title={title}
       className={`doc-tab${active ? " is-active" : ""}`}
       data-tab-id={tab.id}
-      onClick={() => nav().activateTab(tab.id)}
+      onClick={() => {
+        if (performance.now() - draggedAt < 250) return;
+        nav().activateTab(tab.id);
+      }}
       onPointerDown={(e) => startTabDrag(e, tab.id, paneId)}
       onMouseDown={(e) => {
         // A middle-click would otherwise start the browser's scrolling mode first.
@@ -235,6 +356,26 @@ function TabBar({ pane, split }: { pane: NavPane; split: boolean }) {
   };
   const nav = useNav.getState;
 
+  const order = pane.tabs.map((t) => t.id).join(" ");
+  useLayoutEffect(() => {
+    const strip = stripRef.current;
+    if (!strip) return;
+    for (const tab of strip.querySelectorAll<HTMLElement>("[data-tab-id]")) {
+      const id = tab.dataset.tabId;
+      const from = id ? landingRects.get(id) : undefined;
+      if (!id || !from) continue;
+      landingRects.delete(id);
+      const to = tab.getBoundingClientRect();
+      const x = from.left - to.left;
+      const y = from.top - to.top;
+      if (Math.abs(x) <= 1 && Math.abs(y) <= 1) continue;
+      tab.style.transform = `translate(${x}px, ${y}px)`;
+      requestAnimationFrame(() => {
+        tab.style.transform = "";
+      });
+    }
+  }, [order]);
+
   // With more tabs than fit, the one in front is always in sight.
   useEffect(() => {
     const strip = stripRef.current;
@@ -276,6 +417,7 @@ function TabBar({ pane, split }: { pane: NavPane; split: boolean }) {
         type="button"
         className="icon-btn doc-tabbar-btn"
         aria-label={t("New tab")}
+        data-new-tab
         title={t("New tab ({shortcut})", { shortcut: "Ctrl+T" })}
         onClick={() => nav().openTab({ view: "home" })}
       >

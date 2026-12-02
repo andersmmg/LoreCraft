@@ -658,6 +658,7 @@
   width: 100%;
   height: 100%;
   user-select: none;
+  -webkit-user-select: none;
 }
 
 /* The pin's tip sits exactly on its position. The inverse scale keeps pins the same size

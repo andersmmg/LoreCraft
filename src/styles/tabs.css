@@ -95,6 +95,9 @@
   flex: none;
   align-self: center;
 }
+.doc-tabbar-btn[data-new-tab] {
+  margin-left: 0.2rem;
+}
 
 .doc-tabs {
   position: relative;
@@ -107,7 +110,7 @@
   display: none;
 }
 .doc-tabs.is-drop-target {
-  background: var(--selection);
+  box-shadow: inset 0 -2px 0 var(--accent);
 }
 
 .doc-tab {
@@ -123,7 +126,13 @@
   border-right: 1px solid var(--border);
   cursor: pointer;
   user-select: none;
+  -webkit-user-select: none;
   white-space: nowrap;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .doc-tab {
+    transition: transform 0.15s ease;
+  }
 }
 .doc-tab:hover {
   background: var(--surface-2);
@@ -173,6 +182,25 @@
 html.tab-dragging,
 html.tab-dragging .doc-tab {
   cursor: grabbing;
+}
+
+html.tab-dragging .doc-tab.is-dragging,
+html.tab-dragging .doc-tab.is-dragging *,
+html.tab-dragging .doc-tab-ghost .doc-tab-close {
+  visibility: hidden;
+}
+.doc-tab-ghost,
+.doc-tab-ghost.is-active {
+  position: fixed;
+  z-index: 60;
+  margin: 0;
+  pointer-events: none;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow:
+    0 0 0 1px var(--border-strong),
+    0 0.5rem 1.25rem rgb(0 0 0 / 0.28);
+  transition: none;
 }
 
 /* ---- Menus ---------------------------------------------------------------- */

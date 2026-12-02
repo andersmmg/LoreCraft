@@ -398,6 +398,7 @@
 /* ---- Contents box ------------------------------------------------------------- */
 .wiki-contents-host {
   user-select: none;
+  -webkit-user-select: none;
 }
 .wiki-contents {
   display: table;

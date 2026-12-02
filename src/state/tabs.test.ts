@@ -220,6 +220,20 @@ describe("the split", () => {
     expect(focusedTab(closed).route).toEqual(page("a"));
   });
 
+  it("closes the split when the last tab of a pane moves across", () => {
+    const layout = openBeside(freshLayout(), page("a"));
+    const moved = moveTab(layout, focusedTab(layout).id, "main", 1);
+    expect(moved.panes).toHaveLength(1);
+    expect(routes(moved)).toEqual(["home", "a"]);
+  });
+
+  it("closes the split when the first pane is left empty", () => {
+    const layout = focusOn(openBeside(freshLayout(), page("a")), "main");
+    const moved = moveTab(layout, focusedTab(layout).id, "side", 1);
+    expect(moved.panes).toHaveLength(1);
+    expect(routes(moved)).toEqual(["a", "home"]);
+  });
+
   it("keeps the first pane in front when the other pane showed a copy", () => {
     let layout = openTab(freshLayout(), "main", page("a"));
     layout = openTab(layout, "main", page("b"));

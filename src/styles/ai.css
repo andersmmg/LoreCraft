@@ -57,6 +57,7 @@
   margin: 0 0.2em;
   vertical-align: 0.05em;
   user-select: none;
+  -webkit-user-select: none;
 }
 .prose .ai-hunk-btn {
   font: 500 0.75rem/1 var(--font-ui);

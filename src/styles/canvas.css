@@ -45,6 +45,7 @@
   outline: none;
   touch-action: none;
   user-select: none;
+  -webkit-user-select: none;
   background-color: var(--bg-sunken);
   background-image: radial-gradient(circle, var(--border) 1px, transparent 1.2px);
   cursor: default;
@@ -104,6 +105,7 @@
   padding: 0.5rem 0.75rem;
   box-sizing: border-box;
   user-select: text;
+  -webkit-user-select: text;
 }
 .canvas-card-file .canvas-card-body,
 .canvas-card-link .canvas-card-body {

@@ -30,7 +30,38 @@ body {
   font-size: 0.875rem;
   line-height: 1.45;
   overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
   -webkit-font-smoothing: antialiased;
+}
+
+:where(input, textarea, [contenteditable="true"]),
+.content
+  :where(
+    p,
+    li,
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    blockquote,
+    pre,
+    code,
+    td,
+    th,
+    dt,
+    dd,
+    figcaption,
+    caption,
+    .wiki-infobox-title,
+    .wiki-infobox-long,
+    .wiki-search-title
+  ),
+.content .ProseMirror[contenteditable="false"] {
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 h1,
@@ -528,6 +559,7 @@ ol {
   color: var(--text-faint);
   padding: 0 0.5rem;
   margin-bottom: 0.25rem;
+  cursor: default;
 }
 .nav-link {
   font: inherit;
@@ -559,6 +591,7 @@ ol {
   padding: 0 0.5rem;
   margin-bottom: 0.75rem;
   overflow-wrap: anywhere;
+  cursor: default;
 }
 .nav-title-row {
   display: flex;
