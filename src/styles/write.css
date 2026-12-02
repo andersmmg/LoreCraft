@@ -161,6 +161,12 @@
 /* The formatting bar is chrome, so it keeps its interface size inside the page. */
 .write-page .toolbar {
   font-size: 0.875rem;
+  opacity: 0.4;
+  transition: opacity 150ms ease;
+}
+.write-page .toolbar:hover,
+.write-page .toolbar:focus-within {
+  opacity: 1;
 }
 
 /* A name known to the wiki. Quiet enough to read past while writing. */

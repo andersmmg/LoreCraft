@@ -46,10 +46,15 @@ export const ICONS = {
   link: svg(
     '<path d="m6 10 4-4M7.33 4l.31-.36a3.33 3.33 90 014.71 4.71L12 8.67M8.67 12l-.26.36a3.38 3.38 90 01-4.75 0 3.31 3.31 90 010-4.71L4 7.33"/>',
   ),
+  undo: svg('<path d="M2.5 6.5h7a3.5 3.5 0 1 1 0 7H6.5 M5.5 3.5 2.5 6.5l3 3"/>'),
+  redo: svg('<path d="M13.5 6.5h-7a3.5 3.5 0 1 0 0 7H9.5 M10.5 3.5l3 3-3 3"/>'),
   books: svg('<path d="m16 6l4 14M12 6v14M8 8v12M4 4v16"/>', "0 0 24 24"),
   caretUp: svg('<path d="M6 15l6-6 6 6"/>', "0 0 24 24"),
   caretDown: svg('<path d="m6 9 6 6 6-6"/>', "0 0 24 24"),
-  popup: svg('<path d="M15 3h6V9M10 14 21 3M18 16v3a2 2 0 01-2 2H5A2 2 0 013 19V8A2 2 0 015 6H8"/>', "0 0 24 24"),
+  popup: svg(
+    '<path d="M15 3h6V9M10 14 21 3M18 16v3a2 2 0 01-2 2H5A2 2 0 013 19V8A2 2 0 015 6H8"/>',
+    "0 0 24 24",
+  ),
 } as const;
 
 export type IconName = keyof typeof ICONS;

@@ -84,13 +84,13 @@ export function Toolbar({
   return (
     <div className="toolbar" role="toolbar" aria-label={t("Formatting")}>
       <ToolButton
-        label="↶"
+        label={<Icon svg={ICONS.undo} />}
         title={t("Undo ({shortcut})", { shortcut: "Ctrl+Z" })}
         disabled={!s.canUndo}
         onClick={() => chain().undo().run()}
       />
       <ToolButton
-        label="↷"
+        label={<Icon svg={ICONS.redo} />}
         title={t("Redo ({shortcut})", { shortcut: "Ctrl+Y" })}
         disabled={!s.canRedo}
         onClick={() => chain().redo().run()}

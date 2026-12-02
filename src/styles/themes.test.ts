@@ -11,7 +11,7 @@ const css = source.replace(/\/\*[\s\S]*?\*\//g, "");
 
 function tokensOf(theme: string, mode: string): Record<string, string> {
   const block = new RegExp(
-    `:root\\[data-theme='${theme}'\\]\\[data-mode='${mode}'\\]\\s*\\{([^}]*)\\}`,
+    `:root\\[data-theme=["']${theme}["']\\]\\[data-mode=["']${mode}["']\\]\\s*\\{([^}]*)\\}`,
   ).exec(css);
   if (!block) throw new Error(`themes.css has no block for ${theme} in ${mode}`);
   const tokens: Record<string, string> = {};
@@ -224,7 +224,7 @@ describe("lorekeeper", () => {
 
   it("dashes links to missing pages, so they do not depend on telling two reds apart", () => {
     expect(source).toMatch(
-      /:root\[data-theme='lorekeeper'\] \.wiki-link-red \{[^}]*text-decoration-style: dashed/,
+      /:root\[data-theme=["']lorekeeper["']\] \.wiki-link-red \{[^}]*text-decoration-style: dashed/,
     );
   });
 });

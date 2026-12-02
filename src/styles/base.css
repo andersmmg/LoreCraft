@@ -673,6 +673,7 @@ ol {
   z-index: 10;
   display: flex;
   flex-wrap: wrap;
+  font-family: var(--font-chrome);
   gap: 0.125rem;
   padding: 0.25rem 0.5rem;
   background: var(--surface);
