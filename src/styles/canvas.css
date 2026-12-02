@@ -125,7 +125,6 @@
   background: inherit;
 }
 .canvas-card-title {
-  font-weight: 600;
   text-align: left;
   background: none;
   border: 0;
@@ -133,6 +132,7 @@
   cursor: pointer;
   padding: 0;
   font: inherit;
+  font-weight: 600;
 }
 .canvas-kind {
   font-size: 0.6875rem;
@@ -418,7 +418,7 @@
   width: 1px;
   height: 1px;
   overflow: hidden;
-  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
   white-space: nowrap;
 }
 /* PDF and sound cards (src/canvas/cards/). */

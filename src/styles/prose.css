@@ -230,7 +230,7 @@
 }
 .ProseMirror {
   white-space: pre-wrap;
-  word-wrap: break-word;
+  overflow-wrap: break-word;
   caret-color: var(--text);
 }
 

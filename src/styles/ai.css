@@ -173,6 +173,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem;
+  align-items: center;
 }
 .ai-more {
   padding: 0.125rem 0.25rem;
@@ -905,9 +906,6 @@
 }
 
 /* ---- Several versions of a rewrite ------------------------------------------------ */
-.ai-quick {
-  align-items: center;
-}
 .ai-ask-several {
   margin: 0 0 0 auto;
   white-space: nowrap;
