@@ -81,6 +81,7 @@
   "Switch between light and dark": "Zwischen hell und dunkel wechseln",
   "The default: {language}": "Standard: {language}",
   "The file changed outside LoreCraft": "Die Datei wurde außerhalb von LoreCraft geändert",
+  "The Last Light": "Das letzte Licht",
   "The menus and messages are being translated a part at a time. These translations were made by machine, and anyone can improve them: they are plain files in src/locales, in the project on GitHub.": "Die Menüs und Meldungen werden nach und nach übersetzt. Diese Übersetzungen wurden maschinell erstellt und jeder kann sie verbessern: Es sind einfache Dateien in src/locales im Projekt auf GitHub.",
   "Theme: {name}": "Design: {name}",
   "Tools": "Werkzeuge",
