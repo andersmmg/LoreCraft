@@ -1,4 +1,4 @@
-/** The wiki's sidebar: navigation first, then tools, then every kind of page. */
+/** The wiki's sidebar: navigation, activity, page tools, and project settings. */
 
 import { useMemo, type ReactNode } from "react";
 
@@ -6,6 +6,7 @@ import { randomPage } from "./actions";
 import { openNewPageDialog } from "./NewPageDialog";
 import { openPageTypes } from "./PageTypesDialog";
 import { openEraSettings } from "../extras/timeline/EraSettings";
+import { closeProject } from "../shell/fileActions";
 import { usePageTypes } from "./pageTypes";
 import { isBuiltInType, typeLabel, typePlural } from "./templates";
 import { useOpenIdeaCount } from "../inbox/api";
@@ -46,17 +47,31 @@ function NavLink(props: {
   );
 }
 
-function NavAction({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+function NavAction({
+  onClick,
+  children,
+  popup = false,
+}: {
+  onClick: () => void;
+  children: ReactNode;
+  popup?: boolean;
+}) {
   return (
     <button type="button" className="nav-link" onClick={onClick}>
       {children}
+      {popup && (
+        <span
+          className="nav-popup-icon"
+          aria-hidden="true"
+          dangerouslySetInnerHTML={{ __html: ICONS.popup }}
+        />
+      )}
     </button>
   );
 }
 
 export function WikiSidebar() {
   useLocale();
-  const go = useNav((s) => s.go);
   const name = useProject((s) => s.status.name);
   const entries = useTitles((s) => s.entries);
   const openIdeas = useOpenIdeaCount();
@@ -76,21 +91,9 @@ export function WikiSidebar() {
     <>
       <div className="nav-title-row">
         <div className="nav-title">{name}</div>
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label={t("Manage project")}
-          title={t("Manage project ({shortcut})", { shortcut: "Ctrl+Shift+P" })}
-          onClick={() => go({ view: "manageProject" })}
-        >
-          <span
-            className="nav-title-icon"
-            aria-hidden="true"
-            dangerouslySetInnerHTML={{ __html: ICONS.books }}
-          />
-        </button>
       </div>
-      <nav className="nav-section" aria-label={t("Wiki")}>
+      <nav className="nav-section" aria-label={t("Browse")}>
+        <div className="nav-heading">{t("Browse")}</div>
         <NavLink
           route={{ view: "home" }}
           dragRef={homeId ? { kind: "page", id: homeId } : undefined}
@@ -99,45 +102,75 @@ export function WikiSidebar() {
         </NavLink>
         <NavLink route={{ view: "allPages" }}>{t("All pages")}</NavLink>
         <NavLink route={{ view: "categories" }}>{t("Categories")}</NavLink>
-        <NavLink route={{ view: "recent" }}>{t("Recent changes")}</NavLink>
         <NavAction onClick={() => void randomPage()}>{t("Random page")}</NavAction>
-        <NavAction onClick={() => void openNewPageDialog()}>{t("New page")}</NavAction>
+        <NavAction onClick={() => void openNewPageDialog()} popup>
+          {t("New page")}
+        </NavAction>
       </nav>
-      <nav className="nav-section" aria-label={t("Tools")}>
-        <div className="nav-heading">{t("Tools")}</div>
-        <NavLink route={{ view: "wanted" }}>{t("Wanted pages")}</NavLink>
-        <NavLink route={{ view: "orphans" }}>{t("Orphaned pages")}</NavLink>
-        <NavLink route={{ view: "stubs" }}>{t("Short pages")}</NavLink>
-        <NavLink route={{ view: "replace" }}>{t("Find and replace")}</NavLink>
-        <NavLink route={{ view: "notes" }}>{t("Comments and to-dos")}</NavLink>
-        <NavLink route={{ view: "trash" }}>{t("Trash")}</NavLink>
+      <nav className="nav-section" aria-label={t("Activity")}>
+        <div className="nav-heading">{t("Activity")}</div>
         <NavLink route={{ view: "inbox" }} count={openIdeas}>
           {t("Inbox")}
         </NavLink>
-        <NavAction onClick={() => void openPageTypes()}>{t("Page types")}</NavAction>
-        <details className="nav-more-tools">
-          <summary className="nav-link nav-more-tools-toggle">{t("More tools")}</summary>
-          <NavAction onClick={() => void openEraSettings()}>{t("Era settings")}</NavAction>
-          <NavLink route={{ view: "media" }}>{t("Media library")}</NavLink>
-          <NavLink route={{ view: "manageProject" }}>{t("Project settings")}</NavLink>
+        <NavLink route={{ view: "recent" }}>{t("Recent changes")}</NavLink>
+        <NavLink route={{ view: "notes" }}>{t("Comments & to-dos")}</NavLink>
+      </nav>
+      <nav className="nav-section" aria-label={t("Page tools")}>
+        <div className="nav-heading">{t("Page tools")}</div>
+        <NavLink route={{ view: "wanted" }}>{t("Wanted pages")}</NavLink>
+        <NavLink route={{ view: "orphans" }}>{t("Orphaned pages")}</NavLink>
+        <NavLink route={{ view: "stubs" }}>{t("Short pages")}</NavLink>
+        <NavLink route={{ view: "replace" }}>{t("Find & replace")}</NavLink>
+        <NavLink route={{ view: "trash" }}>{t("Trash")}</NavLink>
+      </nav>
+      <nav className="nav-section" aria-label={t("Project")}>
+        <div className="nav-heading">{t("Project")}</div>
+        <NavLink route={{ view: "manageProject" }}>{t("Project settings")}</NavLink>
+        <NavAction onClick={() => void openEraSettings()} popup>
+          {t("Era settings")}
+        </NavAction>
+        <NavLink route={{ view: "media" }}>{t("Media library")}</NavLink>
+        <details className="nav-collapsible">
+          <summary className="nav-link nav-collapsible-toggle">
+            {t("Page types")}
+            <span
+              className="nav-collapsible-icon nav-collapsible-icon-down"
+              aria-hidden="true"
+              dangerouslySetInnerHTML={{ __html: ICONS.caretDown }}
+            />
+            <span
+              className="nav-collapsible-icon nav-collapsible-icon-up"
+              aria-hidden="true"
+              dangerouslySetInnerHTML={{ __html: ICONS.caretUp }}
+            />
+          </summary>
+          <NavAction onClick={() => void openPageTypes()} popup>
+            {t("Manage page types")}
+          </NavAction>
+          {types.map((template) => (
+            <NavLink
+              key={template.type}
+              route={{ view: "allPages", pageType: template.type }}
+              count={counts.get(template.type) ?? 0}
+            >
+              {isBuiltInType(template.type) ? typePlural(template.type) : template.plural}
+            </NavLink>
+          ))}
+          {otherTypes.map((type) => (
+            <NavLink
+              key={type}
+              route={{ view: "allPages", pageType: type }}
+              count={counts.get(type)}
+            >
+              {typeLabel(type)}
+            </NavLink>
+          ))}
         </details>
       </nav>
-      <nav className="nav-section" aria-label={t("Page types")}>
-        <div className="nav-heading">{t("Page types")}</div>
-        {types.map((template) => (
-          <NavLink
-            key={template.type}
-            route={{ view: "allPages", pageType: template.type }}
-            count={counts.get(template.type) ?? 0}
-          >
-            {isBuiltInType(template.type) ? typePlural(template.type) : template.plural}
-          </NavLink>
-        ))}
-        {otherTypes.map((type) => (
-          <NavLink key={type} route={{ view: "allPages", pageType: type }} count={counts.get(type)}>
-            {typeLabel(type)}
-          </NavLink>
-        ))}
+      <nav className="nav-section" aria-label={t("App")}>
+        <div className="nav-heading">{t("App")}</div>
+        <NavLink route={{ view: "settings" }}>{t("App settings")}</NavLink>
+        <NavAction onClick={() => void closeProject()}>{t("Close project")}</NavAction>
       </nav>
     </>
   );

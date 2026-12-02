@@ -33,7 +33,7 @@ const PLAIN_TITLES: Record<string, () => string> = {
   maps: () => t("Maps"),
   export: () => t("Export"),
   import: () => t("Import"),
-  settings: () => t("Settings"),
+  settings: () => t("App settings"),
   manageProject: () => t("Manage project"),
   write: () => t("Write"),
   proposals: () => t("Outside suggestions"),

@@ -583,7 +583,7 @@ export function ProposalsView() {
               className="link-button"
               onClick={() => go({ view: "settings", tab: "mcp" })}
             >
-              {t("Settings")}
+              {t("App settings")}
             </button>,
           )}
         </p>

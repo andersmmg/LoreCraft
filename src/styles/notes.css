@@ -197,6 +197,7 @@
 
 /* ---- The project-wide list ------------------------------------------------ */
 .notes-view {
+  max-width: 68rem;
   margin: 0 auto;
 }
 .notes-intro {

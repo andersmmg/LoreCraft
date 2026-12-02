@@ -391,7 +391,7 @@ export function SettingsView({ tab }: { tab?: string }) {
   const shown = tabs().filter((item) => aiOn || item.id !== "mcp");
   return (
     <div className="view-pad settings-view">
-      <h1 className="view-title">{t("Settings")}</h1>
+      <h1 className="view-title">{t("App settings")}</h1>
       <div className="settings-tabs" role="tablist">
         {shown.map((item) => (
           <button

@@ -301,7 +301,7 @@ export function registerCoreCommands() {
     // Tools
     {
       id: "tools.settings",
-      title: t("Settings…"),
+      title: t("App settings…"),
       shortcut: "Ctrl+,",
       menu: "Tools",
       order: 90,
