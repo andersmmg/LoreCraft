@@ -241,6 +241,7 @@ function ManuscriptPage() {
         aria-labelledby="writing-preview-label"
         data-testid="writing-preview"
       >
+        <h1>{t("The Last Light")}</h1>
         <p>
           {t(
             "The lamps along the causeway had burned out one by one, and nobody had come to fill them.",
@@ -389,7 +390,7 @@ export function SettingsView({ tab }: { tab?: string }) {
   const active = !aiOn && tab === "mcp" ? "ai" : (tab ?? fallback);
   const shown = tabs().filter((item) => aiOn || item.id !== "mcp");
   return (
-    <div className="view-pad">
+    <div className="view-pad settings-view">
       <h1 className="view-title">{t("Settings")}</h1>
       <div className="settings-tabs" role="tablist">
         {shown.map((item) => (

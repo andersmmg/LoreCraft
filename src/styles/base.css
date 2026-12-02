@@ -330,7 +330,7 @@ ol {
 .content {
   flex: 1;
   min-width: 0;
-  overflow-y: auto;
+  overflow-y: scroll;
   background: var(--bg);
 }
 
@@ -1031,6 +1031,9 @@ ol {
 }
 
 /* ---- Settings ------------------------------------------------------------- */
+.settings-view {
+  margin: 0 auto;
+}
 .settings-tabs {
   display: flex;
   gap: 0.25rem;
