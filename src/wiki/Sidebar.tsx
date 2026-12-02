@@ -5,6 +5,7 @@ import { useMemo, type ReactNode } from "react";
 import { randomPage } from "./actions";
 import { openNewPageDialog } from "./NewPageDialog";
 import { openPageTypes } from "./PageTypesDialog";
+import { openEraSettings } from "../extras/timeline/EraSettings";
 import { usePageTypes } from "./pageTypes";
 import { isBuiltInType, typeLabel, typePlural } from "./templates";
 import { useOpenIdeaCount } from "../inbox/api";
@@ -114,6 +115,12 @@ export function WikiSidebar() {
           {t("Inbox")}
         </NavLink>
         <NavAction onClick={() => void openPageTypes()}>{t("Page types")}</NavAction>
+        <details className="nav-more-tools">
+          <summary className="nav-link nav-more-tools-toggle">{t("More tools")}</summary>
+          <NavAction onClick={() => void openEraSettings()}>{t("Era settings")}</NavAction>
+          <NavLink route={{ view: "media" }}>{t("Media library")}</NavLink>
+          <NavLink route={{ view: "manageProject" }}>{t("Project settings")}</NavLink>
+        </details>
       </nav>
       <nav className="nav-section" aria-label={t("Page types")}>
         <div className="nav-heading">{t("Page types")}</div>

@@ -561,6 +561,23 @@ ol {
   margin-bottom: 0.25rem;
   cursor: default;
 }
+.nav-more-tools-toggle {
+  list-style: none;
+}
+.nav-more-tools-toggle::-webkit-details-marker {
+  display: none;
+}
+.nav-more-tools-toggle::after {
+  content: "▾";
+  margin-left: 0.375rem;
+  color: var(--text-muted);
+}
+.nav-more-tools[open] > .nav-more-tools-toggle::after {
+  content: "▴";
+}
+.nav-more-tools > .nav-link:not(.nav-more-tools-toggle) {
+  padding-left: 1rem;
+}
 .nav-link {
   font: inherit;
   display: block;
