@@ -26,6 +26,7 @@ import { t } from "../lib/i18n";
 import { errorMessage } from "../lib/rpc";
 import { titleKey } from "../lib/text";
 import { markdownToPm } from "../editor/convert";
+import { ICONS } from "../editor/figure/icons";
 import { unwrittenValue, useDocSaver } from "../editor/saving";
 import { CARD_FILTERS } from "../media/filters";
 import { CARD_KINDS } from "../media/sniff";
@@ -174,6 +175,9 @@ function Board({ canvas }: { canvas: Canvas }) {
   const dragRef = useRef<Drag | null>(null);
   const [guides, setGuides] = useState<Guide[]>([]);
   const [title, setTitle] = useState(canvas.title);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
   const space = useRef(false);
   const history = useRef(new History<CanvasData>());
   const [, setTick] = useState(0);
@@ -183,6 +187,21 @@ function Board({ canvas }: { canvas: Canvas }) {
     key: `canvas:${canvas.id}`,
     label: () => t('the canvas "{title}"', { title }),
   });
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    moreMenuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    const onDown = (e: MouseEvent) => {
+      if (!moreMenuRef.current?.contains(e.target as Node)) setMoreOpen(false);
+    };
+    const onBlur = () => setMoreOpen(false);
+    window.addEventListener("mousedown", onDown);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("mousedown", onDown);
+      window.removeEventListener("blur", onBlur);
+    };
+  }, [moreOpen]);
 
   const setView = useCallback((next: Viewport) => {
     viewRef.current = next;
@@ -1427,6 +1446,28 @@ function Board({ canvas }: { canvas: Canvas }) {
   };
 
   const selectedNodes = data.nodes.filter((n) => selected.has(n.id));
+  const moreItems = [
+    { label: t("Rename canvas…"), run: () => void rename() },
+    { label: t("Fit selection to content"), run: () => fitToContent(selected) },
+    { label: t("Export visible area as PNG…"), run: () => void exportPng(false) },
+    { label: t("Export whole canvas as PNG…"), run: () => void exportPng(true) },
+    { label: t("Export as .canvas file…"), run: () => void exportFile() },
+  ];
+  const onMoreMenuKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      setMoreOpen(false);
+      moreButtonRef.current?.focus();
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const items = [
+        ...(moreMenuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []),
+      ];
+      const at = items.indexOf(document.activeElement as HTMLElement);
+      const next = (at + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+      items[next]?.focus();
+    }
+  };
   void titles;
 
   return (
@@ -1468,7 +1509,11 @@ function Board({ canvas }: { canvas: Canvas }) {
           aria-label={t("Undo")}
           title={t("Undo") + " (Ctrl+Z)"}
         >
-          ↶
+          <span
+            className="tool-icon"
+            aria-hidden="true"
+            dangerouslySetInnerHTML={{ __html: ICONS.undo }}
+          />
         </button>
         <button
           type="button"
@@ -1478,26 +1523,46 @@ function Board({ canvas }: { canvas: Canvas }) {
           aria-label={t("Redo")}
           title={t("Redo") + " (Ctrl+Y)"}
         >
-          ↷
+          <span
+            className="tool-icon"
+            aria-hidden="true"
+            dangerouslySetInnerHTML={{ __html: ICONS.redo }}
+          />
         </button>
         <button
           type="button"
-          className="btn btn-sm"
+          className="btn btn-sm canvas-zoom-icon"
           onClick={() => zoomBy(0.8)}
           aria-label={t("Zoom out")}
         >
-          −
+          <span
+            className="tool-icon"
+            aria-hidden="true"
+            dangerouslySetInnerHTML={{ __html: ICONS.minus }}
+          />
         </button>
-        <span className="canvas-zoom" aria-live="polite">
-          {Math.round(view.zoom * 100)}%
-        </span>
         <button
           type="button"
-          className="btn btn-sm"
+          className="btn btn-sm canvas-zoom"
+          aria-label={t("Reset zoom to 100%")}
+          title={t("Reset zoom to 100%")}
+          onClick={() =>
+            setView(zoomAt(viewRef.current, { x: size.width / 2, y: size.height / 2 }, 1))
+          }
+        >
+          <span aria-live="polite">{Math.round(view.zoom * 100)}%</span>
+        </button>
+        <button
+          type="button"
+          className="btn btn-sm canvas-zoom-icon"
           onClick={() => zoomBy(1.25)}
           aria-label={t("Zoom in")}
         >
-          +
+          <span
+            className="tool-icon"
+            aria-hidden="true"
+            dangerouslySetInnerHTML={{ __html: ICONS.plus }}
+          />
         </button>
         <button
           type="button"
@@ -1516,21 +1581,54 @@ function Board({ canvas }: { canvas: Canvas }) {
         >
           {t("Fit selection")}
         </button>
-        <button
-          type="button"
-          className="btn btn-sm"
-          onClick={(e) =>
-            openContextMenu(e.clientX, e.clientY, t("More"), [
-              { label: t("Rename canvas…"), run: () => void rename() },
-              { label: t("Fit selection to content"), run: () => fitToContent(selected) },
-              { label: t("Export visible area as PNG…"), run: () => void exportPng(false) },
-              { label: t("Export whole canvas as PNG…"), run: () => void exportPng(true) },
-              { label: t("Export as .canvas file…"), run: () => void exportFile() },
-            ])
-          }
-        >
-          {t("More")}
-        </button>
+        <div className="canvas-more-menu" ref={moreMenuRef}>
+          <button
+            ref={moreButtonRef}
+            type="button"
+            className={`btn btn-sm canvas-more${moreOpen ? " is-open" : ""}`}
+            aria-haspopup="menu"
+            aria-expanded={moreOpen}
+            aria-controls="canvas-more-popup"
+            onClick={() => setMoreOpen((open) => !open)}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowDown" && !moreOpen) {
+                e.preventDefault();
+                setMoreOpen(true);
+              }
+            }}
+          >
+            {t("More")}
+            <span
+              className="canvas-more-caret"
+              aria-hidden="true"
+              dangerouslySetInnerHTML={{ __html: ICONS.caretDown }}
+            />
+          </button>
+          {moreOpen && (
+            <div
+              id="canvas-more-popup"
+              className="menu-popup canvas-more-popup"
+              role="menu"
+              aria-label={t("More")}
+              onKeyDown={onMoreMenuKeyDown}
+            >
+              {moreItems.map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  className="menu-item"
+                  role="menuitem"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    item.run();
+                  }}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
       <div
         ref={boardRef}

@@ -51,6 +51,8 @@ export const ICONS = {
   books: svg('<path d="m16 6l4 14M12 6v14M8 8v12M4 4v16"/>', "0 0 24 24"),
   caretUp: svg('<path d="M6 15l6-6 6 6"/>', "0 0 24 24"),
   caretDown: svg('<path d="m6 9 6 6 6-6"/>', "0 0 24 24"),
+  plus: svg('<path d="M12 19V5m7 7H5"/>', "0 0 24 24"),
+  minus: svg('<path d="M5 12h14"/>', "0 0 24 24"),
   popup: svg(
     '<path d="M15 3h6V9M10 14 21 3M18 16v3a2 2 0 01-2 2H5A2 2 0 013 19V8A2 2 0 015 6H8"/>',
     "0 0 24 24",
