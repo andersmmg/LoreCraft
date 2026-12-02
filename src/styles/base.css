@@ -1068,7 +1068,7 @@ ol {
 }
 /* ---- Manage project ------------------------------------------------------- */
 .manage-project {
-  max-width: 78rem;
+  margin: 0 auto;
 }
 .project-panels {
   display: grid;

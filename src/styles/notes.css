@@ -196,6 +196,9 @@
 }
 
 /* ---- The project-wide list ------------------------------------------------ */
+.notes-view {
+  margin: 0 auto;
+}
 .notes-intro {
   margin: 0 0 1rem;
 }

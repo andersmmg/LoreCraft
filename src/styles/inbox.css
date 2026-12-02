@@ -32,7 +32,7 @@
 }
 
 .inbox {
-  max-width: 52rem;
+  margin: 0 auto;
 }
 .inbox-bar {
   display: flex;
