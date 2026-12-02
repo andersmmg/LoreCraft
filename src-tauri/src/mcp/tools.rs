@@ -38,7 +38,12 @@ pub struct ToolDef {
 pub fn definitions() -> Vec<ToolDef> {
     areas::all()
         .into_iter()
-        .map(|t| ToolDef { suggests: t.writes(), name: t.name, description: t.description, schema: t.schema })
+        .map(|t| ToolDef {
+            suggests: t.writes(),
+            name: t.name,
+            description: t.description,
+            schema: t.schema,
+        })
         .collect()
 }
 
@@ -214,17 +219,27 @@ pub(crate) fn list_canvases(ctx: &Ctx) -> AppResult<String> {
     if canvases.is_empty() {
         return Ok("This project has no canvases.".to_string());
     }
-    let noun = if canvases.len() == 1 { "canvas" } else { "canvases" };
+    let noun = if canvases.len() == 1 {
+        "canvas"
+    } else {
+        "canvases"
+    };
     let mut out = format!("{} {noun}:\n", canvases.len());
     for canvas in canvases {
-        out.push_str(&format!("- {} (id {}, updated {})\n", canvas.title, canvas.id, canvas.updated_at));
+        out.push_str(&format!(
+            "- {} (id {}, updated {})\n",
+            canvas.title, canvas.id, canvas.updated_at
+        ));
     }
     Ok(out)
 }
 
 /// What a card's `lorecraft:<kind>/<id>` link points at, as the client may see it.
 fn canvas_link(ctx: &Ctx, file: &str) -> AppResult<String> {
-    let Some((kind, id)) = file.strip_prefix("lorecraft:").and_then(|rest| rest.split_once('/')) else {
+    let Some((kind, id)) = file
+        .strip_prefix("lorecraft:")
+        .and_then(|rest| rest.split_once('/'))
+    else {
         return Ok(format!("File: {file}"));
     };
     let title: Option<String> = match kind {
@@ -240,7 +255,10 @@ fn canvas_link(ctx: &Ctx, file: &str) -> AppResult<String> {
         _ => None,
     };
     Ok(match title {
-        Some(title) => format!("{} {title} (id {id})", if kind == "page" { "Page" } else { "Scene" }),
+        Some(title) => format!(
+            "{} {title} (id {id})",
+            if kind == "page" { "Page" } else { "Scene" }
+        ),
         None => format!("Link: {file} (not available)"),
     })
 }
@@ -266,7 +284,10 @@ pub(crate) fn get_canvas(ctx: &Ctx, args: &Value) -> AppResult<String> {
     if !canvas["deletedAt"].is_null() {
         return Err(not_visible("That canvas"));
     }
-    let mut out = format!("Canvas: {}\n\nCards:\n", canvas["title"].as_str().unwrap_or(""));
+    let mut out = format!(
+        "Canvas: {}\n\nCards:\n",
+        canvas["title"].as_str().unwrap_or("")
+    );
     let mut data = canvas["data"].clone();
     drop_hidden_cards(ctx, &mut data);
     let nodes = data["nodes"].as_array().cloned().unwrap_or_default();
@@ -290,7 +311,11 @@ pub(crate) fn get_canvas(ctx: &Ctx, args: &Value) -> AppResult<String> {
 
 /// True if a card's `file` names a page or scene this client may not see.
 fn card_hidden(ctx: &Ctx, node: &Value) -> bool {
-    let Some(rest) = node.get("file").and_then(Value::as_str).and_then(|f| f.strip_prefix("lorecraft:")) else {
+    let Some(rest) = node
+        .get("file")
+        .and_then(Value::as_str)
+        .and_then(|f| f.strip_prefix("lorecraft:"))
+    else {
         return false;
     };
     let Some((kind, id)) = rest.split_once('/') else {
@@ -311,7 +336,10 @@ fn percent_decode(text: &str) -> String {
     let mut i = 0;
     while i < bytes.len() {
         if bytes[i] == b'%' && i + 3 <= bytes.len() {
-            if let Some(byte) = text.get(i + 1..i + 3).and_then(|h| u8::from_str_radix(h, 16).ok()) {
+            if let Some(byte) = text
+                .get(i + 1..i + 3)
+                .and_then(|h| u8::from_str_radix(h, 16).ok())
+            {
                 out.push(byte);
                 i += 3;
                 continue;
@@ -340,7 +368,11 @@ fn drop_hidden_cards(ctx: &Ctx, data: &mut Value) {
     }
     if let Some(edges) = data.get_mut("edges").and_then(Value::as_array_mut) {
         edges.retain(|edge| {
-            let touches = |end: &str| edge.get(end).and_then(Value::as_str).is_some_and(|id| gone.contains(id));
+            let touches = |end: &str| {
+                edge.get(end)
+                    .and_then(Value::as_str)
+                    .is_some_and(|id| gone.contains(id))
+            };
             !touches("fromNode") && !touches("toNode")
         });
     }
@@ -393,26 +425,48 @@ fn field_changes(ctx: &Ctx, field: &Value) -> AppResult<Vec<String>> {
     let changes = field.get("changes").and_then(Value::as_array);
     for change in changes.map(Vec::as_slice).unwrap_or(&[]) {
         let value = infobox_value(change.get("value").unwrap_or(&Value::Null));
-        let node = change.get("nodeId").and_then(Value::as_str).filter(|n| !n.is_empty());
+        let node = change
+            .get("nodeId")
+            .and_then(Value::as_str)
+            .filter(|n| !n.is_empty());
         // The change itself may give away what happens in a hidden scene.
         if value.is_empty() || node.is_some_and(|id| ctx.node_hidden(id)) {
             continue;
         }
         let mut when = Vec::new();
-        if let Some(date) = change.get("date").and_then(Value::as_str).filter(|d| !d.trim().is_empty()) {
+        if let Some(date) = change
+            .get("date")
+            .and_then(Value::as_str)
+            .filter(|d| !d.trim().is_empty())
+        {
             when.push(date.trim().to_string());
         }
         if let Some(id) = node {
             let title: Option<String> = ctx
                 .conn
-                .query_row("SELECT title FROM nodes WHERE id = ?1 AND deleted_at IS NULL", [id], |r| r.get(0))
+                .query_row(
+                    "SELECT title FROM nodes WHERE id = ?1 AND deleted_at IS NULL",
+                    [id],
+                    |r| r.get(0),
+                )
                 .optional()?;
             if let Some(title) = title {
                 when.push(format!("in the scene {title}"));
             }
         }
-        let mut line = format!("{value} from {}", if when.is_empty() { "later on".to_string() } else { when.join(", ") });
-        if let Some(note) = change.get("note").and_then(Value::as_str).filter(|n| !n.trim().is_empty()) {
+        let mut line = format!(
+            "{value} from {}",
+            if when.is_empty() {
+                "later on".to_string()
+            } else {
+                when.join(", ")
+            }
+        );
+        if let Some(note) = change
+            .get("note")
+            .and_then(Value::as_str)
+            .filter(|n| !n.trim().is_empty())
+        {
             line.push_str(&format!(" ({})", note.trim()));
         }
         out.push(line);
@@ -472,7 +526,11 @@ pub fn page_text(ctx: &Ctx, id: &str) -> AppResult<String> {
     }
     out.push_str("\n## Text\n");
     let text = doc_to_text(&page.content);
-    out.push_str(if text.is_empty() { "(This page has no text yet.)" } else { &text });
+    out.push_str(if text.is_empty() {
+        "(This page has no text yet.)"
+    } else {
+        &text
+    });
     out.push('\n');
 
     let links = pages::backlinks(ctx.conn, id)?;
@@ -558,7 +616,8 @@ pub(crate) fn list_pages(ctx: &Ctx, args: &Value) -> AppResult<String> {
 }
 
 pub(crate) fn search_lore(ctx: &Ctx, args: &Value) -> AppResult<String> {
-    let query = arg_str(args, "query").ok_or_else(|| AppError::invalid("Give words to search for."))?;
+    let query =
+        arg_str(args, "query").ok_or_else(|| AppError::invalid("Give words to search for."))?;
     let Some(fts) = search::to_fts_query(query) else {
         return Ok("Nothing to search for in that.".to_string());
     };
@@ -662,15 +721,15 @@ fn books(conn: &Connection) -> AppResult<Vec<BookRow>> {
 }
 
 /// One book's visible nodes, in reading order, with their depth.
-fn reading_order(
-    ctx: &Ctx,
-    book_id: &str,
-) -> AppResult<Vec<(usize, manuscript::NodeMeta)>> {
+fn reading_order(ctx: &Ctx, book_id: &str) -> AppResult<Vec<(usize, manuscript::NodeMeta)>> {
     let nodes = manuscript::tree(ctx.conn, book_id)?;
     let mut children: HashMap<Option<String>, Vec<manuscript::NodeMeta>> = HashMap::new();
     for node in nodes {
         if !ctx.node_hidden(&node.id) {
-            children.entry(node.parent_id.clone()).or_default().push(node);
+            children
+                .entry(node.parent_id.clone())
+                .or_default()
+                .push(node);
         }
     }
     fn walk(
@@ -861,9 +920,7 @@ pub(crate) fn resolve_node(ctx: &Ctx, args: &Value, kinds: &[&str]) -> AppResult
     let mut found = Vec::new();
     for row in rows {
         let (id, node_title, kind, book) = row?;
-        if kinds.contains(&kind.as_str())
-            && title_key(&node_title) == key
-            && !ctx.node_hidden(&id)
+        if kinds.contains(&kind.as_str()) && title_key(&node_title) == key && !ctx.node_hidden(&id)
         {
             found.push((id, book));
         }
@@ -966,13 +1023,19 @@ pub(crate) fn get_scene(ctx: &Ctx, args: &Value) -> AppResult<String> {
     let chapter: Option<String> = match meta.parent_id.as_deref() {
         Some(parent) => ctx
             .conn
-            .query_row("SELECT title FROM nodes WHERE id = ?1", [parent], |r| r.get(0))
+            .query_row("SELECT title FROM nodes WHERE id = ?1", [parent], |r| {
+                r.get(0)
+            })
             .optional()?,
         None => None,
     };
     let book: Option<String> = ctx
         .conn
-        .query_row("SELECT title FROM books WHERE id = ?1", [&meta.book_id], |r| r.get(0))
+        .query_row(
+            "SELECT title FROM books WHERE id = ?1",
+            [&meta.book_id],
+            |r| r.get(0),
+        )
         .optional()?;
     let mut out = format!("# {}\n", node_title(meta));
     if let Some(book) = book {
@@ -984,7 +1047,11 @@ pub(crate) fn get_scene(ctx: &Ctx, args: &Value) -> AppResult<String> {
     out.push_str(&scene_header(ctx, meta)?);
     let text = doc_to_text(&node.content);
     out.push_str("\n## Text\n");
-    out.push_str(if text.is_empty() { "(This scene has no text yet.)" } else { &text });
+    out.push_str(if text.is_empty() {
+        "(This scene has no text yet.)"
+    } else {
+        &text
+    });
     out.push('\n');
     Ok(out)
 }
@@ -1095,7 +1162,11 @@ pub(crate) fn get_timeline(ctx: &Ctx) -> AppResult<String> {
                 page["title"].as_str().unwrap_or(""),
                 page["pageType"].as_str().unwrap_or(""),
                 page["status"].as_str().unwrap_or(""),
-                if dates.is_empty() { "no date yet".to_string() } else { dates.join("; ") }
+                if dates.is_empty() {
+                    "no date yet".to_string()
+                } else {
+                    dates.join("; ")
+                }
             ));
         }
     }
@@ -1227,7 +1298,11 @@ pub(crate) fn list_findings(ctx: &Ctx, args: &Value) -> AppResult<String> {
 /// The resolved copy the writing styles module keeps. Absent until a writer sets one.
 pub fn style_guide(conn: &Connection) -> AppResult<Option<String>> {
     let value: Option<String> = conn
-        .query_row("SELECT value FROM meta WHERE key = 'styleGuide.text'", [], |r| r.get(0))
+        .query_row(
+            "SELECT value FROM meta WHERE key = 'styleGuide.text'",
+            [],
+            |r| r.get(0),
+        )
         .optional()?;
     Ok(value
         .map(|v| match serde_json::from_str::<Value>(&v) {
@@ -1254,7 +1329,11 @@ fn fill(out: &mut String, lines: &[String], budget: usize) -> usize {
     0
 }
 
-fn story_so_far(ctx: &Ctx, book: &BookRow, order: &[(usize, manuscript::NodeMeta)]) -> AppResult<(Vec<String>, usize)> {
+fn story_so_far(
+    ctx: &Ctx,
+    book: &BookRow,
+    order: &[(usize, manuscript::NodeMeta)],
+) -> AppResult<(Vec<String>, usize)> {
     let mut lines = Vec::new();
     let mut count = 0;
     let book_summary = if ctx.holds_hidden.contains(&book.id) {
@@ -1530,11 +1609,19 @@ mod tests {
     }
 
     fn hide_page(engine: &Engine, id: &str) {
-        rpc(engine, "pages.update", json!({ "id": id, "patch": { "localOnly": true } }));
+        rpc(
+            engine,
+            "pages.update",
+            json!({ "id": id, "patch": { "localOnly": true } }),
+        );
     }
 
     fn hide_node(engine: &Engine, id: &str) {
-        rpc(engine, "nodes.update", json!({ "id": id, "patch": { "localOnly": true } }));
+        rpc(
+            engine,
+            "nodes.update",
+            json!({ "id": id, "patch": { "localOnly": true } }),
+        );
     }
 
     #[test]
@@ -1547,7 +1634,10 @@ mod tests {
         }
         assert!(is_suggestion("propose_edit"));
         assert!(!is_suggestion("get_page"));
-        assert!(find_definition("catch_me_up").unwrap().description.contains("retconned"));
+        assert!(find_definition("catch_me_up")
+            .unwrap()
+            .description
+            .contains("retconned"));
     }
 
     #[test]
@@ -1559,14 +1649,29 @@ mod tests {
             "pages.update",
             json!({ "id": id, "patch": { "aliases": ["The Ash Queen"], "categories": ["People"] } }),
         );
-        let text = run(&engine, false, "get_page", json!({ "title": "the ash queen" })).unwrap();
+        let text = run(
+            &engine,
+            false,
+            "get_page",
+            json!({ "title": "the ash queen" }),
+        )
+        .unwrap();
         assert!(text.contains("# Aria Vance"), "{text}");
         assert!(text.contains("retconned"), "{text}");
         assert!(text.contains("She crossed the gate."), "{text}");
         assert!(text.contains("The Ash Queen"), "{text}");
         assert!(text.contains("People"), "{text}");
-        let listed = run(&engine, false, "list_pages", json!({ "status": "retconned" })).unwrap();
-        assert!(listed.contains("Aria Vance") && listed.contains("retconned"), "{listed}");
+        let listed = run(
+            &engine,
+            false,
+            "list_pages",
+            json!({ "status": "retconned" }),
+        )
+        .unwrap();
+        assert!(
+            listed.contains("Aria Vance") && listed.contains("retconned"),
+            "{listed}"
+        );
         assert!(run(&engine, false, "get_page", json!({ "title": "Nobody" })).is_err());
     }
 
@@ -1574,7 +1679,11 @@ mod tests {
     fn changing_facts_are_stated_but_not_when_they_give_away_a_hidden_scene() {
         let (engine, _dir) = project();
         let (_book, scene) = first_scene(&engine);
-        rpc(&engine, "nodes.update", json!({ "id": scene, "patch": { "title": "The dye" } }));
+        rpc(
+            &engine,
+            "nodes.update",
+            json!({ "id": scene, "patch": { "title": "The dye" } }),
+        );
         let id = page(&engine, "Lio", "canon", "Her sister.");
         rpc(
             &engine,
@@ -1591,7 +1700,10 @@ mod tests {
             }]}}}),
         );
         let text = run(&engine, false, "get_page", json!({ "title": "Lio" })).unwrap();
-        assert!(text.contains("- Hair: red. Then black from in the scene The dye (She dyed it.)"), "{text}");
+        assert!(
+            text.contains("- Hair: red. Then black from in the scene The dye (She dyed it.)"),
+            "{text}"
+        );
         assert!(text.contains("grey from 412 AE"), "{text}");
         hide_node(&engine, &scene);
         let text = run(&engine, false, "get_page", json!({ "title": "Lio" })).unwrap();
@@ -1607,14 +1719,37 @@ mod tests {
         let a = page(&engine, "Aria", "canon", "A.");
         let b = page(&engine, "Lio", "draft", "B.");
         let hidden = page(&engine, "Secret Lover", "canon", "C.");
-        rpc(&engine, "extras.relationshipAdd", json!({ "fromPageId": a, "toPageId": b, "kind": "sister", "note": "Younger." }));
-        rpc(&engine, "extras.relationshipAdd", json!({ "fromPageId": a, "toPageId": hidden, "kind": "lover" }));
+        rpc(
+            &engine,
+            "extras.relationshipAdd",
+            json!({ "fromPageId": a, "toPageId": b, "kind": "sister", "note": "Younger." }),
+        );
+        rpc(
+            &engine,
+            "extras.relationshipAdd",
+            json!({ "fromPageId": a, "toPageId": hidden, "kind": "lover" }),
+        );
         hide_page(&engine, &hidden);
-        let text = run(&engine, false, "get_relationships", json!({ "page": "Lio" })).unwrap();
-        assert!(text.contains("Aria (canon) --sister--> Lio (draft): Younger."), "{text}");
+        let text = run(
+            &engine,
+            false,
+            "get_relationships",
+            json!({ "page": "Lio" }),
+        )
+        .unwrap();
+        assert!(
+            text.contains("Aria (canon) --sister--> Lio (draft): Younger."),
+            "{text}"
+        );
         let all = run(&engine, false, "get_relationships", json!({})).unwrap();
         assert!(!all.contains("Secret Lover"), "{all}");
-        assert!(run(&engine, false, "get_relationships", json!({ "page": "Secret Lover" })).is_err());
+        assert!(run(
+            &engine,
+            false,
+            "get_relationships",
+            json!({ "page": "Secret Lover" })
+        )
+        .is_err());
 
         engine
             .write(|tx| {
@@ -1624,7 +1759,10 @@ mod tests {
             })
             .unwrap();
         let outline = run(&engine, false, "get_outline", json!({})).unwrap();
-        assert!(outline.contains("- The succession: Who rules next."), "{outline}");
+        assert!(
+            outline.contains("- The succession: Who rules next."),
+            "{outline}"
+        );
         let read = run(&engine, false, "get_scene", json!({ "id": scene })).unwrap();
         assert!(read.contains("Plot threads: The succession"), "{read}");
     }
@@ -1632,11 +1770,26 @@ mod tests {
     #[test]
     fn local_only_pages_are_hidden_until_the_writer_shares_them() {
         let (engine, _dir) = project();
-        let secret = page(&engine, "Secret Ending", "canon", "The moonstone betrays everyone.");
+        let secret = page(
+            &engine,
+            "Secret Ending",
+            "canon",
+            "The moonstone betrays everyone.",
+        );
         hide_page(&engine, &secret);
-        let visible = page(&engine, "Open Page", "canon", "Links to [[Secret Ending]] in words.");
+        let visible = page(
+            &engine,
+            "Open Page",
+            "canon",
+            "Links to [[Secret Ending]] in words.",
+        );
 
-        let refused = run(&engine, false, "get_page", json!({ "title": "Secret Ending" }));
+        let refused = run(
+            &engine,
+            false,
+            "get_page",
+            json!({ "title": "Secret Ending" }),
+        );
         assert_eq!(refused.unwrap_err().code, "NOT_FOUND");
         let by_id = run(&engine, false, "get_page", json!({ "id": secret }));
         assert_eq!(by_id.unwrap_err().code, "NOT_FOUND");
@@ -1646,13 +1799,31 @@ mod tests {
             assert!(!text.contains("Secret Ending"), "{tool}: {text}");
             assert!(!text.contains("moonstone"), "{tool}: {text}");
         }
-        let searched = run(&engine, false, "search_lore", json!({ "query": "moonstone" })).unwrap();
+        let searched = run(
+            &engine,
+            false,
+            "search_lore",
+            json!({ "query": "moonstone" }),
+        )
+        .unwrap();
         assert!(searched.starts_with("Nothing found"), "{searched}");
         assert!(run(&engine, false, "get_page", json!({ "id": visible })).is_ok());
 
-        let shared = run(&engine, true, "get_page", json!({ "title": "Secret Ending" })).unwrap();
+        let shared = run(
+            &engine,
+            true,
+            "get_page",
+            json!({ "title": "Secret Ending" }),
+        )
+        .unwrap();
         assert!(shared.contains("moonstone"));
-        let found = run(&engine, true, "search_lore", json!({ "query": "moonstone" })).unwrap();
+        let found = run(
+            &engine,
+            true,
+            "search_lore",
+            json!({ "query": "moonstone" }),
+        )
+        .unwrap();
         assert!(found.contains("Secret Ending"));
     }
 
@@ -1684,7 +1855,13 @@ mod tests {
             assert!(!text.contains("hidden chapter scene"), "{tool}: {text}");
             assert!(!text.contains("Nightshade"), "{tool}: {text}");
         }
-        let searched = run(&engine, false, "search_lore", json!({ "query": "Nightshade" })).unwrap();
+        let searched = run(
+            &engine,
+            false,
+            "search_lore",
+            json!({ "query": "Nightshade" }),
+        )
+        .unwrap();
         assert!(searched.starts_with("Nothing found"), "{searched}");
         assert!(run(&engine, true, "get_scene", json!({ "id": scene }))
             .unwrap()
@@ -1753,7 +1930,13 @@ mod tests {
             })
             .unwrap();
 
-        let full = run(&engine, false, "catch_me_up", json!({ "max_chars": 100000 })).unwrap();
+        let full = run(
+            &engine,
+            false,
+            "catch_me_up",
+            json!({ "max_chars": 100000 }),
+        )
+        .unwrap();
         assert!(full.contains("# Ashfall"));
         assert!(full.contains("Aria reaches the gate at dawn."));
         assert!(full.contains("A queen falls and rises."));
@@ -1765,7 +1948,11 @@ mod tests {
 
         for limit in [1, 1200, 1500, 3000] {
             let small = run(&engine, false, "catch_me_up", json!({ "max_chars": limit })).unwrap();
-            assert!(small.len() <= limit.max(1200), "{limit}: {} bytes", small.len());
+            assert!(
+                small.len() <= limit.max(1200),
+                "{limit}: {} bytes",
+                small.len()
+            );
             assert!(small.contains("Left out for size"), "{small}");
             assert!(small.contains("list_pages"), "{small}");
             assert!(small.contains("Reading more"), "{small}");
@@ -1793,7 +1980,9 @@ mod tests {
     #[test]
     fn canvases_are_listed_and_read_without_showing_hidden_pages() {
         let (engine, _dir) = project();
-        assert!(run(&engine, false, "list_canvases", json!({})).unwrap().contains("no canvases"));
+        assert!(run(&engine, false, "list_canvases", json!({}))
+            .unwrap()
+            .contains("no canvases"));
         let shown = page(&engine, "Aria", "canon", "Hi");
         let hidden = page(&engine, "Secret", "canon", "Shh");
         hide_page(&engine, &hidden);
@@ -1802,12 +1991,25 @@ mod tests {
             { "id": "b", "type": "file", "file": format!("lorecraft:page/{shown}") },
             { "id": "c", "type": "file", "file": format!("lorecraft:page/{hidden}") },
         ], "edges": [] });
-        let made = rpc(&engine, "canvases.create", json!({ "title": "Plot board", "data": data }));
+        let made = rpc(
+            &engine,
+            "canvases.create",
+            json!({ "title": "Plot board", "data": data }),
+        );
 
         let list = run(&engine, false, "list_canvases", json!({})).unwrap();
-        assert!(list.contains("Plot board") && list.contains(made["id"].as_str().unwrap()), "{list}");
+        assert!(
+            list.contains("Plot board") && list.contains(made["id"].as_str().unwrap()),
+            "{list}"
+        );
 
-        let read = run(&engine, false, "get_canvas", json!({ "title": "plot board" })).unwrap();
+        let read = run(
+            &engine,
+            false,
+            "get_canvas",
+            json!({ "title": "plot board" }),
+        )
+        .unwrap();
         assert!(read.contains("Text: The siege starts"), "{read}");
         assert!(read.contains("Page Aria"), "{read}");
         assert!(!read.contains("Secret"), "{read}");
@@ -1824,12 +2026,22 @@ mod tests {
             { "id": "e2", "fromNode": "c", "toNode": "a" },
             { "id": "e3", "fromNode": "b", "toNode": "c" },
         ] });
-        rpc(&engine, "canvases.update", json!({ "id": made["id"], "data": data }));
+        rpc(
+            &engine,
+            "canvases.update",
+            json!({ "id": made["id"], "data": data }),
+        );
         let read = run(&engine, false, "get_canvas", json!({ "id": made["id"] })).unwrap();
         assert!(!read.contains(&hidden), "{read}");
-        assert!(read.contains("\"e1\"") && !read.contains("\"e2\"") && !read.contains("\"e3\""), "{read}");
+        assert!(
+            read.contains("\"e1\"") && !read.contains("\"e2\"") && !read.contains("\"e3\""),
+            "{read}"
+        );
         let shared = run(&engine, true, "get_canvas", json!({ "id": made["id"] })).unwrap();
-        assert!(shared.contains(&hidden) && shared.contains("\"e3\""), "{shared}");
+        assert!(
+            shared.contains(&hidden) && shared.contains("\"e3\""),
+            "{shared}"
+        );
         assert!(run(&engine, false, "get_canvas", json!({})).is_err());
 
         rpc(&engine, "canvases.trash", json!({ "id": made["id"] }));
@@ -1848,7 +2060,11 @@ mod tests {
             .find(|n| n["kind"] == "chapter")
             .unwrap()["id"]
             .clone();
-        rpc(&engine, "nodes.update", json!({ "id": scene, "patch": { "title": "Dawn" } }));
+        rpc(
+            &engine,
+            "nodes.update",
+            json!({ "id": scene, "patch": { "title": "Dawn" } }),
+        );
         rpc(
             &engine,
             "nodes.create",

@@ -87,7 +87,8 @@ used valid value values variable version view visit was when while window with w
 would write writing wrong zero
 ";
 
-static SAFE: LazyLock<HashSet<&'static str>> = LazyLock::new(|| SAFE_WORDS.split_whitespace().collect());
+static SAFE: LazyLock<HashSet<&'static str>> =
+    LazyLock::new(|| SAFE_WORDS.split_whitespace().collect());
 
 fn pattern(text: &str) -> Regex {
     Regex::new(text).expect("a valid built-in pattern")
@@ -110,7 +111,8 @@ static URL: LazyLock<Regex> = LazyLock::new(|| pattern(r"(?i)\b[a-z][a-z0-9+.\-]
 static WINDOWS_PATH: LazyLock<Regex> = LazyLock::new(|| pattern(r"(?i)\b[a-z]:[\\/]\S*|\\\\\S+"));
 static UNIX_PATH: LazyLock<Regex> = LazyLock::new(|| pattern(r"(^|[\s(=])~?\.{0,2}/[^\s)]+"));
 /// One frame of a JavaScript stack, as `src/support/errorReporting.ts` sends it.
-static FRAME: LazyLock<Regex> = LazyLock::new(|| pattern(r"^(?:[\w$.<>\-]{1,80} )?[\w.\-]{1,80}:\d{1,7}:\d{1,7}$"));
+static FRAME: LazyLock<Regex> =
+    LazyLock::new(|| pattern(r"^(?:[\w$.<>\-]{1,80} )?[\w.\-]{1,80}:\d{1,7}:\d{1,7}$"));
 
 /// A count, a position or an OS error code. Not an address or anything else long enough to
 /// identify something.
@@ -163,7 +165,9 @@ pub fn scrub(text: &str) -> String {
 fn token(value: &str) -> &str {
     let plain = !value.is_empty()
         && value.len() <= 64
-        && value.chars().all(|c| c.is_ascii_alphanumeric() || "._:/+-".contains(c));
+        && value
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "._:/+-".contains(c));
     if plain {
         value
     } else {
@@ -178,14 +182,22 @@ fn short_location(file: &str, line: u32, column: u32) -> String {
     format!("{tail}:{line}:{column}")
 }
 
-fn format_line(level: Level, event: &str, tokens: &[(&str, &str)], message: Option<&str>) -> String {
+fn format_line(
+    level: Level,
+    event: &str,
+    tokens: &[(&str, &str)],
+    message: Option<&str>,
+) -> String {
     let now = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
     let mut line = format!("{now} {} {}", level.name(), token(event));
     for (key, value) in tokens {
         line.push_str(&format!(" {}={}", token(key), token(value)));
     }
     if let Some(message) = message {
-        line.push_str(&format!(" message=\"{}\"", scrub(message).replace('"', "'")));
+        line.push_str(&format!(
+            " message=\"{}\"",
+            scrub(message).replace('"', "'")
+        ));
     }
     line.push('\n');
     line
@@ -202,7 +214,12 @@ struct LogFile {
 
 impl LogFile {
     fn new(dir: PathBuf, max_bytes: u64) -> Self {
-        Self { dir, max_bytes, file: None, size: 0 }
+        Self {
+            dir,
+            max_bytes,
+            file: None,
+            size: 0,
+        }
     }
 
     fn path(&self, age: u32) -> PathBuf {
@@ -215,8 +232,16 @@ impl LogFile {
 
     fn open(&mut self) {
         let _ = fs::create_dir_all(&self.dir);
-        self.file = OpenOptions::new().create(true).append(true).open(self.path(0)).ok();
-        self.size = self.file.as_ref().and_then(|f| f.metadata().ok()).map_or(0, |m| m.len());
+        self.file = OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(self.path(0))
+            .ok();
+        self.size = self
+            .file
+            .as_ref()
+            .and_then(|f| f.metadata().ok())
+            .map_or(0, |m| m.len());
     }
 
     fn rotate(&mut self) {
@@ -312,7 +337,14 @@ pub fn error(event: &str, tokens: &[(&str, &str)], message: Option<&str>) {
 /// Codes for failures of the program or the machine, whose wording helps with a diagnosis.
 /// Every other code is about a request, and its message is written for the person using
 /// the app, so it may well name their pages.
-const SYSTEM_CODES: [&str; 6] = ["INTERNAL", "DATABASE", "IO", "JSON", "KEY_STORE", "PRINT_FAILED"];
+const SYSTEM_CODES: [&str; 6] = [
+    "INTERNAL",
+    "DATABASE",
+    "IO",
+    "JSON",
+    "KEY_STORE",
+    "PRINT_FAILED",
+];
 
 /// A failed RPC, by method and code. `ai.*` never includes wording, whatever the code, since
 /// a provider's error text can echo the prompt.
@@ -320,7 +352,12 @@ pub fn rpc_failed(method: &str, error: &AppError) {
     let tokens = [("method", method), ("code", error.code.as_str())];
     let worded = SYSTEM_CODES.contains(&error.code.as_str()) && !method.starts_with("ai.");
     let level = if worded { Level::Error } else { Level::Warn };
-    record(level, "rpc.failed", &tokens, worded.then_some(error.message.as_str()));
+    record(
+        level,
+        "rpc.failed",
+        &tokens,
+        worded.then_some(error.message.as_str()),
+    );
 }
 
 const JS_ERROR_NAMES: [&str; 11] = [
@@ -339,9 +376,23 @@ const JS_ERROR_NAMES: [&str; 11] = [
 
 /// An uncaught error from the web view. Only frames in the exact form `FRAME` allows are
 /// kept, because the first line of a browser's stack is the error message itself.
-pub fn client_error(origin: &str, name: &str, code: Option<&str>, message: &str, frames: &[String]) {
-    let origin = if ["error", "rejection", "react"].contains(&origin) { origin } else { "other" };
-    let name = if JS_ERROR_NAMES.contains(&name) { name } else { "Error" };
+pub fn client_error(
+    origin: &str,
+    name: &str,
+    code: Option<&str>,
+    message: &str,
+    frames: &[String],
+) {
+    let origin = if ["error", "rejection", "react"].contains(&origin) {
+        origin
+    } else {
+        "other"
+    };
+    let name = if JS_ERROR_NAMES.contains(&name) {
+        name
+    } else {
+        "Error"
+    };
     let mut tokens = vec![("origin", origin), ("name", name)];
     // The app's codes look like `NOT_FOUND`. Anything else on an error object could be data.
     if let Some(code) = code.filter(|c| c.chars().all(|c| c.is_ascii_uppercase() || c == '_')) {
@@ -389,7 +440,9 @@ fn write_during_panic(line: &str) {
                 }
                 return;
             }
-            Err(std::sync::TryLockError::WouldBlock) => std::thread::sleep(Duration::from_millis(2)),
+            Err(std::sync::TryLockError::WouldBlock) => {
+                std::thread::sleep(Duration::from_millis(2))
+            }
         }
     }
 }
@@ -400,8 +453,16 @@ fn panic_line(info: &std::panic::PanicHookInfo<'_>) -> String {
         .map(|l| short_location(l.file(), l.line(), l.column()))
         .unwrap_or_default();
     let thread = std::thread::current();
-    let tokens = [("thread", thread.name().unwrap_or("unnamed")), ("at", location.as_str())];
-    format_line(Level::Error, "app.panic", &tokens, Some(panic_text(info.payload())))
+    let tokens = [
+        ("thread", thread.name().unwrap_or("unnamed")),
+        ("at", location.as_str()),
+    ];
+    format_line(
+        Level::Error,
+        "app.panic",
+        &tokens,
+        Some(panic_text(info.payload())),
+    )
 }
 
 /// Records panics, then carries on with the usual behaviour.
@@ -429,7 +490,15 @@ mod tests {
     }
 
     fn assert_no_story(text: &str) {
-        for word in ["Vaelthrix", "Unforgiven", "burned", "Ashmoor", "Isolde", "wept", "Queen"] {
+        for word in [
+            "Vaelthrix",
+            "Unforgiven",
+            "burned",
+            "Ashmoor",
+            "Isolde",
+            "wept",
+            "Queen",
+        ] {
             assert!(!text.contains(word), "{word} reached: {text}");
         }
     }
@@ -437,18 +506,32 @@ mod tests {
     #[test]
     fn a_sample_error_with_a_key_in_it_is_scrubbed() {
         let samples = [
-            ("invalid x-api-key sk-ant-api03-AbCdEf123456 was sent", "sk-ant-api03-AbCdEf123456"),
+            (
+                "invalid x-api-key sk-ant-api03-AbCdEf123456 was sent",
+                "sk-ant-api03-AbCdEf123456",
+            ),
             ("Authorization: Bearer abc.def-ghi_jkl", "abc.def-ghi_jkl"),
-            ("request failed: api_key=gsk_livekey99 rejected", "gsk_livekey99"),
+            (
+                "request failed: api_key=gsk_livekey99 rejected",
+                "gsk_livekey99",
+            ),
             ("x-api-key: plainsecretvalue", "plainsecretvalue"),
-            ("token AIzaSyD4ExampleExampleExampleExample is bad", "AIzaSyD4ExampleExampleExampleExample"),
+            (
+                "token AIzaSyD4ExampleExampleExampleExample is bad",
+                "AIzaSyD4ExampleExampleExampleExample",
+            ),
             ("sent key shortkey1", "shortkey1"),
         ];
         for (sample, key) in samples {
             let out = scrub(sample);
             assert!(!out.contains(key), "{sample} became {out}");
         }
-        let line = format_line(Level::Error, "ai.failed", &[("code", "BAD_KEY")], Some(samples[0].0));
+        let line = format_line(
+            Level::Error,
+            "ai.failed",
+            &[("code", "BAD_KEY")],
+            Some(samples[0].0),
+        );
         assert!(line.contains("code=BAD_KEY"));
         assert!(!line.contains("sk-ant"), "{line}");
     }
@@ -459,7 +542,9 @@ mod tests {
             STORY.to_string(),
             format!("Could not export {STORY}"),
             format!("Unexpected token 'V', \"{STORY}\" is not valid JSON"),
-            format!("byte index 5 is not a char boundary; it is inside 'é' (bytes 4..6) of `{STORY}`"),
+            format!(
+                "byte index 5 is not a char boundary; it is inside 'é' (bytes 4..6) of `{STORY}`"
+            ),
             format!("invalid value: string \"{STORY}\", expected a boolean"),
             format!("Invalid content for node paragraph: <paragraph(\"{STORY}\")>"),
             format!("he said `{STORY}` and `{STORY}"),
@@ -475,13 +560,19 @@ mod tests {
     #[test]
     fn messages_stay_useful() {
         assert_eq!(scrub("database is locked"), "database is locked");
-        assert_eq!(scrub("Access is denied. (os error 5)"), "Access is denied. (os error 5)");
+        assert_eq!(
+            scrub("Access is denied. (os error 5)"),
+            "Access is denied. (os error 5)"
+        );
         assert_eq!(
             scrub("Cannot read properties of undefined (reading 'title')"),
             "Cannot read properties of undefined (reading [text])"
         );
         assert_eq!(scrub("x.map is not a function"), "… is not a function");
-        assert_eq!(scrub("called `Option::unwrap()` on a `None` value"), "called [text] on a [text] value");
+        assert_eq!(
+            scrub("called `Option::unwrap()` on a `None` value"),
+            "called [text] on a [text] value"
+        );
         assert_eq!(
             scrub("index out of bounds: the len is 3 but the index is 5"),
             "index out of bounds: the len is 3 but the index is 5"
@@ -498,7 +589,14 @@ mod tests {
         ];
         for case in cases {
             let out = scrub(case);
-            for leak in ["someone", "Novels", "Secret", "example.com", "server", "abc"] {
+            for leak in [
+                "someone",
+                "Novels",
+                "Secret",
+                "example.com",
+                "server",
+                "abc",
+            ] {
                 assert!(!out.contains(leak), "{case} became {out}");
             }
         }
@@ -517,7 +615,11 @@ mod tests {
     #[test]
     fn locations_do_not_name_whoever_built_the_app() {
         assert_eq!(
-            short_location(r"C:\Users\someone\.cargo\registry\src\foo-1.0\src\lib.rs", 3, 9),
+            short_location(
+                r"C:\Users\someone\.cargo\registry\src\foo-1.0\src\lib.rs",
+                3,
+                9
+            ),
             "src/lib.rs:3:9"
         );
         assert_eq!(short_location("src/rpc/pages.rs", 1, 2), "rpc/pages.rs:1:2");
@@ -560,16 +662,34 @@ mod tests {
             "Error: something".to_string(),
         ];
         let lines = capture(|| {
-            client_error("error", "TypeError", None, &format!("Cannot read {STORY}"), &frames);
+            client_error(
+                "error",
+                "TypeError",
+                None,
+                &format!("Cannot read {STORY}"),
+                &frames,
+            );
             client_error("rejection", "SomethingElse", None, STORY, &[]);
             client_error("rejection", "RpcError", Some("NOT_FOUND"), STORY, &[]);
         });
         let text = lines.join("");
         assert_no_story(&text);
-        assert!(lines[0].contains("js.uncaught origin=error name=TypeError"), "{}", lines[0]);
-        assert!(lines[0].contains("stack=render@index-abc123.js:10:20<index-abc123.js:1:2\n"), "{}", lines[0]);
+        assert!(
+            lines[0].contains("js.uncaught origin=error name=TypeError"),
+            "{}",
+            lines[0]
+        );
+        assert!(
+            lines[0].contains("stack=render@index-abc123.js:10:20<index-abc123.js:1:2\n"),
+            "{}",
+            lines[0]
+        );
         assert!(lines[1].contains("name=Error"), "{}", lines[1]);
-        assert!(lines[2].contains("name=RpcError code=NOT_FOUND"), "{}", lines[2]);
+        assert!(
+            lines[2].contains("name=RpcError code=NOT_FOUND"),
+            "{}",
+            lines[2]
+        );
         assert!(!lines[2].contains("message="), "{}", lines[2]);
     }
 
@@ -577,13 +697,26 @@ mod tests {
     fn a_failed_rpc_records_its_code_and_only_system_wording() {
         let lines = capture(|| {
             rpc_failed("pages.get", &AppError::not_found(STORY));
-            rpc_failed("pages.update", &AppError::new("DATABASE", "database is locked"));
+            rpc_failed(
+                "pages.update",
+                &AppError::new("DATABASE", "database is locked"),
+            );
             rpc_failed("ai.test", &AppError::new("INTERNAL", "database is locked"));
         });
         assert_no_story(&lines.join(""));
-        assert!(lines[0].contains("WARN rpc.failed method=pages.get code=NOT_FOUND"), "{}", lines[0]);
+        assert!(
+            lines[0].contains("WARN rpc.failed method=pages.get code=NOT_FOUND"),
+            "{}",
+            lines[0]
+        );
         assert!(!lines[0].contains("message="));
-        assert!(lines[1].contains("ERROR rpc.failed method=pages.update code=DATABASE message=\"database is locked\""), "{}", lines[1]);
+        assert!(
+            lines[1].contains(
+                "ERROR rpc.failed method=pages.update code=DATABASE message=\"database is locked\""
+            ),
+            "{}",
+            lines[1]
+        );
         assert!(!lines[2].contains("message="), "{}", lines[2]);
     }
 

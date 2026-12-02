@@ -137,8 +137,9 @@ fn run_migrations(conn: &mut Connection, from: usize, migrations: &[&str]) -> Ap
     let before = dangling_references(&tx)?;
     for (index, sql) in migrations.iter().enumerate().skip(from) {
         let step = index + 1;
-        tx.execute_batch(sql)
-            .map_err(|e| upgrade_failed(&format!("migration {step} failed"), Some(&e.to_string())))?;
+        tx.execute_batch(sql).map_err(|e| {
+            upgrade_failed(&format!("migration {step} failed"), Some(&e.to_string()))
+        })?;
         tx.pragma_update(None, "user_version", step as i64)?;
     }
     let after = dangling_references(&tx)?;
@@ -148,11 +149,17 @@ fn run_migrations(conn: &mut Connection, from: usize, migrations: &[&str]) -> Ap
         .map(|((table, parent), count)| format!("{count} in {table} point at missing {parent}"))
         .collect();
     if !broken.is_empty() {
-        return Err(upgrade_failed("foreign key check failed", Some(&broken.join(", "))));
+        return Err(upgrade_failed(
+            "foreign key check failed",
+            Some(&broken.join(", ")),
+        ));
     }
     let integrity = integrity_problems(&tx)?;
     if !integrity.is_empty() {
-        return Err(upgrade_failed("integrity check failed", Some(&integrity.join("; "))));
+        return Err(upgrade_failed(
+            "integrity check failed",
+            Some(&integrity.join("; ")),
+        ));
     }
     tx.commit()?;
     Ok(())
@@ -180,7 +187,11 @@ fn integrity_problems(conn: &Connection) -> AppResult<Vec<String>> {
 }
 
 fn upgrade_failed(step: &str, detail: Option<&str>) -> AppError {
-    crate::logs::error("project.upgrade_failed", &[], Some(&format!("{step}: {}", detail.unwrap_or(""))));
+    crate::logs::error(
+        "project.upgrade_failed",
+        &[],
+        Some(&format!("{step}: {}", detail.unwrap_or(""))),
+    );
     let mut error = AppError::upgrade_failed();
     if let Some(detail) = detail {
         error.message = format!("{} ({step}: {detail})", error.message);
@@ -213,7 +224,10 @@ fn meta_value(conn: &Connection, key: &str) -> AppResult<Option<String>> {
 fn parse_version(text: &str) -> Option<semver::Version> {
     let text = text.trim();
     semver::Version::parse(text).ok().or_else(|| {
-        let numbers: Vec<u64> = text.split('.').map(|part| part.parse().ok()).collect::<Option<_>>()?;
+        let numbers: Vec<u64> = text
+            .split('.')
+            .map(|part| part.parse().ok())
+            .collect::<Option<_>>()?;
         match numbers[..] {
             [major] => Some(semver::Version::new(major, 0, 0)),
             [major, minor] => Some(semver::Version::new(major, minor, 0)),
@@ -246,7 +260,12 @@ fn check_readable(conn: &Connection, schema: i64, latest: i64) -> AppResult<()> 
     if let Some(needed) = meta_value(conn, META_MIN_READER)? {
         match parse_version(&needed) {
             Some(needed) if needed <= this_version() => {}
-            Some(needed) => return Err(AppError::too_new(written_by.as_deref(), &version_for_people(&needed))),
+            Some(needed) => {
+                return Err(AppError::too_new(
+                    written_by.as_deref(),
+                    &version_for_people(&needed),
+                ))
+            }
             None => return Err(AppError::too_new_schema(written_by.as_deref())),
         }
     }
@@ -263,7 +282,10 @@ fn record_versions(conn: &Connection) -> AppResult<()> {
         Some(kept) if parse_version(&kept).is_some_and(|v| v > ours) => kept,
         _ => MIN_READER_VERSION.to_string(),
     };
-    for (key, value) in [(META_MIN_READER, minimum.as_str()), (META_WRITTEN_BY, APP_VERSION)] {
+    for (key, value) in [
+        (META_MIN_READER, minimum.as_str()),
+        (META_WRITTEN_BY, APP_VERSION),
+    ] {
         conn.execute(
             "INSERT INTO meta (key, value) VALUES (?1, ?2)
              ON CONFLICT(key) DO UPDATE SET value = excluded.value WHERE value <> excluded.value",
@@ -280,7 +302,8 @@ static OWN_TRIGGERS: std::sync::LazyLock<Vec<(String, String)>> = std::sync::Laz
         for sql in MIGRATIONS {
             conn.execute_batch(sql)?;
         }
-        let mut stmt = conn.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'trigger' ORDER BY name")?;
+        let mut stmt = conn
+            .prepare("SELECT name, sql FROM sqlite_master WHERE type = 'trigger' ORDER BY name")?;
         let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
         rows.collect()
     };
@@ -292,21 +315,29 @@ static OWN_TRIGGERS: std::sync::LazyLock<Vec<(String, String)>> = std::sync::Laz
 /// schema's triggers, whatever it arrived with. Returns how many were taken out.
 pub fn keep_only_own_triggers(conn: &Connection) -> AppResult<usize> {
     let found: Vec<(String, Option<String>)> = {
-        let mut stmt = conn.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'trigger'")?;
+        let mut stmt =
+            conn.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'trigger'")?;
         let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
         rows.collect::<rusqlite::Result<_>>()?
     };
     let own = &*OWN_TRIGGERS;
     let mut removed = 0;
     for (name, sql) in &found {
-        let is_own = own.iter().any(|(n, s)| n == name && Some(s) == sql.as_ref());
+        let is_own = own
+            .iter()
+            .any(|(n, s)| n == name && Some(s) == sql.as_ref());
         if !is_own {
-            conn.execute_batch(&format!("DROP TRIGGER IF EXISTS \"{}\"", name.replace('"', "\"\"")))?;
+            conn.execute_batch(&format!(
+                "DROP TRIGGER IF EXISTS \"{}\"",
+                name.replace('"', "\"\"")
+            ))?;
             removed += 1;
         }
     }
     for (name, sql) in own {
-        let present = found.iter().any(|(n, s)| n == name && s.as_ref() == Some(sql));
+        let present = found
+            .iter()
+            .any(|(n, s)| n == name && s.as_ref() == Some(sql));
         if !present {
             conn.execute_batch(sql)?;
         }
@@ -341,10 +372,14 @@ pub fn validate_project_file(path: &Path) -> AppResult<()> {
     if is_truncated(&header, len) {
         return Err(AppError::damaged(&name));
     }
-    let conn = open_sqlite(path, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX)
-        .map_err(|e| sqlite_problem(path, e))?;
+    let conn = open_sqlite(
+        path,
+        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+    )
+    .map_err(|e| sqlite_problem(path, e))?;
     let read = |sql: &str| -> AppResult<i64> {
-        conn.query_row(sql, [], |r| r.get(0)).map_err(|e| sqlite_problem(path, e))
+        conn.query_row(sql, [], |r| r.get(0))
+            .map_err(|e| sqlite_problem(path, e))
     };
     if read("PRAGMA application_id")? != APPLICATION_ID {
         return Err(AppError::not_a_project(&name));
@@ -381,7 +416,9 @@ fn is_truncated(header: &[u8], len: u64) -> bool {
     if header.len() < 100 {
         return true;
     }
-    let be32 = |at: usize| u32::from_be_bytes([header[at], header[at + 1], header[at + 2], header[at + 3]]);
+    let be32 = |at: usize| {
+        u32::from_be_bytes([header[at], header[at + 1], header[at + 2], header[at + 3]])
+    };
     let page_size = match u16::from_be_bytes([header[16], header[17]]) {
         1 => 65_536,
         size => u64::from(size),
@@ -399,7 +436,11 @@ fn read_problem(path: &Path, error: &std::io::Error) -> AppError {
 /// Why reading failed, in words that say what to do.
 fn describe_read_error(name: &str, error: &std::io::Error, online_only: bool) -> AppError {
     use std::io::ErrorKind;
-    let os = if cfg!(windows) { error.raw_os_error() } else { None };
+    let os = if cfg!(windows) {
+        error.raw_os_error()
+    } else {
+        None
+    };
     match os {
         // ERROR_SHARING_VIOLATION and ERROR_LOCK_VIOLATION.
         Some(32 | 33) => AppError::file_locked(name),
@@ -426,7 +467,9 @@ fn is_online_only(path: &Path) -> bool {
     const FILE_ATTRIBUTE_OFFLINE: u32 = 0x0000_1000;
     const FILE_ATTRIBUTE_RECALL_ON_OPEN: u32 = 0x0004_0000;
     const FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS: u32 = 0x0040_0000;
-    let placeholder = FILE_ATTRIBUTE_OFFLINE | FILE_ATTRIBUTE_RECALL_ON_OPEN | FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS;
+    let placeholder = FILE_ATTRIBUTE_OFFLINE
+        | FILE_ATTRIBUTE_RECALL_ON_OPEN
+        | FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS;
     std::fs::metadata(path).is_ok_and(|m| m.file_attributes() & placeholder != 0)
 }
 

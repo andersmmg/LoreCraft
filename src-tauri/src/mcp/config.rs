@@ -87,7 +87,10 @@ pub fn store(paths: &Paths, settings: &McpSettings) -> AppResult<()> {
 }
 
 pub fn write_discovery(paths: &Paths, discovery: &Discovery) -> AppResult<()> {
-    write_private(&discovery_path(paths), &serde_json::to_vec_pretty(discovery)?)
+    write_private(
+        &discovery_path(paths),
+        &serde_json::to_vec_pretty(discovery)?,
+    )
 }
 
 pub fn read_discovery(paths: &Paths) -> Option<Discovery> {
@@ -205,11 +208,7 @@ mod tests {
         let dir = crate::engine::TestDir::new();
         let paths = Paths::at(&dir.0);
         assert!(!ai_disabled(&paths));
-        fs::write(
-            paths.settings_file(),
-            br#"{ "ai": { "enabled": false } }"#,
-        )
-        .unwrap();
+        fs::write(paths.settings_file(), br#"{ "ai": { "enabled": false } }"#).unwrap();
         assert!(ai_disabled(&paths));
         fs::write(paths.settings_file(), br#"{ "ai": { "enabled": true } }"#).unwrap();
         assert!(!ai_disabled(&paths));

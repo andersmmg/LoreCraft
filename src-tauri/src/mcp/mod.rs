@@ -155,7 +155,9 @@ impl McpState {
     fn current_clients(&self) -> Vec<ClientEntry> {
         let mut clients = relock(&self.clients);
         clients.retain(|c| {
-            c.open_sessions > 0 || c.seen.is_some_and(|at| at.elapsed() < CLIENT_FORGOTTEN_AFTER)
+            c.open_sessions > 0
+                || c.seen
+                    .is_some_and(|at| at.elapsed() < CLIENT_FORGOTTEN_AFTER)
         });
         clients.clone()
     }
@@ -247,8 +249,12 @@ pub fn update(
             }
         }
         if let Some(permission) = permission {
-            if ![PERMISSION_READ, PERMISSION_SUGGEST, PERMISSION_EDIT].contains(&permission.as_str()) {
-                return Err(AppError::invalid("Permission must be read, suggest or edit."));
+            if ![PERMISSION_READ, PERMISSION_SUGGEST, PERMISSION_EDIT]
+                .contains(&permission.as_str())
+            {
+                return Err(AppError::invalid(
+                    "Permission must be read, suggest or edit.",
+                ));
             }
             settings.permission = permission;
         }
@@ -276,10 +282,7 @@ pub fn rotate_token(engine: &Engine) -> AppResult<()> {
 }
 
 /// Reads the live project on behalf of a client.
-pub fn read_live<T>(
-    engine: &Engine,
-    f: impl FnOnce(&tools::Ctx) -> AppResult<T>,
-) -> AppResult<T> {
+pub fn read_live<T>(engine: &Engine, f: impl FnOnce(&tools::Ctx) -> AppResult<T>) -> AppResult<T> {
     let settings = engine.mcp.settings();
     let name = engine.status().name;
     let custom_styles = areas::styles::custom_styles(engine);

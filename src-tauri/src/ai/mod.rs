@@ -93,7 +93,13 @@ fn prepare(
     key: Option<&str>,
 ) -> Result<Prepared, StreamError> {
     match profile.kind {
-        Kind::Anthropic => anthropic::build(request, profile, model, key, is_first_party_anthropic(profile)),
+        Kind::Anthropic => anthropic::build(
+            request,
+            profile,
+            model,
+            key,
+            is_first_party_anthropic(profile),
+        ),
         Kind::OpenAi => openai::build(request, profile, model, key),
         Kind::Compatible => compat::build(request, profile, model, key),
     }
@@ -115,8 +121,17 @@ fn relax_for(kind: Kind) -> fn(&mut Prepared, &Rejection) -> bool {
     }
 }
 
-async fn resolve_model(request: &StreamRequest, profile: &Profile, key: Option<&str>) -> Result<String, StreamError> {
-    let chosen = request.model.as_deref().map(str::trim).filter(|m| !m.is_empty()).unwrap_or(&profile.model);
+async fn resolve_model(
+    request: &StreamRequest,
+    profile: &Profile,
+    key: Option<&str>,
+) -> Result<String, StreamError> {
+    let chosen = request
+        .model
+        .as_deref()
+        .map(str::trim)
+        .filter(|m| !m.is_empty())
+        .unwrap_or(&profile.model);
     if !chosen.is_empty() {
         return Ok(chosen.to_string());
     }
@@ -129,27 +144,42 @@ async fn resolve_model(request: &StreamRequest, profile: &Profile, key: Option<&
 
 /// Loads what a request needs from settings and the credential store. Locks are released
 /// before any network use.
-fn load_profile_and_key(engine: &Engine, profile_id: &str) -> Result<(Profile, Option<String>), StreamError> {
+fn load_profile_and_key(
+    engine: &Engine,
+    profile_id: &str,
+) -> Result<(Profile, Option<String>), StreamError> {
     let profile = {
         let settings = engine.settings();
         Profile::from_settings(&settings, profile_id)?
     };
-    let key = keys::get(&engine.paths, profile_id).map_err(|e| StreamError::new("KEY_STORE", e.message))?;
+    let key = keys::get(&engine.paths, profile_id)
+        .map_err(|e| StreamError::new("KEY_STORE", e.message))?;
     if profile.needs_key() && key.is_none() {
         return Err(StreamError::new(
             "NO_KEY",
-            format!("Add an API key for {} in Settings > AI.", profile.provider_name()),
+            format!(
+                "Add an API key for {} in Settings > AI.",
+                profile.provider_name()
+            ),
         ));
     }
     Ok((profile, key))
 }
 
 /// Runs one request to its terminal event. Always delivers exactly one `done` or `error`.
-pub async fn run_request(engine: &Engine, request: StreamRequest, mut deliver: impl FnMut(Value) + Send) {
+pub async fn run_request(
+    engine: &Engine,
+    request: StreamRequest,
+    mut deliver: impl FnMut(Value) + Send,
+) {
     // Only the code goes in the log: a provider's error text can echo the prompt.
     let mut sink = move |event: Value| {
         if event["type"] == "error" {
-            crate::logs::warn("ai.failed", &[("code", event["code"].as_str().unwrap_or(""))], None);
+            crate::logs::warn(
+                "ai.failed",
+                &[("code", event["code"].as_str().unwrap_or(""))],
+                None,
+            );
         }
         deliver(event);
     };
@@ -171,7 +201,13 @@ pub async fn run_request(engine: &Engine, request: StreamRequest, mut deliver: i
                 "{} is not set up to read images. Choose a profile that can, or turn on \"Can read images\" in Settings > AI.",
                 profile.provider_name()
             );
-            sink(AiEvent::Error(StreamError::new("IMAGES_NOT_SUPPORTED", message), Vec::new()).to_json());
+            sink(
+                AiEvent::Error(
+                    StreamError::new("IMAGES_NOT_SUPPORTED", message),
+                    Vec::new(),
+                )
+                .to_json(),
+            );
             return;
         }
     }
@@ -208,12 +244,14 @@ pub async fn run_request(engine: &Engine, request: StreamRequest, mut deliver: i
             let served = model.clone();
             let mut forward = |event: AiEvent| sink(event.to_json());
             transport::run(
-                &client,
+                transport::RunConfig {
+                    client: &client,
+                    new_decoder: &move || new_decoder(kind, &served),
+                    relax: &relax_for(kind),
+                    context: &context,
+                    options: &options,
+                },
                 prepared,
-                &move || new_decoder(kind, &served),
-                &relax_for(kind),
-                &context,
-                &options,
                 &mut cancel,
                 &mut forward,
             )
@@ -283,7 +321,11 @@ mod tests {
 
     fn engine_with(profile: Value) -> (Arc<Engine>, crate::engine::TestDir) {
         let (engine, _host, dir) = Engine::for_test();
-        call(&engine, "settings.update", json!({ "patch": { "ai": { "profiles": [profile] } } }));
+        call(
+            &engine,
+            "settings.update",
+            json!({ "patch": { "ai": { "profiles": [profile] } } }),
+        );
         (engine, dir)
     }
 
@@ -298,13 +340,16 @@ mod tests {
     fn run_collect(engine: &Engine, request: StreamRequest) -> Vec<Value> {
         let events = Arc::new(Mutex::new(Vec::new()));
         let seen = events.clone();
-        block_on(run_request(engine, request, move |event| seen.lock().unwrap().push(event)));
+        block_on(run_request(engine, request, move |event| {
+            seen.lock().unwrap().push(event)
+        }));
         let out = events.lock().unwrap().clone();
         out
     }
 
     const CHUNK: &str = "data: {\"model\":\"served\",\"choices\":[{\"delta\":{\"content\":\"hi\"},\"finish_reason\":null}]}\n\n";
-    const STOP: &str = "data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n";
+    const STOP: &str =
+        "data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n";
 
     #[test]
     fn a_local_profile_with_no_model_uses_the_servers_first_and_streams() {
@@ -312,7 +357,9 @@ mod tests {
             json_reply("200 OK", "", "{\"data\":[{\"id\":\"loaded-model\"}]}"),
             sse_reply(vec![(0, CHUNK), (0, STOP)]),
         ]);
-        let (engine, _dir) = engine_with(json!({ "id": "local", "name": "Local", "kind": "openai-compatible", "baseUrl": server.url, "model": "", "isCloud": false }));
+        let (engine, _dir) = engine_with(
+            json!({ "id": "local", "name": "Local", "kind": "openai-compatible", "baseUrl": server.url, "model": "", "isCloud": false }),
+        );
         let events = run_collect(&engine, request("a", "local"));
         assert_eq!(events[0], json!({ "type": "text", "text": "hi" }));
         let done = events.last().unwrap();
@@ -327,7 +374,9 @@ mod tests {
 
     #[test]
     fn a_cloud_profile_with_no_key_is_stopped_before_any_request() {
-        let (engine, _dir) = engine_with(json!({ "id": "c", "name": "Claude", "kind": "anthropic", "baseUrl": "http://127.0.0.1:9", "model": "claude-opus-5-5", "isCloud": true }));
+        let (engine, _dir) = engine_with(
+            json!({ "id": "c", "name": "Claude", "kind": "anthropic", "baseUrl": "http://127.0.0.1:9", "model": "claude-opus-5-5", "isCloud": true }),
+        );
         let events = run_collect(&engine, request("b", "c"));
         assert_eq!(events.len(), 1);
         assert_eq!(events[0]["code"], "NO_KEY");
@@ -340,20 +389,31 @@ mod tests {
             { "type": "image", "mime": "image/png", "base64": "AAAA" },
         ]}]);
         let with_picture = |stream: &str, profile: &str| -> StreamRequest {
-            serde_json::from_value(json!({ "streamId": stream, "profileId": profile, "messages": picture })).unwrap()
+            serde_json::from_value(
+                json!({ "streamId": stream, "profileId": profile, "messages": picture }),
+            )
+            .unwrap()
         };
 
         // No /props on this server, and no setting, so it is off and nothing is sent.
         let server = serve(vec![json_reply("404 Not Found", "", "")]);
-        let (engine, _dir) = engine_with(json!({ "id": "local", "kind": "openai-compatible", "baseUrl": server.url, "model": "m" }));
+        let (engine, _dir) = engine_with(
+            json!({ "id": "local", "kind": "openai-compatible", "baseUrl": server.url, "model": "m" }),
+        );
         let events = run_collect(&engine, with_picture("img-a", "local"));
         assert_eq!(events.len(), 1);
         assert_eq!(events[0]["code"], "IMAGES_NOT_SUPPORTED");
-        assert_eq!(server.requests.lock().unwrap().len(), 1, "only the /props question");
+        assert_eq!(
+            server.requests.lock().unwrap().len(),
+            1,
+            "only the /props question"
+        );
 
         // The setting turns it on.
         let server = serve(vec![sse_reply(vec![(0, CHUNK), (0, STOP)])]);
-        let (engine, _dir) = engine_with(json!({ "id": "local", "kind": "openai-compatible", "baseUrl": server.url, "model": "m", "supportsImages": true }));
+        let (engine, _dir) = engine_with(
+            json!({ "id": "local", "kind": "openai-compatible", "baseUrl": server.url, "model": "m", "supportsImages": true }),
+        );
         let events = run_collect(&engine, with_picture("img-b", "local"));
         assert_eq!(events.last().unwrap()["stopReason"], "end_turn");
         assert!(server.requests.lock().unwrap()[0].contains("data:image/png;base64,AAAA"));
@@ -362,12 +422,20 @@ mod tests {
     #[test]
     fn keys_go_in_the_right_header_and_never_in_events() {
         let server = serve(vec![json_reply("401 Unauthorized", "", "{\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"invalid x-api-key sk-ant-secret\"}}")]);
-        let (engine, _dir) = engine_with(json!({ "id": "c", "name": "Claude", "kind": "anthropic", "baseUrl": server.url, "model": "claude-opus-5-5", "isCloud": true }));
-        call(&engine, "ai.setKey", json!({ "profileId": "c", "key": "sk-ant-secret" }));
+        let (engine, _dir) = engine_with(
+            json!({ "id": "c", "name": "Claude", "kind": "anthropic", "baseUrl": server.url, "model": "claude-opus-5-5", "isCloud": true }),
+        );
+        call(
+            &engine,
+            "ai.setKey",
+            json!({ "profileId": "c", "key": "sk-ant-secret" }),
+        );
         let events = run_collect(&engine, request("c", "c"));
         assert_eq!(events.len(), 1);
         assert_eq!(events[0]["code"], "BAD_KEY");
-        assert!(!serde_json::to_string(&events).unwrap().contains("sk-ant-secret"));
+        assert!(!serde_json::to_string(&events)
+            .unwrap()
+            .contains("sk-ant-secret"));
         let seen = server.requests.lock().unwrap();
         assert!(seen[0].starts_with("POST /v1/messages"));
         assert!(seen[0].contains("x-api-key: sk-ant-secret"));
@@ -375,18 +443,33 @@ mod tests {
 
     #[test]
     fn a_provider_error_is_logged_by_code_without_its_text_or_the_key() {
-        let echo = "{\"error\":{\"message\":\"bad key sk-ant-echoed in Vaelthrix burned Ashmoor\"}}";
+        let echo =
+            "{\"error\":{\"message\":\"bad key sk-ant-echoed in Vaelthrix burned Ashmoor\"}}";
         let server = serve(vec![json_reply("400 Bad Request", "", echo)]);
-        let (engine, _dir) = engine_with(json!({ "id": "c", "name": "Claude", "kind": "anthropic", "baseUrl": server.url, "model": "claude-opus-5-5", "isCloud": true }));
-        call(&engine, "ai.setKey", json!({ "profileId": "c", "key": "sk-ant-echoed" }));
+        let (engine, _dir) = engine_with(
+            json!({ "id": "c", "name": "Claude", "kind": "anthropic", "baseUrl": server.url, "model": "claude-opus-5-5", "isCloud": true }),
+        );
+        call(
+            &engine,
+            "ai.setKey",
+            json!({ "profileId": "c", "key": "sk-ant-echoed" }),
+        );
         let lines = crate::logs::capture(|| {
             let events = run_collect(&engine, request("logged", "c"));
             assert_eq!(events.last().unwrap()["code"], "BAD_REQUEST");
         });
         assert_eq!(lines.len(), 1, "{lines:?}");
-        assert!(lines[0].contains("WARN ai.failed code=BAD_REQUEST"), "{}", lines[0]);
+        assert!(
+            lines[0].contains("WARN ai.failed code=BAD_REQUEST"),
+            "{}",
+            lines[0]
+        );
         for leak in ["sk-ant", "Vaelthrix", "Ashmoor", "message="] {
-            assert!(!lines[0].contains(leak), "{leak} reached the log: {}", lines[0]);
+            assert!(
+                !lines[0].contains(leak),
+                "{leak} reached the log: {}",
+                lines[0]
+            );
         }
     }
 
@@ -394,7 +477,9 @@ mod tests {
     fn ai_cancel_stops_a_running_stream_even_if_it_arrives_first() {
         let many: Vec<(u64, &str)> = std::iter::repeat_n((100, CHUNK), 200).collect();
         let server = serve(vec![sse_reply(many)]);
-        let (engine, _dir) = engine_with(json!({ "id": "local", "kind": "openai-compatible", "baseUrl": server.url, "model": "m" }));
+        let (engine, _dir) = engine_with(
+            json!({ "id": "local", "kind": "openai-compatible", "baseUrl": server.url, "model": "m" }),
+        );
 
         // Before it starts.
         cancel("early");
@@ -402,8 +487,12 @@ mod tests {
         assert_eq!(events.last().unwrap()["stopReason"], "cancelled");
 
         // While it runs.
-        let server = serve(vec![sse_reply(std::iter::repeat_n((100, CHUNK), 200).collect())]);
-        let (engine, _dir) = engine_with(json!({ "id": "local", "kind": "openai-compatible", "baseUrl": server.url, "model": "m" }));
+        let server = serve(vec![sse_reply(
+            std::iter::repeat_n((100, CHUNK), 200).collect(),
+        )]);
+        let (engine, _dir) = engine_with(
+            json!({ "id": "local", "kind": "openai-compatible", "baseUrl": server.url, "model": "m" }),
+        );
         let started = Instant::now();
         std::thread::spawn(|| {
             std::thread::sleep(Duration::from_millis(350));
@@ -418,14 +507,33 @@ mod tests {
 
     #[test]
     fn the_normalized_events_have_the_documented_shape() {
-        assert_eq!(AiEvent::Thinking("t".into()).to_json(), json!({ "type": "thinking", "text": "t" }));
-        assert_eq!(AiEvent::Text("t".into()).to_json(), json!({ "type": "text", "text": "t" }));
         assert_eq!(
-            AiEvent::ToolCall { id: "i".into(), name: "n".into(), input: json!({}), invalid: Some("{".into()) }.to_json(),
+            AiEvent::Thinking("t".into()).to_json(),
+            json!({ "type": "thinking", "text": "t" })
+        );
+        assert_eq!(
+            AiEvent::Text("t".into()).to_json(),
+            json!({ "type": "text", "text": "t" })
+        );
+        assert_eq!(
+            AiEvent::ToolCall {
+                id: "i".into(),
+                name: "n".into(),
+                input: json!({}),
+                invalid: Some("{".into())
+            }
+            .to_json(),
             json!({ "type": "toolCall", "id": "i", "name": "n", "input": {}, "invalid": "{" })
         );
         assert_eq!(
-            AiEvent::Usage(Usage { input: 1, output: 2, cache_read: 3, cache_write: 4, reasoning: 5 }).to_json(),
+            AiEvent::Usage(Usage {
+                input: 1,
+                output: 2,
+                cache_read: 3,
+                cache_write: 4,
+                reasoning: 5
+            })
+            .to_json(),
             json!({ "type": "usage", "inputTokens": 1, "outputTokens": 2, "cacheReadTokens": 3, "cacheWriteTokens": 4, "reasoningTokens": 5 })
         );
         assert_eq!(

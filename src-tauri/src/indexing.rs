@@ -63,7 +63,11 @@ fn names_key(conn: &Connection) -> AppResult<Option<(String, String)>> {
         return Ok(None);
     };
     let stamp: Option<String> = conn
-        .query_row("SELECT value FROM meta WHERE key = 'names_stamp'", [], |r| r.get(0))
+        .query_row(
+            "SELECT value FROM meta WHERE key = 'names_stamp'",
+            [],
+            |r| r.get(0),
+        )
         .optional()?;
     Ok(stamp.map(|stamp| (path.to_string(), stamp)))
 }
@@ -264,7 +268,10 @@ fn is_left_out_of_search(c: char) -> bool {
 
 /// A text as the search index and search queries hold it.
 pub fn search_index_text(text: &str) -> Cow<'_, str> {
-    if !text.chars().any(|c| is_unspaced_script(c) || is_left_out_of_search(c)) {
+    if !text
+        .chars()
+        .any(|c| is_unspaced_script(c) || is_left_out_of_search(c))
+    {
         return Cow::Borrowed(text);
     }
     let mut out = String::with_capacity(text.len() + text.len() / 2);
@@ -371,8 +378,8 @@ pub fn refresh_mentions_of(
     let mut targets: HashSet<(String, String)> = HashSet::new();
     let mut names: Vec<String> = Vec::new();
     {
-        let mut mentioned = conn
-            .prepare_cached("SELECT source_kind, source_id FROM mentions WHERE page_id = ?1")?;
+        let mut mentioned =
+            conn.prepare_cached("SELECT source_kind, source_id FROM mentions WHERE page_id = ?1")?;
         let mut named = conn.prepare_cached(
             "SELECT title FROM pages WHERE id = ?1 AND deleted_at IS NULL
              UNION ALL
@@ -409,8 +416,8 @@ pub fn refresh_mentions_of(
             }
         }
     }
-    let mut page_text = conn
-        .prepare_cached("SELECT content_text FROM pages WHERE id = ?1 AND deleted_at IS NULL")?;
+    let mut page_text =
+        conn.prepare_cached("SELECT content_text FROM pages WHERE id = ?1 AND deleted_at IS NULL")?;
     let mut node_text = conn.prepare_cached(
         "SELECT n.content_text FROM nodes n JOIN books b ON b.id = n.book_id
          WHERE n.id = ?1 AND n.deleted_at IS NULL AND b.deleted_at IS NULL AND n.kind = 'scene'",
@@ -513,7 +520,11 @@ mod tests {
         let counts = m.count("那天林黛玉和李白一起去了大观园，林黛玉笑了。秦王不在。");
         assert_eq!(counts.get("a"), Some(&2));
         assert_eq!(counts.get("b"), Some(&1));
-        assert_eq!(counts.get("c"), None, "one character is too short to be sure of");
+        assert_eq!(
+            counts.get("c"),
+            None,
+            "one character is too short to be sure of"
+        );
         assert_eq!(counts.get("d"), Some(&1));
     }
 
@@ -538,13 +549,13 @@ mod tests {
 
     #[test]
     fn index_text_separates_characters_and_comes_back_unchanged() {
-        assert!(matches!(search_index_text("Plain Latin, Привет"), Cow::Borrowed(_)));
+        assert!(matches!(
+            search_index_text("Plain Latin, Привет"),
+            Cow::Borrowed(_)
+        ));
         let text = "abc世界 def。한글";
         let indexed = search_index_text(text);
-        assert_eq!(
-            indexed,
-            "abc\u{1F}世\u{1F}界\u{1F} def。\u{1F}한\u{1F}글"
-        );
+        assert_eq!(indexed, "abc\u{1F}世\u{1F}界\u{1F} def。\u{1F}한\u{1F}글");
         assert_eq!(search_display_text(&indexed), text);
     }
 
@@ -558,9 +569,18 @@ mod tests {
         }
         let (engine, _host, _dir) = Engine::for_test();
         call(&engine, "project.new", json!({ "name": "M" }));
-        let aria = call(&engine, "pages.create", json!({ "title": "Aria" }))["id"].as_str().unwrap().to_string();
-        let note = call(&engine, "pages.create", json!({ "title": "Notes", "content": doc("Bryn met Aria by the Cora gate.") }))["id"]
-            .as_str().unwrap().to_string();
+        let aria = call(&engine, "pages.create", json!({ "title": "Aria" }))["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let note = call(
+            &engine,
+            "pages.create",
+            json!({ "title": "Notes", "content": doc("Bryn met Aria by the Cora gate.") }),
+        )["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
         let mentioned = |engine: &Engine| -> Vec<String> {
             engine.read(|c| {
                 let mut stmt = c.prepare("SELECT p.title FROM mentions m JOIN pages p ON p.id = m.page_id WHERE m.source_id = ?1 ORDER BY 1")?;
@@ -570,19 +590,50 @@ mod tests {
         };
         assert_eq!(mentioned(&engine), ["Aria"]);
         // Writes in between keep the matcher, and a new name must still reach it.
-        call(&engine, "pages.update", json!({ "id": note, "patch": { "content": doc("Bryn met Aria by the Cora gate.") } }));
+        call(
+            &engine,
+            "pages.update",
+            json!({ "id": note, "patch": { "content": doc("Bryn met Aria by the Cora gate.") } }),
+        );
         call(&engine, "pages.create", json!({ "title": "Bryn" }));
-        assert_eq!(mentioned(&engine), ["Aria", "Bryn"], "existing text finds a new page");
-        call(&engine, "pages.rename", json!({ "id": aria, "newTitle": "Cora", "keepAlias": false, "updateLinks": false }));
-        assert_eq!(mentioned(&engine), ["Bryn", "Cora"], "the old name stops matching and the new one starts");
-        call(&engine, "pages.update", json!({ "id": note, "patch": { "content": doc("Only Bryn now.") } }));
+        assert_eq!(
+            mentioned(&engine),
+            ["Aria", "Bryn"],
+            "existing text finds a new page"
+        );
+        call(
+            &engine,
+            "pages.rename",
+            json!({ "id": aria, "newTitle": "Cora", "keepAlias": false, "updateLinks": false }),
+        );
+        assert_eq!(
+            mentioned(&engine),
+            ["Bryn", "Cora"],
+            "the old name stops matching and the new one starts"
+        );
+        call(
+            &engine,
+            "pages.update",
+            json!({ "id": note, "patch": { "content": doc("Only Bryn now.") } }),
+        );
         assert_eq!(mentioned(&engine), ["Bryn"]);
 
-        let rows: i64 = engine.read(|c| Ok(c.query_row(
-            "SELECT count(*) FROM search_fts WHERE entity_id = ?1", [&note], |r| r.get(0))?)).unwrap();
+        let rows: i64 = engine
+            .read(|c| {
+                Ok(c.query_row(
+                    "SELECT count(*) FROM search_fts WHERE entity_id = ?1",
+                    [&note],
+                    |r| r.get(0),
+                )?)
+            })
+            .unwrap();
         assert_eq!(rows, 1, "a write replaces its search row");
         let found = call(&engine, "search.query", json!({ "q": "gate" }));
-        assert_eq!(found.as_array().unwrap().len(), 0, "the old text is gone from search");
+        assert_eq!(
+            found.as_array().unwrap().len(),
+            0,
+            "the old text is gone from search"
+        );
     }
 
     #[test]

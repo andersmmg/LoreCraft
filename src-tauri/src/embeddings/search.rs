@@ -50,7 +50,7 @@ pub struct Centering {
 
 impl Centering {
     pub fn of(vectors: &[f32], dimensions: usize) -> Self {
-        let count = if dimensions == 0 { 0 } else { vectors.len() / dimensions };
+        let count = vectors.len().checked_div(dimensions).unwrap_or(0);
         let mut mean = vec![0.0_f32; dimensions];
         for row in vectors.chunks_exact(dimensions.max(1)) {
             for (total, value) in mean.iter_mut().zip(row) {
@@ -68,7 +68,11 @@ impl Centering {
             .into_iter()
             .map(|m| (m, (1.0 - 2.0 * m + mean_squared).max(1e-6).sqrt()))
             .collect();
-        Self { mean, mean_squared, rows }
+        Self {
+            mean,
+            mean_squared,
+            rows,
+        }
     }
 
     /// Turns plain cosines, as `score_all` gives them, into cosines from the middle.
@@ -76,7 +80,8 @@ impl Centering {
         let with_mean: f32 = query.iter().zip(&self.mean).map(|(a, b)| a * b).sum();
         let query_length = (1.0 - 2.0 * with_mean + self.mean_squared).max(1e-6).sqrt();
         for (score, (row_with_mean, row_length)) in scores.iter_mut().zip(&self.rows) {
-            *score = (*score - row_with_mean - with_mean + self.mean_squared) / (query_length * row_length);
+            *score = (*score - row_with_mean - with_mean + self.mean_squared)
+                / (query_length * row_length);
         }
     }
 }
@@ -103,10 +108,18 @@ struct RowInfo {
 
 impl Memory {
     fn load(&mut self, engine: &Engine, shared: &Shared, model: &str) -> AppResult<()> {
-        let session = engine.session().as_ref().map(|s| s.id.clone()).unwrap_or_default();
+        let session = engine
+            .session()
+            .as_ref()
+            .map(|s| s.id.clone())
+            .unwrap_or_default();
         // Read this first, so that rows changing during the load cause another next time.
         let generation = shared.generation.load(Ordering::SeqCst);
-        if self.loaded && self.session == session && self.model == model && self.generation == generation {
+        if self.loaded
+            && self.session == session
+            && self.model == model
+            && self.generation == generation
+        {
             return Ok(());
         }
         self.vectors.clear();
@@ -165,13 +178,23 @@ fn query_vector(shared: &Shared, provider: &dyn Provider, q: &str) -> AppResult<
     let model = provider.model_id();
     {
         let recent = shared.queries.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some((_, _, vector)) = recent.entries.iter().find(|(m, text, _)| *m == model && text == q) {
+        if let Some((_, _, vector)) = recent
+            .entries
+            .iter()
+            .find(|(m, text, _)| *m == model && text == q)
+        {
             return Ok(vector.clone());
         }
     }
-    let vector = provider.embed(&[q.to_string()])?.into_iter().next().unwrap_or_default();
+    let vector = provider
+        .embed(&[q.to_string()])?
+        .into_iter()
+        .next()
+        .unwrap_or_default();
     let mut recent = shared.queries.lock().unwrap_or_else(|e| e.into_inner());
-    recent.entries.push_back((model, q.to_string(), vector.clone()));
+    recent
+        .entries
+        .push_back((model, q.to_string(), vector.clone()));
     if recent.entries.len() > RECENT_QUERIES {
         recent.entries.pop_front();
     }
@@ -216,7 +239,12 @@ impl Hit {
 
 /// A document's title and book if it is live, and allowed. Results come from an index that
 /// may be a moment behind, so this is checked at the last moment.
-fn document_info(conn: &rusqlite::Connection, is_page: bool, id: &str, exclude_local_only: bool) -> AppResult<Option<(String, Option<String>)>> {
+fn document_info(
+    conn: &rusqlite::Connection,
+    is_page: bool,
+    id: &str,
+    exclude_local_only: bool,
+) -> AppResult<Option<(String, Option<String>)>> {
     use rusqlite::OptionalExtension;
     let sql = if is_page {
         "SELECT title, NULL, local_only FROM pages WHERE id = ?1 AND deleted_at IS NULL"
@@ -224,9 +252,12 @@ fn document_info(conn: &rusqlite::Connection, is_page: bool, id: &str, exclude_l
         "SELECT n.title, n.book_id, n.local_only FROM nodes n JOIN books b ON b.id = n.book_id
           WHERE n.id = ?1 AND n.deleted_at IS NULL AND b.deleted_at IS NULL"
     };
-    let found: Option<(String, Option<String>, i64)> =
-        conn.query_row(sql, [id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).optional()?;
-    Ok(found.filter(|(_, _, local_only)| !(exclude_local_only && *local_only != 0)).map(|(title, book, _)| (title, book)))
+    let found: Option<(String, Option<String>, i64)> = conn
+        .query_row(sql, [id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+        .optional()?;
+    Ok(found
+        .filter(|(_, _, local_only)| !(exclude_local_only && *local_only != 0))
+        .map(|(title, book, _)| (title, book)))
 }
 
 /// The passages nearest in meaning, best first.
@@ -245,7 +276,11 @@ pub fn search(engine: &Engine, params: &SearchParams) -> AppResult<Vec<Hit>> {
     let model = provider.model_id();
     // Nothing indexed yet means nothing to find, so the provider is not bothered.
     let any: bool = engine.read(|conn| {
-        Ok(conn.query_row("SELECT EXISTS (SELECT 1 FROM embeddings WHERE model = ?1)", [&model], |r| r.get(0))?)
+        Ok(conn.query_row(
+            "SELECT EXISTS (SELECT 1 FROM embeddings WHERE model = ?1)",
+            [&model],
+            |r| r.get(0),
+        )?)
     })?;
     if !any {
         return Ok(Vec::new());
@@ -263,7 +298,13 @@ pub fn search(engine: &Engine, params: &SearchParams) -> AppResult<Vec<Hit>> {
     if query.len() != memory.dimensions {
         return Ok(Vec::new());
     }
-    let Memory { vectors, rows, scores, centering, .. } = &mut *memory;
+    let Memory {
+        vectors,
+        rows,
+        scores,
+        centering,
+        ..
+    } = &mut *memory;
     score_all(&query, vectors, scores);
     if let Some(centering) = centering {
         centering.adjust(&query, scores);
@@ -313,11 +354,22 @@ pub fn search(engine: &Engine, params: &SearchParams) -> AppResult<Vec<Hit>> {
 pub fn hybrid(engine: &Engine, params: &SearchParams) -> AppResult<Value> {
     let limit = params.limit.unwrap_or(20).clamp(1, 200);
     let kinds = params.kinds.clone().unwrap_or_default();
-    let keyword_kind = if kinds.len() == 1 { Some(kinds[0].clone()) } else { None };
-    let keyword = crate::rpc::dispatch(engine, "search.query", json!({ "q": params.q, "kind": keyword_kind, "limit": KEYWORD_POOL }))?;
+    let keyword_kind = if kinds.len() == 1 {
+        Some(kinds[0].clone())
+    } else {
+        None
+    };
+    let keyword = crate::rpc::dispatch(
+        engine,
+        "search.query",
+        json!({ "q": params.q, "kind": keyword_kind, "limit": KEYWORD_POOL }),
+    )?;
     let keyword = keyword.as_array().cloned().unwrap_or_default();
 
-    let meaning_params = SearchParams { limit: Some(limit.max(20)), ..params.clone() };
+    let meaning_params = SearchParams {
+        limit: Some(limit.max(20)),
+        ..params.clone()
+    };
     let (meaning, problem) = match search(engine, &meaning_params) {
         Ok(hits) => (hits, None),
         Err(e) => (Vec::new(), Some(e.message)),
@@ -344,16 +396,23 @@ pub fn hybrid(engine: &Engine, params: &SearchParams) -> AppResult<Value> {
         }
         merged.insert(
             (kind, id),
-            Merged { value: hit.clone(), score: 1.0 / (FUSION_K + rank as f64 + 1.0), keyword: true, meaning: false },
+            Merged {
+                value: hit.clone(),
+                score: 1.0 / (FUSION_K + rank as f64 + 1.0),
+                keyword: true,
+                meaning: false,
+            },
         );
     }
     for (rank, hit) in meaning.iter().enumerate() {
-        let entry = merged.entry((hit.kind.clone(), hit.id.clone())).or_insert_with(|| Merged {
-            value: hit.to_json(),
-            score: 0.0,
-            keyword: false,
-            meaning: false,
-        });
+        let entry = merged
+            .entry((hit.kind.clone(), hit.id.clone()))
+            .or_insert_with(|| Merged {
+                value: hit.to_json(),
+                score: 0.0,
+                keyword: false,
+                meaning: false,
+            });
         entry.score += 1.0 / (FUSION_K + rank as f64 + 1.0);
         entry.meaning = true;
         // The passage says more than a line around a keyword.
@@ -406,8 +465,16 @@ mod tests {
         }
         vectors.extend(unit(vec![0.6, 0.0, 0.8]));
         let query = unit(vec![0.95, 0.0, 0.4]);
-        let best = |scores: &[f32]| (0..scores.len()).max_by(|&a, &b| scores[a].total_cmp(&scores[b])).unwrap();
-        assert_ne!(best(&scores_for(&query, &vectors, None)), 300, "the plain cosine prefers the crowd");
+        let best = |scores: &[f32]| {
+            (0..scores.len())
+                .max_by(|&a, &b| scores[a].total_cmp(&scores[b]))
+                .unwrap()
+        };
+        assert_ne!(
+            best(&scores_for(&query, &vectors, None)),
+            300,
+            "the plain cosine prefers the crowd"
+        );
         let centering = Centering::of(&vectors, 3);
         assert_eq!(best(&scores_for(&query, &vectors, Some(&centering))), 300);
     }

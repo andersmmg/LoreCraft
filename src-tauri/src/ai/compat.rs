@@ -23,7 +23,8 @@ pub fn wire_messages(system: Option<&str>, messages: &[Message]) -> Vec<Value> {
     if let Some(system) = system.filter(|s| !s.is_empty()) {
         out.push(json!({ "role": "system", "content": system }));
     }
-    let is_user_text = |m: &Message| m.role == "user" && m.content.iter().any(|b| block_type(b) == "text");
+    let is_user_text =
+        |m: &Message| m.role == "user" && m.content.iter().any(|b| block_type(b) == "text");
     let last_user_text = messages.iter().rposition(is_user_text);
 
     for (index, message) in messages.iter().enumerate() {
@@ -48,7 +49,14 @@ pub fn wire_messages(system: Option<&str>, messages: &[Message]) -> Vec<Value> {
             }
             let mut wire = Map::new();
             wire.insert("role".into(), json!("assistant"));
-            wire.insert("content".into(), if text.is_empty() { Value::Null } else { json!(text) });
+            wire.insert(
+                "content".into(),
+                if text.is_empty() {
+                    Value::Null
+                } else {
+                    json!(text)
+                },
+            );
             if !calls.is_empty() {
                 wire.insert("tool_calls".into(), Value::Array(calls));
             }
@@ -115,7 +123,10 @@ pub fn build(
     key: Option<&str>,
 ) -> Result<Prepared, StreamError> {
     let root = profile.api_root()?;
-    let max_tokens = request.max_tokens.or(profile.max_tokens).unwrap_or_else(|| profile.default_max_tokens());
+    let max_tokens = request
+        .max_tokens
+        .or(profile.max_tokens)
+        .unwrap_or_else(|| profile.default_max_tokens());
     let mut body = Map::new();
     body.insert("model".into(), json!(model));
     body.insert("stream".into(), json!(true));
@@ -135,7 +146,11 @@ pub fn build(
             .map(|t| json!({ "type": "function", "function": { "name": t.name, "description": t.description, "parameters": t.input_schema } }))
             .collect();
         body.insert("tools".into(), Value::Array(wire));
-        let choice = if request.tool_choice.as_deref() == Some("none") { "none" } else { "auto" };
+        let choice = if request.tool_choice.as_deref() == Some("none") {
+            "none"
+        } else {
+            "auto"
+        };
         body.insert("tool_choice".into(), json!(choice));
     }
     if let Some(spec) = &request.json_schema {
@@ -163,15 +178,21 @@ pub fn relax(prepared: &mut Prepared, rejection: &Rejection) -> bool {
     };
     let message = rejection.message.to_ascii_lowercase();
     let code = rejection.code.as_str();
-    if (rejection.param == "response_format" || code == "response_format_not_supported" || message.contains("response_format"))
+    if (rejection.param == "response_format"
+        || code == "response_format_not_supported"
+        || message.contains("response_format"))
         && body.remove("response_format").is_some()
     {
         return true;
     }
-    if (rejection.param == "stream_options" || message.contains("stream_options")) && body.remove("stream_options").is_some() {
+    if (rejection.param == "stream_options" || message.contains("stream_options"))
+        && body.remove("stream_options").is_some()
+    {
         return true;
     }
-    if (rejection.param == "max_tokens" || message.contains("max_completion_tokens")) && body.contains_key("max_tokens") {
+    if (rejection.param == "max_tokens" || message.contains("max_completion_tokens"))
+        && body.contains_key("max_tokens")
+    {
         if let Some(value) = body.remove("max_tokens") {
             body.insert("max_completion_tokens".into(), value);
             return true;
@@ -344,9 +365,16 @@ impl CompatDecoder {
     }
 
     fn read_tool_delta(&mut self, call: &Value, position: usize, out: &mut Vec<AiEvent>) {
-        let index = call.get("index").and_then(Value::as_u64).unwrap_or(position as u64);
+        let index = call
+            .get("index")
+            .and_then(Value::as_u64)
+            .unwrap_or(position as u64);
         let buf = self.tools.entry(index).or_default();
-        if let Some(id) = call.get("id").and_then(Value::as_str).filter(|s| !s.is_empty()) {
+        if let Some(id) = call
+            .get("id")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+        {
             buf.id = id.to_string();
         }
         if let Some(function) = call.get("function") {
@@ -365,7 +393,10 @@ impl CompatDecoder {
             if buf.id.is_empty() {
                 buf.id = format!("call_{index}");
             }
-            out.push(AiEvent::ToolStart { id: buf.id.clone(), name: buf.name.clone() });
+            out.push(AiEvent::ToolStart {
+                id: buf.id.clone(),
+                name: buf.name.clone(),
+            });
         }
     }
 
@@ -413,7 +444,11 @@ impl CompatDecoder {
             out.push(AiEvent::Error(mapped, self.partial()));
             return;
         }
-        if let Some(model) = data.get("model").and_then(Value::as_str).filter(|m| !m.is_empty()) {
+        if let Some(model) = data
+            .get("model")
+            .and_then(Value::as_str)
+            .filter(|m| !m.is_empty())
+        {
             self.model = model.to_string();
         }
         if let Some(usage) = data.get("usage").filter(|u| !u.is_null()) {
@@ -437,7 +472,9 @@ impl CompatDecoder {
             Some("length") => "max_tokens".to_string(),
             Some("content_filter") => "refusal".to_string(),
             _ if has_tools => "tool_use".to_string(),
-            Some("tool_calls" | "function_call" | "stop" | "eos" | "end_turn") | None => "end_turn".to_string(),
+            Some("tool_calls" | "function_call" | "stop" | "eos" | "end_turn") | None => {
+                "end_turn".to_string()
+            }
             Some(other) => other.to_string(),
         }
     }
@@ -451,7 +488,11 @@ impl CompatDecoder {
             blocks.push(json!({ "type": "text", "text": self.text, "provider": PROVIDER }));
         }
         for (index, tool) in &self.tools {
-            let id = if tool.id.is_empty() { format!("call_{index}") } else { tool.id.clone() };
+            let id = if tool.id.is_empty() {
+                format!("call_{index}")
+            } else {
+                tool.id.clone()
+            };
             let (input, invalid) = if tool.arguments.trim().is_empty() {
                 (Value::Object(Map::new()), None)
             } else {
@@ -465,7 +506,12 @@ impl CompatDecoder {
                 block["invalid"] = json!(raw);
             }
             blocks.push(block);
-            out.push(AiEvent::ToolCall { id, name: tool.name.clone(), input, invalid });
+            out.push(AiEvent::ToolCall {
+                id,
+                name: tool.name.clone(),
+                input,
+                invalid,
+            });
         }
         blocks
     }
@@ -508,7 +554,11 @@ impl Decoder for CompatDecoder {
         }
         let stop_reason = self.stop_reason();
         let stop_details = if stop_reason == "refusal" {
-            let explanation = if self.refusal.is_empty() { "The server's content filter stopped this response." } else { self.refusal.as_str() };
+            let explanation = if self.refusal.is_empty() {
+                "The server's content filter stopped this response."
+            } else {
+                self.refusal.as_str()
+            };
             json!({ "category": null, "explanation": explanation, "recommendedModel": null })
         } else {
             Value::Null
@@ -551,7 +601,11 @@ impl Decoder for CompatDecoder {
         if let Some(usage) = data.get("usage").filter(|u| !u.is_null()) {
             self.read_usage(usage);
         }
-        if let Some(choice) = data.get("choices").and_then(Value::as_array).and_then(|c| c.first()) {
+        if let Some(choice) = data
+            .get("choices")
+            .and_then(Value::as_array)
+            .and_then(|c| c.first())
+        {
             let null = Value::Null;
             let message = choice.get("message").unwrap_or(&null).clone();
             self.read_choice(choice, &message, &mut out);
@@ -600,7 +654,10 @@ mod tests {
     fn reasoning_content_is_separate_and_usage_arrives_last() {
         let stream = sse(&[
             chunk(json!({ "content": "", "role": "assistant" }), Value::Null),
-            chunk(json!({ "reasoning_content": "The user wants " }), Value::Null),
+            chunk(
+                json!({ "reasoning_content": "The user wants " }),
+                Value::Null,
+            ),
             chunk(json!({ "reasoning_content": "caf\u{e9}." }), Value::Null),
             chunk(json!({ "content": "po" }), Value::Null),
             chunk(json!({ "content": "ng" }), Value::Null),
@@ -616,13 +673,22 @@ mod tests {
         assert_eq!(done.content.len(), 2);
         assert_eq!(block_type(&done.content[0]), "thinking");
         assert_eq!(block_str(&done.content[1], "text"), "pong");
-        assert!(events.contains(&AiEvent::Usage(Usage { input: 59, output: 35, cache_read: 54, cache_write: 0, reasoning: 32 })));
+        assert!(events.contains(&AiEvent::Usage(Usage {
+            input: 59,
+            output: 35,
+            cache_read: 54,
+            cache_write: 0,
+            reasoning: 32
+        })));
     }
 
     #[test]
     fn hitting_the_limit_while_thinking_is_max_tokens_with_no_text() {
         let stream = sse(&[
-            chunk(json!({ "reasoning_content": "still thinking" }), Value::Null),
+            chunk(
+                json!({ "reasoning_content": "still thinking" }),
+                Value::Null,
+            ),
             chunk(json!({}), json!("length")),
             usage_chunk(),
         ]);
@@ -636,12 +702,18 @@ mod tests {
     #[test]
     fn a_tool_call_in_one_chunk_decodes() {
         let stream = sse(&[
-            chunk(json!({ "tool_calls": [{ "function": { "arguments": "{\"query\":\"Aria\"}", "name": "search_lore" }, "id": "call_66a", "index": 0, "type": "function" }] }), Value::Null),
+            chunk(
+                json!({ "tool_calls": [{ "function": { "arguments": "{\"query\":\"Aria\"}", "name": "search_lore" }, "id": "call_66a", "index": 0, "type": "function" }] }),
+                Value::Null,
+            ),
             chunk(json!({}), json!("tool_calls")),
             usage_chunk(),
         ]);
         let events = assert_split_independent(&make, &stream);
-        assert!(events.contains(&AiEvent::ToolStart { id: "call_66a".into(), name: "search_lore".into() }));
+        assert!(events.contains(&AiEvent::ToolStart {
+            id: "call_66a".into(),
+            name: "search_lore".into()
+        }));
         assert!(events.iter().any(|e| matches!(e, AiEvent::ToolCall { id, input, invalid: None, .. } if id == "call_66a" && input == &json!({ "query": "Aria" }))));
         let done = done_of(&events);
         assert_eq!(done.stop_reason, "tool_use");
@@ -651,11 +723,26 @@ mod tests {
     #[test]
     fn tool_calls_in_pieces_and_in_parallel_decode() {
         let stream = sse(&[
-            chunk(json!({ "tool_calls": [{ "index": 0, "id": "a", "type": "function", "function": { "name": "get_page", "arguments": "" } }] }), Value::Null),
-            chunk(json!({ "tool_calls": [{ "index": 1, "id": "b", "type": "function", "function": { "name": "get_scene", "arguments": "{\"ti" } }] }), Value::Null),
-            chunk(json!({ "tool_calls": [{ "index": 0, "function": { "arguments": "{\"title\":" } }] }), Value::Null),
-            chunk(json!({ "tool_calls": [{ "index": 1, "function": { "arguments": "tle\":\"Two\"}" } }] }), Value::Null),
-            chunk(json!({ "tool_calls": [{ "index": 0, "function": { "arguments": "\"One\"}" } }] }), Value::Null),
+            chunk(
+                json!({ "tool_calls": [{ "index": 0, "id": "a", "type": "function", "function": { "name": "get_page", "arguments": "" } }] }),
+                Value::Null,
+            ),
+            chunk(
+                json!({ "tool_calls": [{ "index": 1, "id": "b", "type": "function", "function": { "name": "get_scene", "arguments": "{\"ti" } }] }),
+                Value::Null,
+            ),
+            chunk(
+                json!({ "tool_calls": [{ "index": 0, "function": { "arguments": "{\"title\":" } }] }),
+                Value::Null,
+            ),
+            chunk(
+                json!({ "tool_calls": [{ "index": 1, "function": { "arguments": "tle\":\"Two\"}" } }] }),
+                Value::Null,
+            ),
+            chunk(
+                json!({ "tool_calls": [{ "index": 0, "function": { "arguments": "\"One\"}" } }] }),
+                Value::Null,
+            ),
             chunk(json!({}), json!("tool_calls")),
         ]);
         let events = assert_split_independent(&make, &stream);
@@ -667,12 +754,19 @@ mod tests {
     #[test]
     fn malformed_arguments_are_reported_and_a_missing_id_is_filled_in() {
         let stream = sse(&[
-            chunk(json!({ "tool_calls": [{ "index": 0, "function": { "name": "get_page", "arguments": "{oops" } }] }), Value::Null),
+            chunk(
+                json!({ "tool_calls": [{ "index": 0, "function": { "name": "get_page", "arguments": "{oops" } }] }),
+                Value::Null,
+            ),
             chunk(json!({}), json!("stop")),
         ]);
         let events = assert_split_independent(&make, &stream);
         assert!(events.iter().any(|e| matches!(e, AiEvent::ToolCall { id, invalid: Some(raw), .. } if id == "call_0" && raw == "{oops")));
-        assert_eq!(done_of(&events).stop_reason, "tool_use", "a server that says stop still made a call");
+        assert_eq!(
+            done_of(&events).stop_reason,
+            "tool_use",
+            "a server that says stop still made a call"
+        );
     }
 
     #[test]
@@ -682,7 +776,10 @@ mod tests {
             chunk(json!({ "content": "nk>Hmm </th" }), Value::Null),
             chunk(json!({ "content": "at" }), Value::Null),
             chunk(json!({ "content": " is it</think>\n\nThe " }), Value::Null),
-            chunk(json!({ "content": "answer <think>stays</think>." }), Value::Null),
+            chunk(
+                json!({ "content": "answer <think>stays</think>." }),
+                Value::Null,
+            ),
             chunk(json!({}), json!("stop")),
         ]);
         let events = assert_split_independent(&make, &stream);
@@ -697,7 +794,10 @@ mod tests {
             chunk(json!({ "content": "e end>" }), Value::Null),
             chunk(json!({}), json!("stop")),
         ]);
-        assert_eq!(joined_text(&assert_split_independent(&make, &stream)), "<the end>");
+        assert_eq!(
+            joined_text(&assert_split_independent(&make, &stream)),
+            "<the end>"
+        );
     }
 
     #[test]
@@ -710,24 +810,43 @@ mod tests {
 
     #[test]
     fn a_server_that_never_sends_done_still_finishes_if_it_gave_a_reason() {
-        let stream = format!("data: {}\n\ndata: {}\n\n", chunk(json!({ "content": "hi" }), Value::Null), chunk(json!({}), json!("stop")));
+        let stream = format!(
+            "data: {}\n\ndata: {}\n\n",
+            chunk(json!({ "content": "hi" }), Value::Null),
+            chunk(json!({}), json!("stop"))
+        );
         let events = assert_split_independent(&make, &stream);
         assert_eq!(done_of(&events).stop_reason, "end_turn");
     }
 
     #[test]
     fn a_stream_cut_off_gives_no_done_and_keeps_its_text() {
-        let stream = format!("data: {}\n\n", chunk(json!({ "content": "half a sent" }), Value::Null));
+        let stream = format!(
+            "data: {}\n\n",
+            chunk(json!({ "content": "half a sent" }), Value::Null)
+        );
         let mut decoder = CompatDecoder::new("m");
         let events = decode(&mut decoder, &stream, 3);
         assert!(!events.iter().any(|e| matches!(e, AiEvent::Done(_))));
-        assert_eq!(decoder.partial(), vec![json!({ "type": "text", "text": "half a sent" })]);
+        assert_eq!(
+            decoder.partial(),
+            vec![json!({ "type": "text", "text": "half a sent" })]
+        );
     }
 
     #[test]
     fn an_error_inside_the_stream_is_reported() {
         let events = assert_split_independent(&make, "data: {\"error\":{\"code\":\"context_length_exceeded\",\"message\":\"prepared prompt exceeds Engine max_context 262144\"}}\n\n");
-        let error = events.iter().find_map(|e| if let AiEvent::Error(err, _) = e { Some(err) } else { None }).unwrap();
+        let error = events
+            .iter()
+            .find_map(|e| {
+                if let AiEvent::Error(err, _) = e {
+                    Some(err)
+                } else {
+                    None
+                }
+            })
+            .unwrap();
         assert_eq!(error.code, "CONTEXT_TOO_LONG");
     }
 
@@ -743,7 +862,9 @@ mod tests {
         assert_eq!(joined_text(&events), "pong");
         assert_eq!(joined_thinking(&events), "think");
         assert_eq!(done_of(&events).model, "served");
-        assert!(CompatDecoder::new("m").on_whole_body("<html>not json").is_none());
+        assert!(CompatDecoder::new("m")
+            .on_whole_body("<html>not json")
+            .is_none());
     }
 
     #[test]
@@ -771,13 +892,26 @@ mod tests {
         let wire = wire_messages(Some("sys"), &messages);
         assert_eq!(wire[0], json!({ "role": "system", "content": "sys" }));
         assert_eq!(wire[1], json!({ "role": "user", "content": "lore\n\nq1" }));
-        assert_eq!(wire[2], json!({ "role": "assistant", "content": "a1" }), "old thinking stays out");
+        assert_eq!(
+            wire[2],
+            json!({ "role": "assistant", "content": "a1" }),
+            "old thinking stays out"
+        );
         assert_eq!(wire[3], json!({ "role": "user", "content": "q2\n\nq3" }));
         assert_eq!(wire[4]["content"], Value::Null);
         assert_eq!(wire[4]["reasoning_content"], "loop thought");
-        assert_eq!(wire[4]["tool_calls"][0]["function"]["arguments"], "{\"title\":\"A\"}");
-        assert_eq!(wire[5], json!({ "role": "tool", "tool_call_id": "c1", "content": "found" }));
-        assert_eq!(wire[6], json!({ "role": "assistant", "content": "from claude" }));
+        assert_eq!(
+            wire[4]["tool_calls"][0]["function"]["arguments"],
+            "{\"title\":\"A\"}"
+        );
+        assert_eq!(
+            wire[5],
+            json!({ "role": "tool", "tool_call_id": "c1", "content": "found" })
+        );
+        assert_eq!(
+            wire[6],
+            json!({ "role": "assistant", "content": "from claude" })
+        );
         assert_eq!(wire.len(), 7);
     }
 
@@ -788,11 +922,15 @@ mod tests {
                 { "type": "text", "text": "What is this?" },
                 { "type": "image", "mime": "image/png", "base64": "AAAA" },
             ]},
-        ])).unwrap();
-        assert_eq!(wire_messages(None, &messages)[0], json!({ "role": "user", "content": [
-            { "type": "text", "text": "What is this?" },
-            { "type": "image_url", "image_url": { "url": "data:image/png;base64,AAAA" } },
-        ]}));
+        ]))
+        .unwrap();
+        assert_eq!(
+            wire_messages(None, &messages)[0],
+            json!({ "role": "user", "content": [
+                { "type": "text", "text": "What is this?" },
+                { "type": "image_url", "image_url": { "url": "data:image/png;base64,AAAA" } },
+            ]})
+        );
     }
 
     fn profile() -> Profile {
@@ -804,10 +942,16 @@ mod tests {
 
     #[test]
     fn the_request_asks_for_usage_and_has_no_sampling_parameters() {
-        let req: StreamRequest = serde_json::from_value(json!({ "streamId": "s", "profileId": "local", "messages": [] })).unwrap();
+        let req: StreamRequest = serde_json::from_value(
+            json!({ "streamId": "s", "profileId": "local", "messages": [] }),
+        )
+        .unwrap();
         let prepared = build(&req, &profile(), "m", None).unwrap();
         assert_eq!(prepared.url, "http://127.0.0.1:8080/v1/chat/completions");
-        assert_eq!(prepared.body["stream_options"], json!({ "include_usage": true }));
+        assert_eq!(
+            prepared.body["stream_options"],
+            json!({ "include_usage": true })
+        );
         assert_eq!(prepared.body["max_tokens"], 16_384);
         assert!(prepared.body.get("temperature").is_none());
         assert!(prepared.headers.is_empty());
@@ -815,8 +959,14 @@ mod tests {
 
     #[test]
     fn what_a_server_refuses_is_dropped_and_retried() {
-        let mut req: StreamRequest = serde_json::from_value(json!({ "streamId": "s", "profileId": "local", "messages": [] })).unwrap();
-        req.json_schema = Some(JsonSchemaSpec { name: "x".into(), schema: json!({}) });
+        let mut req: StreamRequest = serde_json::from_value(
+            json!({ "streamId": "s", "profileId": "local", "messages": [] }),
+        )
+        .unwrap();
+        req.json_schema = Some(JsonSchemaSpec {
+            name: "x".into(),
+            schema: json!({}),
+        });
         let mut prepared = build(&req, &profile(), "m", None).unwrap();
         // The exact refusal from the local server.
         let refusal = Rejection {
@@ -830,7 +980,12 @@ mod tests {
         assert!(prepared.body.get("response_format").is_none());
         assert!(!relax(&mut prepared, &refusal));
 
-        let tokens = Rejection { status: 400, param: "max_tokens".into(), message: "Use 'max_completion_tokens' instead.".into(), ..Default::default() };
+        let tokens = Rejection {
+            status: 400,
+            param: "max_tokens".into(),
+            message: "Use 'max_completion_tokens' instead.".into(),
+            ..Default::default()
+        };
         assert!(relax(&mut prepared, &tokens));
         assert_eq!(prepared.body["max_completion_tokens"], 16_384);
         assert!(prepared.body.get("max_tokens").is_none());

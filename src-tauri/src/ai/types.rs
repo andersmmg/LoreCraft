@@ -97,11 +97,17 @@ pub fn input_object(block: &Value) -> Value {
 
 /// An image block as a `data:` address, for providers that take one.
 pub fn image_data_url(block: &Value) -> String {
-    format!("data:{};base64,{}", block_str(block, "mime"), block_str(block, "base64"))
+    format!(
+        "data:{};base64,{}",
+        block_str(block, "mime"),
+        block_str(block, "base64")
+    )
 }
 
 pub fn has_images(messages: &[Message]) -> bool {
-    messages.iter().any(|m| m.content.iter().any(|b| block_type(b) == "image"))
+    messages
+        .iter()
+        .any(|m| m.content.iter().any(|b| block_type(b) == "image"))
 }
 
 /// Keeps a tool id acceptable to the strictest provider when a conversation moves
@@ -109,7 +115,13 @@ pub fn has_images(messages: &[Message]) -> bool {
 pub fn safe_tool_id(id: &str) -> String {
     let cleaned: String = id
         .chars()
-        .map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '_' })
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '_' || c == '-' {
+                c
+            } else {
+                '_'
+            }
+        })
         .collect();
     if cleaned.is_empty() {
         "call".to_string()
@@ -179,7 +191,10 @@ pub enum AiEvent {
     Thinking(String),
     Text(String),
     /// A tool call began, so the UI can show it before its input finishes.
-    ToolStart { id: String, name: String },
+    ToolStart {
+        id: String,
+        name: String,
+    },
     /// A tool call's input is complete. `invalid` holds the raw text if it did not parse.
     ToolCall {
         id: String,
@@ -188,8 +203,15 @@ pub enum AiEvent {
         invalid: Option<String>,
     },
     Usage(Usage),
-    Retrying { attempt: u32, delay_ms: u64, reason: String },
-    Fallback { from: String, to: String },
+    Retrying {
+        attempt: u32,
+        delay_ms: u64,
+        reason: String,
+    },
+    Fallback {
+        from: String,
+        to: String,
+    },
     Done(Done),
     Error(StreamError, Vec<Value>),
 }
@@ -199,9 +221,17 @@ impl AiEvent {
         match self {
             AiEvent::Thinking(text) => json!({ "type": "thinking", "text": text }),
             AiEvent::Text(text) => json!({ "type": "text", "text": text }),
-            AiEvent::ToolStart { id, name } => json!({ "type": "toolStart", "id": id, "name": name }),
-            AiEvent::ToolCall { id, name, input, invalid } => {
-                let mut value = json!({ "type": "toolCall", "id": id, "name": name, "input": input });
+            AiEvent::ToolStart { id, name } => {
+                json!({ "type": "toolStart", "id": id, "name": name })
+            }
+            AiEvent::ToolCall {
+                id,
+                name,
+                input,
+                invalid,
+            } => {
+                let mut value =
+                    json!({ "type": "toolCall", "id": id, "name": name, "input": input });
                 if let Some(raw) = invalid {
                     value["invalid"] = json!(raw);
                 }
@@ -215,7 +245,11 @@ impl AiEvent {
                 "cacheWriteTokens": usage.cache_write,
                 "reasoningTokens": usage.reasoning,
             }),
-            AiEvent::Retrying { attempt, delay_ms, reason } => json!({
+            AiEvent::Retrying {
+                attempt,
+                delay_ms,
+                reason,
+            } => json!({
                 "type": "retrying", "attempt": attempt, "delayMs": delay_ms, "reason": reason,
             }),
             AiEvent::Fallback { from, to } => json!({ "type": "fallback", "from": from, "to": to }),
@@ -288,29 +322,54 @@ pub mod testutil {
     pub fn joined_text(events: &[AiEvent]) -> String {
         events
             .iter()
-            .filter_map(|e| if let AiEvent::Text(t) = e { Some(t.as_str()) } else { None })
+            .filter_map(|e| {
+                if let AiEvent::Text(t) = e {
+                    Some(t.as_str())
+                } else {
+                    None
+                }
+            })
             .collect()
     }
 
     pub fn joined_thinking(events: &[AiEvent]) -> String {
         events
             .iter()
-            .filter_map(|e| if let AiEvent::Thinking(t) = e { Some(t.as_str()) } else { None })
+            .filter_map(|e| {
+                if let AiEvent::Thinking(t) = e {
+                    Some(t.as_str())
+                } else {
+                    None
+                }
+            })
             .collect()
     }
 
     pub fn done_of(events: &[AiEvent]) -> &Done {
         events
             .iter()
-            .find_map(|e| if let AiEvent::Done(d) = e { Some(d) } else { None })
+            .find_map(|e| {
+                if let AiEvent::Done(d) = e {
+                    Some(d)
+                } else {
+                    None
+                }
+            })
             .expect("a done event")
     }
 
     /// The same stream must decode identically however it was split.
-    pub fn assert_split_independent(make: &dyn Fn() -> Box<dyn Decoder>, stream: &str) -> Vec<AiEvent> {
+    pub fn assert_split_independent(
+        make: &dyn Fn() -> Box<dyn Decoder>,
+        stream: &str,
+    ) -> Vec<AiEvent> {
         let whole = decode(make().as_mut(), stream, usize::MAX);
         for size in [1, 2, 3, 7, 64] {
-            assert_eq!(decode(make().as_mut(), stream, size), whole, "chunk size {size}");
+            assert_eq!(
+                decode(make().as_mut(), stream, size),
+                whole,
+                "chunk size {size}"
+            );
         }
         whole
     }

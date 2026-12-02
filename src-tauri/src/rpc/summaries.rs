@@ -25,7 +25,11 @@ pub const KIND_BOOK: &str = "book";
 pub const KIND_NODE: &str = "node";
 
 fn hash(text: &str) -> String {
-    Sha256::digest(text.as_bytes()).iter().take(16).map(|b| format!("{b:02x}")).collect()
+    Sha256::digest(text.as_bytes())
+        .iter()
+        .take(16)
+        .map(|b| format!("{b:02x}"))
+        .collect()
 }
 
 #[derive(Clone)]
@@ -94,8 +98,9 @@ impl BookTree {
 }
 
 fn load_trees(conn: &Connection) -> AppResult<Vec<BookTree>> {
-    let mut books_stmt =
-        conn.prepare("SELECT id, title FROM books WHERE deleted_at IS NULL ORDER BY position, created_at")?;
+    let mut books_stmt = conn.prepare(
+        "SELECT id, title FROM books WHERE deleted_at IS NULL ORDER BY position, created_at",
+    )?;
     let books: Vec<(String, String)> = books_stmt
         .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
         .collect::<Result<_, _>>()?;
@@ -123,7 +128,10 @@ fn load_trees(conn: &Connection) -> AppResult<Vec<BookTree>> {
             let (parent, node) = row?;
             by_parent.entry(parent).or_default().push(node);
         }
-        fn attach(parent: Option<String>, by_parent: &mut HashMap<Option<String>, Vec<TreeNode>>) -> Vec<TreeNode> {
+        fn attach(
+            parent: Option<String>,
+            by_parent: &mut HashMap<Option<String>, Vec<TreeNode>>,
+        ) -> Vec<TreeNode> {
             let mut level = by_parent.remove(&parent).unwrap_or_default();
             for node in &mut level {
                 node.children = attach(Some(node.id.clone()), by_parent);
@@ -242,10 +250,21 @@ impl Scan<'_> {
     }
 }
 
-fn next_work(conn: &Connection, include_local_only: bool, skip: &HashSet<String>) -> AppResult<Option<NextWork>> {
+fn next_work(
+    conn: &Connection,
+    include_local_only: bool,
+    skip: &HashSet<String>,
+) -> AppResult<Option<NextWork>> {
     let stored = stored_map(conn)?;
     let trees = load_trees(conn)?;
-    let mut scan = Scan { stored: &stored, include_local_only, skip, found: None, remaining: 0, total: 0 };
+    let mut scan = Scan {
+        stored: &stored,
+        include_local_only,
+        skip,
+        found: None,
+        remaining: 0,
+        total: 0,
+    };
     for book in &trees {
         for node in &book.nodes {
             scan.visit(node);
@@ -311,7 +330,15 @@ struct StoryWalk<'a> {
 }
 
 impl StoryWalk<'_> {
-    fn entry(&self, kind: &str, id: &str, level: &str, title: &str, stale: bool, local_only: bool) -> Option<StoryEntry> {
+    fn entry(
+        &self,
+        kind: &str,
+        id: &str,
+        level: &str,
+        title: &str,
+        stale: bool,
+        local_only: bool,
+    ) -> Option<StoryEntry> {
         let row = self.stored.get(&(kind.to_string(), id.to_string()))?;
         if row.summary.trim().is_empty() {
             return None;
@@ -330,7 +357,12 @@ impl StoryWalk<'_> {
 
     fn last_of(&self, node: &TreeNode) -> usize {
         let own = self.index.get(&node.id).copied().unwrap_or(0);
-        node.children.iter().map(|c| self.last_of(c)).max().unwrap_or(own).max(own)
+        node.children
+            .iter()
+            .map(|c| self.last_of(c))
+            .max()
+            .unwrap_or(own)
+            .max(own)
     }
 
     fn walk(&mut self, nodes: &[TreeNode]) {
@@ -356,21 +388,39 @@ impl StoryWalk<'_> {
                 return;
             }
             if blocked {
-                self.out.withheld.push(Withheld { kind: KIND_NODE.into(), id: node.id.clone(), title: node.title.clone() });
+                self.out.withheld.push(Withheld {
+                    kind: KIND_NODE.into(),
+                    id: node.id.clone(),
+                    title: node.title.clone(),
+                });
                 return;
             }
             let stale = self
                 .stored
                 .get(&(KIND_NODE.to_string(), node.id.clone()))
                 .is_some_and(|row| row.hash != hash(&node.text));
-            match self.entry(KIND_NODE, &node.id, "scene", &node.title, stale, node.local_only) {
+            match self.entry(
+                KIND_NODE,
+                &node.id,
+                "scene",
+                &node.title,
+                stale,
+                node.local_only,
+            ) {
                 Some(entry) => self.out.entries.push(entry),
                 None => self.out.missing += 1,
             }
             return;
         }
         if !blocked {
-            if let Some(entry) = self.entry(KIND_NODE, &node.id, &node.kind, &node.title, false, node.tainted()) {
+            if let Some(entry) = self.entry(
+                KIND_NODE,
+                &node.id,
+                &node.kind,
+                &node.title,
+                false,
+                node.tainted(),
+            ) {
                 self.out.entries.push(entry);
                 return;
             }
@@ -392,7 +442,12 @@ fn number(nodes: &[TreeNode], next: &mut usize, index: &mut HashMap<String, usiz
 
 fn last_position(node: &TreeNode, index: &HashMap<String, usize>) -> usize {
     let own = index.get(&node.id).copied().unwrap_or(0);
-    node.children.iter().map(|c| last_position(c, index)).max().unwrap_or(own).max(own)
+    node.children
+        .iter()
+        .map(|c| last_position(c, index))
+        .max()
+        .unwrap_or(own)
+        .max(own)
 }
 
 /// Rough, the same as the UI's: about four characters to a token.
@@ -431,11 +486,17 @@ fn story_so_far(conn: &Connection, p: StoryParams) -> AppResult<Value> {
     }
 
     let book_end = |book: &BookTree, fallback: usize| -> usize {
-        book.nodes.iter().map(|n| last_position(n, &index) + 1).max().unwrap_or(fallback)
+        book.nodes
+            .iter()
+            .map(|n| last_position(n, &index) + 1)
+            .max()
+            .unwrap_or(fallback)
     };
     let mut end = next;
     if let Some(id) = p.node_id.as_deref() {
-        end = *index.get(id).ok_or_else(|| AppError::not_found("That item"))?;
+        end = *index
+            .get(id)
+            .ok_or_else(|| AppError::not_found("That item"))?;
     } else if let Some(id) = p.book_id.as_deref() {
         let mut fallback = 0;
         let mut found = false;
@@ -461,9 +522,20 @@ fn story_so_far(conn: &Connection, p: StoryParams) -> AppResult<Value> {
         }
     }
 
-    let mut walk = StoryWalk { stored: &stored, include_local_only: p.include_local_only, index: &index, end, out: Story::default() };
+    let mut walk = StoryWalk {
+        stored: &stored,
+        include_local_only: p.include_local_only,
+        index: &index,
+        end,
+        out: Story::default(),
+    };
     for book in &trees {
-        let first = book.nodes.iter().filter_map(|n| index.get(&n.id)).min().copied();
+        let first = book
+            .nodes
+            .iter()
+            .filter_map(|n| index.get(&n.id))
+            .min()
+            .copied();
         let Some(first) = first else { continue };
         if first >= end {
             break;
@@ -471,7 +543,14 @@ fn story_so_far(conn: &Connection, p: StoryParams) -> AppResult<Value> {
         let finished = book_end(book, 0) <= end;
         let usable = finished && (p.include_local_only || !book.tainted());
         if usable {
-            if let Some(entry) = walk.entry(KIND_BOOK, &book.id, "book", &book.title, false, book.tainted()) {
+            if let Some(entry) = walk.entry(
+                KIND_BOOK,
+                &book.id,
+                "book",
+                &book.title,
+                false,
+                book.tainted(),
+            ) {
                 walk.out.entries.push(entry);
                 continue;
             }
@@ -485,7 +564,11 @@ fn story_so_far(conn: &Connection, p: StoryParams) -> AppResult<Value> {
         }
     }
 
-    let Story { mut entries, withheld, missing } = walk.out;
+    let Story {
+        mut entries,
+        withheld,
+        missing,
+    } = walk.out;
     // Over budget, the oldest goes first: what just happened matters most.
     let mut omitted = 0;
     if let Some(max) = p.max_tokens {
@@ -526,36 +609,75 @@ fn find_end(node: &TreeNode, id: &str, index: &HashMap<String, usize>) -> Option
 fn list_book(conn: &Connection, book_id: &str) -> AppResult<Value> {
     let stored = stored_map(conn)?;
     let trees = load_trees(conn)?;
-    let book = trees.iter().find(|b| b.id == book_id).ok_or_else(|| AppError::not_found("That book"))?;
-    fn row_json(kind: &str, id: &str, level: &str, title: &str, depth: usize, local_only: bool, row: Option<&Stored>, stale: bool, empty: bool) -> Value {
+    let book = trees
+        .iter()
+        .find(|b| b.id == book_id)
+        .ok_or_else(|| AppError::not_found("That book"))?;
+    struct Row<'a> {
+        kind: &'a str,
+        id: &'a str,
+        level: &'a str,
+        title: &'a str,
+        depth: usize,
+        local_only: bool,
+        stored: Option<&'a Stored>,
+        stale: bool,
+        empty: bool,
+    }
+    fn row_json(row: Row<'_>) -> Value {
         json!({
-            "kind": kind,
-            "id": id,
-            "level": level,
-            "title": title,
-            "depth": depth,
-            "localOnly": local_only,
-            "summary": row.map(|r| r.summary.as_str()).unwrap_or(""),
-            "edited": row.is_some_and(|r| r.edited),
-            "model": row.map(|r| r.model.as_str()).unwrap_or(""),
-            "updatedAt": row.map(|r| r.updated_at.as_str()).unwrap_or(""),
-            "stale": stale,
-            "empty": empty,
+            "kind": row.kind,
+            "id": row.id,
+            "level": row.level,
+            "title": row.title,
+            "depth": row.depth,
+            "localOnly": row.local_only,
+            "summary": row.stored.map(|r| r.summary.as_str()).unwrap_or(""),
+            "edited": row.stored.is_some_and(|r| r.edited),
+            "model": row.stored.map(|r| r.model.as_str()).unwrap_or(""),
+            "updatedAt": row.stored.map(|r| r.updated_at.as_str()).unwrap_or(""),
+            "stale": row.stale,
+            "empty": row.empty,
         })
     }
-    fn add(out: &mut Vec<Value>, nodes: &[TreeNode], depth: usize, stored: &HashMap<(String, String), Stored>) {
+    fn add(
+        out: &mut Vec<Value>,
+        nodes: &[TreeNode],
+        depth: usize,
+        stored: &HashMap<(String, String), Stored>,
+    ) {
         for node in nodes {
             let row = stored.get(&(KIND_NODE.to_string(), node.id.clone()));
             let is_scene = node.kind == "scene";
             let stale = is_scene && row.is_some_and(|r| r.hash != hash(&node.text));
             let empty = is_scene && node.text.trim().is_empty();
-            out.push(row_json(KIND_NODE, &node.id, &node.kind, &node.title, depth, node.tainted(), row, stale, empty));
+            out.push(row_json(Row {
+                kind: KIND_NODE,
+                id: &node.id,
+                level: &node.kind,
+                title: &node.title,
+                depth,
+                local_only: node.tainted(),
+                stored: row,
+                stale,
+                empty,
+            }));
             add(out, &node.children, depth + 1, stored);
         }
     }
     let mut out = Vec::with_capacity(book.nodes.iter().map(TreeNode::count).sum::<usize>() + 1);
     let row = stored.get(&(KIND_BOOK.to_string(), book.id.clone()));
-    out.push(row_json(KIND_BOOK, &book.id, "book", &book.title, 0, book.tainted(), row, false, false));
+    out.push(row_json(Row {
+        kind: KIND_BOOK,
+        id: &book.id,
+        level: "book",
+        title: &book.title,
+        depth: 0,
+        local_only: book.tainted(),
+        stored: row,
+        stale: false,
+        empty: false,
+    }));
     add(&mut out, &book.nodes, 1, &stored);
     Ok(Value::Array(out))
 }
@@ -691,15 +813,31 @@ mod tests {
     }
 
     /// One book: chapter A with scenes 1 and 2, chapter B with scene 3.
-    fn project() -> (std::sync::Arc<Engine>, String, [String; 2], [String; 3], crate::engine::TestDir) {
+    fn project() -> (
+        std::sync::Arc<Engine>,
+        String,
+        [String; 2],
+        [String; 3],
+        crate::engine::TestDir,
+    ) {
         let (engine, _host, dir) = Engine::for_test();
         call(&engine, "project.new", json!({ "name": "S" }));
-        let book = call(&engine, "books.list", json!({}))[0]["id"].as_str().unwrap().to_string();
-        for node in call(&engine, "nodes.tree", json!({ "bookId": book })).as_array().unwrap() {
+        let book = call(&engine, "books.list", json!({}))[0]["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        for node in call(&engine, "nodes.tree", json!({ "bookId": book }))
+            .as_array()
+            .unwrap()
+        {
             call(&engine, "nodes.delete", json!({ "id": node["id"] }));
         }
         let add = |parent: Option<&str>, kind: &str, title: &str| -> String {
-            call(&engine, "nodes.create", json!({ "bookId": book, "parentId": parent, "kind": kind, "title": title }))["id"]
+            call(
+                &engine,
+                "nodes.create",
+                json!({ "bookId": book, "parentId": parent, "kind": kind, "title": title }),
+            )["id"]
                 .as_str()
                 .unwrap()
                 .to_string()
@@ -709,8 +847,16 @@ mod tests {
         let s2 = add(Some(&a), "scene", "Two");
         let b = add(None, "chapter", "Chapter B");
         let s3 = add(Some(&b), "scene", "Three");
-        for (id, text) in [(&s1, "Aria arrives."), (&s2, "Aria leaves."), (&s3, "Bram returns.")] {
-            call(&engine, "nodes.update", json!({ "id": id, "patch": { "content": doc(text) } }));
+        for (id, text) in [
+            (&s1, "Aria arrives."),
+            (&s2, "Aria leaves."),
+            (&s3, "Bram returns."),
+        ] {
+            call(
+                &engine,
+                "nodes.update",
+                json!({ "id": id, "patch": { "content": doc(text) } }),
+            );
         }
         (engine, book, [a, b], [s1, s2, s3], dir)
     }
@@ -719,16 +865,24 @@ mod tests {
     fn run_all(engine: &Engine, include_local_only: bool) -> Vec<String> {
         let mut done = Vec::new();
         loop {
-            let next = call(engine, "summaries.next", json!({ "includeLocalOnly": include_local_only }));
+            let next = call(
+                engine,
+                "summaries.next",
+                json!({ "includeLocalOnly": include_local_only }),
+            );
             if next.is_null() {
                 return done;
             }
             done.push(next["title"].as_str().unwrap().to_string());
             assert!(done.len() < 30, "it keeps coming back: {done:?}");
             let summary = format!("Summary of {}", next["title"].as_str().unwrap());
-            let saved = call(engine, "summaries.save", json!({
-                "kind": next["kind"], "id": next["id"], "contentHash": next["contentHash"], "summary": summary, "model": "m",
-            }));
+            let saved = call(
+                engine,
+                "summaries.save",
+                json!({
+                    "kind": next["kind"], "id": next["id"], "contentHash": next["contentHash"], "summary": summary, "model": "m",
+                }),
+            );
             assert_eq!(saved, true);
         }
     }
@@ -736,22 +890,50 @@ mod tests {
     #[test]
     fn builds_from_the_bottom_up_and_only_redoes_what_changed() {
         let (engine, _book, _chapters, scenes, _dir) = project();
-        let first = call(&engine, "summaries.next", json!({ "includeLocalOnly": true }));
+        let first = call(
+            &engine,
+            "summaries.next",
+            json!({ "includeLocalOnly": true }),
+        );
         assert_eq!(first["title"], "One");
         assert_eq!(first["input"], "Aria arrives.");
         assert_eq!(first["total"], 6, "three scenes, two chapters, a book");
         assert_eq!(first["remaining"], 6);
-        assert_eq!(run_all(&engine, true), ["One", "Two", "Chapter A", "Three", "Chapter B", "Book One"]);
-        assert!(call(&engine, "summaries.next", json!({ "includeLocalOnly": true })).is_null());
+        assert_eq!(
+            run_all(&engine, true),
+            ["One", "Two", "Chapter A", "Three", "Chapter B", "Book One"]
+        );
+        assert!(call(
+            &engine,
+            "summaries.next",
+            json!({ "includeLocalOnly": true })
+        )
+        .is_null());
 
         // A change to one scene redoes it and what is above it, and nothing else.
-        call(&engine, "nodes.update", json!({ "id": scenes[1], "patch": { "content": doc("Aria stays.") } }));
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": scenes[1], "patch": { "content": doc("Aria stays.") } }),
+        );
         // Its summary comes out the same here, so the parents have nothing new to work from.
         assert_eq!(run_all(&engine, true), ["Two"]);
         // A real change in what it says goes all the way up.
-        call(&engine, "nodes.update", json!({ "id": scenes[1], "patch": { "content": doc("Aria stays longer.") } }));
-        let next = call(&engine, "summaries.next", json!({ "includeLocalOnly": true }));
-        call(&engine, "summaries.save", json!({ "kind": next["kind"], "id": next["id"], "contentHash": next["contentHash"], "summary": "Different now." }));
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": scenes[1], "patch": { "content": doc("Aria stays longer.") } }),
+        );
+        let next = call(
+            &engine,
+            "summaries.next",
+            json!({ "includeLocalOnly": true }),
+        );
+        call(
+            &engine,
+            "summaries.save",
+            json!({ "kind": next["kind"], "id": next["id"], "contentHash": next["contentHash"], "summary": "Different now." }),
+        );
         // The chapter's made-up summary comes out the same again, so the book stays.
         assert_eq!(run_all(&engine, true), ["Chapter A"]);
     }
@@ -771,12 +953,27 @@ mod tests {
         engine.allow_path(&path);
         call(&engine, "project.saveAs", json!({ "path": path }));
         run_all(&engine, true);
-        assert!(!engine.status().dirty, "nobody is told they have unsaved work");
+        assert!(
+            !engine.status().dirty,
+            "nobody is told they have unsaved work"
+        );
         call(&engine, "project.close", json!({}));
 
         call(&engine, "project.open", json!({ "path": path }));
-        assert!(call(&engine, "summaries.next", json!({ "includeLocalOnly": true })).is_null(), "nothing is left to do");
-        let story = call(&engine, "summaries.storySoFar", json!({ "nodeId": scenes[1], "includeLocalOnly": true }));
+        assert!(
+            call(
+                &engine,
+                "summaries.next",
+                json!({ "includeLocalOnly": true })
+            )
+            .is_null(),
+            "nothing is left to do"
+        );
+        let story = call(
+            &engine,
+            "summaries.storySoFar",
+            json!({ "nodeId": scenes[1], "includeLocalOnly": true }),
+        );
         assert_eq!(story["entries"][0]["summary"], "Summary of One");
     }
 
@@ -794,7 +991,12 @@ mod tests {
         assert_eq!(std::fs::read(&path).unwrap(), saved);
         call(&engine, "project.open", json!({ "path": path }));
         assert!(!engine.status().dirty, "bringing them back is not an edit");
-        assert!(call(&engine, "summaries.next", json!({ "includeLocalOnly": true })).is_null());
+        assert!(call(
+            &engine,
+            "summaries.next",
+            json!({ "includeLocalOnly": true })
+        )
+        .is_null());
         call(&engine, "project.close", json!({}));
         assert_eq!(std::fs::read(&path).unwrap(), saved);
 
@@ -806,7 +1008,12 @@ mod tests {
         assert_eq!(std::fs::read_dir(&pending).unwrap().count(), 0);
         call(&engine, "project.close", json!({}));
         call(&engine, "project.open", json!({ "path": path }));
-        assert!(call(&engine, "summaries.next", json!({ "includeLocalOnly": true })).is_null());
+        assert!(call(
+            &engine,
+            "summaries.next",
+            json!({ "includeLocalOnly": true })
+        )
+        .is_null());
     }
 
     #[test]
@@ -815,12 +1022,23 @@ mod tests {
         let path = dir.0.join("story.lorecraft");
         engine.allow_path(&path);
         call(&engine, "project.saveAs", json!({ "path": path }));
-        let next = call(&engine, "summaries.next", json!({ "includeLocalOnly": true }));
-        call(&engine, "summaries.save", json!({ "kind": next["kind"], "id": next["id"], "contentHash": next["contentHash"], "summary": "Done." }));
+        let next = call(
+            &engine,
+            "summaries.next",
+            json!({ "includeLocalOnly": true }),
+        );
+        call(
+            &engine,
+            "summaries.save",
+            json!({ "kind": next["kind"], "id": next["id"], "contentHash": next["contentHash"], "summary": "Done." }),
+        );
         call(&engine, "project.close", json!({}));
 
         call(&engine, "project.open", json!({ "path": path }));
-        assert_eq!(run_all(&engine, true), ["Two", "Chapter A", "Three", "Chapter B", "Book One"]);
+        assert_eq!(
+            run_all(&engine, true),
+            ["Two", "Chapter A", "Three", "Chapter B", "Book One"]
+        );
     }
 
     #[test]
@@ -831,7 +1049,11 @@ mod tests {
         call(&engine, "project.saveAs", json!({ "path": path }));
         run_all(&engine, true);
         // An edit the writer then throws away must not reach the file by this route.
-        call(&engine, "nodes.update", json!({ "id": scenes[0], "patch": { "content": doc("A change they discard.") } }));
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": scenes[0], "patch": { "content": doc("A change they discard.") } }),
+        );
         call(&engine, "project.close", json!({}));
         call(&engine, "project.open", json!({ "path": path }));
         let text = call(&engine, "nodes.get", json!({ "id": scenes[0] }))["content"].to_string();
@@ -842,19 +1064,39 @@ mod tests {
     fn an_edited_summary_stays_until_the_writer_asks() {
         let (engine, _book, _chapters, scenes, _dir) = project();
         run_all(&engine, true);
-        call(&engine, "summaries.edit", json!({ "kind": "node", "id": scenes[0], "summary": "My words." }));
-        call(&engine, "nodes.update", json!({ "id": scenes[0], "patch": { "content": doc("Something else entirely.") } }));
+        call(
+            &engine,
+            "summaries.edit",
+            json!({ "kind": "node", "id": scenes[0], "summary": "My words." }),
+        );
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": scenes[0], "patch": { "content": doc("Something else entirely.") } }),
+        );
 
         // Its parent is redone from the writer's words. It is not.
         assert_eq!(run_all(&engine, true), ["Chapter A"]);
-        let refused = call(&engine, "summaries.save", json!({ "kind": "node", "id": scenes[0], "contentHash": "x", "summary": "Overwrite" }));
+        let refused = call(
+            &engine,
+            "summaries.save",
+            json!({ "kind": "node", "id": scenes[0], "contentHash": "x", "summary": "Overwrite" }),
+        );
         assert_eq!(refused, false);
-        let story = call(&engine, "summaries.storySoFar", json!({ "nodeId": scenes[1], "includeLocalOnly": true }));
+        let story = call(
+            &engine,
+            "summaries.storySoFar",
+            json!({ "nodeId": scenes[1], "includeLocalOnly": true }),
+        );
         assert_eq!(story["entries"][0]["summary"], "My words.");
         assert_eq!(story["entries"][0]["edited"], true);
 
         // Asked for, it is made again.
-        call(&engine, "summaries.regenerate", json!({ "kind": "node", "id": scenes[0] }));
+        call(
+            &engine,
+            "summaries.regenerate",
+            json!({ "kind": "node", "id": scenes[0] }),
+        );
         assert_eq!(run_all(&engine, true)[0], "One");
     }
 
@@ -873,16 +1115,24 @@ mod tests {
         let all = json!({ "bookId": book, "includeLocalOnly": true });
         assert_eq!(titles(all), ["Book One"], "a whole book is its own summary");
         let at_first = json!({ "bookId": book, "nodeId": scenes[0], "includeLocalOnly": true });
-        assert!(titles(at_first).is_empty(), "nothing comes before the first scene");
+        assert!(
+            titles(at_first).is_empty(),
+            "nothing comes before the first scene"
+        );
         let at_second = json!({ "bookId": book, "nodeId": scenes[1], "includeLocalOnly": true });
         assert_eq!(titles(at_second), ["One"]);
         let at_third = json!({ "bookId": book, "nodeId": scenes[2], "includeLocalOnly": true });
-        assert_eq!(titles(at_third), ["Chapter A"], "a finished chapter stands for its scenes");
+        assert_eq!(
+            titles(at_third),
+            ["Chapter A"],
+            "a finished chapter stands for its scenes"
+        );
 
         // A spoiler limit can only make it shorter.
         let limited = json!({ "bookId": book, "nodeId": scenes[2], "asOfNodeId": scenes[0], "includeLocalOnly": true });
         assert_eq!(titles(limited), ["One"]);
-        let whole_chapter = json!({ "bookId": book, "asOfNodeId": chapters[0], "includeLocalOnly": true });
+        let whole_chapter =
+            json!({ "bookId": book, "asOfNodeId": chapters[0], "includeLocalOnly": true });
         assert_eq!(titles(whole_chapter), ["Chapter A"]);
     }
 
@@ -890,7 +1140,11 @@ mod tests {
     fn the_budget_keeps_what_is_most_recent() {
         let (engine, _book, _chapters, scenes, _dir) = project();
         run_all(&engine, true);
-        let story = call(&engine, "summaries.storySoFar", json!({ "nodeId": scenes[2], "includeLocalOnly": true, "maxTokens": 1 }));
+        let story = call(
+            &engine,
+            "summaries.storySoFar",
+            json!({ "nodeId": scenes[2], "includeLocalOnly": true, "maxTokens": 1 }),
+        );
         assert_eq!(story["entries"].as_array().unwrap().len(), 0);
         assert_eq!(story["omitted"], 1);
     }
@@ -899,27 +1153,54 @@ mod tests {
     fn local_only_scenes_do_not_reach_a_cloud_reader_by_any_route() {
         let (engine, book, chapters, scenes, _dir) = project();
         run_all(&engine, true);
-        call(&engine, "nodes.update", json!({ "id": scenes[0], "patch": { "localOnly": true } }));
-        assert_eq!(call(&engine, "nodes.get", json!({ "id": scenes[0] }))["localOnly"], true);
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": scenes[0], "patch": { "localOnly": true } }),
+        );
+        assert_eq!(
+            call(&engine, "nodes.get", json!({ "id": scenes[0] }))["localOnly"],
+            true
+        );
 
         // The story: not the scene, nor the chapter and book made from it.
         let story = call(&engine, "summaries.storySoFar", json!({ "bookId": book }));
-        let titles: Vec<&str> = story["entries"].as_array().unwrap().iter().map(|e| e["title"].as_str().unwrap()).collect();
+        let titles: Vec<&str> = story["entries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|e| e["title"].as_str().unwrap())
+            .collect();
         assert_eq!(titles, ["Two", "Chapter B"], "{story}");
         assert_eq!(story["withheld"][0]["title"], "One");
         assert!(!story["text"].as_str().unwrap().contains("Summary of One"));
-        assert!(!story["text"].as_str().unwrap().contains("Summary of Chapter A"));
+        assert!(!story["text"]
+            .as_str()
+            .unwrap()
+            .contains("Summary of Chapter A"));
 
         // For a local reader, everything.
-        let local = call(&engine, "summaries.storySoFar", json!({ "bookId": book, "includeLocalOnly": true }));
+        let local = call(
+            &engine,
+            "summaries.storySoFar",
+            json!({ "bookId": book, "includeLocalOnly": true }),
+        );
         assert_eq!(local["entries"][0]["title"], "Book One");
         assert_eq!(local["holdsLocalOnly"], true);
         assert_eq!(story["holdsLocalOnly"], false);
 
         // The worker, on a cloud profile: never offered the scene, and its parent's text
         // for the model holds only the other scene.
-        call(&engine, "summaries.regenerate", json!({ "kind": "node", "id": chapters[0] }));
-        let next = call(&engine, "summaries.next", json!({ "includeLocalOnly": false }));
+        call(
+            &engine,
+            "summaries.regenerate",
+            json!({ "kind": "node", "id": chapters[0] }),
+        );
+        let next = call(
+            &engine,
+            "summaries.next",
+            json!({ "includeLocalOnly": false }),
+        );
         assert_eq!(next["title"], "Chapter A");
         assert_eq!(next["input"], "Two: Summary of Two");
     }
@@ -927,7 +1208,11 @@ mod tests {
     #[test]
     fn a_skipped_item_does_not_stop_the_rest() {
         let (engine, _book, _chapters, scenes, _dir) = project();
-        let next = call(&engine, "summaries.next", json!({ "includeLocalOnly": true, "skip": [scenes[0]] }));
+        let next = call(
+            &engine,
+            "summaries.next",
+            json!({ "includeLocalOnly": true, "skip": [scenes[0]] }),
+        );
         assert_eq!(next["title"], "Two");
     }
 
@@ -936,11 +1221,24 @@ mod tests {
         let (engine, _book, _chapters, scenes, _dir) = project();
         let home = call(&engine, "pages.home", json!({}));
         assert_eq!(home["localOnly"], false);
-        call(&engine, "pages.update", json!({ "id": home["id"], "patch": { "localOnly": true } }));
-        call(&engine, "nodes.update", json!({ "id": scenes[2], "patch": { "localOnly": true } }));
+        call(
+            &engine,
+            "pages.update",
+            json!({ "id": home["id"], "patch": { "localOnly": true } }),
+        );
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": scenes[2], "patch": { "localOnly": true } }),
+        );
         let snap = call(&engine, "snapshot.get", json!({}));
         assert_eq!(snap["pages"][0]["localOnly"], true);
-        let flagged: Vec<&Value> = snap["nodes"].as_array().unwrap().iter().filter(|n| n["localOnly"] == true).collect();
+        let flagged: Vec<&Value> = snap["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|n| n["localOnly"] == true)
+            .collect();
         assert_eq!(flagged.len(), 1);
         assert_eq!(flagged[0]["id"], scenes[2].as_str());
     }
@@ -949,7 +1247,11 @@ mod tests {
     fn list_shows_every_level_for_the_writer() {
         let (engine, book, _chapters, scenes, _dir) = project();
         run_all(&engine, true);
-        call(&engine, "nodes.update", json!({ "id": scenes[0], "patch": { "content": doc("Changed.") } }));
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": scenes[0], "patch": { "content": doc("Changed.") } }),
+        );
         let list = call(&engine, "summaries.list", json!({ "bookId": book }));
         let rows = list.as_array().unwrap();
         assert_eq!(rows.len(), 6);

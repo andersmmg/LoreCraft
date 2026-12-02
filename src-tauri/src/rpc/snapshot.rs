@@ -299,7 +299,11 @@ mod tests {
         let (engine, _host, _dir) = Engine::for_test();
         call(&engine, "project.new", json!({}));
         let data = json!({ "nodes": [{ "id": "a", "type": "text", "text": "Hi" }], "edges": [] });
-        call(&engine, "canvases.create", json!({ "title": "Kept", "data": data }));
+        call(
+            &engine,
+            "canvases.create",
+            json!({ "title": "Kept", "data": data }),
+        );
         let gone = call(&engine, "canvases.create", json!({ "title": "Gone" }));
         call(&engine, "canvases.trash", json!({ "id": gone["id"] }));
         let snap = call(&engine, "snapshot.get", json!({}));

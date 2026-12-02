@@ -10,7 +10,12 @@ use super::print::Sheet;
 
 /// Starts printing `webview` to `out`. Must run on the GTK main thread; `done` hears once
 /// the file is written or the print failed.
-pub fn print(webview: &webkit2gtk::WebView, sheet: &Sheet, out: &Path, done: Sender<Result<(), String>>) {
+pub fn print(
+    webview: &webkit2gtk::WebView,
+    sheet: &Sheet,
+    out: &Path,
+    done: Sender<Result<(), String>>,
+) {
     let uri = match gtk::glib::filename_to_uri(out, None) {
         Ok(uri) => uri,
         Err(e) => {
@@ -18,7 +23,13 @@ pub fn print(webview: &webkit2gtk::WebView, sheet: &Sheet, out: &Path, done: Sen
             return;
         }
     };
-    let paper = gtk::PaperSize::new_custom("lorecraft", "LoreCraft", sheet.width, sheet.height, gtk::Unit::Points);
+    let paper = gtk::PaperSize::new_custom(
+        "lorecraft",
+        "LoreCraft",
+        sheet.width,
+        sheet.height,
+        gtk::Unit::Points,
+    );
 
     let settings = gtk::PrintSettings::new();
     // GTK's file backend names its printer this way in every language.

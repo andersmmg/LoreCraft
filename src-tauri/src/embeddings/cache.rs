@@ -57,7 +57,9 @@ impl VectorCache {
                 [total - MAX_ROWS],
             )?;
         }
-        Ok(Self { conn: Mutex::new(conn) })
+        Ok(Self {
+            conn: Mutex::new(conn),
+        })
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, Connection> {
@@ -66,7 +68,8 @@ impl VectorCache {
 
     pub fn get_many(&self, model: &str, hashes: &[&str]) -> AppResult<HashMap<String, Vec<u8>>> {
         let conn = self.lock();
-        let mut stmt = conn.prepare_cached("SELECT vector FROM vectors WHERE model = ?1 AND hash = ?2")?;
+        let mut stmt =
+            conn.prepare_cached("SELECT vector FROM vectors WHERE model = ?1 AND hash = ?2")?;
         let mut found = HashMap::new();
         for hash in hashes {
             let mut rows = stmt.query(params![model, hash])?;
@@ -81,7 +84,9 @@ impl VectorCache {
         let mut conn = self.lock();
         let tx = conn.transaction()?;
         {
-            let mut stmt = tx.prepare_cached("INSERT OR REPLACE INTO vectors (model, hash, vector) VALUES (?1, ?2, ?3)")?;
+            let mut stmt = tx.prepare_cached(
+                "INSERT OR REPLACE INTO vectors (model, hash, vector) VALUES (?1, ?2, ?3)",
+            )?;
             for (hash, vector) in rows {
                 stmt.execute(params![model, hash, vector])?;
             }

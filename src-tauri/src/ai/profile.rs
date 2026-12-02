@@ -71,7 +71,13 @@ impl Profile {
                 "That AI profile no longer exists. Choose another in Settings > AI.",
             ));
         };
-        let text = |key: &str| raw.get(key).and_then(Value::as_str).unwrap_or("").trim().to_string();
+        let text = |key: &str| {
+            raw.get(key)
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .trim()
+                .to_string()
+        };
         let kind = match text("kind").as_str() {
             "anthropic" => Kind::Anthropic,
             "openai" => Kind::OpenAi,
@@ -85,8 +91,15 @@ impl Profile {
             base_url: text("baseUrl"),
             model: text("model"),
             is_cloud: raw.get("isCloud").and_then(Value::as_bool).unwrap_or(false),
-            max_tokens: raw.get("maxTokens").and_then(Value::as_u64).filter(|n| *n > 0),
-            effort: if effort.is_empty() { None } else { Some(effort) },
+            max_tokens: raw
+                .get("maxTokens")
+                .and_then(Value::as_u64)
+                .filter(|n| *n > 0),
+            effort: if effort.is_empty() {
+                None
+            } else {
+                Some(effort)
+            },
             supports_images: raw.get("supportsImages").and_then(Value::as_bool),
         })
     }
@@ -121,10 +134,15 @@ impl Profile {
         if !(lower.starts_with("http://") || lower.starts_with("https://")) {
             return Err(StreamError::new(
                 "BAD_URL",
-                format!("\"{base}\" is not a web address. It should start with http:// or https://."),
+                format!(
+                    "\"{base}\" is not a web address. It should start with http:// or https://."
+                ),
             ));
         }
-        let has_path = base.splitn(4, '/').nth(3).is_some_and(|path| !path.is_empty());
+        let has_path = base
+            .splitn(4, '/')
+            .nth(3)
+            .is_some_and(|path| !path.is_empty());
         Ok(match self.kind {
             Kind::Anthropic => base.strip_suffix("/v1").unwrap_or(base).to_string(),
             Kind::OpenAi | Kind::Compatible if !has_path => format!("{base}/v1"),
@@ -153,7 +171,9 @@ pub fn is_loopback_url(url: &str) -> bool {
     };
     let host = host.to_ascii_lowercase();
     host == "localhost"
-        || host.parse::<std::net::IpAddr>().is_ok_and(|ip| ip.is_loopback())
+        || host
+            .parse::<std::net::IpAddr>()
+            .is_ok_and(|ip| ip.is_loopback())
 }
 
 #[cfg(test)]
@@ -171,21 +191,66 @@ mod tests {
 
     #[test]
     fn base_addresses_are_tidied_for_each_provider() {
-        assert_eq!(profile(Kind::Compatible, "http://127.0.0.1:8080/v1/").api_root().unwrap(), "http://127.0.0.1:8080/v1");
-        assert_eq!(profile(Kind::Compatible, "http://127.0.0.1:8080").api_root().unwrap(), "http://127.0.0.1:8080/v1");
-        assert_eq!(profile(Kind::Compatible, "https://x.example/custom/api").api_root().unwrap(), "https://x.example/custom/api");
-        assert_eq!(profile(Kind::Anthropic, "https://api.anthropic.com/v1/").api_root().unwrap(), "https://api.anthropic.com");
-        assert_eq!(profile(Kind::Anthropic, "https://api.anthropic.com").api_root().unwrap(), "https://api.anthropic.com");
-        assert_eq!(profile(Kind::OpenAi, "https://api.openai.com/v1").api_root().unwrap(), "https://api.openai.com/v1");
-        assert_eq!(profile(Kind::OpenAi, "ftp://nope").api_root().unwrap_err().code, "BAD_URL");
+        assert_eq!(
+            profile(Kind::Compatible, "http://127.0.0.1:8080/v1/")
+                .api_root()
+                .unwrap(),
+            "http://127.0.0.1:8080/v1"
+        );
+        assert_eq!(
+            profile(Kind::Compatible, "http://127.0.0.1:8080")
+                .api_root()
+                .unwrap(),
+            "http://127.0.0.1:8080/v1"
+        );
+        assert_eq!(
+            profile(Kind::Compatible, "https://x.example/custom/api")
+                .api_root()
+                .unwrap(),
+            "https://x.example/custom/api"
+        );
+        assert_eq!(
+            profile(Kind::Anthropic, "https://api.anthropic.com/v1/")
+                .api_root()
+                .unwrap(),
+            "https://api.anthropic.com"
+        );
+        assert_eq!(
+            profile(Kind::Anthropic, "https://api.anthropic.com")
+                .api_root()
+                .unwrap(),
+            "https://api.anthropic.com"
+        );
+        assert_eq!(
+            profile(Kind::OpenAi, "https://api.openai.com/v1")
+                .api_root()
+                .unwrap(),
+            "https://api.openai.com/v1"
+        );
+        assert_eq!(
+            profile(Kind::OpenAi, "ftp://nope")
+                .api_root()
+                .unwrap_err()
+                .code,
+            "BAD_URL"
+        );
     }
 
     #[test]
     fn loopback_addresses_are_recognized() {
-        for url in ["http://127.0.0.1:8080/v1", "http://localhost:1234", "http://[::1]:8080/v1", "http://LOCALHOST"] {
+        for url in [
+            "http://127.0.0.1:8080/v1",
+            "http://localhost:1234",
+            "http://[::1]:8080/v1",
+            "http://LOCALHOST",
+        ] {
             assert!(is_loopback_url(url), "{url}");
         }
-        for url in ["https://api.openai.com/v1", "http://127.0.0.1.evil.example/v1", "http://192.168.1.5:8080"] {
+        for url in [
+            "https://api.openai.com/v1",
+            "http://127.0.0.1.evil.example/v1",
+            "http://192.168.1.5:8080",
+        ] {
             assert!(!is_loopback_url(url), "{url}");
         }
     }
@@ -201,7 +266,13 @@ mod tests {
         assert_eq!(p.effort.as_deref(), Some("high"));
         assert!(p.is_cloud);
 
-        assert_eq!(Profile::from_settings(&json!({}), "local").unwrap(), Profile::default_local());
-        assert_eq!(Profile::from_settings(&settings, "gone").unwrap_err().code, "NO_PROFILE");
+        assert_eq!(
+            Profile::from_settings(&json!({}), "local").unwrap(),
+            Profile::default_local()
+        );
+        assert_eq!(
+            Profile::from_settings(&settings, "gone").unwrap_err().code,
+            "NO_PROFILE"
+        );
     }
 }

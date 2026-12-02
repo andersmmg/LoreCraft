@@ -16,7 +16,9 @@ pub struct Tokenizer {
 }
 
 fn is_control(c: char) -> bool {
-    !matches!(c, '\t' | '\n' | '\r') && (c.is_control() || matches!(c, '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}'))
+    !matches!(c, '\t' | '\n' | '\r')
+        && (c.is_control()
+            || matches!(c, '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}'))
 }
 
 fn is_chinese(c: char) -> bool {
@@ -86,9 +88,19 @@ impl Tokenizer {
             .enumerate()
             .map(|(id, token)| (token.trim_end_matches('\r').to_string(), id as u32))
             .collect();
-        let find = |name: &str| vocab.get(name).copied().ok_or_else(|| format!("The vocabulary has no {name} token."));
+        let find = |name: &str| {
+            vocab
+                .get(name)
+                .copied()
+                .ok_or_else(|| format!("The vocabulary has no {name} token."))
+        };
         let (unk, cls, sep) = (find("[UNK]")?, find("[CLS]")?, find("[SEP]")?);
-        Ok(Self { vocab, unk, cls, sep })
+        Ok(Self {
+            vocab,
+            unk,
+            cls,
+            sep,
+        })
     }
 
     fn word_pieces(&self, word: &str, out: &mut Vec<u32>) {
@@ -192,10 +204,21 @@ mod tests {
     #[test]
     fn splits_words_and_punctuation_and_folds_case_and_accents() {
         let t = tokenizer();
-        assert_eq!(t.encode("The KNIGHTS, at the gate.", 32), vec![2, 4, 5, 7, 9, 6, 4, 8, 10, 3]);
+        assert_eq!(
+            t.encode("The KNIGHTS, at the gate.", 32),
+            vec![2, 4, 5, 7, 9, 6, 4, 8, 10, 3]
+        );
         assert_eq!(t.encode("\u{c9}owyn", 32), vec![2, 12, 3]);
-        assert_eq!(t.encode("E\u{301}owyn", 32), vec![2, 12, 3], "a separate combining accent too");
-        assert_eq!(t.encode("the\u{2019}s", 32), vec![2, 4, 11, 1, 3], "curly quotes are punctuation");
+        assert_eq!(
+            t.encode("E\u{301}owyn", 32),
+            vec![2, 12, 3],
+            "a separate combining accent too"
+        );
+        assert_eq!(
+            t.encode("the\u{2019}s", 32),
+            vec![2, 4, 11, 1, 3],
+            "curly quotes are punctuation"
+        );
     }
 
     #[test]
@@ -218,6 +241,9 @@ mod tests {
 
     #[test]
     fn chinese_characters_stand_alone() {
-        assert_eq!(tokenizer().encode("\u{4e16}\u{4e16}", 8), vec![2, 16, 16, 3]);
+        assert_eq!(
+            tokenizer().encode("\u{4e16}\u{4e16}", 8),
+            vec![2, 16, 16, 3]
+        );
     }
 }

@@ -55,14 +55,15 @@ fn plain(status: StatusCode, text: &'static str) -> Response<Body> {
     response
 }
 
-fn header<'a>(request: &'a Request<Incoming>, name: hyper::header::HeaderName) -> Option<&'a str> {
+fn header(request: &Request<Incoming>, name: hyper::header::HeaderName) -> Option<&str> {
     request.headers().get(name).and_then(|v| v.to_str().ok())
 }
 
 /// The first failed check, as what to answer.
 fn refuse(request: &Request<Incoming>, port: u16, token: &str) -> Option<Response<Body>> {
     let hosts = [format!("127.0.0.1:{port}"), format!("localhost:{port}")];
-    if !header(request, HOST).is_some_and(|host| hosts.iter().any(|h| h.eq_ignore_ascii_case(host))) {
+    if !header(request, HOST).is_some_and(|host| hosts.iter().any(|h| h.eq_ignore_ascii_case(host)))
+    {
         return Some(plain(StatusCode::FORBIDDEN, "That host is not allowed.\n"));
     }
     // Native clients send no Origin. A browser always does, and only this address's own
@@ -74,15 +75,22 @@ fn refuse(request: &Request<Incoming>, port: u16, token: &str) -> Option<Respons
             .and_then(|o| o.strip_prefix("http://"))
             .is_some_and(|rest| hosts.iter().any(|h| h.eq_ignore_ascii_case(rest)));
         if !allowed {
-            return Some(plain(StatusCode::FORBIDDEN, "That origin is not allowed.\n"));
+            return Some(plain(
+                StatusCode::FORBIDDEN,
+                "That origin is not allowed.\n",
+            ));
         }
     }
     let given = header(request, AUTHORIZATION).and_then(|h| h.strip_prefix("Bearer "));
     if token.is_empty() || !given.is_some_and(|given| same_secret(given.trim(), token)) {
-        let mut response = plain(StatusCode::UNAUTHORIZED, "A valid bearer token is required.\n");
-        response
-            .headers_mut()
-            .insert(WWW_AUTHENTICATE, hyper::header::HeaderValue::from_static("Bearer"));
+        let mut response = plain(
+            StatusCode::UNAUTHORIZED,
+            "A valid bearer token is required.\n",
+        );
+        response.headers_mut().insert(
+            WWW_AUTHENTICATE,
+            hyper::header::HeaderValue::from_static("Bearer"),
+        );
         return Some(response);
     }
     None
@@ -118,16 +126,22 @@ async fn handle(
     match request.uri().path() {
         "/mcp" => Ok(service.handle(request).await),
         // Waits for the session lock, so it must not hold up this runtime's few threads.
-        "/status" => Ok(tokio::task::spawn_blocking(move || status_response(&engine))
-            .await
-            .unwrap_or_else(|_| plain(StatusCode::INTERNAL_SERVER_ERROR, "Status failed.\n"))),
+        "/status" => Ok(
+            tokio::task::spawn_blocking(move || status_response(&engine))
+                .await
+                .unwrap_or_else(|_| plain(StatusCode::INTERNAL_SERVER_ERROR, "Status failed.\n")),
+        ),
         _ => Ok(plain(StatusCode::NOT_FOUND, "Not found.\n")),
     }
 }
 
 /// Binds now, so a failure is known at once, then serves on a thread of its own.
 pub fn start(engine: Arc<Engine>, wanted_port: u16) -> AppResult<Running> {
-    let first = if wanted_port == 0 { PREFERRED_PORT } else { wanted_port };
+    let first = if wanted_port == 0 {
+        PREFERRED_PORT
+    } else {
+        wanted_port
+    };
     let listener = TcpListener::bind(SocketAddrV4::new(Ipv4Addr::LOCALHOST, first))
         // Something else has that port, so take any free one. The address shown in
         // Settings and `mcp.json` follow it.
@@ -192,9 +206,8 @@ async fn serve(listener: TcpListener, engine: Arc<Engine>, cancel: CancellationT
         let service = service.clone();
         let stop = cancel.clone();
         tokio::spawn(async move {
-            let respond = service_fn(move |request| {
-                handle(request, engine.clone(), service.clone(), port)
-            });
+            let respond =
+                service_fn(move |request| handle(request, engine.clone(), service.clone(), port));
             let connection = hyper::server::conn::http1::Builder::new()
                 .serve_connection(TokioIo::new(stream), respond);
             tokio::select! {

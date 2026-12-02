@@ -85,7 +85,10 @@ fn check_status(status: &str) -> AppResult<()> {
 }
 
 /// Both parts or neither, so a row cannot half say where it came from.
-fn clean_source(kind: Option<String>, id: Option<String>) -> AppResult<(Option<String>, Option<String>)> {
+fn clean_source(
+    kind: Option<String>,
+    id: Option<String>,
+) -> AppResult<(Option<String>, Option<String>)> {
     let kind = kind.filter(|k| !k.is_empty());
     let id = id.filter(|i| !i.is_empty());
     match (kind, id) {
@@ -153,9 +156,16 @@ struct Counts {
 fn count(engine: &Engine) -> AppResult<Value> {
     let counts = engine.read(|conn| {
         let of = |status: &str| -> rusqlite::Result<i64> {
-            conn.query_row("SELECT COUNT(*) FROM ideas WHERE status = ?1", [status], |r| r.get(0))
+            conn.query_row(
+                "SELECT COUNT(*) FROM ideas WHERE status = ?1",
+                [status],
+                |r| r.get(0),
+            )
         };
-        Ok(Counts { open: of(STATUS_OPEN)?, done: of(STATUS_DONE)? })
+        Ok(Counts {
+            open: of(STATUS_OPEN)?,
+            done: of(STATUS_DONE)?,
+        })
     })?;
     ok(counts)
 }
@@ -234,25 +244,47 @@ mod tests {
     fn scene(engine: &Engine) -> Value {
         let book = call(engine, "books.create", json!({ "title": "Book" }));
         let book_id = book["id"].as_str().unwrap();
-        let chapter = call(engine, "nodes.create", json!({ "bookId": book_id, "kind": "chapter", "title": "One" }));
-        call(engine, "nodes.create", json!({
-            "bookId": book_id, "parentId": chapter["id"], "kind": "scene", "title": "The gate",
-        }))
+        let chapter = call(
+            engine,
+            "nodes.create",
+            json!({ "bookId": book_id, "kind": "chapter", "title": "One" }),
+        );
+        call(
+            engine,
+            "nodes.create",
+            json!({
+                "bookId": book_id, "parentId": chapter["id"], "kind": "scene", "title": "The gate",
+            }),
+        )
     }
 
     #[test]
     fn adds_lists_and_counts_with_the_newest_first() {
         let (engine, _host, _dir) = start();
-        let first = call(&engine, "ideas.add", json!({ "text": "  A guild of smugglers  " }));
+        let first = call(
+            &engine,
+            "ideas.add",
+            json!({ "text": "  A guild of smugglers  " }),
+        );
         assert_eq!(first["text"], "A guild of smugglers", "blank edges go");
         assert_eq!(first["status"], "open");
         assert!(first["sourceKind"].is_null());
-        call(&engine, "ideas.add", json!({ "text": "Bram lied\nabout the map" }));
+        call(
+            &engine,
+            "ideas.add",
+            json!({ "text": "Bram lied\nabout the map" }),
+        );
 
         let all = call(&engine, "ideas.list", Value::Null);
-        assert_eq!(all[0]["text"], "Bram lied\nabout the map", "line breaks stay, and the newest is first");
+        assert_eq!(
+            all[0]["text"], "Bram lied\nabout the map",
+            "line breaks stay, and the newest is first"
+        );
         assert_eq!(all[1]["text"], "A guild of smugglers");
-        assert_eq!(call(&engine, "ideas.count", Value::Null), json!({ "open": 2, "done": 0 }));
+        assert_eq!(
+            call(&engine, "ideas.count", Value::Null),
+            json!({ "open": 2, "done": 0 })
+        );
     }
 
     #[test]
@@ -261,17 +293,25 @@ mod tests {
         let page = call(&engine, "pages.create", json!({ "title": "Aria" }));
         let node = scene(&engine);
 
-        let on_page = call(&engine, "ideas.add", json!({
-            "text": "From a page", "sourceKind": "page", "sourceId": page["id"],
-        }));
+        let on_page = call(
+            &engine,
+            "ideas.add",
+            json!({
+                "text": "From a page", "sourceKind": "page", "sourceId": page["id"],
+            }),
+        );
         assert_eq!(on_page["sourceKind"], "page");
         assert_eq!(on_page["sourceId"], page["id"]);
         assert_eq!(on_page["sourceTitle"], "Aria");
         assert!(on_page["sourceBookId"].is_null());
 
-        let on_scene = call(&engine, "ideas.add", json!({
-            "text": "From a scene", "sourceKind": "node", "sourceId": node["id"],
-        }));
+        let on_scene = call(
+            &engine,
+            "ideas.add",
+            json!({
+                "text": "From a scene", "sourceKind": "node", "sourceId": node["id"],
+            }),
+        );
         assert_eq!(on_scene["sourceTitle"], "The gate");
         assert_eq!(on_scene["sourceBookId"], node["bookId"]);
     }
@@ -281,15 +321,25 @@ mod tests {
         let (engine, _host, _dir) = start();
         let page = call(&engine, "pages.create", json!({ "title": "Aria" }));
         let id = page["id"].as_str().unwrap();
-        call(&engine, "ideas.add", json!({ "text": "Idea", "sourceKind": "page", "sourceId": id }));
+        call(
+            &engine,
+            "ideas.add",
+            json!({ "text": "Idea", "sourceKind": "page", "sourceId": id }),
+        );
 
         call(&engine, "pages.delete", json!({ "id": id }));
         let trashed = call(&engine, "ideas.list", Value::Null);
         assert!(trashed[0]["sourceTitle"].is_null());
-        assert_eq!(trashed[0]["sourceId"], id, "restoring the page brings the link back");
+        assert_eq!(
+            trashed[0]["sourceId"], id,
+            "restoring the page brings the link back"
+        );
 
         call(&engine, "pages.restore", json!({ "id": id }));
-        assert_eq!(call(&engine, "ideas.list", Value::Null)[0]["sourceTitle"], "Aria");
+        assert_eq!(
+            call(&engine, "ideas.list", Value::Null)[0]["sourceTitle"],
+            "Aria"
+        );
 
         call(&engine, "pages.delete", json!({ "id": id }));
         call(&engine, "pages.purge", json!({ "id": id }));
@@ -305,21 +355,48 @@ mod tests {
         let idea = call(&engine, "ideas.add", json!({ "text": "First" }));
         let id = idea["id"].as_str().unwrap();
 
-        let edited = call(&engine, "ideas.update", json!({ "id": id, "text": "Second" }));
+        let edited = call(
+            &engine,
+            "ideas.update",
+            json!({ "id": id, "text": "Second" }),
+        );
         assert_eq!(edited["text"], "Second");
         assert_eq!(edited["status"], "open", "a field left out stays as it was");
 
-        let done = call(&engine, "ideas.update", json!({ "id": id, "status": "done" }));
+        let done = call(
+            &engine,
+            "ideas.update",
+            json!({ "id": id, "status": "done" }),
+        );
         assert_eq!(done["text"], "Second");
         assert_eq!(done["status"], "done");
-        assert_eq!(call(&engine, "ideas.count", Value::Null), json!({ "open": 0, "done": 1 }));
-        assert_eq!(call(&engine, "ideas.list", json!({ "status": "open" })), json!([]));
-        assert_eq!(call(&engine, "ideas.list", json!({ "status": "done" }))[0]["id"], id);
+        assert_eq!(
+            call(&engine, "ideas.count", Value::Null),
+            json!({ "open": 0, "done": 1 })
+        );
+        assert_eq!(
+            call(&engine, "ideas.list", json!({ "status": "open" })),
+            json!([])
+        );
+        assert_eq!(
+            call(&engine, "ideas.list", json!({ "status": "done" }))[0]["id"],
+            id
+        );
 
-        call(&engine, "ideas.update", json!({ "id": id, "status": "open" }));
-        assert_eq!(call(&engine, "ideas.count", Value::Null), json!({ "open": 1, "done": 0 }));
+        call(
+            &engine,
+            "ideas.update",
+            json!({ "id": id, "status": "open" }),
+        );
+        assert_eq!(
+            call(&engine, "ideas.count", Value::Null),
+            json!({ "open": 1, "done": 0 })
+        );
 
-        assert_eq!(call(&engine, "ideas.delete", json!({ "id": id })), json!(true));
+        assert_eq!(
+            call(&engine, "ideas.delete", json!({ "id": id })),
+            json!(true)
+        );
         assert_eq!(call(&engine, "ideas.list", Value::Null), json!([]));
     }
 
@@ -330,7 +407,10 @@ mod tests {
         for (method, params) in [
             ("ideas.add", json!({ "text": "   " })),
             ("ideas.add", json!({ "text": "x".repeat(20_001) })),
-            ("ideas.add", json!({ "text": "x", "sourceKind": "map", "sourceId": "m" })),
+            (
+                "ideas.add",
+                json!({ "text": "x", "sourceKind": "map", "sourceId": "m" }),
+            ),
             ("ideas.add", json!({ "text": "x", "sourceKind": "page" })),
             ("ideas.add", json!({ "text": "x", "sourceId": "p" })),
             ("ideas.list", json!({ "status": "archived" })),
@@ -339,7 +419,10 @@ mod tests {
             ("ideas.update", json!({ "id": "nothing", "text": "x" })),
             ("ideas.delete", json!({ "id": "nothing" })),
         ] {
-            assert!(dispatch(&engine, method, params.clone()).is_err(), "{method} {params}");
+            assert!(
+                dispatch(&engine, method, params.clone()).is_err(),
+                "{method} {params}"
+            );
         }
         assert!(dispatch(&engine, "ideas.nothing", Value::Null).is_err());
     }
@@ -348,11 +431,19 @@ mod tests {
     fn tells_the_ui_when_ideas_change() {
         let (engine, host, _dir) = start();
         let id = call(&engine, "ideas.add", json!({ "text": "One" }))["id"].clone();
-        call(&engine, "ideas.update", json!({ "id": id, "status": "done" }));
+        call(
+            &engine,
+            "ideas.update",
+            json!({ "id": id, "status": "done" }),
+        );
         call(&engine, "ideas.delete", json!({ "id": id }));
-        let told = host.events.lock().unwrap().iter().filter(|(name, payload)| {
-            name == "data://changed" && payload["entity"] == "ideas"
-        }).count();
+        let told = host
+            .events
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(name, payload)| name == "data://changed" && payload["entity"] == "ideas")
+            .count();
         assert_eq!(told, 3);
     }
 }

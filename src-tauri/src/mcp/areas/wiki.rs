@@ -21,6 +21,8 @@ use crate::rpc::pages;
 
 const FIELD_KINDS: [&str; 6] = ["text", "longtext", "date", "number", "page", "pages"];
 const MAX_VALUE: usize = 4000;
+type PageTypeFields = BTreeMap<String, (String, String, usize)>;
+type PageTypes = BTreeMap<String, (usize, PageTypeFields)>;
 const MAX_NOTE: usize = 20_000;
 
 fn page_arg() -> Value {
@@ -859,7 +861,7 @@ fn list_categories(ctx: &Ctx, _args: &Value) -> AppResult<String> {
 
 fn list_page_types(ctx: &Ctx, _args: &Value) -> AppResult<String> {
     // type -> (pages, field key -> (label, kind, uses))
-    let mut types: BTreeMap<String, (usize, BTreeMap<String, (String, String, usize)>)> = BTreeMap::new();
+    let mut types: PageTypes = BTreeMap::new();
     for builtin in ["article", "character", "place", "faction", "item", "event", "concept", "species", "culture", "organization"] {
         types.entry(builtin.to_string()).or_default();
     }

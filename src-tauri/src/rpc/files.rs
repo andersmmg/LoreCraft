@@ -52,7 +52,9 @@ pub fn handle(engine: &Engine, action: &str, params: Value) -> AppResult<Value> 
     match action {
         "pickSave" => {
             let options: PickOptions = parse(params)?;
-            let picked = engine.take_e2e_pick().or_else(|| engine.host.pick_save(options));
+            let picked = engine
+                .take_e2e_pick()
+                .or_else(|| engine.host.pick_save(options));
             if let Some(path) = &picked {
                 engine.allow_path(path);
             }
@@ -71,7 +73,9 @@ pub fn handle(engine: &Engine, action: &str, params: Value) -> AppResult<Value> 
         }
         "pickFolder" => {
             let options: PickOptions = parse(params)?;
-            let picked = engine.take_e2e_pick().or_else(|| engine.host.pick_folder(options));
+            let picked = engine
+                .take_e2e_pick()
+                .or_else(|| engine.host.pick_folder(options));
             if let Some(path) = &picked {
                 engine.allow_path(path);
             }
@@ -210,7 +214,9 @@ pub fn read_resource(name: &str) -> AppResult<Vec<u8>> {
         Some(path) => read_limited(&path),
         None => Err(AppError::new(
             "NOT_FOUND",
-            format!("{name} is missing from this installation. Installing the app again restores it."),
+            format!(
+                "{name} is missing from this installation. Installing the app again restores it."
+            ),
         )),
     }
 }
@@ -308,7 +314,10 @@ mod tests {
         let notices = read("THIRD_PARTY_LICENSES.txt").unwrap();
         let notices = notices["text"].as_str().unwrap();
         assert!(notices.contains("tauri"), "the Rust crates are listed");
-        assert!(notices.contains("dictionary-de"), "the dictionaries are listed");
+        assert!(
+            notices.contains("dictionary-de"),
+            "the dictionaries are listed"
+        );
 
         for folder in super::DICTIONARY_FOLDERS {
             let aff = read(&format!("dictionaries/{folder}/index.aff")).unwrap();
@@ -316,7 +325,10 @@ mod tests {
             let dic = read(&format!("dictionaries/{folder}/index.dic")).unwrap();
             assert!(dic["text"].as_str().unwrap().len() > 100_000, "{folder}");
             let license = read(&format!("dictionaries/{folder}/LICENSE.txt")).unwrap();
-            assert!(license["text"].as_str().unwrap().contains("https://"), "{folder} links to its source");
+            assert!(
+                license["text"].as_str().unwrap().contains("https://"),
+                "{folder} links to its source"
+            );
         }
 
         for name in [
@@ -348,8 +360,13 @@ mod tests {
             }
         }
         for name in names {
-            let source = super::resource_source(&name).unwrap_or_else(|| panic!("{name} is not bundled"));
-            assert!(source.is_file(), "{name} comes from {}, which is missing", source.display());
+            let source =
+                super::resource_source(&name).unwrap_or_else(|| panic!("{name} is not bundled"));
+            assert!(
+                source.is_file(),
+                "{name} comes from {}, which is missing",
+                source.display()
+            );
         }
         // The GPL dictionaries are files beside the app, never part of the web view's assets.
         for source in resources.keys() {

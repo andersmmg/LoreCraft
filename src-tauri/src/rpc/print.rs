@@ -59,7 +59,9 @@ fn finish_job(result: Result<Value, AppError>) {
 fn print_to_pdf(engine: &Engine) -> AppResult<Vec<u8>> {
     // WebKitGTK takes the paper from the print settings rather than from the page's style
     // sheet, so the sheet is read from the job's @page rule.
-    let sheet = job_slot().as_ref().map_or_else(Sheet::default, |job| Sheet::from_css(&job.css));
+    let sheet = job_slot()
+        .as_ref()
+        .map_or_else(Sheet::default, |job| Sheet::from_css(&job.css));
     engine.host.print_native(&sheet)
 }
 
@@ -87,7 +89,11 @@ fn print_to_pdf(engine: &Engine) -> AppResult<Vec<u8>> {
             .host
             .print_devtools("IO.read", &json!({ "handle": handle, "size": READ_CHUNK }))?;
         let data = chunk.get("data").and_then(Value::as_str).unwrap_or("");
-        if chunk.get("base64Encoded").and_then(Value::as_bool).unwrap_or(false) {
+        if chunk
+            .get("base64Encoded")
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+        {
             let decoded = base64::engine::general_purpose::STANDARD
                 .decode(data)
                 .map_err(|e| AppError::internal(e.to_string()))?;
@@ -99,7 +105,9 @@ fn print_to_pdf(engine: &Engine) -> AppResult<Vec<u8>> {
             break;
         }
     }
-    let _ = engine.host.print_devtools("IO.close", &json!({ "handle": handle }));
+    let _ = engine
+        .host
+        .print_devtools("IO.close", &json!({ "handle": handle }));
     Ok(bytes)
 }
 
@@ -115,14 +123,20 @@ pub struct Sheet {
 impl Default for Sheet {
     /// US Letter with inch margins, what an engine uses with no @page rule.
     fn default() -> Self {
-        Self { width: 612.0, height: 792.0, margins: [72.0; 4] }
+        Self {
+            width: 612.0,
+            height: 792.0,
+            margins: [72.0; 4],
+        }
     }
 }
 
 /// A CSS length in points, for the units the document builder writes.
 pub(super) fn points(value: &str) -> Option<f64> {
     let value = value.trim();
-    let split = value.find(|c: char| c.is_ascii_alphabetic()).unwrap_or(value.len());
+    let split = value
+        .find(|c: char| c.is_ascii_alphabetic())
+        .unwrap_or(value.len());
     let number: f64 = value[..split].parse().ok()?;
     let scale = match &value[split..] {
         "in" => 72.0,
@@ -178,7 +192,9 @@ pub fn handle(engine: &Engine, action: &str, params: Value) -> AppResult<Value> 
         // From the print window.
         "job" => {
             let mut slot = job_slot();
-            let job = slot.as_mut().ok_or_else(|| AppError::not_found("A print job"))?;
+            let job = slot
+                .as_mut()
+                .ok_or_else(|| AppError::not_found("A print job"))?;
             job.started = true;
             ok(json!({
                 "title": job.title,
@@ -210,7 +226,9 @@ pub fn handle(engine: &Engine, action: &str, params: Value) -> AppResult<Value> 
             let pdf = print_to_pdf(engine)?;
             let (path, title, author) = {
                 let slot = job_slot();
-                let job = slot.as_ref().ok_or_else(|| AppError::not_found("A print job"))?;
+                let job = slot
+                    .as_ref()
+                    .ok_or_else(|| AppError::not_found("A print job"))?;
                 (job.path.clone(), job.title.clone(), job.author.clone())
             };
             let pages = pdf_layout(&pdf).map_or(0, |(pages, _)| pages);
@@ -251,9 +269,16 @@ fn add_margin_boxes(pdf: Vec<u8>, params: Value) -> Vec<u8> {
     let (css, measured) = {
         let mut slot = job_slot();
         let Some(job) = slot.as_mut() else { return pdf };
-        (p.css.unwrap_or_else(|| job.css.clone()), job.measured.take())
+        (
+            p.css.unwrap_or_else(|| job.css.clone()),
+            job.measured.take(),
+        )
     };
-    let layout = super::print_stamp::Layout { css: &css, names: &p.page_names, printed: Sheet::from_css(&css) };
+    let layout = super::print_stamp::Layout {
+        css: &css,
+        names: &p.page_names,
+        printed: Sheet::from_css(&css),
+    };
     match super::print_stamp::stamp(pdf.clone(), measured.as_deref(), &layout) {
         Some(stamped) => stamped,
         None => {
@@ -299,7 +324,10 @@ fn make_pdf(engine: &Engine, params: Value) -> AppResult<Value> {
             done,
         });
     }
-    let outcome = engine.host.print_window_open().and_then(|()| wait_for_job(&result));
+    let outcome = engine
+        .host
+        .print_window_open()
+        .and_then(|()| wait_for_job(&result));
     engine.host.print_window_close();
     *job_slot() = None;
     outcome
@@ -317,7 +345,10 @@ fn wait_for_job(result: &mpsc::Receiver<Result<Value, AppError>>) -> AppResult<V
                 let started = job_slot().as_ref().is_some_and(|job| job.started);
                 let elapsed = began.elapsed();
                 if (!started && elapsed > START_TIMEOUT) || elapsed > JOB_TIMEOUT {
-                    return Err(AppError::new("PRINT_FAILED", "The PDF took too long and was stopped."));
+                    return Err(AppError::new(
+                        "PRINT_FAILED",
+                        "The PDF took too long and was stopped.",
+                    ));
                 }
             }
         }
@@ -353,7 +384,10 @@ pub(super) fn find_from(haystack: &[u8], needle: &[u8], from: usize) -> Option<u
 pub(super) fn number_after(bytes: &[u8], at: usize) -> Option<usize> {
     let text = bytes.get(at..)?;
     let start = text.iter().position(u8::is_ascii_digit)?;
-    let end = text[start..].iter().position(|b| !b.is_ascii_digit()).map_or(text.len(), |e| e + start);
+    let end = text[start..]
+        .iter()
+        .position(|b| !b.is_ascii_digit())
+        .map_or(text.len(), |e| e + start);
     std::str::from_utf8(&text[start..end]).ok()?.parse().ok()
 }
 
@@ -403,7 +437,9 @@ impl<'a> PdfIndex<'a> {
             let trailer_end = find_from(bytes, b">>", cursor)?;
             let trailer = &bytes[cursor..trailer_end];
             newest.get_or_insert(trailer);
-            section = find_from(trailer, b"/Prev", 0).and_then(|p| number_after(trailer, p + 5)).filter(|&p| p < at);
+            section = find_from(trailer, b"/Prev", 0)
+                .and_then(|p| number_after(trailer, p + 5))
+                .filter(|&p| p < at);
         }
         let trailer = newest?;
         Some(Self {
@@ -430,14 +466,17 @@ fn pdf_layout(bytes: &[u8]) -> Option<(usize, HashMap<String, usize>)> {
     let pdf = PdfIndex::read(bytes)?;
     let catalog = pdf.object(pdf.root)?;
     let pages = page_objects(&pdf)?;
-    let page_numbers: HashMap<u32, usize> = pages.iter().enumerate().map(|(i, &n)| (n, i + 1)).collect();
+    let page_numbers: HashMap<u32, usize> =
+        pages.iter().enumerate().map(|(i, &n)| (n, i + 1)).collect();
 
     let mut destinations = HashMap::new();
     if let Some(dests) = dict_ref(catalog, "/Dests").and_then(|n| pdf.object(n)) {
         let entry = Regex::new(r"/([^\s/\[\]<>()]+)\s*\[\s*(\d+) 0 R").ok()?;
         for capture in entry.captures_iter(dests) {
             let name = String::from_utf8_lossy(&capture[1]).to_string();
-            let target: Option<u32> = std::str::from_utf8(&capture[2]).ok().and_then(|t| t.parse().ok());
+            let target: Option<u32> = std::str::from_utf8(&capture[2])
+                .ok()
+                .and_then(|t| t.parse().ok());
             if let Some(page) = target.and_then(|t| page_numbers.get(&t)) {
                 destinations.insert(name, *page);
             }
@@ -482,7 +521,9 @@ fn pdf_text_string(text: &str) -> String {
 /// Records the title and author, and that LoreCraft made the file, as an update added to
 /// the end of the PDF, which every reader understands.
 pub(super) fn with_document_info(mut bytes: Vec<u8>, title: &str, author: &str) -> Vec<u8> {
-    let Some((root, info, size, previous)) = PdfIndex::read(&bytes).map(|pdf| (pdf.root, pdf.info, pdf.size, pdf.start_xref)) else {
+    let Some((root, info, size, previous)) =
+        PdfIndex::read(&bytes).map(|pdf| (pdf.root, pdf.info, pdf.size, pdf.start_xref))
+    else {
         return bytes;
     };
     let number = info.unwrap_or(size);
@@ -533,7 +574,10 @@ mod tests {
             out.push_str(&format!("{} 0 obj\n{object}\nendobj\n", i + 1));
         }
         let xref = out.len();
-        out.push_str(&format!("xref\n0 {}\n0000000000 65535 f \n", objects.len() + 1));
+        out.push_str(&format!(
+            "xref\n0 {}\n0000000000 65535 f \n",
+            objects.len() + 1
+        ));
         for offset in offsets {
             out.push_str(&format!("{offset:010} 00000 n \n"));
         }
@@ -549,7 +593,11 @@ mod tests {
         let (pages, destinations) = pdf_layout(&sample_pdf()).unwrap();
         assert_eq!(pages, 3);
         assert_eq!(destinations.get("sec-1"), Some(&1));
-        assert_eq!(destinations.get("page-9"), Some(&3), "the page tree decides the order");
+        assert_eq!(
+            destinations.get("page-9"),
+            Some(&3),
+            "the page tree decides the order"
+        );
         assert_eq!(destinations.get("unknown"), None);
     }
 
@@ -580,9 +628,13 @@ mod tests {
         let sheet = Sheet::from_css(css);
         assert_eq!((sheet.width, sheet.height), (432.0, 648.0));
         assert!((sheet.margins[0] - 57.6).abs() < 1e-9 && (sheet.margins[2] - 57.6).abs() < 1e-9);
-        assert_eq!(sheet.margins[1], 72.0, "a side the rule leaves alone keeps its default");
+        assert_eq!(
+            sheet.margins[1], 72.0,
+            "a side the rule leaves alone keeps its default"
+        );
 
-        let sheet = Sheet::from_css("@page { size: 210mm 297mm; margin: 0.85in 0.8in 0.9in 0.8in; }");
+        let sheet =
+            Sheet::from_css("@page { size: 210mm 297mm; margin: 0.85in 0.8in 0.9in 0.8in; }");
         assert!((sheet.width - 595.2756).abs() < 1e-3 && (sheet.height - 841.8898).abs() < 1e-3);
         assert!((sheet.margins[0] - 61.2).abs() < 1e-9 && (sheet.margins[3] - 57.6).abs() < 1e-9);
         assert_eq!(Sheet::from_css("@page { margin: 0 }").margins, [0.0; 4]);
@@ -591,13 +643,20 @@ mod tests {
 
     #[test]
     fn the_layout_rule_leaves_a_text_area_16_15_the_size() {
-        let sheet = Sheet::from_css("@page { size: 6in 9in; margin: 0.8in 0.625in 0.8in 0.875in; }");
+        let sheet =
+            Sheet::from_css("@page { size: 6in 9in; margin: 0.8in 0.625in 0.8in 0.875in; }");
         let rule = sheet.layout_rule();
         // Across, 432 - 324 * 16/15 = 86.4pt of margin; down, 648 - 532.8 * 16/15 = 79.68pt.
-        assert!(rule.starts_with("@page { margin: 39.840pt 43.200pt; }"), "{rule}");
+        assert!(
+            rule.starts_with("@page { margin: 39.840pt 43.200pt; }"),
+            "{rule}"
+        );
         assert!(rule.contains("@page :first"));
         let full_bleed = Sheet::from_css("@page { size: 6in 9in; margin: 0; }").layout_rule();
-        assert!(full_bleed.starts_with("@page { margin: 0.000pt 0.000pt; }"), "{full_bleed}");
+        assert!(
+            full_bleed.starts_with("@page { margin: 0.000pt 0.000pt; }"),
+            "{full_bleed}"
+        );
     }
 
     #[test]
@@ -605,11 +664,21 @@ mod tests {
         let (engine, _host, dir) = Engine::for_test();
         let path = dir.0.join("out.pdf");
         engine.allow_path(&path);
-        let error = dispatch(&engine, "print.pdf", json!({ "title": "T", "html": "<p>x</p>", "path": path })).unwrap_err();
+        let error = dispatch(
+            &engine,
+            "print.pdf",
+            json!({ "title": "T", "html": "<p>x</p>", "path": path }),
+        )
+        .unwrap_err();
         assert_eq!(error.code, "NOT_SUPPORTED");
         assert!(!path.exists());
         // The failure must not leave the slot taken.
-        let again = dispatch(&engine, "print.pdf", json!({ "title": "T", "html": "<p>x</p>", "path": path })).unwrap_err();
+        let again = dispatch(
+            &engine,
+            "print.pdf",
+            json!({ "title": "T", "html": "<p>x</p>", "path": path }),
+        )
+        .unwrap_err();
         assert_eq!(again.code, "NOT_SUPPORTED");
     }
 
@@ -617,7 +686,12 @@ mod tests {
     fn a_pdf_can_only_go_where_the_user_chose() {
         let (engine, _host, dir) = Engine::for_test();
         let path = dir.0.join("not-chosen.pdf");
-        let error = dispatch(&engine, "print.pdf", json!({ "title": "T", "html": "x", "path": path })).unwrap_err();
+        let error = dispatch(
+            &engine,
+            "print.pdf",
+            json!({ "title": "T", "html": "x", "path": path }),
+        )
+        .unwrap_err();
         assert_eq!(error.code, "PATH_NOT_ALLOWED");
     }
 }

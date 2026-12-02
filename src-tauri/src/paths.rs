@@ -32,14 +32,23 @@ impl Paths {
         default_root: PathBuf,
     ) -> Result<Self, String> {
         if let Some(root) = env_dir {
-            return Ok(Self { root, portable: false });
+            return Ok(Self {
+                root,
+                portable: false,
+            });
         }
         if let Some(dir) = exe_dir.filter(|dir| dir.join(PORTABLE_MARKER).is_file()) {
             let root = dir.join(PORTABLE_DATA);
             check_writable(&root).map_err(|error| unwritable_message(&root, &error))?;
-            return Ok(Self { root, portable: true });
+            return Ok(Self {
+                root,
+                portable: true,
+            });
         }
-        Ok(Self { root: default_root, portable: false })
+        Ok(Self {
+            root: default_root,
+            portable: false,
+        })
     }
 
     pub fn at(root: &Path) -> Self {
@@ -133,7 +142,10 @@ mod tests {
         assert!(paths.portable);
         assert_eq!(paths.root, dir.0.join("data"));
         assert!(paths.root.is_dir());
-        assert!(!paths.root.join(".write-test").exists(), "the probe is cleaned up");
+        assert!(
+            !paths.root.join(".write-test").exists(),
+            "the probe is cleaned up"
+        );
         for inside in [
             paths.sessions(),
             paths.backups(),
@@ -141,7 +153,11 @@ mod tests {
             paths.logs(),
             paths.webview().unwrap(),
         ] {
-            assert!(inside.starts_with(dir.0.join("data")), "{}", inside.display());
+            assert!(
+                inside.starts_with(dir.0.join("data")),
+                "{}",
+                inside.display()
+            );
         }
         assert!(!appdata(&dir).exists());
     }
@@ -172,7 +188,10 @@ mod tests {
         std::fs::write(dir.0.join("data"), "in the way").unwrap();
         let error = Paths::choose(None, Some(&dir.0), appdata(&dir)).unwrap_err();
         assert!(error.contains("cannot write"), "{error}");
-        assert!(error.contains(&*dir.0.join("data").to_string_lossy()), "{error}");
+        assert!(
+            error.contains(&*dir.0.join("data").to_string_lossy()),
+            "{error}"
+        );
         assert!(!appdata(&dir).exists());
     }
 }

@@ -88,7 +88,8 @@ fn release_page(url: Option<&str>) -> String {
 /// Only the test harness can point this elsewhere, and it never reaches GitHub.
 fn api_url() -> String {
     if paths::is_e2e() {
-        return std::env::var("LORECRAFT_UPDATE_URL").unwrap_or_else(|_| "http://127.0.0.1:9/".to_string());
+        return std::env::var("LORECRAFT_UPDATE_URL")
+            .unwrap_or_else(|_| "http://127.0.0.1:9/".to_string());
     }
     LATEST_RELEASE_API.to_string()
 }
@@ -152,10 +153,16 @@ async fn ask(url: &str, current: &str) -> UpdateCheck {
     };
     let newer = parse_version(current).is_some_and(|mine| is_newer(&latest, &mine));
     UpdateCheck {
-        status: if newer { Status::Available } else { Status::Current },
+        status: if newer {
+            Status::Available
+        } else {
+            Status::Current
+        },
         current: current.to_string(),
         latest: Some(latest.to_string()),
-        notes: release.body.map(|text| text.chars().take(MAX_NOTES_CHARS).collect()),
+        notes: release
+            .body
+            .map(|text| text.chars().take(MAX_NOTES_CHARS).collect()),
         url: release_page(release.html_url.as_deref()),
         published_at: release.published_at,
     }
@@ -192,13 +199,21 @@ mod tests {
 
     #[test]
     fn versions_compare_as_versions_and_not_as_text() {
-        let newer = |latest: &str, current: &str| is_newer(&parse_version(latest).unwrap(), &parse_version(current).unwrap());
+        let newer = |latest: &str, current: &str| {
+            is_newer(
+                &parse_version(latest).unwrap(),
+                &parse_version(current).unwrap(),
+            )
+        };
         assert!(newer("v0.10.0", "0.9.0"));
         assert!(newer("1.0.0", "1.0.0-beta.2"));
         assert!(newer("1.0.0-beta.10", "1.0.0-beta.2"));
         assert!(!newer("v1.0.0", "1.0.0"));
         assert!(!newer("1.0.0-rc.1", "1.0.0"));
-        assert!(!newer("1.0.0+build5", "1.0.0"), "build metadata does not make a new version");
+        assert!(
+            !newer("1.0.0+build5", "1.0.0"),
+            "build metadata does not make a new version"
+        );
         assert!(parse_version("nightly").is_none());
     }
 
@@ -219,7 +234,11 @@ mod tests {
         assert_eq!(result.status, Status::Current);
         let seen = server.requests.lock().unwrap();
         let lower = seen[0].to_ascii_lowercase();
-        let agent = lower.lines().find_map(|l| l.strip_prefix("user-agent: ")).unwrap().trim();
+        let agent = lower
+            .lines()
+            .find_map(|l| l.strip_prefix("user-agent: "))
+            .unwrap()
+            .trim();
         assert_eq!(agent, "lorecraft");
         for private in ["authorization", "cookie"] {
             assert!(!lower.contains(private), "{private} was sent");
@@ -228,20 +247,35 @@ mod tests {
 
     #[test]
     fn a_missing_or_private_repository_is_not_an_error() {
-        let server = serve(vec![json_reply("404 Not Found", "", "{\"message\":\"Not Found\"}")]);
+        let server = serve(vec![json_reply(
+            "404 Not Found",
+            "",
+            "{\"message\":\"Not Found\"}",
+        )]);
         assert_eq!(run(&server.url, "0.1.0").status, Status::NoReleases);
     }
 
     #[test]
     fn nothing_listening_means_offline() {
-        let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
-        assert_eq!(run(&format!("http://127.0.0.1:{port}/"), "0.1.0").status, Status::Offline);
+        let port = TcpListener::bind("127.0.0.1:0")
+            .unwrap()
+            .local_addr()
+            .unwrap()
+            .port();
+        assert_eq!(
+            run(&format!("http://127.0.0.1:{port}/"), "0.1.0").status,
+            Status::Offline
+        );
     }
 
     #[test]
     fn other_answers_have_their_own_statuses() {
         let server = serve(vec![
-            json_reply("403 Forbidden", "", "{\"message\":\"API rate limit exceeded\"}"),
+            json_reply(
+                "403 Forbidden",
+                "",
+                "{\"message\":\"API rate limit exceeded\"}",
+            ),
             json_reply("500 Internal Server Error", "", "{}"),
             json_reply("200 OK", "", "not json"),
             json_reply("200 OK", "", &release_json("nightly")),
@@ -254,9 +288,20 @@ mod tests {
 
     #[test]
     fn a_release_page_link_must_stay_on_this_project() {
-        assert_eq!(release_page(Some(&format!("{RELEASES_PAGE}/tag/v1.0.0"))), format!("{RELEASES_PAGE}/tag/v1.0.0"));
-        assert_eq!(release_page(Some("https://example.com/malware")), RELEASES_PAGE);
-        assert_eq!(release_page(Some("https://github.com/CodeCat04/LoreCraft/releases-evil/x")), RELEASES_PAGE);
+        assert_eq!(
+            release_page(Some(&format!("{RELEASES_PAGE}/tag/v1.0.0"))),
+            format!("{RELEASES_PAGE}/tag/v1.0.0")
+        );
+        assert_eq!(
+            release_page(Some("https://example.com/malware")),
+            RELEASES_PAGE
+        );
+        assert_eq!(
+            release_page(Some(
+                "https://github.com/CodeCat04/LoreCraft/releases-evil/x"
+            )),
+            RELEASES_PAGE
+        );
         assert_eq!(release_page(None), RELEASES_PAGE);
     }
 }

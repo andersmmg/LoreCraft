@@ -24,7 +24,10 @@ const MAX_WHOLE_BYTES: u64 = MAX_IMAGE_BYTES;
 enum Requested {
     Whole,
     /// `bytes=a-b` or `bytes=a-`.
-    From { start: u64, end: Option<u64> },
+    From {
+        start: u64,
+        end: Option<u64>,
+    },
     /// `bytes=-n`
     Last(u64),
 }
@@ -39,13 +42,19 @@ fn parse_range(value: Option<&str>) -> Requested {
         return Requested::Whole;
     };
     match (start.trim(), end.trim()) {
-        ("", last) => last.parse().map(Requested::Last).unwrap_or(Requested::Whole),
+        ("", last) => last
+            .parse()
+            .map(Requested::Last)
+            .unwrap_or(Requested::Whole),
         (start, "") => start
             .parse()
             .map(|start| Requested::From { start, end: None })
             .unwrap_or(Requested::Whole),
         (start, end) => match (start.parse::<u64>(), end.parse::<u64>()) {
-            (Ok(start), Ok(end)) if start <= end => Requested::From { start, end: Some(end) },
+            (Ok(start), Ok(end)) if start <= end => Requested::From {
+                start,
+                end: Some(end),
+            },
             _ => Requested::Whole,
         },
     }
@@ -59,7 +68,10 @@ fn base(status: StatusCode) -> tauri::http::response::Builder {
         // Relinking changes what an id means, and an asset can be removed.
         .header(header::CACHE_CONTROL, "no-cache")
         // Nothing here is a page, even if someone navigates to it.
-        .header(header::CONTENT_SECURITY_POLICY, "default-src 'none'; sandbox")
+        .header(
+            header::CONTENT_SECURITY_POLICY,
+            "default-src 'none'; sandbox",
+        )
 }
 
 fn empty(builder: tauri::http::response::Builder) -> Response<Vec<u8>> {
@@ -103,7 +115,12 @@ pub fn respond(engine: &Engine, request: &Request<Vec<u8>>) -> Response<Vec<u8>>
         Err(e) => return status_only(status_for(&e)),
     };
     let size = asset.size;
-    let range = parse_range(request.headers().get(header::RANGE).and_then(|v| v.to_str().ok()));
+    let range = parse_range(
+        request
+            .headers()
+            .get(header::RANGE)
+            .and_then(|v| v.to_str().ok()),
+    );
 
     let (start, end) = match range {
         Requested::Whole => {
@@ -127,12 +144,20 @@ pub fn respond(engine: &Engine, request: &Request<Vec<u8>>) -> Response<Vec<u8>>
         Requested::Last(0) => return unsatisfiable(size),
         _ if size == 0 => return unsatisfiable(size),
         Requested::From { start, end: None } => (start, asset.window_end(start)),
-        Requested::From { start, end: Some(end) } => {
-            (start, end.min(size - 1).min(start.saturating_add(MAX_RANGE_BYTES - 1)))
-        }
+        Requested::From {
+            start,
+            end: Some(end),
+        } => (
+            start,
+            end.min(size - 1)
+                .min(start.saturating_add(MAX_RANGE_BYTES - 1)),
+        ),
         Requested::Last(count) => {
             let start = size - count.min(size);
-            (start, (size - 1).min(start.saturating_add(MAX_RANGE_BYTES - 1)))
+            (
+                start,
+                (size - 1).min(start.saturating_add(MAX_RANGE_BYTES - 1)),
+            )
         }
     };
 
@@ -156,7 +181,10 @@ pub fn respond(engine: &Engine, request: &Request<Vec<u8>>) -> Response<Vec<u8>>
 }
 
 fn unsatisfiable(size: u64) -> Response<Vec<u8>> {
-    empty(base(StatusCode::RANGE_NOT_SATISFIABLE).header(header::CONTENT_RANGE, format!("bytes */{size}")))
+    empty(
+        base(StatusCode::RANGE_NOT_SATISFIABLE)
+            .header(header::CONTENT_RANGE, format!("bytes */{size}")),
+    )
 }
 
 #[cfg(test)]
@@ -175,11 +203,18 @@ mod tests {
         respond(engine, &request.body(Vec::new()).unwrap())
     }
 
-    fn header_of<'a>(response: &'a Response<Vec<u8>>, name: header::HeaderName) -> Option<&'a str> {
+    fn header_of(response: &Response<Vec<u8>>, name: header::HeaderName) -> Option<&str> {
         response.headers().get(name).and_then(|v| v.to_str().ok())
     }
 
-    fn stored_png(size: usize) -> (std::sync::Arc<Engine>, crate::engine::TestDir, String, Vec<u8>) {
+    fn stored_png(
+        size: usize,
+    ) -> (
+        std::sync::Arc<Engine>,
+        crate::engine::TestDir,
+        String,
+        Vec<u8>,
+    ) {
         let (engine, _host, dir) = Engine::for_test();
         call(&engine, "project.new", json!({}));
         let bytes = png_bytes(size);
@@ -193,10 +228,28 @@ mod tests {
     #[test]
     fn reading_a_range_header() {
         assert_eq!(parse_range(None), Requested::Whole);
-        assert_eq!(parse_range(Some("bytes=0-9")), Requested::From { start: 0, end: Some(9) });
-        assert_eq!(parse_range(Some("bytes=5-")), Requested::From { start: 5, end: None });
+        assert_eq!(
+            parse_range(Some("bytes=0-9")),
+            Requested::From {
+                start: 0,
+                end: Some(9)
+            }
+        );
+        assert_eq!(
+            parse_range(Some("bytes=5-")),
+            Requested::From {
+                start: 5,
+                end: None
+            }
+        );
         assert_eq!(parse_range(Some("bytes=-20")), Requested::Last(20));
-        assert_eq!(parse_range(Some(" bytes=1-2 ")), Requested::From { start: 1, end: Some(2) });
+        assert_eq!(
+            parse_range(Some(" bytes=1-2 ")),
+            Requested::From {
+                start: 1,
+                end: Some(2)
+            }
+        );
         // Ignored rather than refused.
         assert_eq!(parse_range(Some("bytes=9-3")), Requested::Whole);
         assert_eq!(parse_range(Some("bytes=a-b")), Requested::Whole);
@@ -212,10 +265,16 @@ mod tests {
         let response = get(&engine, &id, None);
         assert_eq!(response.status(), StatusCode::OK);
         assert_eq!(response.body(), &bytes);
-        assert_eq!(header_of(&response, header::CONTENT_TYPE), Some("image/png"));
+        assert_eq!(
+            header_of(&response, header::CONTENT_TYPE),
+            Some("image/png")
+        );
         assert_eq!(header_of(&response, header::CONTENT_LENGTH), Some("1000"));
         assert_eq!(header_of(&response, header::ACCEPT_RANGES), Some("bytes"));
-        assert_eq!(header_of(&response, header::X_CONTENT_TYPE_OPTIONS), Some("nosniff"));
+        assert_eq!(
+            header_of(&response, header::X_CONTENT_TYPE_OPTIONS),
+            Some("nosniff")
+        );
         assert_eq!(header_of(&response, header::CONTENT_RANGE), None);
     }
 
@@ -226,9 +285,15 @@ mod tests {
         let response = get(&engine, &id, Some("bytes=10-19"));
         assert_eq!(response.status(), StatusCode::PARTIAL_CONTENT);
         assert_eq!(response.body(), &bytes[10..20]);
-        assert_eq!(header_of(&response, header::CONTENT_RANGE), Some("bytes 10-19/1000"));
+        assert_eq!(
+            header_of(&response, header::CONTENT_RANGE),
+            Some("bytes 10-19/1000")
+        );
         assert_eq!(header_of(&response, header::CONTENT_LENGTH), Some("10"));
-        assert_eq!(header_of(&response, header::X_CONTENT_TYPE_OPTIONS), Some("nosniff"));
+        assert_eq!(
+            header_of(&response, header::X_CONTENT_TYPE_OPTIONS),
+            Some("nosniff")
+        );
 
         let response = get(&engine, &id, Some("bytes=0-0"));
         assert_eq!(response.body(), &bytes[..1]);
@@ -236,7 +301,10 @@ mod tests {
         let response = get(&engine, &id, Some("bytes=990-"));
         assert_eq!(response.status(), StatusCode::PARTIAL_CONTENT);
         assert_eq!(response.body(), &bytes[990..]);
-        assert_eq!(header_of(&response, header::CONTENT_RANGE), Some("bytes 990-999/1000"));
+        assert_eq!(
+            header_of(&response, header::CONTENT_RANGE),
+            Some("bytes 990-999/1000")
+        );
 
         let response = get(&engine, &id, Some("bytes=999-"));
         assert_eq!(response.body(), &bytes[999..]);
@@ -244,25 +312,47 @@ mod tests {
         // An end past the last byte is clamped.
         let response = get(&engine, &id, Some("bytes=995-5000"));
         assert_eq!(response.body(), &bytes[995..]);
-        assert_eq!(header_of(&response, header::CONTENT_RANGE), Some("bytes 995-999/1000"));
+        assert_eq!(
+            header_of(&response, header::CONTENT_RANGE),
+            Some("bytes 995-999/1000")
+        );
 
         let response = get(&engine, &id, Some("bytes=-7"));
         assert_eq!(response.body(), &bytes[993..]);
-        assert_eq!(header_of(&response, header::CONTENT_RANGE), Some("bytes 993-999/1000"));
+        assert_eq!(
+            header_of(&response, header::CONTENT_RANGE),
+            Some("bytes 993-999/1000")
+        );
 
         // A suffix longer than the file is the whole file.
         let response = get(&engine, &id, Some("bytes=-5000"));
         assert_eq!(response.body(), &bytes);
-        assert_eq!(header_of(&response, header::CONTENT_RANGE), Some("bytes 0-999/1000"));
+        assert_eq!(
+            header_of(&response, header::CONTENT_RANGE),
+            Some("bytes 0-999/1000")
+        );
     }
 
     #[test]
     fn out_of_range_requests_get_416_with_the_size() {
         let (engine, _dir, id, _bytes) = stored_png(1000);
-        for range in ["bytes=1000-", "bytes=1000-1001", "bytes=5000-6000", "bytes=-0"] {
+        for range in [
+            "bytes=1000-",
+            "bytes=1000-1001",
+            "bytes=5000-6000",
+            "bytes=-0",
+        ] {
             let response = get(&engine, &id, Some(range));
-            assert_eq!(response.status(), StatusCode::RANGE_NOT_SATISFIABLE, "{range}");
-            assert_eq!(header_of(&response, header::CONTENT_RANGE), Some("bytes */1000"), "{range}");
+            assert_eq!(
+                response.status(),
+                StatusCode::RANGE_NOT_SATISFIABLE,
+                "{range}"
+            );
+            assert_eq!(
+                header_of(&response, header::CONTENT_RANGE),
+                Some("bytes */1000"),
+                "{range}"
+            );
             assert!(response.body().is_empty());
         }
     }
@@ -287,7 +377,10 @@ mod tests {
         let range = format!("bytes={}-{}", chunk - 3, chunk + 2);
         let response = get(&engine, &id, Some(&range));
         assert_eq!(response.status(), StatusCode::PARTIAL_CONTENT);
-        assert_eq!(response.body().as_slice(), &bytes[CHUNK_SIZE - 3..=CHUNK_SIZE + 2]);
+        assert_eq!(
+            response.body().as_slice(),
+            &bytes[CHUNK_SIZE - 3..=CHUNK_SIZE + 2]
+        );
 
         // An open-ended request stops at the end of its chunk, so it touches only one.
         let response = get(&engine, &id, Some("bytes=10-"));
@@ -340,7 +433,10 @@ mod tests {
             .uri(format!("lbasset://localhost/{id}"))
             .body(Vec::new())
             .unwrap();
-        assert_eq!(respond(&engine, &post).status(), StatusCode::METHOD_NOT_ALLOWED);
+        assert_eq!(
+            respond(&engine, &post).status(),
+            StatusCode::METHOD_NOT_ALLOWED
+        );
         for path in [
             "no-such-asset",
             "",
@@ -382,7 +478,11 @@ mod tests {
                 })
                 .unwrap();
             let response = get(&engine, &id, None);
-            assert_eq!(response.status(), StatusCode::UNSUPPORTED_MEDIA_TYPE, "{mime}");
+            assert_eq!(
+                response.status(),
+                StatusCode::UNSUPPORTED_MEDIA_TYPE,
+                "{mime}"
+            );
             assert!(response.body().is_empty());
         }
     }
@@ -417,11 +517,21 @@ mod tests {
             Some("bytes=-5"),
             Some("bytes=9223372036854775000-9223372036854775806"),
         ];
-        for (size, chunk_size) in [(-1_i64, 4_194_304_i64), (10, 0), (10, 1), (10, i64::MAX), (10, -4)] {
+        for (size, chunk_size) in [
+            (-1_i64, 4_194_304_i64),
+            (10, 0),
+            (10, 1),
+            (10, i64::MAX),
+            (10, -4),
+        ] {
             let id = crafted(size, chunk_size);
             for range in ranges {
                 let response = get(&engine, &id, range);
-                assert_eq!(response.status(), StatusCode::UNSUPPORTED_MEDIA_TYPE, "{size} {chunk_size} {range:?}");
+                assert_eq!(
+                    response.status(),
+                    StatusCode::UNSUPPORTED_MEDIA_TYPE,
+                    "{size} {chunk_size} {range:?}"
+                );
                 assert!(response.body().is_empty());
             }
             let read = crate::rpc::media::read_range(&engine, &id, 0, 100);
@@ -429,7 +539,10 @@ mod tests {
         }
         // A size claiming more than is stored gets answers, not a crash.
         let id = crafted(i64::MAX, 4_194_304);
-        assert_eq!(get(&engine, &id, None).status(), StatusCode::PAYLOAD_TOO_LARGE);
+        assert_eq!(
+            get(&engine, &id, None).status(),
+            StatusCode::PAYLOAD_TOO_LARGE
+        );
         for range in &ranges[1..] {
             let status = get(&engine, &id, *range).status();
             assert!(status != StatusCode::OK, "{range:?}");
@@ -452,7 +565,10 @@ mod tests {
 
         let response = get(&engine, &id, Some("bytes=100-"));
         assert_eq!(response.status(), StatusCode::PARTIAL_CONTENT);
-        assert_eq!(header_of(&response, header::CONTENT_TYPE), Some("video/webm"));
+        assert_eq!(
+            header_of(&response, header::CONTENT_TYPE),
+            Some("video/webm")
+        );
         assert_eq!(response.body().as_slice(), &bytes[100..100 + CHUNK_SIZE]);
 
         let response = get(&engine, &id, Some("bytes=-10"));
@@ -462,14 +578,23 @@ mod tests {
         std::fs::write(&path, webm_bytes(64)).unwrap();
         let response = get(&engine, &id, Some("bytes=1000-"));
         assert_eq!(response.status(), StatusCode::RANGE_NOT_SATISFIABLE);
-        assert_eq!(header_of(&response, header::CONTENT_RANGE), Some("bytes */64"));
+        assert_eq!(
+            header_of(&response, header::CONTENT_RANGE),
+            Some("bytes */64")
+        );
 
         // A file swapped for something else stops being served.
         std::fs::write(&path, b"<html><script>alert(1)</script></html>").unwrap();
-        assert_eq!(get(&engine, &id, None).status(), StatusCode::UNSUPPORTED_MEDIA_TYPE);
+        assert_eq!(
+            get(&engine, &id, None).status(),
+            StatusCode::UNSUPPORTED_MEDIA_TYPE
+        );
 
         std::fs::remove_file(&path).unwrap();
-        assert_eq!(get(&engine, &id, Some("bytes=0-")).status(), StatusCode::NOT_FOUND);
+        assert_eq!(
+            get(&engine, &id, Some("bytes=0-")).status(),
+            StatusCode::NOT_FOUND
+        );
     }
 
     #[test]
@@ -477,16 +602,26 @@ mod tests {
         let (engine, _host, _dir) = Engine::for_test();
         call(&engine, "project.new", json!({}));
         let mut pdf = b"%PDF-1.4
-".to_vec();
+"
+        .to_vec();
         pdf.resize(300, b' ');
         let mut mp3 = b"ID3      ".to_vec();
         mp3.resize(300, 0);
-        for (name, mime, bytes) in [("a.pdf", "application/pdf", pdf), ("a.mp3", "audio/mpeg", mp3)] {
-            let id = upload(&engine, name, mime, &bytes)["id"].as_str().unwrap().to_string();
+        for (name, mime, bytes) in [
+            ("a.pdf", "application/pdf", pdf),
+            ("a.mp3", "audio/mpeg", mp3),
+        ] {
+            let id = upload(&engine, name, mime, &bytes)["id"]
+                .as_str()
+                .unwrap()
+                .to_string();
             let response = get(&engine, &id, None);
             assert_eq!(response.status(), StatusCode::OK);
             assert_eq!(header_of(&response, header::CONTENT_TYPE), Some(mime));
-            assert_eq!(header_of(&response, header::X_CONTENT_TYPE_OPTIONS), Some("nosniff"));
+            assert_eq!(
+                header_of(&response, header::X_CONTENT_TYPE_OPTIONS),
+                Some("nosniff")
+            );
             assert_eq!(response.body(), &bytes);
             let range = get(&engine, &id, Some("bytes=0-9"));
             assert_eq!(range.status(), StatusCode::PARTIAL_CONTENT);

@@ -9,7 +9,9 @@ use crate::error::{AppError, AppResult};
 const DIMENSIONS: usize = 64;
 pub const MODEL: &str = "fake:concepts";
 
-const STOP_WORDS: [&str; 12] = ["the", "a", "an", "at", "of", "in", "on", "to", "and", "was", "is", "her"];
+const STOP_WORDS: [&str; 12] = [
+    "the", "a", "an", "at", "of", "in", "on", "to", "and", "was", "is", "her",
+];
 
 fn concept(word: &str) -> &str {
     match word {
@@ -58,7 +60,10 @@ impl Provider for FakeProvider {
 
     fn embed(&self, texts: &[String]) -> AppResult<Vec<Vec<f32>>> {
         if texts.iter().any(|t| t.contains("__fail__")) {
-            return Err(AppError::new("SERVER_DOWN", "The fake model was told to fail."));
+            return Err(AppError::new(
+                "SERVER_DOWN",
+                "The fake model was told to fail.",
+            ));
         }
         Ok(texts.iter().map(|t| Self::vector(t)).collect())
     }

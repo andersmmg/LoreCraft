@@ -38,10 +38,26 @@ const FORBIDDEN_KEYS: &[&str] = &[
 
 /// Project meta that belongs to the writer's settings. A tool that writes meta must check
 /// its key with `check_meta_key`.
-const PROTECTED_META: &[&str] = &["ai", "mcp", "limits", "spending", "providers", "keys", "privacy", "localOnly"];
+const PROTECTED_META: &[&str] = &[
+    "ai",
+    "mcp",
+    "limits",
+    "spending",
+    "providers",
+    "keys",
+    "privacy",
+    "localOnly",
+];
 
 /// Kinds that would remove or move the project itself.
-const FORBIDDEN_KINDS: &[&str] = &["deleteProject", "moveProject", "saveAs", "settings", "mcpSettings", "aiSettings"];
+const FORBIDDEN_KINDS: &[&str] = &[
+    "deleteProject",
+    "moveProject",
+    "saveAs",
+    "settings",
+    "mcpSettings",
+    "aiSettings",
+];
 
 fn refused() -> AppError {
     AppError::new("NOT_ALLOWED", REFUSED)
@@ -107,19 +123,47 @@ mod tests {
     #[test]
     fn protected_settings_paths_and_kinds_are_refused() {
         assert!(check_args(&json!({ "title": "x" })).is_ok());
-        for key in ["local_only", "localOnly", "permission", "api_key", "provider", "spending_limit"] {
-            assert_eq!(check_args(&json!({ key: true })).unwrap_err().code, "NOT_ALLOWED", "{key}");
+        for key in [
+            "local_only",
+            "localOnly",
+            "permission",
+            "api_key",
+            "provider",
+            "spending_limit",
+        ] {
+            assert_eq!(
+                check_args(&json!({ key: true })).unwrap_err().code,
+                "NOT_ALLOWED",
+                "{key}"
+            );
         }
         let draft = |kind, payload| Draft::new(kind, "x", payload);
-        assert!(check_draft(&draft("styleGuide", json!({ "changes": { "voice": "Wry." } }))).is_ok());
-        assert!(check_draft(&draft("sceneDetails", json!({ "changes": { "localOnly": true } }))).is_err());
+        assert!(check_draft(&draft(
+            "styleGuide",
+            json!({ "changes": { "voice": "Wry." } })
+        ))
+        .is_ok());
+        assert!(check_draft(&draft(
+            "sceneDetails",
+            json!({ "changes": { "localOnly": true } })
+        ))
+        .is_err());
         assert!(check_draft(&draft("deleteProject", json!({}))).is_err());
         assert!(check_draft(&draft("meta", json!({ "metaKey": "mcp.permission" }))).is_err());
         assert!(check_draft(&draft("meta", json!({ "metaKey": "ai.providers" }))).is_err());
         assert!(check_draft(&draft("meta", json!({ "metaKey": "writingStyles.guide" }))).is_ok());
-        for path in ["C:\\Windows\\x", "/etc/passwd", "../outside.txt", "media/../../x", "\\\\server\\share"] {
+        for path in [
+            "C:\\Windows\\x",
+            "/etc/passwd",
+            "../outside.txt",
+            "media/../../x",
+            "\\\\server\\share",
+        ] {
             assert!(check_project_path(path).is_err(), "{path}");
-            assert!(check_draft(&draft("media", json!({ "path": path }))).is_err(), "{path}");
+            assert!(
+                check_draft(&draft("media", json!({ "path": path }))).is_err(),
+                "{path}"
+            );
         }
         assert!(check_project_path("media/map.png").is_ok());
     }

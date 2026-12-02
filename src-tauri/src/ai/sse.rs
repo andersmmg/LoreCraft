@@ -163,7 +163,11 @@ mod tests {
         // Every two-chunk split, which includes splitting inside each multi-byte character.
         let bytes = text.as_bytes();
         for split in 0..=bytes.len() {
-            assert_eq!(parse_all(&[&bytes[..split], &bytes[split..]]), whole, "split at {split}");
+            assert_eq!(
+                parse_all(&[&bytes[..split], &bytes[split..]]),
+                whole,
+                "split at {split}"
+            );
         }
         // One byte at a time.
         let chunks: Vec<&[u8]> = bytes.chunks(1).collect();
@@ -173,14 +177,24 @@ mod tests {
     #[test]
     fn handles_every_line_ending_even_when_split() {
         assert_eq!(parse_all(&[b"data: 1\r\n\r\n"]), vec![ev("", "1")]);
-        assert_eq!(parse_all(&[b"data: 1\r\n", b"\r\ndata: 2\r\n\r\n"]), vec![ev("", "1"), ev("", "2")]);
-        assert_eq!(parse_all(&[b"data: 1\r", b"\n\r", b"\n"]), vec![ev("", "1")]);
-        assert_eq!(parse_all(&[b"data: 1\r\rdata: 2\r\r"]), vec![ev("", "1"), ev("", "2")]);
+        assert_eq!(
+            parse_all(&[b"data: 1\r\n", b"\r\ndata: 2\r\n\r\n"]),
+            vec![ev("", "1"), ev("", "2")]
+        );
+        assert_eq!(
+            parse_all(&[b"data: 1\r", b"\n\r", b"\n"]),
+            vec![ev("", "1")]
+        );
+        assert_eq!(
+            parse_all(&[b"data: 1\r\rdata: 2\r\r"]),
+            vec![ev("", "1"), ev("", "2")]
+        );
     }
 
     #[test]
     fn tolerates_missing_space_comments_unknown_fields_and_a_byte_order_mark() {
-        let got = parse_all(&[b"\xEF\xBB\xBFdata:1\nid: 7\nretry: 100\nunknown: x\n: keep alive\n\n"]);
+        let got =
+            parse_all(&[b"\xEF\xBB\xBFdata:1\nid: 7\nretry: 100\nunknown: x\n: keep alive\n\n"]);
         assert_eq!(got, vec![ev("", "1")]);
     }
 
@@ -198,6 +212,9 @@ mod tests {
 
     #[test]
     fn data_may_contain_colons_and_keeps_inner_spaces() {
-        assert_eq!(parse_all(&[b"data:  {\"a\": 1}\n\n"]), vec![ev("", " {\"a\": 1}")]);
+        assert_eq!(
+            parse_all(&[b"data:  {\"a\": 1}\n\n"]),
+            vec![ev("", " {\"a\": 1}")]
+        );
     }
 }

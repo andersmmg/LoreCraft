@@ -30,7 +30,8 @@ pub fn wire_input(messages: &[Message], model: &str) -> Vec<Value> {
             }
         };
         for block in &message.content {
-            let replayable = block_str(block, "model").is_empty() || block_str(block, "model") == model;
+            let replayable =
+                block_str(block, "model").is_empty() || block_str(block, "model") == model;
             let raw = raw_for(block, PROVIDER).filter(|_| replayable);
             match block_type(block) {
                 "text" => {
@@ -89,7 +90,10 @@ pub fn build(
     key: Option<&str>,
 ) -> Result<Prepared, StreamError> {
     let root = profile.api_root()?;
-    let max_tokens = request.max_tokens.or(profile.max_tokens).unwrap_or_else(|| profile.default_max_tokens());
+    let max_tokens = request
+        .max_tokens
+        .or(profile.max_tokens)
+        .unwrap_or_else(|| profile.default_max_tokens());
     let mut body = Map::new();
     body.insert("model".into(), json!(model));
     body.insert("stream".into(), json!(true));
@@ -97,12 +101,20 @@ pub fn build(
     if let Some(system) = request.system.as_deref().filter(|s| !s.is_empty()) {
         body.insert("instructions".into(), json!(system));
     }
-    body.insert("input".into(), Value::Array(wire_input(&request.messages, model)));
+    body.insert(
+        "input".into(),
+        Value::Array(wire_input(&request.messages, model)),
+    );
     body.insert("max_output_tokens".into(), json!(max_tokens));
 
     let mut reasoning = Map::new();
     reasoning.insert("summary".into(), json!("auto"));
-    if let Some(effort) = request.effort.as_deref().or(profile.effort.as_deref()).filter(|e| !e.is_empty()) {
+    if let Some(effort) = request
+        .effort
+        .as_deref()
+        .or(profile.effort.as_deref())
+        .filter(|e| !e.is_empty())
+    {
         reasoning.insert("effort".into(), json!(effort));
     }
     body.insert("reasoning".into(), Value::Object(reasoning));
@@ -126,7 +138,11 @@ pub fn build(
             })
             .collect();
         body.insert("tools".into(), Value::Array(wire));
-        let choice = if request.tool_choice.as_deref() == Some("none") { "none" } else { "auto" };
+        let choice = if request.tool_choice.as_deref() == Some("none") {
+            "none"
+        } else {
+            "auto"
+        };
         body.insert("tool_choice".into(), json!(choice));
     }
     if let Some(spec) = &request.json_schema {
@@ -168,17 +184,19 @@ pub fn relax(prepared: &mut Prepared, rejection: &Rejection) -> bool {
             }
         }
     }
-    if mentions("reasoning.encrypted_content") || param == "include" {
-        if body.remove("include").is_some() {
-            return true;
-        }
+    if (mentions("reasoning.encrypted_content") || param == "include")
+        && body.remove("include").is_some()
+    {
+        return true;
     }
     if (mentions("reasoning.effort") || param == "reasoning" || message.contains("'reasoning'"))
         && body.remove("reasoning").is_some()
     {
         return true;
     }
-    if (param == "prompt_cache_key" || message.contains("prompt_cache_key")) && body.remove("prompt_cache_key").is_some() {
+    if (param == "prompt_cache_key" || message.contains("prompt_cache_key"))
+        && body.remove("prompt_cache_key").is_some()
+    {
         return true;
     }
     false
@@ -284,7 +302,11 @@ impl ResponsesDecoder {
         let mut parts: Vec<&str> = Vec::new();
         for key in ["summary", "content"] {
             if let Some(list) = item.get(key).and_then(Value::as_array) {
-                parts.extend(list.iter().map(|p| block_str(p, "text")).filter(|t| !t.is_empty()));
+                parts.extend(
+                    list.iter()
+                        .map(|p| block_str(p, "text"))
+                        .filter(|t| !t.is_empty()),
+                );
             }
         }
         parts.join("\n\n")
@@ -359,11 +381,19 @@ impl Decoder for ResponsesDecoder {
         let Ok(data) = serde_json::from_str::<Value>(&event.data) else {
             return Vec::new();
         };
-        let name = data.get("type").and_then(Value::as_str).unwrap_or(event.event.as_str()).to_string();
+        let name = data
+            .get("type")
+            .and_then(Value::as_str)
+            .unwrap_or(event.event.as_str())
+            .to_string();
         let mut out = Vec::new();
         match name.as_str() {
             "response.created" | "response.in_progress" | "response.queued" => {
-                if let Some(model) = data.get("response").and_then(|r| r.get("model")).and_then(Value::as_str) {
+                if let Some(model) = data
+                    .get("response")
+                    .and_then(|r| r.get("model"))
+                    .and_then(Value::as_str)
+                {
                     self.model = model.to_string();
                 }
             }
@@ -389,17 +419,26 @@ impl Decoder for ResponsesDecoder {
                 }
             }
             "response.output_item.added" => {
-                if let Some(item) = data.get("item").filter(|i| block_type(i) == "function_call") {
+                if let Some(item) = data
+                    .get("item")
+                    .filter(|i| block_type(i) == "function_call")
+                {
                     let id = block_str(item, "call_id").to_string();
                     if !self.announced.contains(&id) {
                         self.announced.push(id.clone());
-                        out.push(AiEvent::ToolStart { id, name: block_str(item, "name").to_string() });
+                        out.push(AiEvent::ToolStart {
+                            id,
+                            name: block_str(item, "name").to_string(),
+                        });
                     }
                 }
             }
             "response.output_item.done" => {
                 if let Some(item) = data.get("item").cloned() {
-                    let index = data.get("output_index").and_then(Value::as_u64).unwrap_or(self.items.len() as u64);
+                    let index = data
+                        .get("output_index")
+                        .and_then(Value::as_u64)
+                        .unwrap_or(self.items.len() as u64);
                     if block_type(&item) == "function_call" {
                         let (input, invalid) = parse_arguments(block_str(&item, "arguments"));
                         out.push(AiEvent::ToolCall {
@@ -419,7 +458,11 @@ impl Decoder for ResponsesDecoder {
                 self.stop_reason = Some(if !self.refusal.is_empty() {
                     self.stop_details = Self::refusal_details(&self.refusal, Value::Null);
                     "refusal".to_string()
-                } else if self.items.iter().any(|(_, item)| block_type(item) == "function_call") {
+                } else if self
+                    .items
+                    .iter()
+                    .any(|(_, item)| block_type(item) == "function_call")
+                {
                     "tool_use".to_string()
                 } else {
                     "end_turn".to_string()
@@ -435,7 +478,10 @@ impl Decoder for ResponsesDecoder {
                     .unwrap_or_default();
                 self.stop_reason = Some(match reason.as_str() {
                     "content_filter" => {
-                        self.stop_details = Self::refusal_details("The provider's content filter stopped this response.", json!("content_filter"));
+                        self.stop_details = Self::refusal_details(
+                            "The provider's content filter stopped this response.",
+                            json!("content_filter"),
+                        );
                         "refusal".to_string()
                     }
                     _ => "max_tokens".to_string(),
@@ -483,7 +529,10 @@ impl Decoder for ResponsesDecoder {
         vec![
             AiEvent::Usage(self.usage.clone()),
             AiEvent::Done(Done {
-                stop_reason: self.stop_reason.clone().unwrap_or_else(|| "end_turn".to_string()),
+                stop_reason: self
+                    .stop_reason
+                    .clone()
+                    .unwrap_or_else(|| "end_turn".to_string()),
                 stop_details: self.stop_details.clone(),
                 content: self.normalized(),
                 model: self.model.clone(),
@@ -531,7 +580,11 @@ mod tests {
         for (sequence, event) in events.iter().enumerate() {
             let mut event = event.clone();
             event["sequence_number"] = json!(sequence);
-            out.push_str(&format!("event: {}\ndata: {}\n\n", block_str(&event, "type"), event));
+            out.push_str(&format!(
+                "event: {}\ndata: {}\n\n",
+                block_str(&event, "type"),
+                event
+            ));
         }
         out
     }
@@ -548,26 +601,51 @@ mod tests {
         let mut req: StreamRequest = serde_json::from_value(json!({
             "streamId": "s", "profileId": "o", "system": "You help novelists.", "cacheKey": "conv1",
             "messages": [{ "role": "user", "content": [{ "type": "text", "text": "Hi" }] }],
-        })).unwrap();
-        req.tools = vec![ToolDef { name: "search_lore".into(), description: "d".into(), input_schema: json!({ "type": "object" }) }];
-        req.json_schema = Some(JsonSchemaSpec { name: "answer".into(), schema: json!({ "type": "object" }) });
+        }))
+        .unwrap();
+        req.tools = vec![ToolDef {
+            name: "search_lore".into(),
+            description: "d".into(),
+            input_schema: json!({ "type": "object" }),
+        }];
+        req.json_schema = Some(JsonSchemaSpec {
+            name: "answer".into(),
+            schema: json!({ "type": "object" }),
+        });
         let prepared = build(&req, &profile(), "gpt-6-astra", Some("sk-x")).unwrap();
         assert_eq!(prepared.url, "https://api.openai.com/v1/responses");
-        assert!(prepared.headers.contains(&("authorization".to_string(), "Bearer sk-x".to_string())));
+        assert!(prepared
+            .headers
+            .contains(&("authorization".to_string(), "Bearer sk-x".to_string())));
         let body = &prepared.body;
         assert_eq!(body["store"], false);
         assert_eq!(body["instructions"], "You help novelists.");
         assert_eq!(body["max_output_tokens"], 32_000);
-        assert_eq!(body["reasoning"], json!({ "summary": "auto", "effort": "medium" }));
-        assert_eq!(body["input"][0], json!({ "role": "user", "content": [{ "type": "input_text", "text": "Hi" }] }));
+        assert_eq!(
+            body["reasoning"],
+            json!({ "summary": "auto", "effort": "medium" })
+        );
+        assert_eq!(
+            body["input"][0],
+            json!({ "role": "user", "content": [{ "type": "input_text", "text": "Hi" }] })
+        );
         assert_eq!(body["tools"][0]["type"], "function");
         assert_eq!(body["tools"][0]["name"], "search_lore");
         assert_eq!(body["tools"][0]["parameters"], json!({ "type": "object" }));
         assert_eq!(body["tool_choice"], "auto");
         assert_eq!(body["text"]["format"]["type"], "json_schema");
         assert_eq!(body["prompt_cache_key"], "conv1");
-        for banned in ["max_tokens", "max_completion_tokens", "temperature", "top_p", "messages"] {
-            assert!(body.get(banned).is_none(), "{banned} is not part of this request");
+        for banned in [
+            "max_tokens",
+            "max_completion_tokens",
+            "temperature",
+            "top_p",
+            "messages",
+        ] {
+            assert!(
+                body.get(banned).is_none(),
+                "{banned} is not part of this request"
+            );
         }
     }
 
@@ -604,7 +682,10 @@ mod tests {
         let events = assert_split_independent(&make, &stream);
         assert_eq!(joined_text(&events), "Checking caf\u{e9}.");
         assert_eq!(joined_thinking(&events), "Thinking about Aria.");
-        assert!(events.contains(&AiEvent::ToolStart { id: "call_1".into(), name: "search_lore".into() }));
+        assert!(events.contains(&AiEvent::ToolStart {
+            id: "call_1".into(),
+            name: "search_lore".into()
+        }));
         assert!(events.iter().any(|e| matches!(e, AiEvent::ToolCall { id, input, invalid: None, .. } if id == "call_1" && input == &json!({ "query": "Aria", "limit": 2 }))));
 
         let done = done_of(&events);
@@ -615,8 +696,27 @@ mod tests {
         assert_eq!(done.content[1]["raw"]["phase"], "commentary");
         assert_eq!(done.content[2]["raw"]["call_id"], "call_1");
 
-        let usage = events.iter().rev().find_map(|e| if let AiEvent::Usage(u) = e { Some(u.clone()) } else { None }).unwrap();
-        assert_eq!(usage, Usage { input: 100, output: 30, cache_read: 40, cache_write: 0, reasoning: 12 });
+        let usage = events
+            .iter()
+            .rev()
+            .find_map(|e| {
+                if let AiEvent::Usage(u) = e {
+                    Some(u.clone())
+                } else {
+                    None
+                }
+            })
+            .unwrap();
+        assert_eq!(
+            usage,
+            Usage {
+                input: 100,
+                output: 30,
+                cache_read: 40,
+                cache_write: 0,
+                reasoning: 12
+            }
+        );
     }
 
     #[test]
@@ -656,15 +756,37 @@ mod tests {
 
     #[test]
     fn failures_and_errors_map_to_clear_codes() {
-        let stream = sse(&[json!({ "type": "response.failed", "response": { "error": { "code": "server_error", "message": "boom" } } })]);
+        let stream = sse(&[
+            json!({ "type": "response.failed", "response": { "error": { "code": "server_error", "message": "boom" } } }),
+        ]);
         let events = assert_split_independent(&make, &stream);
-        let error = events.iter().find_map(|e| if let AiEvent::Error(err, _) = e { Some(err) } else { None }).unwrap();
+        let error = events
+            .iter()
+            .find_map(|e| {
+                if let AiEvent::Error(err, _) = e {
+                    Some(err)
+                } else {
+                    None
+                }
+            })
+            .unwrap();
         assert_eq!(error.code, "SERVER_ERROR");
         assert!(error.retryable);
 
-        let stream = sse(&[json!({ "type": "error", "code": "context_length_exceeded", "message": "too long", "param": null })]);
+        let stream = sse(&[
+            json!({ "type": "error", "code": "context_length_exceeded", "message": "too long", "param": null }),
+        ]);
         let events = assert_split_independent(&make, &stream);
-        let error = events.iter().find_map(|e| if let AiEvent::Error(err, _) = e { Some(err) } else { None }).unwrap();
+        let error = events
+            .iter()
+            .find_map(|e| {
+                if let AiEvent::Error(err, _) = e {
+                    Some(err)
+                } else {
+                    None
+                }
+            })
+            .unwrap();
         assert_eq!(error.code, "CONTEXT_TOO_LONG");
         assert!(!events.iter().any(|e| matches!(e, AiEvent::Done(_))));
     }
@@ -677,13 +799,16 @@ mod tests {
             json!({ "type": "response.completed", "response": { "status": "completed", "output": [call], "usage": usage() } }),
         ]);
         let events = assert_split_independent(&make, &stream);
-        assert!(events.iter().any(|e| matches!(e, AiEvent::ToolCall { invalid: Some(raw), .. } if raw == "{oops")));
+        assert!(events
+            .iter()
+            .any(|e| matches!(e, AiEvent::ToolCall { invalid: Some(raw), .. } if raw == "{oops")));
         assert_eq!(done_of(&events).content[0]["invalid"], "{oops");
     }
 
     #[test]
     fn items_replay_whole_on_the_same_model_and_convert_otherwise() {
-        let reasoning = json!({ "id": "rs_1", "type": "reasoning", "summary": [], "encrypted_content": "ENC" });
+        let reasoning =
+            json!({ "id": "rs_1", "type": "reasoning", "summary": [], "encrypted_content": "ENC" });
         let message = json!({ "id": "msg_1", "type": "message", "role": "assistant", "phase": "final_answer", "content": [{ "type": "output_text", "text": "Hi" }] });
         let call = json!({ "id": "fc_1", "type": "function_call", "call_id": "call_1", "name": "get_page", "arguments": "{\"title\":\"A\"}" });
         let messages: Vec<Message> = serde_json::from_value(json!([
@@ -703,13 +828,22 @@ mod tests {
         assert_eq!(same[1], reasoning);
         assert_eq!(same[2], message);
         assert_eq!(same[3], call);
-        assert_eq!(same[4], json!({ "type": "function_call_output", "call_id": "call_1", "output": "found" }));
-        assert_eq!(same[5], json!({ "role": "user", "content": [{ "type": "input_text", "text": "and then?" }] }));
+        assert_eq!(
+            same[4],
+            json!({ "type": "function_call_output", "call_id": "call_1", "output": "found" })
+        );
+        assert_eq!(
+            same[5],
+            json!({ "role": "user", "content": [{ "type": "input_text", "text": "and then?" }] })
+        );
 
         // A different model cannot read the reasoning, and the ids tie items to it.
         let other = wire_input(&messages, "gpt-6.1-sol");
         assert_eq!(other[1], json!({ "role": "assistant", "content": "Hi" }));
-        assert_eq!(other[2], json!({ "type": "function_call", "call_id": "call_1", "name": "get_page", "arguments": "{\"title\":\"A\"}" }));
+        assert_eq!(
+            other[2],
+            json!({ "type": "function_call", "call_id": "call_1", "name": "get_page", "arguments": "{\"title\":\"A\"}" })
+        );
         assert_eq!(other.len(), 5);
     }
 
@@ -724,10 +858,13 @@ mod tests {
             ]},
         ])).unwrap();
         let wire = wire_input(&messages, "gpt-6-astra");
-        assert_eq!(wire, vec![
-            json!({ "role": "assistant", "content": "Hello" }),
-            json!({ "type": "function_call", "call_id": "toolu_1", "name": "get_page", "arguments": "{\"title\":\"A\"}" }),
-        ]);
+        assert_eq!(
+            wire,
+            vec![
+                json!({ "role": "assistant", "content": "Hello" }),
+                json!({ "type": "function_call", "call_id": "toolu_1", "name": "get_page", "arguments": "{\"title\":\"A\"}" }),
+            ]
+        );
     }
 
     #[test]
@@ -737,26 +874,55 @@ mod tests {
                 { "type": "text", "text": "What is this?" },
                 { "type": "image", "mime": "image/png", "base64": "AAAA" },
             ]},
-        ])).unwrap();
-        assert_eq!(wire_input(&messages, "gpt-6-astra")[0], json!({ "role": "user", "content": [
-            { "type": "input_text", "text": "What is this?" },
-            { "type": "input_image", "image_url": "data:image/png;base64,AAAA", "detail": "auto" },
-        ]}));
+        ]))
+        .unwrap();
+        assert_eq!(
+            wire_input(&messages, "gpt-6-astra")[0],
+            json!({ "role": "user", "content": [
+                { "type": "input_text", "text": "What is this?" },
+                { "type": "input_image", "image_url": "data:image/png;base64,AAAA", "detail": "auto" },
+            ]})
+        );
     }
 
     #[test]
     fn fields_a_model_refuses_are_dropped_and_retried() {
-        let req: StreamRequest = serde_json::from_value(json!({ "streamId": "s", "profileId": "o", "messages": [] })).unwrap();
+        let req: StreamRequest =
+            serde_json::from_value(json!({ "streamId": "s", "profileId": "o", "messages": [] }))
+                .unwrap();
         let mut prepared = build(&req, &profile(), "gpt-4.1", Some("k")).unwrap();
-        let summary = Rejection { status: 400, param: "reasoning.summary".into(), message: "Your organization must be verified.".into(), ..Default::default() };
+        let summary = Rejection {
+            status: 400,
+            param: "reasoning.summary".into(),
+            message: "Your organization must be verified.".into(),
+            ..Default::default()
+        };
         assert!(relax(&mut prepared, &summary));
         assert_eq!(prepared.body["reasoning"], json!({ "effort": "medium" }));
-        let effort = Rejection { status: 400, param: "reasoning.effort".into(), message: "Unsupported parameter: 'reasoning.effort'".into(), ..Default::default() };
+        let effort = Rejection {
+            status: 400,
+            param: "reasoning.effort".into(),
+            message: "Unsupported parameter: 'reasoning.effort'".into(),
+            ..Default::default()
+        };
         assert!(relax(&mut prepared, &effort));
         assert!(prepared.body.get("reasoning").is_none());
-        let include = Rejection { status: 400, param: "include".into(), message: "Encrypted content is not supported with this model.".into(), ..Default::default() };
+        let include = Rejection {
+            status: 400,
+            param: "include".into(),
+            message: "Encrypted content is not supported with this model.".into(),
+            ..Default::default()
+        };
         assert!(relax(&mut prepared, &include));
         assert!(prepared.body.get("include").is_none());
-        assert!(!relax(&mut prepared, &Rejection { status: 400, param: "input".into(), message: "bad".into(), ..Default::default() }));
+        assert!(!relax(
+            &mut prepared,
+            &Rejection {
+                status: 400,
+                param: "input".into(),
+                message: "bad".into(),
+                ..Default::default()
+            }
+        ));
     }
 }

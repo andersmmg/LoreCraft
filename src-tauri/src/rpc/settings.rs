@@ -33,7 +33,9 @@ fn backup_file(path: &Path) -> PathBuf {
 
 /// A settings document, if the bytes are one.
 fn parse_settings(bytes: &[u8]) -> Option<Value> {
-    serde_json::from_slice::<Value>(bytes).ok().filter(Value::is_object)
+    serde_json::from_slice::<Value>(bytes)
+        .ok()
+        .filter(Value::is_object)
 }
 
 /// `Ok(None)` when there is no file, which is a first run. `Err` when there is one that
@@ -199,7 +201,10 @@ mod tests {
     #[test]
     fn merge_combines_objects_replaces_values_and_removes_nulls() {
         let mut base = json!({ "a": { "x": 1, "y": 2 }, "b": [1], "c": 3 });
-        deep_merge(&mut base, &json!({ "a": { "y": 9 }, "b": [2, 3], "c": null }));
+        deep_merge(
+            &mut base,
+            &json!({ "a": { "y": 9 }, "b": [2, 3], "c": null }),
+        );
         assert_eq!(base, json!({ "a": { "x": 1, "y": 9 }, "b": [2, 3] }));
     }
 }
@@ -223,7 +228,12 @@ mod safety_tests {
             .unwrap()
             .filter_map(Result::ok)
             .map(|e| e.path())
-            .filter(|p| p.file_name().unwrap().to_string_lossy().starts_with("settings.broken-"))
+            .filter(|p| {
+                p.file_name()
+                    .unwrap()
+                    .to_string_lossy()
+                    .starts_with("settings.broken-")
+            })
             .collect()
     }
 
@@ -248,16 +258,27 @@ mod safety_tests {
     #[test]
     fn an_unreadable_settings_file_is_kept_aside_and_the_backup_used() {
         let (engine, _host, dir) = Engine::for_test();
-        update(&engine, &json!({ "theme": "kept", "recent": [{ "path": "a.lorecraft" }] })).unwrap();
+        update(
+            &engine,
+            &json!({ "theme": "kept", "recent": [{ "path": "a.lorecraft" }] }),
+        )
+        .unwrap();
         update(&engine, &json!({ "theme": "latest" })).unwrap();
         let file = engine.paths.settings_file();
         std::fs::write(&file, b"{ \"theme\": \"half-writ").unwrap();
 
         let restarted = restart(&dir);
-        assert_eq!(restarted.settings()["theme"], "kept", "the backup, not the defaults");
+        assert_eq!(
+            restarted.settings()["theme"],
+            "kept",
+            "the backup, not the defaults"
+        );
         let broken = broken_files(&dir);
         assert_eq!(broken.len(), 1);
-        assert_eq!(std::fs::read(&broken[0]).unwrap(), b"{ \"theme\": \"half-writ");
+        assert_eq!(
+            std::fs::read(&broken[0]).unwrap(),
+            b"{ \"theme\": \"half-writ"
+        );
         let report = take_load_report(&restarted.paths);
         assert_eq!(report["restored"], true);
         assert_eq!(report["brokenFile"], json!(broken[0]));
@@ -269,7 +290,10 @@ mod safety_tests {
         assert_eq!(now["theme"], "kept");
         assert_eq!(now["fontSize"], 3);
         assert_eq!(now["recent"][0]["path"], "a.lorecraft");
-        assert_eq!(std::fs::read(&broken[0]).unwrap(), b"{ \"theme\": \"half-writ");
+        assert_eq!(
+            std::fs::read(&broken[0]).unwrap(),
+            b"{ \"theme\": \"half-writ"
+        );
         assert_eq!(read(&backup_file(&file))["theme"], "kept");
     }
 

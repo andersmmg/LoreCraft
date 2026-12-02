@@ -47,7 +47,13 @@ const NODE_TYPES: [&str; 20] = [
     "reference",
 ];
 const MARK_TYPES: [&str; 7] = [
-    "bold", "italic", "underline", "strike", "code", "link", "wikiLink",
+    "bold",
+    "italic",
+    "underline",
+    "strike",
+    "code",
+    "link",
+    "wikiLink",
 ];
 const FIELD_KINDS: [&str; 6] = ["text", "longtext", "date", "number", "page", "pages"];
 
@@ -66,7 +72,10 @@ const RESERVED_META: [&str; 7] = [
 
 /// Meta a project keeps about its own scenes, by id, which mean nothing in another project.
 fn reserved_meta(key: &str) -> bool {
-    RESERVED_META.contains(&key) || manuscript::SCENE_META_PREFIXES.iter().any(|p| key.starts_with(p))
+    RESERVED_META.contains(&key)
+        || manuscript::SCENE_META_PREFIXES
+            .iter()
+            .any(|p| key.starts_with(p))
 }
 
 const STARTER_PAGE_TITLE: &str = "Main Page";
@@ -316,7 +325,11 @@ struct Item<'v, 'p> {
 impl<'v, 'p> Item<'v, 'p> {
     fn new(label: String, value: &'v Value, problems: &'p mut Vec<Problem>) -> Option<Self> {
         match value.as_object() {
-            Some(fields) => Some(Self { label, fields, problems }),
+            Some(fields) => Some(Self {
+                label,
+                fields,
+                problems,
+            }),
             None => {
                 problems.push(Problem {
                     severity: "error",
@@ -414,7 +427,10 @@ impl<'v, 'p> Item<'v, 'p> {
         if chrono::DateTime::parse_from_rfc3339(&text).is_ok() {
             Some(text)
         } else {
-            self.warn(field, format!("\"{text}\" is not an RFC 3339 time, so it was ignored"));
+            self.warn(
+                field,
+                format!("\"{text}\" is not an RFC 3339 time, so it was ignored"),
+            );
             None
         }
     }
@@ -528,7 +544,11 @@ fn read_infobox(item: &mut Item) -> Option<Value> {
                     item.error(&at, "must be an object");
                     continue;
                 };
-                let key = field.get("key").and_then(Value::as_str).unwrap_or("").trim();
+                let key = field
+                    .get("key")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .trim();
                 if key.is_empty() {
                     item.error(&format!("{at}.key"), "is required");
                     continue;
@@ -551,7 +571,11 @@ fn read_infobox(item: &mut Item) -> Option<Value> {
                     );
                     continue;
                 }
-                let label = field.get("label").and_then(Value::as_str).unwrap_or(key).to_string();
+                let label = field
+                    .get("label")
+                    .and_then(Value::as_str)
+                    .unwrap_or(key)
+                    .to_string();
                 let mut kept = field.clone();
                 kept.insert("key".to_string(), json!(key));
                 kept.insert("label".to_string(), json!(label));
@@ -612,7 +636,9 @@ fn read_pages(root: &Map<String, Value>, problems: &mut Vec<Problem>) -> Vec<Pag
             label: item.label.clone(),
             title,
         };
-        let failed = item.problems[before..].iter().any(|p| p.severity == "error");
+        let failed = item.problems[before..]
+            .iter()
+            .any(|p| p.severity == "error");
         seen.insert(key, page.label.clone());
         if !failed {
             out.push(page);
@@ -660,7 +686,8 @@ fn read_nodes(
             continue;
         }
         if !any_parent && !placement_allowed(parent_kind, &kind) {
-            let inside = parent_kind.map_or("the top level of a book".to_string(), |k| format!("a {k}"));
+            let inside =
+                parent_kind.map_or("the top level of a book".to_string(), |k| format!("a {k}"));
             child.error("kind", format!("a {kind} cannot go inside {inside}"));
             continue;
         }
@@ -673,7 +700,10 @@ fn read_nodes(
         }
         let content = child.doc("content");
         if content.is_some() && kind != "scene" {
-            child.error("content", format!("only scenes hold text, and this is a {kind}"));
+            child.error(
+                "content",
+                format!("only scenes hold text, and this is a {kind}"),
+            );
         }
         let child_list = child.list("children");
         if kind == "scene" && !child_list.is_empty() {
@@ -699,7 +729,9 @@ fn read_nodes(
             kind: kind.clone(),
             children: Vec::new(),
         };
-        let failed = child.problems[before..].iter().any(|p| p.severity == "error");
+        let failed = child.problems[before..]
+            .iter()
+            .any(|p| p.severity == "error");
         if kind != "scene" {
             let child_path = format!("{at}.children");
             node.children = read_nodes(item, &child_path, Some(&kind), false, child_list);
@@ -763,7 +795,10 @@ fn read_books(root: &Map<String, Value>, problems: &mut Vec<Problem>) -> Vec<Boo
     out
 }
 
-fn read_relationships(root: &Map<String, Value>, problems: &mut Vec<Problem>) -> Vec<RelationshipItem> {
+fn read_relationships(
+    root: &Map<String, Value>,
+    problems: &mut Vec<Problem>,
+) -> Vec<RelationshipItem> {
     let mut out = Vec::new();
     let list = root.get("relationships").and_then(Value::as_array);
     for (index, value) in list.into_iter().flatten().enumerate() {
@@ -817,7 +852,11 @@ fn read_asset_body(engine: &Engine, item: &mut Item) -> Option<AssetBody> {
     Some(AssetBody::File(path))
 }
 
-fn read_assets(engine: &Engine, root: &Map<String, Value>, problems: &mut Vec<Problem>) -> Vec<AssetItem> {
+fn read_assets(
+    engine: &Engine,
+    root: &Map<String, Value>,
+    problems: &mut Vec<Problem>,
+) -> Vec<AssetItem> {
     let mut out = Vec::new();
     let mut seen = HashSet::new();
     let list = root.get("assets").and_then(Value::as_array);
@@ -842,7 +881,10 @@ fn read_assets(engine: &Engine, root: &Map<String, Value>, problems: &mut Vec<Pr
         let mime = item.string("mime").unwrap_or_default();
         // SVG is refused, as everywhere: it can carry scripts.
         if !media::accepts_type(&mime) {
-            item.error("mime", format!("\"{mime}\" is not one of {}", media::accepted_types()));
+            item.error(
+                "mime",
+                format!("\"{mime}\" is not one of {}", media::accepted_types()),
+            );
             continue;
         }
         let Some(body) = read_asset_body(engine, &mut item) else {
@@ -895,10 +937,17 @@ fn read_maps(root: &Map<String, Value>, problems: &mut Vec<Problem>) -> Vec<MapI
             }
             pins.push(PinItem {
                 page: pin.get("page").and_then(Value::as_str).map(str::to_string),
-                label: pin.get("label").and_then(Value::as_str).unwrap_or("").to_string(),
+                label: pin
+                    .get("label")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_string(),
                 x,
                 y,
-                created_at: pin.get("createdAt").and_then(Value::as_str).map(str::to_string),
+                created_at: pin
+                    .get("createdAt")
+                    .and_then(Value::as_str)
+                    .map(str::to_string),
             });
         }
         out.push(MapItem {
@@ -955,7 +1004,9 @@ fn read_prompts(root: &Map<String, Value>, problems: &mut Vec<Problem>) -> Vec<P
         }
         out.push(PromptItem {
             description: item.string("description").unwrap_or_default(),
-            scope: item.string("scope").unwrap_or_else(|| "selection".to_string()),
+            scope: item
+                .string("scope")
+                .unwrap_or_else(|| "selection".to_string()),
             position: item.integer("position").unwrap_or(0),
             name,
             template,
@@ -978,7 +1029,10 @@ fn read_canvases(root: &Map<String, Value>, problems: &mut Vec<Problem>) -> Vec<
             item.error("title", "is required");
             continue;
         }
-        let data = item.value("data").cloned().unwrap_or_else(canvas::empty_data);
+        let data = item
+            .value("data")
+            .cloned()
+            .unwrap_or_else(canvas::empty_data);
         if let Err(e) = canvas::check_data(&data) {
             item.error("data", e.message);
             continue;
@@ -1008,8 +1062,21 @@ fn prepare(engine: &Engine, params: &Value) -> AppResult<Prepared> {
         }
     };
     let mut problems = Vec::new();
-    for field in ["pages", "books", "relationships", "assets", "maps", "prompts", "dictionary", "threads", "canvases"] {
-        if root.get(field).is_some_and(|v| !v.is_array() && !v.is_null()) {
+    for field in [
+        "pages",
+        "books",
+        "relationships",
+        "assets",
+        "maps",
+        "prompts",
+        "dictionary",
+        "threads",
+        "canvases",
+    ] {
+        if root
+            .get(field)
+            .is_some_and(|v| !v.is_array() && !v.is_null())
+        {
             problems.push(Problem {
                 severity: "error",
                 item: "the import".to_string(),
@@ -1029,7 +1096,13 @@ fn prepare(engine: &Engine, params: &Value) -> AppResult<Prepared> {
     let dictionary = root
         .get("dictionary")
         .and_then(Value::as_array)
-        .map(|words| words.iter().filter_map(Value::as_str).map(str::to_string).collect())
+        .map(|words| {
+            words
+                .iter()
+                .filter_map(Value::as_str)
+                .map(str::to_string)
+                .collect()
+        })
         .unwrap_or_default();
     let meta = root
         .get("meta")
@@ -1066,7 +1139,10 @@ fn names_scenes(infobox: &Value) -> bool {
     let fields = infobox.get("fields").and_then(Value::as_array);
     fields.into_iter().flatten().any(|field| {
         let changes = field.get("changes").and_then(Value::as_array);
-        changes.into_iter().flatten().any(|change| change.get("nodeId").is_some_and(Value::is_string))
+        changes
+            .into_iter()
+            .flatten()
+            .any(|change| change.get("nodeId").is_some_and(Value::is_string))
     })
 }
 
@@ -1098,9 +1174,15 @@ fn rewrite_doc(
     let Some(object) = node.as_object_mut() else {
         return;
     };
-    if matches!(object.get("type").and_then(Value::as_str), Some("image" | "video")) {
+    if matches!(
+        object.get("type").and_then(Value::as_str),
+        Some("image" | "video")
+    ) {
         if let Some(attrs) = object.get_mut("attrs").and_then(Value::as_object_mut) {
-            let current = attrs.get("assetId").and_then(Value::as_str).map(str::to_string);
+            let current = attrs
+                .get("assetId")
+                .and_then(Value::as_str)
+                .map(str::to_string);
             if let Some(current) = current {
                 match assets.get(&current) {
                     Some(real) => {
@@ -1149,7 +1231,9 @@ fn untouched_starter_page(conn: &Connection) -> AppResult<Option<String>> {
         return Ok(None);
     };
     let name: String = conn
-        .query_row("SELECT value FROM meta WHERE key = 'name'", [], |r| r.get(0))
+        .query_row("SELECT value FROM meta WHERE key = 'name'", [], |r| {
+            r.get(0)
+        })
         .optional()?
         .unwrap_or_default();
     let starter = content::extract(&pages::seed_home_doc(&name));
@@ -1272,13 +1356,20 @@ impl Run<'_> {
         missing.sort();
         missing.dedup();
         for id in missing {
-            self.warn(item, field, format!("a picture or video refers to an asset that does not exist: {id}"));
+            self.warn(
+                item,
+                field,
+                format!("a picture or video refers to an asset that does not exist: {id}"),
+            );
         }
     }
 
     /// Infobox pictures and page references follow the same changes as documents.
     fn finish_infobox(&mut self, infobox: &mut Value, item: &str) {
-        let image = infobox.get("imageAssetId").and_then(Value::as_str).map(str::to_string);
+        let image = infobox
+            .get("imageAssetId")
+            .and_then(Value::as_str)
+            .map(str::to_string);
         if let Some(image) = image {
             match self.asset_refs.get(&image) {
                 Some(real) => infobox["imageAssetId"] = json!(real),
@@ -1305,7 +1396,10 @@ impl Run<'_> {
                         .split(',')
                         .map(|name| {
                             let name = name.trim();
-                            renamed.get(&title_key(name)).cloned().unwrap_or_else(|| name.to_string())
+                            renamed
+                                .get(&title_key(name))
+                                .cloned()
+                                .unwrap_or_else(|| name.to_string())
                         })
                         .collect();
                     holder["value"] = json!(names.join(", "));
@@ -1336,7 +1430,13 @@ impl Run<'_> {
         }
         // The revision that holds it as it was, for undoing the import. The state it ends in
         // is added once the whole import is written. A second write keeps the first.
-        if self.report.undo.changes.iter().any(|c| c.kind == kind && c.id == id) {
+        if self
+            .report
+            .undo
+            .changes
+            .iter()
+            .any(|c| c.kind == kind && c.id == id)
+        {
             return Ok(());
         }
         let revision = revisions::snapshot(self.conn, kind, id, "import")?;
@@ -1414,16 +1514,24 @@ impl Run<'_> {
         let first_home = items.iter().position(|p| p.is_home);
         for extra in items.iter().filter(|p| p.is_home).skip(1) {
             let label = extra.label.clone();
-            self.warn(&label, "isHome", "Only one page can be the main page, so this stays an ordinary page.");
+            self.warn(
+                &label,
+                "isHome",
+                "Only one page can be the main page, so this stays an ordinary page.",
+            );
         }
         if let Some(starter) = untouched_starter_page(self.conn)? {
             let starter_key = title_key(STARTER_PAGE_TITLE);
-            let taker = first_home.or_else(|| items.iter().position(|p| title_key(&p.title) == starter_key));
+            let taker = first_home.or_else(|| {
+                items
+                    .iter()
+                    .position(|p| title_key(&p.title) == starter_key)
+            });
             if taker.is_some() {
                 remove_starter_page(self.conn, &starter)?;
-                self.report
-                    .notes
-                    .push("The imported main page takes the place of the empty starter page.".to_string());
+                self.report.notes.push(
+                    "The imported main page takes the place of the empty starter page.".to_string(),
+                );
             }
             return Ok(taker);
         }
@@ -1438,7 +1546,11 @@ impl Run<'_> {
                 .optional()?;
             if home_key.as_deref() != Some(title_key(&items[index].title).as_str()) {
                 let label = items[index].label.clone();
-                self.warn(&label, "isHome", "This project already has a main page, so this stays an ordinary page.");
+                self.warn(
+                    &label,
+                    "isHome",
+                    "This project already has a main page, so this stays an ordinary page.",
+                );
             }
         }
         Ok(None)
@@ -1481,7 +1593,8 @@ impl Run<'_> {
             ],
         )?;
         if item.local_only {
-            self.conn.execute("UPDATE pages SET local_only = 1 WHERE id = ?1", [&id])?;
+            self.conn
+                .execute("UPDATE pages SET local_only = 1 WHERE id = ?1", [&id])?;
         }
         self.made(KIND_PAGE, &id);
         Ok(id)
@@ -1576,7 +1689,8 @@ impl Run<'_> {
                 ("create", id)
             };
             if home_index == Some(index) {
-                self.conn.execute("UPDATE pages SET is_home = 1 WHERE id = ?1", [&id])?;
+                self.conn
+                    .execute("UPDATE pages SET is_home = 1 WHERE id = ?1", [&id])?;
             }
             if let Some(local) = &item.local_id {
                 self.page_refs.insert(local.clone(), id.clone());
@@ -1590,7 +1704,8 @@ impl Run<'_> {
             self.page_refs.insert(key, id.clone());
             if action != "skip" {
                 if let Some(target) = item.reveal_node.take() {
-                    self.pending_reveals.push((item.label.clone(), id.clone(), target));
+                    self.pending_reveals
+                        .push((item.label.clone(), id.clone(), target));
                 }
                 if changes_at_scenes {
                     self.pending_changes.push((item.label.clone(), id.clone()));
@@ -1615,8 +1730,11 @@ impl Run<'_> {
     /// details. Two threads in one file may share a name, and stay two.
     fn write_threads(&mut self, items: Vec<ThreadItem>) -> AppResult<()> {
         let existing: HashMap<String, String> = {
-            let mut stmt = self.conn.prepare("SELECT name, id FROM threads ORDER BY position DESC")?;
-            let rows = stmt.query_map([], |r| Ok((title_key(&r.get::<_, String>(0)?), r.get(1)?)))?;
+            let mut stmt = self
+                .conn
+                .prepare("SELECT name, id FROM threads ORDER BY position DESC")?;
+            let rows =
+                stmt.query_map([], |r| Ok((title_key(&r.get::<_, String>(0)?), r.get(1)?)))?;
             rows.collect::<Result<_, _>>()?
         };
         for item in items {
@@ -1686,8 +1804,11 @@ impl Run<'_> {
             return Ok(Some(id.clone()));
         }
         let existing: Option<String> = {
-            let mut stmt = self.conn.prepare("SELECT id, name FROM threads ORDER BY position")?;
-            let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
+            let mut stmt = self
+                .conn
+                .prepare("SELECT id, name FROM threads ORDER BY position")?;
+            let rows =
+                stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
             let mut found = None;
             for row in rows {
                 let (id, thread_name) = row?;
@@ -1726,13 +1847,15 @@ impl Run<'_> {
                     )?;
                 }
                 None => {
-                    let message = format!("no page is called \"{name}\", so the location was left empty");
+                    let message =
+                        format!("no page is called \"{name}\", so the location was left empty");
                     self.warn(&item.label, "location", message);
                 }
             }
         }
         if let Some(names) = &item.cast {
-            self.conn.execute("DELETE FROM node_cast WHERE node_id = ?1", [id])?;
+            self.conn
+                .execute("DELETE FROM node_cast WHERE node_id = ?1", [id])?;
             for name in names {
                 match self.resolve_page(name)? {
                     Some(page) => {
@@ -1742,14 +1865,16 @@ impl Run<'_> {
                         )?;
                     }
                     None => {
-                        let message = format!("no page is called \"{name}\", so it was left out of the cast");
+                        let message =
+                            format!("no page is called \"{name}\", so it was left out of the cast");
                         self.warn(&item.label, "cast", message);
                     }
                 }
             }
         }
         if let Some(references) = &item.threads {
-            self.conn.execute("DELETE FROM node_threads WHERE node_id = ?1", [id])?;
+            self.conn
+                .execute("DELETE FROM node_threads WHERE node_id = ?1", [id])?;
             for reference in references {
                 if let Some(thread) = self.thread_for(reference)? {
                     self.conn.execute(
@@ -1768,7 +1893,8 @@ impl Run<'_> {
         };
         let found = self.resolve_page(name)?;
         if found.is_none() {
-            let message = format!("no page is called \"{name}\", so the point of view was left empty");
+            let message =
+                format!("no page is called \"{name}\", so the point of view was left empty");
             self.warn(&item.label, "pov", message);
         }
         Ok(found)
@@ -1797,7 +1923,12 @@ impl Run<'_> {
                 status: item.status.clone(),
             },
         )?;
-        if self.report.undo.made_ids.contains(parent_id.unwrap_or(book_id)) {
+        if self
+            .report
+            .undo
+            .made_ids
+            .contains(parent_id.unwrap_or(book_id))
+        {
             self.report.undo.made_ids.insert(id.clone());
         } else {
             self.made(KIND_NODE, &id);
@@ -1821,7 +1952,8 @@ impl Run<'_> {
             ],
         )?;
         if item.local_only {
-            self.conn.execute("UPDATE nodes SET local_only = 1 WHERE id = ?1", [&id])?;
+            self.conn
+                .execute("UPDATE nodes SET local_only = 1 WHERE id = ?1", [&id])?;
         }
         self.write_scene_links(&id, &item)?;
         self.report.counts.nodes_created += 1;
@@ -1869,7 +2001,8 @@ impl Run<'_> {
         )?;
         // Only ever set: see `Item::local_only`.
         if item.local_only {
-            self.conn.execute("UPDATE nodes SET local_only = 1 WHERE id = ?1", [id])?;
+            self.conn
+                .execute("UPDATE nodes SET local_only = 1 WHERE id = ?1", [id])?;
         }
         self.write_scene_links(id, item)?;
         self.report.counts.nodes_updated += 1;
@@ -1903,9 +2036,12 @@ impl Run<'_> {
         let mut order = Vec::with_capacity(items.len());
         for mut item in items {
             let key = title_key(&item.title);
-            let found = existing.iter().enumerate().position(|(i, (_, kind, title))| {
-                !used[i] && *kind == item.kind && title_key(title) == key
-            });
+            let found = existing
+                .iter()
+                .enumerate()
+                .position(|(i, (_, kind, title))| {
+                    !used[i] && *kind == item.kind && title_key(title) == key
+                });
             let id = match found {
                 Some(index) => {
                     used[index] = true;
@@ -1935,7 +2071,10 @@ impl Run<'_> {
     /// The cover and any pictures in front and back matter follow the file's assets, and
     /// links follow any pages the rename policy changed.
     fn finish_publishing(&mut self, publishing: &mut Value, item: &str) {
-        let cover = publishing.get("coverAssetId").and_then(Value::as_str).map(str::to_string);
+        let cover = publishing
+            .get("coverAssetId")
+            .and_then(Value::as_str)
+            .map(str::to_string);
         if let Some(cover) = cover {
             match self.asset_refs.get(&cover) {
                 Some(real) => publishing["coverAssetId"] = json!(real),
@@ -1951,7 +2090,13 @@ impl Run<'_> {
                 }
             }
         }
-        for name in ["copyright", "dedication", "epigraph", "acknowledgments", "aboutAuthor"] {
+        for name in [
+            "copyright",
+            "dedication",
+            "epigraph",
+            "acknowledgments",
+            "aboutAuthor",
+        ] {
             if let Some(doc) = publishing.pointer_mut(&format!("/{name}/content")) {
                 if doc.is_object() {
                     self.finish_doc(doc, item, &format!("publishing.{name}.content"));
@@ -1974,11 +2119,23 @@ impl Run<'_> {
                               target_words = COALESCE(?3, target_words) WHERE id = ?4",
             params![book.subtitle, book.author, book.target_words, id],
         )?;
-        let updated = if created { book.updated_at.clone() } else { Some(db::now()) };
+        let updated = if created {
+            book.updated_at.clone()
+        } else {
+            Some(db::now())
+        };
         self.conn.execute(
             "UPDATE books SET created_at = COALESCE(?1, created_at),
                               updated_at = COALESCE(?2, updated_at) WHERE id = ?3",
-            params![if created { book.created_at.clone() } else { None }, updated, id],
+            params![
+                if created {
+                    book.created_at.clone()
+                } else {
+                    None
+                },
+                updated,
+                id
+            ],
         )?;
         for day in &book.writing_log {
             self.conn.execute(
@@ -2004,16 +2161,17 @@ impl Run<'_> {
         if items.iter().any(|b| b.into_book.is_none()) {
             if let Some(starter) = untouched_starter_book(self.conn)? {
                 remove_starter_book(self.conn, &starter)?;
-                self.report
-                    .notes
-                    .push("The imported books take the place of the empty starter book.".to_string());
+                self.report.notes.push(
+                    "The imported books take the place of the empty starter book.".to_string(),
+                );
             }
         }
         let existing: HashMap<String, String> = {
-            let mut stmt = self
-                .conn
-                .prepare("SELECT title, id FROM books WHERE deleted_at IS NULL ORDER BY position")?;
-            let rows = stmt.query_map([], |r| Ok((title_key(&r.get::<_, String>(0)?), r.get(1)?)))?;
+            let mut stmt = self.conn.prepare(
+                "SELECT title, id FROM books WHERE deleted_at IS NULL ORDER BY position",
+            )?;
+            let rows =
+                stmt.query_map([], |r| Ok((title_key(&r.get::<_, String>(0)?), r.get(1)?)))?;
             rows.collect::<Result<_, _>>()?
         };
         let mut taken: HashSet<String> = existing.keys().cloned().collect();
@@ -2023,7 +2181,8 @@ impl Run<'_> {
             let (chapters, scenes) = count_nodes(&book.children);
             let key = title_key(&book.title);
             let mut final_title = book.title.clone();
-            let (action, id): (&'static str, String) = if let Some(target) = book.into_book.clone() {
+            let (action, id): (&'static str, String) = if let Some(target) = book.into_book.clone()
+            {
                 let title: Option<String> = self
                     .conn
                     .query_row(
@@ -2099,8 +2258,11 @@ impl Run<'_> {
     /// Facts in an infobox can change at a scene, and by now that scene has its real id.
     fn apply_field_changes(&mut self) -> AppResult<()> {
         for (label, page_id) in std::mem::take(&mut self.pending_changes) {
-            let stored: String =
-                self.conn.query_row("SELECT infobox FROM pages WHERE id = ?1", [&page_id], |r| r.get(0))?;
+            let stored: String = self.conn.query_row(
+                "SELECT infobox FROM pages WHERE id = ?1",
+                [&page_id],
+                |r| r.get(0),
+            )?;
             let Ok(mut infobox) = serde_json::from_str::<Value>(&stored) else {
                 continue;
             };
@@ -2109,14 +2271,19 @@ impl Run<'_> {
             for (f, field) in fields.into_iter().flatten().enumerate() {
                 let changes = field.get_mut("changes").and_then(Value::as_array_mut);
                 for (c, change) in changes.into_iter().flatten().enumerate() {
-                    let Some(target) = change.get("nodeId").and_then(Value::as_str).map(str::to_string) else {
+                    let Some(target) = change
+                        .get("nodeId")
+                        .and_then(Value::as_str)
+                        .map(str::to_string)
+                    else {
                         continue;
                     };
                     match self.resolve_node(&target)? {
                         Some(real) => change["nodeId"] = json!(real),
                         None => {
                             change["nodeId"] = Value::Null;
-                            missing.push((format!("infobox.fields[{f}].changes[{c}].nodeId"), target));
+                            missing
+                                .push((format!("infobox.fields[{f}].changes[{c}].nodeId"), target));
                         }
                     }
                 }
@@ -2126,7 +2293,11 @@ impl Run<'_> {
                 params![infobox.to_string(), page_id],
             )?;
             for (field, target) in missing {
-                self.warn(&label, &field, format!("no scene has the id \"{target}\", so this change no longer names one"));
+                self.warn(
+                    &label,
+                    &field,
+                    format!("no scene has the id \"{target}\", so this change no longer names one"),
+                );
             }
         }
         Ok(())
@@ -2157,8 +2328,13 @@ impl Run<'_> {
             let from = self.resolve_page(&item.from)?;
             let to = self.resolve_page(&item.to)?;
             let (Some(from), Some(to)) = (&from, &to) else {
-                let (field, name) = if from.is_none() { ("from", &item.from) } else { ("to", &item.to) };
-                let message = format!("no page is called \"{name}\", so this relationship was left out");
+                let (field, name) = if from.is_none() {
+                    ("from", &item.from)
+                } else {
+                    ("to", &item.to)
+                };
+                let message =
+                    format!("no page is called \"{name}\", so this relationship was left out");
                 self.warn(&item.label, field, message);
                 self.report.counts.relationships_skipped += 1;
                 continue;
@@ -2205,7 +2381,8 @@ impl Run<'_> {
                 Some(name) => {
                     let found = self.resolve_page(name)?;
                     if found.is_none() {
-                        let message = format!("no page is called \"{name}\", so this pin links to nothing");
+                        let message =
+                            format!("no page is called \"{name}\", so this pin links to nothing");
                         self.warn(&item.label, "pins", message);
                     }
                     found
@@ -2231,8 +2408,11 @@ impl Run<'_> {
 
     fn write_maps(&mut self, items: Vec<MapItem>) -> AppResult<()> {
         let mut existing: HashMap<String, String> = {
-            let mut stmt = self.conn.prepare("SELECT title, id FROM maps WHERE deleted_at IS NULL")?;
-            let rows = stmt.query_map([], |r| Ok((title_key(&r.get::<_, String>(0)?), r.get(1)?)))?;
+            let mut stmt = self
+                .conn
+                .prepare("SELECT title, id FROM maps WHERE deleted_at IS NULL")?;
+            let rows =
+                stmt.query_map([], |r| Ok((title_key(&r.get::<_, String>(0)?), r.get(1)?)))?;
             rows.collect::<Result<_, _>>()?
         };
         let mut taken: HashSet<String> = existing.keys().cloned().collect();
@@ -2255,7 +2435,8 @@ impl Run<'_> {
                     self.report.counts.maps_skipped += 1;
                 }
                 (Some(id), Policy::Overwrite) => {
-                    self.conn.execute("DELETE FROM map_pins WHERE map_id = ?1", [&id])?;
+                    self.conn
+                        .execute("DELETE FROM map_pins WHERE map_id = ?1", [&id])?;
                     self.conn.execute(
                         "UPDATE maps SET asset_id = COALESCE(?1, asset_id), updated_at = ?2 WHERE id = ?3",
                         params![asset, db::now(), id],
@@ -2300,7 +2481,10 @@ impl Run<'_> {
             let Some(file) = node.get("file").and_then(Value::as_str) else {
                 continue;
             };
-            let Some((kind, id)) = file.strip_prefix("lorecraft:").and_then(|rest| rest.split_once('/')) else {
+            let Some((kind, id)) = file
+                .strip_prefix("lorecraft:")
+                .and_then(|rest| rest.split_once('/'))
+            else {
                 continue;
             };
             let real = match kind {
@@ -2318,7 +2502,9 @@ impl Run<'_> {
 
     fn write_canvases(&mut self, items: Vec<CanvasItem>) -> AppResult<()> {
         let mut existing: HashMap<String, String> = {
-            let mut stmt = self.conn.prepare("SELECT title_key, id FROM canvases WHERE deleted_at IS NULL")?;
+            let mut stmt = self
+                .conn
+                .prepare("SELECT title_key, id FROM canvases WHERE deleted_at IS NULL")?;
             let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
             rows.collect::<Result<_, _>>()?
         };
@@ -2575,7 +2761,11 @@ mod tests {
     }
 
     fn make_existing_page(engine: &Engine, title: &str, text: &str) -> Value {
-        let created = call(engine, "pages.create", json!({ "title": title, "categories": ["Old"] }));
+        let created = call(
+            engine,
+            "pages.create",
+            json!({ "title": title, "categories": ["Old"] }),
+        );
         call(
             engine,
             "pages.update",
@@ -2679,12 +2869,21 @@ mod tests {
         assert_eq!(back["scenes"][0]["title"], "The Gate");
 
         let books = call(&engine, "books.list", json!({}));
-        assert_eq!(books.as_array().unwrap().len(), 1, "the empty starter book is replaced");
+        assert_eq!(
+            books.as_array().unwrap().len(),
+            1,
+            "the empty starter book is replaced"
+        );
         assert_eq!(books[0]["title"], "The Silver Road");
         assert_eq!(books[0]["author"], "A. Writer");
         assert_eq!(books[0]["targetWords"], 90000);
         let tree = call(&engine, "nodes.tree", json!({ "bookId": books[0]["id"] }));
-        let scene = tree.as_array().unwrap().iter().find(|n| n["title"] == "The Gate").unwrap();
+        let scene = tree
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["title"] == "The Gate")
+            .unwrap();
         assert_eq!(scene["povPageId"], aria["id"]);
         assert_eq!(scene["status"], "revised");
         assert_eq!(scene["storyDate"], "1 Frost 1220");
@@ -2714,28 +2913,52 @@ mod tests {
             ],
             "edges": []
         });
-        let report = apply(&engine, json!({
-            "pages": [{ "id": "in-file-aria", "title": "Aria", "content": doc("Hi") }],
-            "canvases": [{ "title": "Plot", "data": data }],
-        }));
+        let report = apply(
+            &engine,
+            json!({
+                "pages": [{ "id": "in-file-aria", "title": "Aria", "content": doc("Hi") }],
+                "canvases": [{ "title": "Plot", "data": data }],
+            }),
+        );
         assert_eq!(report["counts"]["canvasesCreated"], 1);
         let aria = page(&engine, "Aria");
         let snap = call(&engine, "snapshot.get", json!({}));
         let nodes = &snap["canvases"][0]["data"]["nodes"];
-        assert_eq!(nodes[0]["file"], format!("lorecraft:page/{}", aria["id"].as_str().unwrap()));
-        assert_eq!(nodes[1]["file"], "lorecraft:page/unknown", "an unknown link is kept as it was");
+        assert_eq!(
+            nodes[0]["file"],
+            format!("lorecraft:page/{}", aria["id"].as_str().unwrap())
+        );
+        assert_eq!(
+            nodes[1]["file"], "lorecraft:page/unknown",
+            "an unknown link is kept as it was"
+        );
 
         // Again with the same title: skip leaves one, rename makes a second.
-        let again = apply(&engine, json!({ "canvases": [{ "title": "Plot", "data": data }] }));
+        let again = apply(
+            &engine,
+            json!({ "canvases": [{ "title": "Plot", "data": data }] }),
+        );
         assert_eq!(again["counts"]["canvasesSkipped"], 1);
-        let renamed = apply(&engine, json!({ "policy": "rename", "canvases": [{ "title": "Plot" }] }));
+        let renamed = apply(
+            &engine,
+            json!({ "policy": "rename", "canvases": [{ "title": "Plot" }] }),
+        );
         assert_eq!(renamed["counts"]["canvasesCreated"], 1);
-        assert_eq!(call(&engine, "canvases.list", json!({})).as_array().unwrap().len(), 2);
+        assert_eq!(
+            call(&engine, "canvases.list", json!({}))
+                .as_array()
+                .unwrap()
+                .len(),
+            2
+        );
 
         // A file from before canvases has none, and a bad one is refused.
         let old = apply(&engine, json!({ "pages": [] }));
         assert_eq!(old["counts"]["canvasesCreated"], 0);
-        let bad = apply(&engine, json!({ "canvases": [{ "title": "X", "data": { "nodes": 1 } }] }));
+        let bad = apply(
+            &engine,
+            json!({ "canvases": [{ "title": "X", "data": { "nodes": 1 } }] }),
+        );
         assert_eq!(bad["applied"], false);
     }
 
@@ -2751,7 +2974,10 @@ mod tests {
         );
         let infobox = page(&engine, "A")["infobox"].clone();
         assert_eq!(infobox["template"], "hero");
-        assert_eq!(infobox["fields"][0], json!({ "key": "born", "label": "born", "kind": "text", "value": "1204", "pinned": true }));
+        assert_eq!(
+            infobox["fields"][0],
+            json!({ "key": "born", "label": "born", "kind": "text", "value": "1204", "pinned": true })
+        );
     }
 
     #[test]
@@ -2776,19 +3002,45 @@ mod tests {
                 }]
             }),
         );
-        assert!(report["problems"].as_array().unwrap().iter().any(|p| p["field"] == "publishing.coverAssetId"));
+        assert!(report["problems"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|p| p["field"] == "publishing.coverAssetId"));
         let books = call(&engine, "books.list", json!({}));
-        let book = books.as_array().unwrap().iter().find(|b| b["title"] == "Published").unwrap();
+        let book = books
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|b| b["title"] == "Published")
+            .unwrap();
         let cover = book["publishing"]["coverAssetId"].as_str().unwrap();
         assert_eq!(book["publishing"]["isbn"], "9781234567897");
-        assert_eq!(book["publishing"]["dedication"]["content"]["content"][0]["attrs"]["assetId"], cover);
-        let lost = books.as_array().unwrap().iter().find(|b| b["title"] == "Lost cover").unwrap();
+        assert_eq!(
+            book["publishing"]["dedication"]["content"]["content"][0]["attrs"]["assetId"],
+            cover
+        );
+        let lost = books
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|b| b["title"] == "Lost cover")
+            .unwrap();
         assert!(lost["publishing"].get("coverAssetId").is_none());
 
         let snapshot = call(&engine, "snapshot.get", json!({}));
-        let same = snapshot["books"].as_array().unwrap().iter().find(|b| b["title"] == "Published").unwrap();
+        let same = snapshot["books"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|b| b["title"] == "Published")
+            .unwrap();
         assert_eq!(same["publishing"]["isbn"], "9781234567897");
-        assert!(snapshot["assets"].as_array().unwrap().iter().any(|a| a["id"] == cover));
+        assert!(snapshot["assets"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|a| a["id"] == cover));
     }
 
     #[test]
@@ -2822,13 +3074,23 @@ mod tests {
         );
         assert_eq!(report["counts"]["threadsCreated"], 3);
         let problems = report["problems"].as_array().unwrap();
-        assert!(problems.iter().any(|p| p["field"] == "cast" && p["message"].as_str().unwrap().contains("Nobody")));
-        assert!(problems.iter().any(|p| p["field"] == "location" && p["message"].as_str().unwrap().contains("Nowhere")));
+        assert!(problems
+            .iter()
+            .any(|p| p["field"] == "cast" && p["message"].as_str().unwrap().contains("Nobody")));
+        assert!(problems.iter().any(
+            |p| p["field"] == "location" && p["message"].as_str().unwrap().contains("Nowhere")
+        ));
 
         let snap = call(&engine, "snapshot.get", json!({}));
         let threads = snap["threads"].as_array().unwrap();
-        let main = threads.iter().find(|t| t["name"] == "The Long Road").unwrap();
-        assert_eq!(main["id"], "t-main", "the file's id is kept while it is free");
+        let main = threads
+            .iter()
+            .find(|t| t["name"] == "The Long Road")
+            .unwrap();
+        assert_eq!(
+            main["id"], "t-main",
+            "the file's id is kept while it is free"
+        );
         assert_eq!(main["color"], "green");
         assert_eq!(main["description"], "Home again.");
         assert_eq!(main["position"], 3);
@@ -2836,14 +3098,34 @@ mod tests {
         assert_eq!(threads.len(), 3);
 
         let page_id = |title: &str| page(&engine, title)["id"].clone();
-        let scene = snap["nodes"].as_array().unwrap().iter().find(|n| n["title"] == "S").unwrap();
+        let scene = snap["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["title"] == "S")
+            .unwrap();
         assert_eq!(scene["locationPageId"], page_id("Silver Gate"));
-        let mut cast: Vec<_> = scene["castPageIds"].as_array().unwrap().clone().into_iter().map(|v| v.as_str().unwrap().to_string()).collect();
+        let mut cast: Vec<_> = scene["castPageIds"]
+            .as_array()
+            .unwrap()
+            .clone()
+            .into_iter()
+            .map(|v| v.as_str().unwrap().to_string())
+            .collect();
         cast.sort();
-        let mut expected = vec![page_id("Aria Vale").as_str().unwrap().to_string(), page_id("Dorn").as_str().unwrap().to_string()];
+        let mut expected = vec![
+            page_id("Aria Vale").as_str().unwrap().to_string(),
+            page_id("Dorn").as_str().unwrap().to_string(),
+        ];
         expected.sort();
         assert_eq!(cast, expected);
-        let links: Vec<_> = snap["nodeThreads"].as_array().unwrap().iter().filter(|l| l["nodeId"] == scene["id"]).map(|l| l["threadId"].clone()).collect();
+        let links: Vec<_> = snap["nodeThreads"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|l| l["nodeId"] == scene["id"])
+            .map(|l| l["threadId"].clone())
+            .collect();
         assert_eq!(links.len(), 3);
         assert!(links.contains(&main["id"]));
         assert!(links.contains(&rivals["id"]));
@@ -2852,20 +3134,32 @@ mod tests {
     #[test]
     fn threads_follow_the_conflict_policy_and_never_double() {
         let (engine, _dir) = project();
-        call(&engine, "threads.create", json!({ "name": "The Long Road", "color": "red", "description": "Old words." }));
-        let payload = |policy: &str| json!({
-            "policy": policy,
-            "threads": [{ "id": "elsewhere", "name": "the long road", "color": "green", "description": "New words." }],
-            "books": [{ "title": "B", "children": [{ "kind": "chapter", "title": "C", "children": [
-                { "kind": "scene", "title": "S", "threads": ["elsewhere"] }
-            ] }] }]
-        });
+        call(
+            &engine,
+            "threads.create",
+            json!({ "name": "The Long Road", "color": "red", "description": "Old words." }),
+        );
+        let payload = |policy: &str| {
+            json!({
+                "policy": policy,
+                "threads": [{ "id": "elsewhere", "name": "the long road", "color": "green", "description": "New words." }],
+                "books": [{ "title": "B", "children": [{ "kind": "chapter", "title": "C", "children": [
+                    { "kind": "scene", "title": "S", "threads": ["elsewhere"] }
+                ] }] }]
+            })
+        };
         let report = apply(&engine, payload("skip"));
         assert_eq!(report["counts"]["threadsCreated"], 0);
         let snap = call(&engine, "snapshot.get", json!({}));
         assert_eq!(snap["threads"].as_array().unwrap().len(), 1);
-        assert_eq!(snap["threads"][0]["color"], "red", "skip leaves what is here");
-        assert_eq!(snap["nodeThreads"][0]["threadId"], snap["threads"][0]["id"], "and the scene joins the thread already here");
+        assert_eq!(
+            snap["threads"][0]["color"], "red",
+            "skip leaves what is here"
+        );
+        assert_eq!(
+            snap["nodeThreads"][0]["threadId"], snap["threads"][0]["id"],
+            "and the scene joins the thread already here"
+        );
 
         apply(&engine, payload("overwrite"));
         let snap = call(&engine, "snapshot.get", json!({}));
@@ -2881,40 +3175,74 @@ mod tests {
         let old = make_existing_page(&engine, "Aria", "Old life.");
         let edited = make_existing_page(&engine, "Gate", "Old gate.");
         let book = |scenes: Value| json!({ "title": "B", "children": [{ "kind": "chapter", "title": "C", "children": scenes }] });
-        apply(&engine, json!({ "books": [book(json!([
+        apply(
+            &engine,
+            json!({ "books": [book(json!([
             { "kind": "scene", "title": "S", "content": doc("First draft.") },
             { "kind": "scene", "title": "Gone", "content": doc("Cut later.") },
-        ]))] }));
-        let report = apply(&engine, json!({
-            "policy": "overwrite",
-            "pages": [
-                { "title": "Aria", "content": doc("New life.") },
-                { "title": "Gate", "content": doc("New gate.") },
-                { "title": "Brand new", "content": doc("Fresh.") },
-            ],
-            "books": [book(json!([
-                { "kind": "scene", "title": "S", "content": doc("Second draft.") },
-                { "kind": "scene", "title": "Added", "content": doc("More.") },
-            ]))],
-        }));
+        ]))] }),
+        );
+        let report = apply(
+            &engine,
+            json!({
+                "policy": "overwrite",
+                "pages": [
+                    { "title": "Aria", "content": doc("New life.") },
+                    { "title": "Gate", "content": doc("New gate.") },
+                    { "title": "Brand new", "content": doc("Fresh.") },
+                ],
+                "books": [book(json!([
+                    { "kind": "scene", "title": "S", "content": doc("Second draft.") },
+                    { "kind": "scene", "title": "Added", "content": doc("More.") },
+                ]))],
+            }),
+        );
         let undo = report["undo"].clone();
         assert_eq!(undo["changes"].as_array().unwrap().len(), 3, "{undo}");
         // The writer keeps working on one page after the import.
-        call(&engine, "pages.update", json!({ "id": edited["id"], "patch": { "content": doc("New gate, mine.") } }));
+        call(
+            &engine,
+            "pages.update",
+            json!({ "id": edited["id"], "patch": { "content": doc("New gate, mine.") } }),
+        );
 
         let undone = call(&engine, "revisions.undo", undo);
         assert_eq!(undone["restored"], 2);
         assert_eq!(undone["kept"][0]["title"], "Gate");
-        assert_eq!(call(&engine, "pages.get", json!({ "id": old["id"] }))["content"], doc("Old life."));
-        assert_eq!(call(&engine, "pages.get", json!({ "id": edited["id"] }))["content"], doc("New gate, mine."));
+        assert_eq!(
+            call(&engine, "pages.get", json!({ "id": old["id"] }))["content"],
+            doc("Old life.")
+        );
+        assert_eq!(
+            call(&engine, "pages.get", json!({ "id": edited["id"] }))["content"],
+            doc("New gate, mine.")
+        );
         let snap = call(&engine, "snapshot.get", json!({}));
-        let live = |title: &str| snap["nodes"].as_array().unwrap().iter().find(|n| n["title"] == title).cloned();
+        let live = |title: &str| {
+            snap["nodes"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|n| n["title"] == title)
+                .cloned()
+        };
         assert_eq!(live("S").unwrap()["content"], doc("First draft."));
-        assert!(live("Added").is_none(), "what the import made is in the trash");
+        assert!(
+            live("Added").is_none(),
+            "what the import made is in the trash"
+        );
         assert!(live("Gone").is_some(), "what it removed is back");
-        assert!(snap["pages"].as_array().unwrap().iter().all(|p| p["title"] != "Brand new"));
+        assert!(snap["pages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|p| p["title"] != "Brand new"));
         let trash = call(&engine, "pages.list", json!({ "deleted": true }));
-        assert!(trash.as_array().unwrap().iter().any(|p| p["title"] == "Brand new"));
+        assert!(trash
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|p| p["title"] == "Brand new"));
     }
 
     #[test]
@@ -2922,24 +3250,43 @@ mod tests {
         let (engine, _dir) = project();
         let scene = |extra: Value| {
             let mut fields = json!({ "kind": "scene", "title": "S" });
-            fields.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+            fields
+                .as_object_mut()
+                .unwrap()
+                .extend(extra.as_object().unwrap().clone());
             json!({
                 "policy": "overwrite",
                 "books": [{ "title": "B", "children": [{ "kind": "chapter", "title": "C", "children": [fields] }] }]
             })
         };
-        apply(&engine, json!({ "pages": [{ "title": "Aria" }, { "title": "Gate" }] }));
-        apply(&engine, scene(json!({ "location": "Gate", "cast": ["Aria"], "threads": ["Road"] })));
+        apply(
+            &engine,
+            json!({ "pages": [{ "title": "Aria" }, { "title": "Gate" }] }),
+        );
+        apply(
+            &engine,
+            scene(json!({ "location": "Gate", "cast": ["Aria"], "threads": ["Road"] })),
+        );
         apply(&engine, scene(json!({ "synopsis": "No links here." })));
         let snap = call(&engine, "snapshot.get", json!({}));
-        let node = snap["nodes"].as_array().unwrap().iter().find(|n| n["title"] == "S").unwrap();
+        let node = snap["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["title"] == "S")
+            .unwrap();
         assert!(node["locationPageId"].is_string());
         assert_eq!(node["castPageIds"].as_array().unwrap().len(), 1);
         assert_eq!(snap["nodeThreads"].as_array().unwrap().len(), 1);
 
         apply(&engine, scene(json!({ "cast": [], "threads": [] })));
         let snap = call(&engine, "snapshot.get", json!({}));
-        let node = snap["nodes"].as_array().unwrap().iter().find(|n| n["title"] == "S").unwrap();
+        let node = snap["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["title"] == "S")
+            .unwrap();
         assert_eq!(node["castPageIds"], json!([]), "an empty list clears them");
         assert_eq!(snap["nodeThreads"], json!([]));
     }
@@ -2966,25 +3313,52 @@ mod tests {
                 ] }] }]
             }),
         );
-        assert!(report["problems"].as_array().unwrap().iter().any(|p| p["field"] == "infobox.fields[0].changes[2].nodeId"));
+        assert!(report["problems"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|p| p["field"] == "infobox.fields[0].changes[2].nodeId"));
         let snap = call(&engine, "snapshot.get", json!({}));
-        let scene = snap["nodes"].as_array().unwrap().iter().find(|n| n["title"] == "S").unwrap();
+        let scene = snap["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["title"] == "S")
+            .unwrap();
         assert_ne!(scene["id"], "scene-in-file");
         let changes = page(&engine, "Aria")["infobox"]["fields"][0]["changes"].clone();
         assert_eq!(changes[0]["nodeId"], scene["id"]);
         assert_eq!(changes[0]["note"], "The long night.");
         assert_eq!(changes[1], json!({ "date": "Year 12", "value": "White" }));
-        assert_eq!(changes[2]["nodeId"], Value::Null, "a scene that is gone is not pointed at");
+        assert_eq!(
+            changes[2]["nodeId"],
+            Value::Null,
+            "a scene that is gone is not pointed at"
+        );
         assert_eq!(changes[2]["date"], "Year 9");
     }
 
     #[test]
     fn a_book_keeps_its_publishing_details() {
         let (engine, _dir) = project();
-        let id = call(&engine, "books.list", json!({}))[0]["id"].as_str().unwrap().to_string();
-        call(&engine, "books.update", json!({ "id": id, "patch": { "publishing": { "series": "The Vale", "seriesNumber": "2" } } }));
-        assert_eq!(call(&engine, "books.list", json!({}))[0]["publishing"]["series"], "The Vale");
-        let refused = dispatch(&engine, "books.update", json!({ "id": id, "patch": { "publishing": "words" } }));
+        let id = call(&engine, "books.list", json!({}))[0]["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        call(
+            &engine,
+            "books.update",
+            json!({ "id": id, "patch": { "publishing": { "series": "The Vale", "seriesNumber": "2" } } }),
+        );
+        assert_eq!(
+            call(&engine, "books.list", json!({}))[0]["publishing"]["series"],
+            "The Vale"
+        );
+        let refused = dispatch(
+            &engine,
+            "books.update",
+            json!({ "id": id, "patch": { "publishing": "words" } }),
+        );
         assert_eq!(refused.unwrap_err().code, "INVALID");
     }
 
@@ -3006,7 +3380,10 @@ mod tests {
         assert_eq!(preview["counts"]["pagesOverwritten"], 1);
         assert_eq!(preview["counts"]["pagesCreated"], 1);
         assert_eq!(preview["items"][0]["action"], "overwrite");
-        assert!(preview["items"][0].get("id").is_none(), "a dry run has no real ids");
+        assert!(
+            preview["items"][0].get("id").is_none(),
+            "a dry run has no real ids"
+        );
 
         assert_eq!(fingerprint(&engine), before);
         assert!(!engine.status().dirty, "a preview changes nothing");
@@ -3045,8 +3422,14 @@ mod tests {
         assert_eq!(report["items"][1]["action"], "rename");
         assert_eq!(report["items"][1]["finalTitle"], "Silver Vale (3)");
 
-        assert_eq!(page(&engine, "Silver Vale")["content"], doc("Someone else's valley."));
-        assert_eq!(page(&engine, "Silver Vale (3)")["content"], doc("A cold valley."));
+        assert_eq!(
+            page(&engine, "Silver Vale")["content"],
+            doc("Someone else's valley.")
+        );
+        assert_eq!(
+            page(&engine, "Silver Vale (3)")["content"],
+            doc("A cold valley.")
+        );
         let aria = page(&engine, "Aria Vale");
         assert_eq!(
             aria["content"]["content"][0]["content"][0]["marks"][0]["attrs"]["target"],
@@ -3063,19 +3446,29 @@ mod tests {
         let mut payload = world();
         payload["policy"] = json!("overwrite");
         // A file need not mention everything. What it leaves out stays.
-        payload["pages"][0].as_object_mut().unwrap().remove("categories");
+        payload["pages"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("categories");
         let report = apply(&engine, payload);
         assert_eq!(report["counts"]["pagesOverwritten"], 1);
         assert_eq!(report["counts"]["revisionsTaken"], 1);
 
         let aria = page(&engine, "Aria Vale");
-        assert_eq!(aria["id"], existing["id"], "the same page, so its links and history stay");
+        assert_eq!(
+            aria["id"], existing["id"],
+            "the same page, so its links and history stay"
+        );
         assert_eq!(aria["status"], "canon");
         assert_eq!(aria["categories"], json!(["Old"]));
         let text = aria["content"]["content"][0]["content"][0]["text"].clone();
         assert_eq!(text, "the Vale");
 
-        let history = call(&engine, "revisions.list", json!({ "kind": "page", "id": aria["id"] }));
+        let history = call(
+            &engine,
+            "revisions.list",
+            json!({ "kind": "page", "id": aria["id"] }),
+        );
         assert_eq!(history[0]["reason"], "import");
         let saved = call(&engine, "revisions.get", json!({ "id": history[0]["id"] }));
         assert_eq!(saved["content"], doc("Old text."));
@@ -3102,9 +3495,22 @@ mod tests {
         assert_eq!(report["counts"]["nodesUpdated"], 5);
         assert_eq!(report["counts"]["nodesRemoved"], 0);
         let after = fingerprint(&engine);
-        assert_eq!(after["pages"].as_array().unwrap().len(), before["pages"].as_array().unwrap().len());
-        assert_eq!(after["nodes"].as_array().unwrap().len(), before["nodes"].as_array().unwrap().len());
-        let ids = |v: &Value| -> Vec<Value> { v["nodes"].as_array().unwrap().iter().map(|n| n["id"].clone()).collect() };
+        assert_eq!(
+            after["pages"].as_array().unwrap().len(),
+            before["pages"].as_array().unwrap().len()
+        );
+        assert_eq!(
+            after["nodes"].as_array().unwrap().len(),
+            before["nodes"].as_array().unwrap().len()
+        );
+        let ids = |v: &Value| -> Vec<Value> {
+            v["nodes"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|n| n["id"].clone())
+                .collect()
+        };
         assert_eq!(ids(&after), ids(&before), "scenes keep their identity");
         assert_eq!(after["relationships"], before["relationships"]);
     }
@@ -3116,8 +3522,20 @@ mod tests {
         let books = call(&engine, "books.list", json!({}));
         let book = books[0]["id"].clone();
         let tree = call(&engine, "nodes.tree", json!({ "bookId": book }));
-        let gate = tree.as_array().unwrap().iter().find(|n| n["title"] == "The Gate").unwrap().clone();
-        let empty = tree.as_array().unwrap().iter().find(|n| n["title"] == "Empty").unwrap().clone();
+        let gate = tree
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["title"] == "The Gate")
+            .unwrap()
+            .clone();
+        let empty = tree
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["title"] == "Empty")
+            .unwrap()
+            .clone();
 
         let report = apply(
             &engine,
@@ -3134,19 +3552,33 @@ mod tests {
             }),
         );
         assert_eq!(report["counts"]["booksOverwritten"], 1);
-        assert_eq!(report["counts"]["nodesRemoved"], 1, "the interlude went away");
+        assert_eq!(
+            report["counts"]["nodesRemoved"], 1,
+            "the interlude went away"
+        );
         assert_eq!(report["counts"]["revisionsTaken"], 1);
 
         let tree = call(&engine, "nodes.tree", json!({ "bookId": book }));
         let list = tree.as_array().unwrap();
         let gate_now = list.iter().find(|n| n["id"] == gate["id"]).unwrap();
         assert_eq!(gate_now["position"], 1, "the file's order wins");
-        assert_eq!(call(&engine, "nodes.get", json!({ "id": gate["id"] }))["content"], doc("Rewritten."));
+        assert_eq!(
+            call(&engine, "nodes.get", json!({ "id": gate["id"] }))["content"],
+            doc("Rewritten.")
+        );
         assert!(!list.iter().any(|n| n["id"] == empty["id"]));
         let trash = call(&engine, "nodes.trash", json!({ "bookId": book }));
-        assert!(trash.as_array().unwrap().iter().any(|n| n["title"] == "Empty"));
+        assert!(trash
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|n| n["title"] == "Empty"));
 
-        let history = call(&engine, "revisions.list", json!({ "kind": "node", "id": gate["id"] }));
+        let history = call(
+            &engine,
+            "revisions.list",
+            json!({ "kind": "node", "id": gate["id"] }),
+        );
         assert_eq!(history[0]["reason"], "import");
         let saved = call(&engine, "revisions.get", json!({ "id": history[0]["id"] }));
         assert_eq!(saved["contentText"], "Aria Vale rode to the gate.");
@@ -3167,8 +3599,14 @@ mod tests {
         assert_eq!(status["item"], "pages[1] \"Silver Vale\"");
         assert!(status["message"].as_str().unwrap().contains("published"));
         let kind = problems.iter().find(|p| p["field"] == "kind").unwrap();
-        assert!(kind["item"].as_str().unwrap().contains("children[1]"), "{kind}");
-        assert!(kind["message"].as_str().unwrap().contains("a scene cannot go inside"));
+        assert!(
+            kind["item"].as_str().unwrap().contains("children[1]"),
+            "{kind}"
+        );
+        assert!(kind["message"]
+            .as_str()
+            .unwrap()
+            .contains("a scene cannot go inside"));
 
         assert_eq!(fingerprint(&engine), before);
         assert!(call(&engine, "pages.getByTitle", json!({ "title": "Aria Vale" })).is_null());
@@ -3176,7 +3614,11 @@ mod tests {
         // A preview shows the same problems, and what the valid part would do.
         let preview = call(&engine, "import.preview", payload);
         assert_eq!(preview["counts"]["pagesCreated"], 1);
-        assert!(preview["problems"].as_array().unwrap().iter().any(|p| p["field"] == "status"));
+        assert!(preview["problems"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|p| p["field"] == "status"));
     }
 
     #[test]
@@ -3228,7 +3670,10 @@ mod tests {
         assert!(has("Bad Mark", "content"));
         assert!(has("Bad Box", "infobox.fields[0].key"));
         assert!(has("Bad Box", "infobox.fields[1].kind"));
-        assert!(has("pages[8]", "title"), "a repeated title names the later page");
+        assert!(
+            has("pages[8]", "title"),
+            "a repeated title names the later page"
+        );
         assert!(has("books[0]", "title"));
         assert!(has("children[0]", "kind"), "a scene at the top level");
         assert!(has("children[1]", "kind"), "an unknown kind");
@@ -3238,7 +3683,11 @@ mod tests {
         assert!(has("assets[0]", "mime"));
         assert!(has("assets[1]", "base64"));
         assert!(has("maps[0]", "pins[0]"));
-        assert!(!call(&engine, "pages.titles", json!({})).as_array().unwrap().iter().any(|p| p["title"] == "Twice"));
+        assert!(!call(&engine, "pages.titles", json!({}))
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|p| p["title"] == "Twice"));
     }
 
     #[test]
@@ -3273,7 +3722,12 @@ mod tests {
         assert!(error.message.contains("simulated failure"), "{error}");
 
         assert_eq!(fingerprint(&engine), before, "nothing changed");
-        assert!(call(&engine, "pages.getByTitle", json!({ "title": "Silver Vale" })).is_null());
+        assert!(call(
+            &engine,
+            "pages.getByTitle",
+            json!({ "title": "Silver Vale" })
+        )
+        .is_null());
         assert_eq!(page(&engine, "Aria Vale")["content"], doc("Old text."));
         let revisions_after = call(
             &engine,
@@ -3281,8 +3735,14 @@ mod tests {
             json!({ "kind": "page", "id": before["pages"][0]["id"] }),
         );
         assert_eq!(revisions_after, revisions_before, "the checkpoint went too");
-        assert!(call(&engine, "search.query", json!({ "q": "valley" })).as_array().unwrap().is_empty());
-        assert!(!engine.status().dirty, "a failed import does not dirty a clean project");
+        assert!(call(&engine, "search.query", json!({ "q": "valley" }))
+            .as_array()
+            .unwrap()
+            .is_empty());
+        assert!(
+            !engine.status().dirty,
+            "a failed import does not dirty a clean project"
+        );
     }
 
     #[test]
@@ -3314,7 +3774,14 @@ mod tests {
             .inspect(|p| assert_eq!(p["severity"], "warning"))
             .map(|p| p["field"].as_str().unwrap())
             .collect();
-        for expected in ["revealNodeId", "createdAt", "content", "infobox.imageAssetId", "pov", "to"] {
+        for expected in [
+            "revealNodeId",
+            "createdAt",
+            "content",
+            "infobox.imageAssetId",
+            "pov",
+            "to",
+        ] {
             assert!(fields.contains(&expected), "{expected} in {fields:?}");
         }
     }
@@ -3334,7 +3801,10 @@ mod tests {
         assert_eq!(info["width"], 10);
         assert_eq!(info["mime"], "image/png");
         assert_eq!(info["sha256"].as_str().unwrap().len(), 64);
-        assert_eq!(page(&engine, "With Image")["infobox"]["imageAssetId"], "pic");
+        assert_eq!(
+            page(&engine, "With Image")["infobox"]["imageAssetId"],
+            "pic"
+        );
 
         // The same bytes under another key are reused, and the document follows.
         let image2 = json!({ "type": "doc", "content": [{ "type": "image", "attrs": { "assetId": "other", "alt": "" } }] });
@@ -3347,7 +3817,10 @@ mod tests {
         );
         assert_eq!(report["counts"]["assetsReused"], 1);
         assert_eq!(report["counts"]["assetsCreated"], 0);
-        assert_eq!(page(&engine, "Copy")["content"]["content"][0]["attrs"]["assetId"], "pic");
+        assert_eq!(
+            page(&engine, "Copy")["content"]["content"][0]["attrs"]["assetId"],
+            "pic"
+        );
 
         // Different bytes under a key that is taken get a new id.
         let image3 = json!({ "type": "doc", "content": [{ "type": "image", "attrs": { "assetId": "pic", "alt": "" } }] });
@@ -3399,7 +3872,12 @@ mod tests {
         let film_size = 2 * media::CHUNK_SIZE as u64 + 5;
         let film = folder.join("film.mp4");
         std::fs::write(&film, mp4(&[1, 2, 3])).unwrap();
-        std::fs::OpenOptions::new().write(true).open(&film).unwrap().set_len(film_size).unwrap();
+        std::fs::OpenOptions::new()
+            .write(true)
+            .open(&film)
+            .unwrap()
+            .set_len(film_size)
+            .unwrap();
 
         let vast = folder.join("vast.png");
         std::fs::write(&vast, png(&[1])).unwrap();
@@ -3434,8 +3912,15 @@ mod tests {
         assert_eq!(report["applied"], true, "{report}");
         assert_eq!(report["counts"]["assetsCreated"], 2);
         let problems = report["problems"].as_array().unwrap();
-        let about = |name: &str| problems.iter().any(|p| p["item"].as_str().unwrap().contains(name));
-        assert!(about("vast.png") && about("fake.png") && about("lie.png"), "{problems:?}");
+        let about = |name: &str| {
+            problems
+                .iter()
+                .any(|p| p["item"].as_str().unwrap().contains(name))
+        };
+        assert!(
+            about("vast.png") && about("fake.png") && about("lie.png"),
+            "{problems:?}"
+        );
         assert!(!about("film.mp4"), "{problems:?}");
         assert_eq!(stored(&engine, "clip"), mp4(&[9]));
 
@@ -3443,7 +3928,13 @@ mod tests {
         assert_eq!(info["size"], film_size);
         assert_eq!(info["kind"], "video");
         let chunks: i64 = engine
-            .read(|c| Ok(c.query_row("SELECT COUNT(*) FROM asset_chunks WHERE asset_id = 'film'", [], |r| r.get(0))?))
+            .read(|c| {
+                Ok(c.query_row(
+                    "SELECT COUNT(*) FROM asset_chunks WHERE asset_id = 'film'",
+                    [],
+                    |r| r.get(0),
+                )?)
+            })
             .unwrap();
         assert_eq!(chunks, 3);
         assert_eq!(&stored(&engine, "film")[..15], &mp4(&[1, 2, 3])[..15]);
@@ -3461,7 +3952,13 @@ mod tests {
             }),
         );
         assert_eq!(report["counts"]["assetsCreated"], 1);
-        assert_eq!(call(&engine, "media.list", json!({})).as_array().unwrap().len(), 0);
+        assert_eq!(
+            call(&engine, "media.list", json!({}))
+                .as_array()
+                .unwrap()
+                .len(),
+            0
+        );
     }
 
     #[test]
@@ -3470,7 +3967,13 @@ mod tests {
         let books = call(&engine, "books.list", json!({}));
         let book = books[0]["id"].clone();
         let tree = call(&engine, "nodes.tree", json!({ "bookId": book }));
-        let chapter = tree.as_array().unwrap().iter().find(|n| n["kind"] == "chapter").unwrap().clone();
+        let chapter = tree
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["kind"] == "chapter")
+            .unwrap()
+            .clone();
         let report = apply(
             &engine,
             json!({ "books": [{
@@ -3483,11 +3986,23 @@ mod tests {
         assert_eq!(report["counts"]["nodesCreated"], 1);
         let tree = call(&engine, "nodes.tree", json!({ "bookId": book }));
         let list = tree.as_array().unwrap();
-        assert!(list.iter().any(|n| n["title"] == "Pasted" && n["parentId"] == chapter["id"]));
-        assert_eq!(call(&engine, "books.list", json!({})).as_array().unwrap().len(), 1);
+        assert!(list
+            .iter()
+            .any(|n| n["title"] == "Pasted" && n["parentId"] == chapter["id"]));
+        assert_eq!(
+            call(&engine, "books.list", json!({}))
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
 
         // A scene cannot go straight into a part, however it arrives.
-        let part = call(&engine, "nodes.create", json!({ "bookId": book, "kind": "part", "title": "P" }));
+        let part = call(
+            &engine,
+            "nodes.create",
+            json!({ "bookId": book, "kind": "part", "title": "P" }),
+        );
         let err = dispatch(
             &engine,
             "import.apply",
@@ -3495,7 +4010,11 @@ mod tests {
         )
         .unwrap_err();
         assert_eq!(err.code, "BAD_PLACEMENT");
-        assert!(!call(&engine, "nodes.tree", json!({ "bookId": book })).as_array().unwrap().iter().any(|n| n["kind"] == "scene" && n["parentId"] == part["id"]));
+        assert!(!call(&engine, "nodes.tree", json!({ "bookId": book }))
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|n| n["kind"] == "scene" && n["parentId"] == part["id"]));
     }
 
     #[test]
@@ -3526,15 +4045,38 @@ mod tests {
         // Opening a page can save it again, with the same words and an empty last paragraph.
         let home = call(&engine, "pages.home", json!({}));
         let mut content = home["content"].clone();
-        content["content"].as_array_mut().unwrap().push(json!({ "type": "paragraph" }));
-        call(&engine, "pages.update", json!({ "id": home["id"], "patch": { "content": content } }));
+        content["content"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({ "type": "paragraph" }));
+        call(
+            &engine,
+            "pages.update",
+            json!({ "id": home["id"], "patch": { "content": content } }),
+        );
         let books = call(&engine, "books.list", json!({}));
         let tree = call(&engine, "nodes.tree", json!({ "bookId": books[0]["id"] }));
-        let scene = tree.as_array().unwrap().iter().find(|n| n["kind"] == "scene").unwrap().clone();
-        call(&engine, "nodes.update", json!({ "id": scene["id"], "patch": { "content": { "type": "doc", "content": [{ "type": "paragraph" }] } } }));
+        let scene = tree
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["kind"] == "scene")
+            .unwrap()
+            .clone();
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": scene["id"], "patch": { "content": { "type": "doc", "content": [{ "type": "paragraph" }] } } }),
+        );
 
-        apply(&engine, json!({ "pages": [{ "title": "Front Door", "isHome": true }], "books": [{ "title": "Mine" }] }));
-        assert_eq!(call(&engine, "pages.home", json!({}))["title"], "Front Door");
+        apply(
+            &engine,
+            json!({ "pages": [{ "title": "Front Door", "isHome": true }], "books": [{ "title": "Mine" }] }),
+        );
+        assert_eq!(
+            call(&engine, "pages.home", json!({}))["title"],
+            "Front Door"
+        );
         let books = call(&engine, "books.list", json!({}));
         assert_eq!(books.as_array().unwrap().len(), 1);
         assert_eq!(books[0]["title"], "Mine");
@@ -3543,7 +4085,10 @@ mod tests {
     #[test]
     fn a_page_titled_main_page_takes_over_from_the_starter_page() {
         let (engine, _dir) = project();
-        apply(&engine, json!({ "pages": [{ "title": "main page", "content": doc("Mine.") }] }));
+        apply(
+            &engine,
+            json!({ "pages": [{ "title": "main page", "content": doc("Mine.") }] }),
+        );
         let home = call(&engine, "pages.home", json!({}));
         assert_eq!(home["title"], "main page");
         assert_eq!(home["content"], doc("Mine."));
@@ -3553,11 +4098,25 @@ mod tests {
     fn an_edited_main_page_and_book_are_never_replaced() {
         let (engine, _dir) = project();
         let home = call(&engine, "pages.home", json!({}));
-        call(&engine, "pages.update", json!({ "id": home["id"], "patch": { "content": doc("My own words.") } }));
+        call(
+            &engine,
+            "pages.update",
+            json!({ "id": home["id"], "patch": { "content": doc("My own words.") } }),
+        );
         let books = call(&engine, "books.list", json!({}));
         let tree = call(&engine, "nodes.tree", json!({ "bookId": books[0]["id"] }));
-        let scene = tree.as_array().unwrap().iter().find(|n| n["kind"] == "scene").unwrap().clone();
-        call(&engine, "nodes.update", json!({ "id": scene["id"], "patch": { "content": doc("Once upon a time.") } }));
+        let scene = tree
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["kind"] == "scene")
+            .unwrap()
+            .clone();
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": scene["id"], "patch": { "content": doc("Once upon a time.") } }),
+        );
 
         let report = apply(
             &engine,
@@ -3600,7 +4159,10 @@ mod tests {
         assert_eq!(snap["maps"][0]["title"], "The North");
         assert_eq!(snap["maps"][0]["assetId"], "m");
         assert_eq!(snap["maps"][0]["pins"].as_array().unwrap().len(), 2);
-        assert_eq!(snap["maps"][0]["pins"][0]["pageId"], page(&engine, "Keep")["id"]);
+        assert_eq!(
+            snap["maps"][0]["pins"][0]["pageId"],
+            page(&engine, "Keep")["id"]
+        );
         assert_eq!(snap["dictionary"], json!(["Aelindor"]));
         assert_eq!(snap["prompts"][0]["name"], "Tone");
         assert_eq!(snap["meta"]["wiki.theme"], "ash");
@@ -3636,7 +4198,10 @@ mod tests {
             }),
         );
         let meta = call(&engine, "snapshot.get", json!({}))["meta"].clone();
-        assert_eq!(meta["wiki.theme"], "ash", "other settings still come across");
+        assert_eq!(
+            meta["wiki.theme"], "ash",
+            "other settings still come across"
+        );
         // A newer version's minimum would make this version refuse the project once saved.
         assert_eq!(meta["min_reader_version"], before["min_reader_version"]);
         assert_eq!(meta["written_by_version"], before["written_by_version"]);
@@ -3726,18 +4291,37 @@ mod tests {
         };
         let report = apply(&engine, marked(true, true, true));
         assert_eq!(report["applied"], true, "{report}");
-        assert!(report["problems"].as_array().unwrap().is_empty(), "{report}");
+        assert!(
+            report["problems"].as_array().unwrap().is_empty(),
+            "{report}"
+        );
         assert_eq!(page(&engine, "Secret Mill")["localOnly"], true);
-        let book = call(&engine, "books.list", json!({})).as_array().unwrap().iter().find(|b| b["title"] == "Private Road").unwrap()["id"].clone();
+        let book = call(&engine, "books.list", json!({}))
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|b| b["title"] == "Private Road")
+            .unwrap()["id"]
+            .clone();
         let flags = |engine: &Engine| -> HashMap<String, bool> {
             let tree = call(engine, "nodes.tree", json!({ "bookId": book }));
-            tree.as_array().unwrap().iter().map(|n| {
-                let full = call(engine, "nodes.get", json!({ "id": n["id"] }));
-                (n["title"].as_str().unwrap().to_string(), full["localOnly"] == true)
-            }).collect()
+            tree.as_array()
+                .unwrap()
+                .iter()
+                .map(|n| {
+                    let full = call(engine, "nodes.get", json!({ "id": n["id"] }));
+                    (
+                        n["title"].as_str().unwrap().to_string(),
+                        full["localOnly"] == true,
+                    )
+                })
+                .collect()
         };
         let now = flags(&engine);
-        assert_eq!((now["Hidden"], now["Quiet"], now["Open"]), (true, true, false));
+        assert_eq!(
+            (now["Hidden"], now["Quiet"], now["Open"]),
+            (true, true, false)
+        );
 
         // Overwriting with a file that says otherwise keeps the marks: clearing one by mistake
         // would send private text to a cloud AI.
@@ -3746,7 +4330,10 @@ mod tests {
         assert_eq!(apply(&engine, again)["applied"], true);
         assert_eq!(page(&engine, "Secret Mill")["localOnly"], true);
         let now = flags(&engine);
-        assert_eq!((now["Hidden"], now["Quiet"], now["Open"]), (true, true, false));
+        assert_eq!(
+            (now["Hidden"], now["Quiet"], now["Open"]),
+            (true, true, false)
+        );
 
         // And it can add a mark to something that has none.
         let mut add = marked(false, false, false);
@@ -3765,11 +4352,40 @@ mod tests {
     #[test]
     fn nothing_is_read_without_a_project() {
         let (engine, _host, _dir) = Engine::for_test();
-        assert_eq!(dispatch(&engine, "import.apply", json!({ "pages": [{ "title": "X" }] })).unwrap_err().code, "NO_PROJECT");
-        assert_eq!(dispatch(&engine, "import.preview", json!({})).unwrap_err().code, "NO_PROJECT");
-        assert_eq!(dispatch(&engine, "import.nope", json!({})).unwrap_err().code, "UNKNOWN_METHOD");
+        assert_eq!(
+            dispatch(
+                &engine,
+                "import.apply",
+                json!({ "pages": [{ "title": "X" }] })
+            )
+            .unwrap_err()
+            .code,
+            "NO_PROJECT"
+        );
+        assert_eq!(
+            dispatch(&engine, "import.preview", json!({}))
+                .unwrap_err()
+                .code,
+            "NO_PROJECT"
+        );
+        assert_eq!(
+            dispatch(&engine, "import.nope", json!({}))
+                .unwrap_err()
+                .code,
+            "UNKNOWN_METHOD"
+        );
         let (engine, _dir) = project();
-        assert_eq!(dispatch(&engine, "import.apply", json!({ "policy": "merge" })).unwrap_err().code, "INVALID");
-        assert_eq!(dispatch(&engine, "import.apply", json!([])).unwrap_err().code, "INVALID");
+        assert_eq!(
+            dispatch(&engine, "import.apply", json!({ "policy": "merge" }))
+                .unwrap_err()
+                .code,
+            "INVALID"
+        );
+        assert_eq!(
+            dispatch(&engine, "import.apply", json!([]))
+                .unwrap_err()
+                .code,
+            "INVALID"
+        );
     }
 }

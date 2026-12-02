@@ -41,8 +41,18 @@ fn is_legacy(model: &str) -> bool {
 /// `fallbacks: "default"` is documented for these models only. It is not offered for
 /// Claude Haiku 5.5 or anything older.
 fn accepts_default_fallbacks(model: &str) -> bool {
-    const MODELS: [&str; 4] = ["claude-fable-5-1", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5"];
-    MODELS.iter().any(|id| model == *id || model.strip_prefix(id).is_some_and(|rest| rest.starts_with("-2")))
+    const MODELS: [&str; 4] = [
+        "claude-fable-5-1",
+        "claude-opus-5-5",
+        "claude-opus-5",
+        "claude-sonnet-5-5",
+    ];
+    MODELS.iter().any(|id| {
+        model == *id
+            || model
+                .strip_prefix(id)
+                .is_some_and(|rest| rest.starts_with("-2"))
+    })
 }
 
 fn supports_structured_output(model: &str) -> bool {
@@ -53,7 +63,10 @@ fn supports_structured_output(model: &str) -> bool {
     if UNLISTED.iter().any(|prefix| model.starts_with(prefix)) {
         return false;
     }
-    !is_legacy(model) || OLD_BUT_LISTED.iter().any(|prefix| model.starts_with(prefix))
+    !is_legacy(model)
+        || OLD_BUT_LISTED
+            .iter()
+            .any(|prefix| model.starts_with(prefix))
 }
 
 fn effort_for(model: &str, effort: &str) -> Option<String> {
@@ -61,7 +74,9 @@ fn effort_for(model: &str, effort: &str) -> Option<String> {
         return None;
     }
     // `xhigh` arrived after the 4.6 family.
-    if effort == "xhigh" && (model.starts_with("claude-opus-4-6") || model.starts_with("claude-sonnet-4-6")) {
+    if effort == "xhigh"
+        && (model.starts_with("claude-opus-4-6") || model.starts_with("claude-sonnet-4-6"))
+    {
         return Some("high".to_string());
     }
     Some(effort.to_string())
@@ -154,7 +169,10 @@ pub fn build(
     first_party: bool,
 ) -> Result<Prepared, StreamError> {
     let root = profile.api_root()?;
-    let max_tokens = request.max_tokens.or(profile.max_tokens).unwrap_or_else(|| profile.default_max_tokens());
+    let max_tokens = request
+        .max_tokens
+        .or(profile.max_tokens)
+        .unwrap_or_else(|| profile.default_max_tokens());
     let mut body = Map::new();
     body.insert("model".into(), json!(model));
     body.insert("max_tokens".into(), json!(max_tokens));
@@ -162,7 +180,10 @@ pub fn build(
 
     if !is_legacy(model) {
         // A readable summary, since the default looks like a long silent pause.
-        body.insert("thinking".into(), json!({ "type": "adaptive", "display": "summarized" }));
+        body.insert(
+            "thinking".into(),
+            json!({ "type": "adaptive", "display": "summarized" }),
+        );
     }
     let mut output_config = Map::new();
     if !is_legacy(model) {
@@ -173,7 +194,10 @@ pub fn build(
     }
     if let Some(spec) = &request.json_schema {
         if supports_structured_output(model) {
-            output_config.insert("format".into(), json!({ "type": "json_schema", "schema": spec.schema }));
+            output_config.insert(
+                "format".into(),
+                json!({ "type": "json_schema", "schema": spec.schema }),
+            );
         }
     }
     if !output_config.is_empty() {
@@ -203,10 +227,17 @@ pub fn build(
             })
             .collect();
         body.insert("tools".into(), Value::Array(wire));
-        let choice = if request.tool_choice.as_deref() == Some("none") { "none" } else { "auto" };
+        let choice = if request.tool_choice.as_deref() == Some("none") {
+            "none"
+        } else {
+            "auto"
+        };
         body.insert("tool_choice".into(), json!({ "type": choice }));
     }
-    body.insert("messages".into(), Value::Array(wire_messages(&request.messages)));
+    body.insert(
+        "messages".into(),
+        Value::Array(wire_messages(&request.messages)),
+    );
     if request.auto_cache && first_party {
         body.insert("cache_control".into(), json!({ "type": "ephemeral" }));
     }
@@ -233,7 +264,8 @@ fn strip_thinking(body: &mut Map<String, Value>) -> bool {
         for message in messages.iter_mut() {
             if let Some(content) = message.get_mut("content").and_then(Value::as_array_mut) {
                 let before = content.len();
-                content.retain(|block| !matches!(block_type(block), "thinking" | "redacted_thinking"));
+                content
+                    .retain(|block| !matches!(block_type(block), "thinking" | "redacted_thinking"));
                 changed |= content.len() != before;
             }
         }
@@ -255,11 +287,17 @@ pub fn relax(prepared: &mut Prepared, rejection: &Rejection) -> bool {
         return strip_thinking(body);
     }
     if message.contains("fallbacks") && body.remove("fallbacks").is_some() {
-        prepared.headers.retain(|(name, _)| name != "anthropic-beta");
+        prepared
+            .headers
+            .retain(|(name, _)| name != "anthropic-beta");
         return true;
     }
-    if message.contains("anthropic-beta") && prepared.headers.iter().any(|(n, _)| n == "anthropic-beta") {
-        prepared.headers.retain(|(name, _)| name != "anthropic-beta");
+    if message.contains("anthropic-beta")
+        && prepared.headers.iter().any(|(n, _)| n == "anthropic-beta")
+    {
+        prepared
+            .headers
+            .retain(|(name, _)| name != "anthropic-beta");
         body.remove("fallbacks");
         return true;
     }
@@ -267,7 +305,10 @@ pub fn relax(prepared: &mut Prepared, rejection: &Rejection) -> bool {
         let mut changed = false;
         if let Some(tools) = body.get_mut("tools").and_then(Value::as_array_mut) {
             for tool in tools {
-                changed |= tool.as_object_mut().and_then(|t| t.remove("eager_input_streaming")).is_some();
+                changed |= tool
+                    .as_object_mut()
+                    .and_then(|t| t.remove("eager_input_streaming"))
+                    .is_some();
             }
         }
         return changed;
@@ -281,13 +322,19 @@ pub fn relax(prepared: &mut Prepared, rejection: &Rejection) -> bool {
             return changed;
         }
     }
-    if message.contains("thinking") && !message.contains("signature") && body.remove("thinking").is_some() {
+    if message.contains("thinking")
+        && !message.contains("signature")
+        && body.remove("thinking").is_some()
+    {
         return true;
     }
     if message.contains("effort") && body.remove("output_config").is_some() {
         return true;
     }
-    if message.contains("top-level") && message.contains("cache_control") && body.remove("cache_control").is_some() {
+    if message.contains("top-level")
+        && message.contains("cache_control")
+        && body.remove("cache_control").is_some()
+    {
         return true;
     }
     false
@@ -295,10 +342,22 @@ pub fn relax(prepared: &mut Prepared, rejection: &Rejection) -> bool {
 
 #[derive(Debug)]
 enum BlockBuf {
-    Text { text: String },
-    Thinking { text: String, signature: String },
-    Tool { id: String, name: String, json: String, initial: Value },
-    Other { raw: Value },
+    Text {
+        text: String,
+    },
+    Thinking {
+        text: String,
+        signature: String,
+    },
+    Tool {
+        id: String,
+        name: String,
+        json: String,
+        initial: Value,
+    },
+    Other {
+        raw: Value,
+    },
 }
 
 #[derive(Debug, Default)]
@@ -330,13 +389,19 @@ impl AnthropicDecoder {
         let number = |key: &str| usage.get(key).and_then(Value::as_u64);
         // Top-level usage covers only the attempt that produced the message, and
         // `iterations` covers every attempt, so it is the true total when present.
-        if let Some(iterations) = usage.get("iterations").and_then(Value::as_array).filter(|i| !i.is_empty()) {
+        if let Some(iterations) = usage
+            .get("iterations")
+            .and_then(Value::as_array)
+            .filter(|i| !i.is_empty())
+        {
             let mut total = Usage::default();
             for item in iterations {
                 let get = |key: &str| item.get(key).and_then(Value::as_u64).unwrap_or(0);
                 total.cache_read += get("cache_read_input_tokens");
                 total.cache_write += get("cache_creation_input_tokens");
-                total.input += get("input_tokens") + get("cache_read_input_tokens") + get("cache_creation_input_tokens");
+                total.input += get("input_tokens")
+                    + get("cache_read_input_tokens")
+                    + get("cache_creation_input_tokens");
                 total.output += get("output_tokens");
             }
             self.usage = total;
@@ -373,7 +438,12 @@ impl AnthropicDecoder {
                     "raw": { "type": "thinking", "thinking": text, "signature": signature },
                 }));
             }
-            BlockBuf::Tool { id, name, json, initial } => {
+            BlockBuf::Tool {
+                id,
+                name,
+                json,
+                initial,
+            } => {
                 let (input, invalid) = parse_tool_input(&json, initial);
                 let mut block = json!({
                     "type": "toolCall", "id": id, "name": name, "input": input,
@@ -384,7 +454,12 @@ impl AnthropicDecoder {
                     block["invalid"] = json!(raw);
                 }
                 self.closed.push(block);
-                out.push(AiEvent::ToolCall { id, name, input, invalid });
+                out.push(AiEvent::ToolCall {
+                    id,
+                    name,
+                    input,
+                    invalid,
+                });
             }
             BlockBuf::Other { raw } => {
                 if block_type(&raw) == "fallback" {
@@ -458,7 +533,11 @@ impl AnthropicDecoder {
 
 fn parse_tool_input(json: &str, initial: Value) -> (Value, Option<String>) {
     if json.trim().is_empty() {
-        let input = if initial.is_object() { initial } else { Value::Object(Map::new()) };
+        let input = if initial.is_object() {
+            initial
+        } else {
+            Value::Object(Map::new())
+        };
         return (input, None);
     }
     match serde_json::from_str::<Value>(json) {
@@ -474,7 +553,11 @@ impl Decoder for AnthropicDecoder {
         let Ok(data) = serde_json::from_str::<Value>(&event.data) else {
             return Vec::new();
         };
-        let name = data.get("type").and_then(Value::as_str).unwrap_or(event.event.as_str()).to_string();
+        let name = data
+            .get("type")
+            .and_then(Value::as_str)
+            .unwrap_or(event.event.as_str())
+            .to_string();
         let mut out = Vec::new();
         match name.as_str() {
             "message_start" => {
@@ -502,12 +585,18 @@ impl Decoder for AnthropicDecoder {
                         if !text.is_empty() {
                             out.push(AiEvent::Thinking(text.clone()));
                         }
-                        BlockBuf::Thinking { text, signature: block_str(&block, "signature").to_string() }
+                        BlockBuf::Thinking {
+                            text,
+                            signature: block_str(&block, "signature").to_string(),
+                        }
                     }
                     "tool_use" => {
                         let id = block_str(&block, "id").to_string();
                         let name = block_str(&block, "name").to_string();
-                        out.push(AiEvent::ToolStart { id: id.clone(), name: name.clone() });
+                        out.push(AiEvent::ToolStart {
+                            id: id.clone(),
+                            name: name.clone(),
+                        });
                         BlockBuf::Tool {
                             id,
                             name,
@@ -516,8 +605,14 @@ impl Decoder for AnthropicDecoder {
                         }
                     }
                     "fallback" => {
-                        let from = block.get("from").map(|f| block_str(f, "model").to_string()).unwrap_or_default();
-                        let to = block.get("to").map(|t| block_str(t, "model").to_string()).unwrap_or_default();
+                        let from = block
+                            .get("from")
+                            .map(|f| block_str(f, "model").to_string())
+                            .unwrap_or_default();
+                        let to = block
+                            .get("to")
+                            .map(|t| block_str(t, "model").to_string())
+                            .unwrap_or_default();
                         self.fallback = json!({ "from": from, "to": to });
                         if !to.is_empty() {
                             self.model = to.clone();
@@ -567,7 +662,10 @@ impl Decoder for AnthropicDecoder {
                 if let Some(reason) = delta.get("stop_reason").and_then(Value::as_str) {
                     self.stop_reason = Some(reason.to_string());
                 }
-                let details = delta.get("stop_details").or_else(|| data.get("stop_details")).filter(|d| !d.is_null());
+                let details = delta
+                    .get("stop_details")
+                    .or_else(|| data.get("stop_details"))
+                    .filter(|d| !d.is_null());
                 if let Some(details) = details {
                     self.stop_details = json!({
                         "category": details.get("category").cloned().unwrap_or(Value::Null),
@@ -604,7 +702,10 @@ impl Decoder for AnthropicDecoder {
         }
         out.push(AiEvent::Usage(self.usage.clone()));
         out.push(AiEvent::Done(Done {
-            stop_reason: self.stop_reason.clone().unwrap_or_else(|| "end_turn".to_string()),
+            stop_reason: self
+                .stop_reason
+                .clone()
+                .unwrap_or_else(|| "end_turn".to_string()),
             stop_details: self.stop_details.clone(),
             content: self.final_content(),
             model: self.model.clone(),
@@ -673,7 +774,11 @@ mod tests {
     fn sse(events: &[Value]) -> String {
         let mut out = String::new();
         for event in events {
-            out.push_str(&format!("event: {}\ndata: {}\n\n", block_str(event, "type"), event));
+            out.push_str(&format!(
+                "event: {}\ndata: {}\n\n",
+                block_str(event, "type"),
+                event
+            ));
         }
         out
     }
@@ -695,69 +800,124 @@ mod tests {
     #[test]
     fn the_request_follows_the_current_api_rules() {
         let p = profile();
-        let mut req = request(json!([{ "role": "user", "content": [{ "type": "text", "text": "Hi" }] }]));
-        req.tools = vec![ToolDef { name: "search_lore".into(), description: "d".into(), input_schema: json!({ "type": "object" }) }];
+        let mut req =
+            request(json!([{ "role": "user", "content": [{ "type": "text", "text": "Hi" }] }]));
+        req.tools = vec![ToolDef {
+            name: "search_lore".into(),
+            description: "d".into(),
+            input_schema: json!({ "type": "object" }),
+        }];
         req.auto_cache = true;
         let prepared = build(&req, &p, "claude-opus-5-5", Some("k"), true).unwrap();
         assert_eq!(prepared.url, "https://api.anthropic.com/v1/messages");
         let body = &prepared.body;
-        assert_eq!(body["thinking"], json!({ "type": "adaptive", "display": "summarized" }));
+        assert_eq!(
+            body["thinking"],
+            json!({ "type": "adaptive", "display": "summarized" })
+        );
         assert_eq!(body["output_config"]["effort"], "high");
         assert_eq!(body["tool_choice"], json!({ "type": "auto" }));
         assert_eq!(body["tools"][0]["eager_input_streaming"], true);
         assert_eq!(body["fallbacks"], "default");
         assert_eq!(body["stream"], true);
         assert_eq!(body["max_tokens"], 64_000);
-        assert_eq!(body["system"][0]["cache_control"], json!({ "type": "ephemeral" }));
+        assert_eq!(
+            body["system"][0]["cache_control"],
+            json!({ "type": "ephemeral" })
+        );
         assert_eq!(body["cache_control"], json!({ "type": "ephemeral" }));
         for banned in ["temperature", "top_p", "top_k"] {
             assert!(body.get(banned).is_none(), "{banned} must never be sent");
         }
-        let header = |name: &str| prepared.headers.iter().find(|(n, _)| n == name).map(|(_, v)| v.as_str());
+        let header = |name: &str| {
+            prepared
+                .headers
+                .iter()
+                .find(|(n, _)| n == name)
+                .map(|(_, v)| v.as_str())
+        };
         assert_eq!(header("anthropic-version"), Some("2026-10-21"));
         assert_eq!(header("x-api-key"), Some("k"));
-        assert_eq!(header("anthropic-beta"), Some("server-side-fallback-2026-07-01"));
+        assert_eq!(
+            header("anthropic-beta"),
+            Some("server-side-fallback-2026-07-01")
+        );
     }
 
     #[test]
     fn fallbacks_and_new_fields_are_limited_to_models_and_servers_that_accept_them() {
         let p = profile();
-        let req = request(json!([{ "role": "user", "content": [{ "type": "text", "text": "Hi" }] }]));
+        let req =
+            request(json!([{ "role": "user", "content": [{ "type": "text", "text": "Hi" }] }]));
 
-        for model in ["claude-haiku-5-5", "claude-opus-4-8", "claude-sonnet-5", "claude-fable-5"] {
+        for model in [
+            "claude-haiku-5-5",
+            "claude-opus-4-8",
+            "claude-sonnet-5",
+            "claude-fable-5",
+        ] {
             let prepared = build(&req, &p, model, Some("k"), true).unwrap();
             assert!(prepared.body.get("fallbacks").is_none(), "{model}");
-            assert!(!prepared.headers.iter().any(|(n, _)| n == "anthropic-beta"), "{model}");
+            assert!(
+                !prepared.headers.iter().any(|(n, _)| n == "anthropic-beta"),
+                "{model}"
+            );
             assert_eq!(prepared.body["thinking"]["type"], "adaptive", "{model}");
         }
-        for model in ["claude-opus-5", "claude-sonnet-5-5", "claude-fable-5-1", "claude-opus-5-5"] {
+        for model in [
+            "claude-opus-5",
+            "claude-sonnet-5-5",
+            "claude-fable-5-1",
+            "claude-opus-5-5",
+        ] {
             let prepared = build(&req, &p, model, Some("k"), true).unwrap();
             assert_eq!(prepared.body["fallbacks"], "default", "{model}");
         }
-        for model in ["claude-haiku-4-5", "claude-sonnet-4-5", "claude-3-5-sonnet-latest"] {
+        for model in [
+            "claude-haiku-4-5",
+            "claude-sonnet-4-5",
+            "claude-3-5-sonnet-latest",
+        ] {
             let prepared = build(&req, &p, model, Some("k"), true).unwrap();
             assert!(prepared.body.get("thinking").is_none(), "{model}");
             assert!(prepared.body.get("output_config").is_none(), "{model}");
         }
         // A gateway may refuse fields it does not know.
         let mut with_tools = req.clone();
-        with_tools.tools = vec![ToolDef { name: "t".into(), description: "d".into(), input_schema: json!({}) }];
+        with_tools.tools = vec![ToolDef {
+            name: "t".into(),
+            description: "d".into(),
+            input_schema: json!({}),
+        }];
         with_tools.auto_cache = true;
         let proxied = build(&with_tools, &p, "claude-opus-5-5", Some("k"), false).unwrap();
         assert!(proxied.body.get("fallbacks").is_none());
-        assert!(proxied.body["tools"][0].get("eager_input_streaming").is_none());
+        assert!(proxied.body["tools"][0]
+            .get("eager_input_streaming")
+            .is_none());
         assert!(proxied.body.get("cache_control").is_none());
     }
 
     #[test]
     fn structured_output_uses_output_config_format() {
         let p = profile();
-        let mut req = request(json!([{ "role": "user", "content": [{ "type": "text", "text": "Hi" }] }]));
-        req.json_schema = Some(JsonSchemaSpec { name: "x".into(), schema: json!({ "type": "object", "additionalProperties": false }) });
+        let mut req =
+            request(json!([{ "role": "user", "content": [{ "type": "text", "text": "Hi" }] }]));
+        req.json_schema = Some(JsonSchemaSpec {
+            name: "x".into(),
+            schema: json!({ "type": "object", "additionalProperties": false }),
+        });
         let body = build(&req, &p, "claude-opus-5-5", None, true).unwrap().body;
         assert_eq!(body["output_config"]["format"]["type"], "json_schema");
-        assert_eq!(body["output_config"]["format"]["schema"]["additionalProperties"], false);
-        assert!(build(&req, &p, "claude-opus-4-7", None, true).unwrap().body["output_config"].get("format").is_none());
+        assert_eq!(
+            body["output_config"]["format"]["schema"]["additionalProperties"],
+            false
+        );
+        assert!(
+            build(&req, &p, "claude-opus-4-7", None, true).unwrap().body["output_config"]
+                .get("format")
+                .is_none()
+        );
     }
 
     #[test]
@@ -785,21 +945,56 @@ mod tests {
         let events = assert_split_independent(&make, &stream);
         assert_eq!(joined_text(&events), "Looking caf\u{e9}.");
         assert_eq!(joined_thinking(&events), "Let me \u{1F409} check.");
-        assert!(events.contains(&AiEvent::ToolStart { id: "toolu_1".into(), name: "search_lore".into() }));
+        assert!(events.contains(&AiEvent::ToolStart {
+            id: "toolu_1".into(),
+            name: "search_lore".into()
+        }));
 
         let done = done_of(&events);
         assert_eq!(done.stop_reason, "tool_use");
         assert_eq!(done.content.len(), 3);
         // Thinking replays exactly as it arrived, signature included.
-        assert_eq!(done.content[0]["raw"], json!({ "type": "thinking", "thinking": "Let me \u{1F409} check.", "signature": "sig-abc" }));
-        assert_eq!(done.content[1]["raw"], json!({ "type": "text", "text": "Looking caf\u{e9}." }));
-        assert_eq!(done.content[2]["raw"]["input"], json!({ "query": "Aria", "limit": 3 }));
+        assert_eq!(
+            done.content[0]["raw"],
+            json!({ "type": "thinking", "thinking": "Let me \u{1F409} check.", "signature": "sig-abc" })
+        );
+        assert_eq!(
+            done.content[1]["raw"],
+            json!({ "type": "text", "text": "Looking caf\u{e9}." })
+        );
+        assert_eq!(
+            done.content[2]["raw"]["input"],
+            json!({ "query": "Aria", "limit": 3 })
+        );
         // Key order survives, since it is part of what gets replayed.
-        let keys: Vec<&String> = done.content[2]["input"].as_object().unwrap().keys().collect();
+        let keys: Vec<&String> = done.content[2]["input"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .collect();
         assert_eq!(keys, ["query", "limit"]);
 
-        let usage = events.iter().rev().find_map(|e| if let AiEvent::Usage(u) = e { Some(u.clone()) } else { None }).unwrap();
-        assert_eq!(usage, Usage { input: 105, output: 42, cache_read: 90, cache_write: 5, reasoning: 0 });
+        let usage = events
+            .iter()
+            .rev()
+            .find_map(|e| {
+                if let AiEvent::Usage(u) = e {
+                    Some(u.clone())
+                } else {
+                    None
+                }
+            })
+            .unwrap();
+        assert_eq!(
+            usage,
+            Usage {
+                input: 105,
+                output: 42,
+                cache_read: 90,
+                cache_write: 5,
+                reasoning: 0
+            }
+        );
     }
 
     #[test]
@@ -830,13 +1025,19 @@ mod tests {
             end("tool_use", Value::Null, 1)[1].clone(),
         ]);
         let events = assert_split_independent(&make, &stream);
-        assert!(events.iter().any(|e| matches!(e, AiEvent::ToolCall { input, invalid: None, .. } if input == &json!({}))));
+        assert!(events.iter().any(
+            |e| matches!(e, AiEvent::ToolCall { input, invalid: None, .. } if input == &json!({}))
+        ));
     }
 
     #[test]
     fn a_refusal_is_a_done_with_details() {
         let details = json!({ "type": "refusal", "category": "cyber", "explanation": "Not allowed.", "recommended_model": "claude-opus-4-8" });
-        let stream = sse(&[start("claude-opus-5-5"), end("refusal", details.clone(), 0)[0].clone(), end("refusal", details, 0)[1].clone()]);
+        let stream = sse(&[
+            start("claude-opus-5-5"),
+            end("refusal", details.clone(), 0)[0].clone(),
+            end("refusal", details, 0)[1].clone(),
+        ]);
         let events = assert_split_independent(&make, &stream);
         let done = done_of(&events);
         assert_eq!(done.stop_reason, "refusal");
@@ -847,7 +1048,11 @@ mod tests {
 
     #[test]
     fn a_stop_details_of_null_on_a_refusal_is_fine() {
-        let stream = sse(&[start("claude-opus-5-5"), end("refusal", Value::Null, 0)[0].clone(), end("refusal", Value::Null, 0)[1].clone()]);
+        let stream = sse(&[
+            start("claude-opus-5-5"),
+            end("refusal", Value::Null, 0)[0].clone(),
+            end("refusal", Value::Null, 0)[1].clone(),
+        ]);
         let events = assert_split_independent(&make, &stream);
         assert_eq!(done_of(&events).stop_reason, "refusal");
         assert!(done_of(&events).stop_details.is_null());
@@ -893,13 +1098,30 @@ mod tests {
         ]);
         let events = assert_split_independent(&make, &stream);
         assert_eq!(joined_text(&events), "Partial rest.");
-        assert!(events.contains(&AiEvent::Fallback { from: "claude-opus-5-5".into(), to: "claude-opus-5".into() }));
+        assert!(events.contains(&AiEvent::Fallback {
+            from: "claude-opus-5-5".into(),
+            to: "claude-opus-5".into()
+        }));
         let done = done_of(&events);
         assert_eq!(done.model, "claude-opus-5");
         assert_eq!(done.fallback["to"], "claude-opus-5");
         let kinds: Vec<&str> = done.content.iter().map(block_type).collect();
-        assert_eq!(kinds, ["text", "text"], "thinking from before the boundary must not be echoed");
-        let usage = events.iter().rev().find_map(|e| if let AiEvent::Usage(u) = e { Some(u.clone()) } else { None }).unwrap();
+        assert_eq!(
+            kinds,
+            ["text", "text"],
+            "thinking from before the boundary must not be echoed"
+        );
+        let usage = events
+            .iter()
+            .rev()
+            .find_map(|e| {
+                if let AiEvent::Usage(u) = e {
+                    Some(u.clone())
+                } else {
+                    None
+                }
+            })
+            .unwrap();
         assert_eq!(usage.output, 20, "every attempt counts");
         assert_eq!(usage.input, 24);
     }
@@ -911,7 +1133,16 @@ mod tests {
             json!({ "type": "error", "error": { "type": "overloaded_error", "message": "Overloaded" } }),
         ]);
         let events = assert_split_independent(&make, &stream);
-        let error = events.iter().find_map(|e| if let AiEvent::Error(err, _) = e { Some(err) } else { None }).unwrap();
+        let error = events
+            .iter()
+            .find_map(|e| {
+                if let AiEvent::Error(err, _) = e {
+                    Some(err)
+                } else {
+                    None
+                }
+            })
+            .unwrap();
         assert_eq!(error.code, "OVERLOADED");
         assert!(error.retryable);
         assert!(!events.iter().any(|e| matches!(e, AiEvent::Done(_))));
@@ -930,7 +1161,10 @@ mod tests {
         let mut decoder = AnthropicDecoder::new("claude-opus-5-5");
         let events = decode(&mut decoder, &stream, 5);
         assert!(!events.iter().any(|e| matches!(e, AiEvent::Done(_))));
-        assert_eq!(decoder.partial(), vec![json!({ "type": "text", "text": "half a sentence" })]);
+        assert_eq!(
+            decoder.partial(),
+            vec![json!({ "type": "text", "text": "half a sentence" })]
+        );
     }
 
     #[test]
@@ -961,30 +1195,48 @@ mod tests {
             ]},
             { "role": "user", "content": [{ "type": "toolResult", "toolCallId": "call:1/x", "content": "ok" }] },
         ])).unwrap());
-        assert_eq!(wire[0]["content"][0]["cache_control"], json!({ "type": "ephemeral" }));
+        assert_eq!(
+            wire[0]["content"][0]["cache_control"],
+            json!({ "type": "ephemeral" })
+        );
         assert_eq!(wire[1]["content"][0], raw_thinking);
         assert_eq!(wire[1]["content"][1]["type"], "redacted_thinking");
-        assert_eq!(wire[1]["content"][3]["input"].to_string(), "{\"b\":1,\"a\":2}");
-        assert_eq!(wire[2]["content"], json!([{ "type": "tool_result", "tool_use_id": "toolu_1", "content": "nope", "is_error": true }]));
-        assert_eq!(wire[3]["content"], json!([
-            { "type": "text", "text": "theirs" },
-            { "type": "tool_use", "id": "call_1_x", "name": "get_page", "input": {} },
-        ]));
+        assert_eq!(
+            wire[1]["content"][3]["input"].to_string(),
+            "{\"b\":1,\"a\":2}"
+        );
+        assert_eq!(
+            wire[2]["content"],
+            json!([{ "type": "tool_result", "tool_use_id": "toolu_1", "content": "nope", "is_error": true }])
+        );
+        assert_eq!(
+            wire[3]["content"],
+            json!([
+                { "type": "text", "text": "theirs" },
+                { "type": "tool_use", "id": "call_1_x", "name": "get_page", "input": {} },
+            ])
+        );
         assert_eq!(wire[4]["content"][0]["tool_use_id"], "call_1_x");
     }
 
     #[test]
     fn image_blocks_become_base64_sources() {
-        let wire = wire_messages(&serde_json::from_value::<Vec<Message>>(json!([
-            { "role": "user", "content": [
-                { "type": "image", "mime": "image/png", "base64": "AAAA" },
-                { "type": "text", "text": "What is this?" },
-            ]},
-        ])).unwrap());
-        assert_eq!(wire[0]["content"][0], json!({
-            "type": "image",
-            "source": { "type": "base64", "media_type": "image/png", "data": "AAAA" },
-        }));
+        let wire = wire_messages(
+            &serde_json::from_value::<Vec<Message>>(json!([
+                { "role": "user", "content": [
+                    { "type": "image", "mime": "image/png", "base64": "AAAA" },
+                    { "type": "text", "text": "What is this?" },
+                ]},
+            ]))
+            .unwrap(),
+        );
+        assert_eq!(
+            wire[0]["content"][0],
+            json!({
+                "type": "image",
+                "source": { "type": "base64", "media_type": "image/png", "data": "AAAA" },
+            })
+        );
     }
 
     #[test]
@@ -1001,24 +1253,38 @@ mod tests {
 
     #[test]
     fn empty_text_and_empty_messages_are_not_sent() {
-        let wire = wire_messages(&serde_json::from_value::<Vec<Message>>(json!([
-            { "role": "user", "content": [{ "type": "text", "text": "hi" }] },
-            { "role": "assistant", "content": [{ "type": "text", "text": "" }] },
-            { "role": "user", "content": [{ "type": "text", "text": "again" }] },
-        ])).unwrap());
+        let wire = wire_messages(
+            &serde_json::from_value::<Vec<Message>>(json!([
+                { "role": "user", "content": [{ "type": "text", "text": "hi" }] },
+                { "role": "assistant", "content": [{ "type": "text", "text": "" }] },
+                { "role": "user", "content": [{ "type": "text", "text": "again" }] },
+            ]))
+            .unwrap(),
+        );
         assert_eq!(wire.len(), 2);
     }
 
     #[test]
     fn refused_fields_can_be_dropped_and_retried() {
         let p = profile();
-        let req = request(json!([{ "role": "user", "content": [{ "type": "text", "text": "Hi" }] }]));
+        let req =
+            request(json!([{ "role": "user", "content": [{ "type": "text", "text": "Hi" }] }]));
         let mut prepared = build(&req, &p, "claude-opus-5-5", Some("k"), true).unwrap();
-        let reject = |message: &str| Rejection { status: 400, message: message.to_string(), ..Default::default() };
-        assert!(relax(&mut prepared, &reject("fallbacks: not available for this organization")));
+        let reject = |message: &str| Rejection {
+            status: 400,
+            message: message.to_string(),
+            ..Default::default()
+        };
+        assert!(relax(
+            &mut prepared,
+            &reject("fallbacks: not available for this organization")
+        ));
         assert!(prepared.body.get("fallbacks").is_none());
         assert!(!prepared.headers.iter().any(|(n, _)| n == "anthropic-beta"));
-        assert!(relax(&mut prepared, &reject("\"thinking.type.adaptive\" is not supported for this model.")));
+        assert!(relax(
+            &mut prepared,
+            &reject("\"thinking.type.adaptive\" is not supported for this model.")
+        ));
         assert!(prepared.body.get("thinking").is_none());
         assert!(!relax(&mut prepared, &reject("something else")));
     }
@@ -1047,7 +1313,10 @@ mod tests {
         assert!(relax(&mut prepared, &reject));
         let wire = prepared.body["messages"].as_array().unwrap();
         assert_eq!(wire.len(), 3, "a turn of only thinking goes with it");
-        assert_eq!(wire[1]["content"], json!([{ "type": "text", "text": "Two" }]));
+        assert_eq!(
+            wire[1]["content"],
+            json!([{ "type": "text", "text": "Two" }])
+        );
         // A second refusal means thinking was not the cause, so it is reported, not looped on.
         assert!(!relax(&mut prepared, &reject));
     }

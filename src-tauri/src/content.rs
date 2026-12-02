@@ -344,7 +344,10 @@ mod tests {
     #[test]
     fn extract_finds_text_links_and_counts() {
         let e = extract(&sample());
-        assert_eq!(e.text, "Early life\nBorn in the Vale, she left.\nNever returned.");
+        assert_eq!(
+            e.text,
+            "Early life\nBorn in the Vale, she left.\nNever returned."
+        );
         assert_eq!(e.word_count, 10);
         assert_eq!(e.links.get("silver vale").unwrap(), "Silver  Vale");
     }
@@ -423,7 +426,10 @@ mod tests {
     #[test]
     fn rewrite_changes_only_matching_targets() {
         let mut doc = sample();
-        assert_eq!(rewrite_link_targets(&mut doc, "silver vale", "Argent Vale"), 1);
+        assert_eq!(
+            rewrite_link_targets(&mut doc, "silver vale", "Argent Vale"),
+            1
+        );
         assert_eq!(rewrite_link_targets(&mut doc, "no such page", "X"), 0);
         let e = extract(&doc);
         assert!(e.links.contains_key("argent vale"));

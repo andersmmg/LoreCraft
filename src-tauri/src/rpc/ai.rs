@@ -50,7 +50,9 @@ fn present<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Option<Strin
 fn message_in(conn: &Connection, conversation_id: &str, id: &str) -> AppResult<StoredMessage> {
     let message = get_message(conn, id)?;
     if message.conversation_id != conversation_id {
-        return Err(AppError::invalid("That message belongs to another conversation."));
+        return Err(AppError::invalid(
+            "That message belongs to another conversation.",
+        ));
     }
     Ok(message)
 }
@@ -205,8 +207,19 @@ fn seed_prompts(conn: &Connection) -> AppResult<()> {
         "INSERT OR IGNORE INTO prompts (id, name, description, template, scope, action, builtin, position, created_at, updated_at)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, 1, ?7, ?8, ?8)",
     )?;
-    for (position, (id, name, description, scope, action, template)) in BUILTIN_PROMPTS.iter().enumerate() {
-        stmt.execute(params![id, name, description, template, scope, action, position as i64, now])?;
+    for (position, (id, name, description, scope, action, template)) in
+        BUILTIN_PROMPTS.iter().enumerate()
+    {
+        stmt.execute(params![
+            id,
+            name,
+            description,
+            template,
+            scope,
+            action,
+            position as i64,
+            now
+        ])?;
     }
     Ok(())
 }
@@ -228,7 +241,8 @@ const PROMPT_ACTIONS: [&str; 4] = ["replace", "insert", "chat", "metadata"];
 fn load_profile(engine: &Engine, profile_id: &str) -> AppResult<(Profile, Option<String>)> {
     let profile = {
         let settings = engine.settings();
-        Profile::from_settings(&settings, profile_id).map_err(|e| AppError::new(&e.code, e.message))?
+        Profile::from_settings(&settings, profile_id)
+            .map_err(|e| AppError::new(&e.code, e.message))?
     };
     let key = keys::get(&engine.paths, profile_id)?;
     Ok((profile, key))
@@ -630,21 +644,55 @@ mod tests {
     #[test]
     fn keys_can_be_set_checked_and_deleted_but_never_read() {
         let (engine, _dir) = project();
-        assert_eq!(call(&engine, "ai.hasKey", json!({ "profileId": "p" })), false);
-        assert_eq!(call(&engine, "ai.setKey", json!({ "profileId": "p", "key": "sk-secret" })), true);
-        assert_eq!(call(&engine, "ai.hasKey", json!({ "profileId": "p" })), true);
+        assert_eq!(
+            call(&engine, "ai.hasKey", json!({ "profileId": "p" })),
+            false
+        );
+        assert_eq!(
+            call(
+                &engine,
+                "ai.setKey",
+                json!({ "profileId": "p", "key": "sk-secret" })
+            ),
+            true
+        );
+        assert_eq!(
+            call(&engine, "ai.hasKey", json!({ "profileId": "p" })),
+            true
+        );
         // No action hands a key back, and settings do not hold it.
         assert!(dispatch(&engine, "ai.getKey", json!({ "profileId": "p" })).is_err());
-        assert!(!call(&engine, "settings.get", json!({})).to_string().contains("sk-secret"));
-        assert_eq!(call(&engine, "ai.deleteKey", json!({ "profileId": "p" })), true);
-        assert_eq!(call(&engine, "ai.hasKey", json!({ "profileId": "p" })), false);
-        assert_eq!(dispatch(&engine, "ai.setKey", json!({ "profileId": "p", "key": " " })).unwrap_err().code, "INVALID");
+        assert!(!call(&engine, "settings.get", json!({}))
+            .to_string()
+            .contains("sk-secret"));
+        assert_eq!(
+            call(&engine, "ai.deleteKey", json!({ "profileId": "p" })),
+            true
+        );
+        assert_eq!(
+            call(&engine, "ai.hasKey", json!({ "profileId": "p" })),
+            false
+        );
+        assert_eq!(
+            dispatch(
+                &engine,
+                "ai.setKey",
+                json!({ "profileId": "p", "key": " " })
+            )
+            .unwrap_err()
+            .code,
+            "INVALID"
+        );
     }
 
     #[test]
     fn conversations_store_messages_in_order_with_blocks_intact() {
         let (engine, _dir) = project();
-        let conv = call(&engine, "ai.createConversation", json!({ "title": "Chat", "context": { "pinned": ["a"] } }));
+        let conv = call(
+            &engine,
+            "ai.createConversation",
+            json!({ "title": "Chat", "context": { "pinned": ["a"] } }),
+        );
         let id = conv["id"].as_str().unwrap();
         assert_eq!(conv["context"]["pinned"][0], "a");
 
@@ -653,22 +701,42 @@ mod tests {
             { "type": "toolCall", "id": "1", "name": "n", "input": { "z": 1, "a": 2 }, "provider": "anthropic", "raw": { "type": "tool_use", "input": { "z": 1, "a": 2 } } },
         ]);
         for n in 0..5 {
-            call(&engine, "ai.addMessage", json!({ "conversationId": id, "role": "user", "content": [{ "type": "text", "text": format!("q{n}") }] }));
+            call(
+                &engine,
+                "ai.addMessage",
+                json!({ "conversationId": id, "role": "user", "content": [{ "type": "text", "text": format!("q{n}") }] }),
+            );
         }
-        let answer = call(&engine, "ai.addMessage", json!({
-            "conversationId": id, "role": "assistant", "content": blocks,
-            "profileId": "p", "model": "m", "inputTokens": 3, "outputTokens": 4,
-        }));
+        let answer = call(
+            &engine,
+            "ai.addMessage",
+            json!({
+                "conversationId": id, "role": "assistant", "content": blocks,
+                "profileId": "p", "model": "m", "inputTokens": 3, "outputTokens": 4,
+            }),
+        );
         assert_eq!(answer["inputTokens"], 3);
 
         let got = call(&engine, "ai.getConversation", json!({ "id": id }));
         let messages = got["messages"].as_array().unwrap();
-        let texts: Vec<&str> = messages[..5].iter().map(|m| m["content"][0]["text"].as_str().unwrap()).collect();
+        let texts: Vec<&str> = messages[..5]
+            .iter()
+            .map(|m| m["content"][0]["text"].as_str().unwrap())
+            .collect();
         assert_eq!(texts, ["q0", "q1", "q2", "q3", "q4"]);
         // Replaying depends on this coming back exactly as it went in, key order included.
         assert_eq!(messages[5]["content"], blocks);
-        assert_eq!(messages[5]["content"][1]["input"].to_string(), "{\"z\":1,\"a\":2}");
-        assert_eq!(call(&engine, "ai.listConversations", json!({})).as_array().unwrap().len(), 1);
+        assert_eq!(
+            messages[5]["content"][1]["input"].to_string(),
+            "{\"z\":1,\"a\":2}"
+        );
+        assert_eq!(
+            call(&engine, "ai.listConversations", json!({}))
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
     }
 
     #[test]
@@ -677,13 +745,24 @@ mod tests {
         let conv = call(&engine, "ai.createConversation", json!({}));
         let id = conv["id"].as_str().unwrap();
         let add = |role: &str, text: &str| {
-            call(&engine, "ai.addMessage", json!({ "conversationId": id, "role": role, "content": [{ "type": "text", "text": text }] }))
+            call(
+                &engine,
+                "ai.addMessage",
+                json!({ "conversationId": id, "role": role, "content": [{ "type": "text", "text": text }] }),
+            )
         };
         add("user", "one");
         let second = add("assistant", "two");
         add("user", "three");
         add("assistant", "four");
-        assert_eq!(call(&engine, "ai.deleteMessagesFrom", json!({ "id": second["id"] })), 3);
+        assert_eq!(
+            call(
+                &engine,
+                "ai.deleteMessagesFrom",
+                json!({ "id": second["id"] })
+            ),
+            3
+        );
         let left = call(&engine, "ai.listMessages", json!({ "conversationId": id }));
         assert_eq!(left.as_array().unwrap().len(), 1);
         assert_eq!(left[0]["content"][0]["text"], "one");
@@ -712,24 +791,47 @@ mod tests {
         let edited = add("user", "q edited", Some(Value::Null));
         assert_eq!(edited["parentId"], Value::Null);
         let reply = add("assistant", "a3", None);
-        assert_eq!(reply["parentId"], edited["id"], "a new message follows the last one added");
+        assert_eq!(
+            reply["parentId"], edited["id"],
+            "a new message follows the last one added"
+        );
 
         let got = call(&engine, "ai.getConversation", json!({ "id": id }));
-        assert_eq!(got["messages"].as_array().unwrap().len(), 5, "every version is kept");
+        assert_eq!(
+            got["messages"].as_array().unwrap().len(),
+            5,
+            "every version is kept"
+        );
         assert_eq!(got["conversation"]["leafId"], reply["id"]);
 
         // Showing another version is remembered, and does not move the chat up the list.
         let updated = got["conversation"]["updatedAt"].clone();
-        let shown = call(&engine, "ai.updateConversation", json!({ "id": id, "leafId": first["id"] }));
+        let shown = call(
+            &engine,
+            "ai.updateConversation",
+            json!({ "id": id, "leafId": first["id"] }),
+        );
         assert_eq!(shown["leafId"], first["id"]);
         assert_eq!(shown["updatedAt"], updated);
         let after_first = add("user", "follow-up", None);
         assert_eq!(after_first["parentId"], first["id"]);
 
         // Removing one version leaves the others, and the view ends where it was cut.
-        assert_eq!(call(&engine, "ai.deleteMessagesFrom", json!({ "id": first["id"] })), 2);
+        assert_eq!(
+            call(
+                &engine,
+                "ai.deleteMessagesFrom",
+                json!({ "id": first["id"] })
+            ),
+            2
+        );
         let got = call(&engine, "ai.getConversation", json!({ "id": id }));
-        let texts: Vec<&str> = got["messages"].as_array().unwrap().iter().map(|m| m["content"][0]["text"].as_str().unwrap()).collect();
+        let texts: Vec<&str> = got["messages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|m| m["content"][0]["text"].as_str().unwrap())
+            .collect();
         assert_eq!(texts, ["q", "a2", "q edited", "a3"]);
         assert_eq!(got["conversation"]["leafId"], question["id"]);
     }
@@ -739,10 +841,23 @@ mod tests {
         let (engine, _dir) = project();
         let one = call(&engine, "ai.createConversation", json!({}));
         let two = call(&engine, "ai.createConversation", json!({}));
-        let there = call(&engine, "ai.addMessage", json!({ "conversationId": one["id"], "role": "user", "content": [] }));
+        let there = call(
+            &engine,
+            "ai.addMessage",
+            json!({ "conversationId": one["id"], "role": "user", "content": [] }),
+        );
         let error = dispatch(&engine, "ai.addMessage", json!({ "conversationId": two["id"], "role": "user", "content": [], "parentId": there["id"] })).unwrap_err();
         assert_eq!(error.code, "INVALID");
-        assert_eq!(dispatch(&engine, "ai.updateConversation", json!({ "id": two["id"], "leafId": there["id"] })).unwrap_err().code, "INVALID");
+        assert_eq!(
+            dispatch(
+                &engine,
+                "ai.updateConversation",
+                json!({ "id": two["id"], "leafId": there["id"] })
+            )
+            .unwrap_err()
+            .code,
+            "INVALID"
+        );
         assert_eq!(dispatch(&engine, "ai.addMessage", json!({ "conversationId": two["id"], "role": "user", "content": [], "parentId": "nope" })).unwrap_err().code, "NOT_FOUND");
     }
 
@@ -750,20 +865,70 @@ mod tests {
     fn deleting_a_conversation_removes_its_messages() {
         let (engine, _dir) = project();
         let conv = call(&engine, "ai.createConversation", json!({}));
-        call(&engine, "ai.addMessage", json!({ "conversationId": conv["id"], "role": "user", "content": [] }));
-        call(&engine, "ai.deleteConversation", json!({ "id": conv["id"] }));
-        assert!(call(&engine, "ai.listConversations", json!({})).as_array().unwrap().is_empty());
-        assert!(call(&engine, "ai.listMessages", json!({ "conversationId": conv["id"] })).as_array().unwrap().is_empty());
-        assert_eq!(dispatch(&engine, "ai.getConversation", json!({ "id": conv["id"] })).unwrap_err().code, "NOT_FOUND");
+        call(
+            &engine,
+            "ai.addMessage",
+            json!({ "conversationId": conv["id"], "role": "user", "content": [] }),
+        );
+        call(
+            &engine,
+            "ai.deleteConversation",
+            json!({ "id": conv["id"] }),
+        );
+        assert!(call(&engine, "ai.listConversations", json!({}))
+            .as_array()
+            .unwrap()
+            .is_empty());
+        assert!(call(
+            &engine,
+            "ai.listMessages",
+            json!({ "conversationId": conv["id"] })
+        )
+        .as_array()
+        .unwrap()
+        .is_empty());
+        assert_eq!(
+            dispatch(&engine, "ai.getConversation", json!({ "id": conv["id"] }))
+                .unwrap_err()
+                .code,
+            "NOT_FOUND"
+        );
     }
 
     #[test]
     fn bad_messages_are_refused() {
         let (engine, _dir) = project();
         let conv = call(&engine, "ai.createConversation", json!({}));
-        assert_eq!(dispatch(&engine, "ai.addMessage", json!({ "conversationId": conv["id"], "role": "system", "content": [] })).unwrap_err().code, "INVALID");
-        assert_eq!(dispatch(&engine, "ai.addMessage", json!({ "conversationId": conv["id"], "role": "user", "content": "text" })).unwrap_err().code, "INVALID");
-        assert_eq!(dispatch(&engine, "ai.addMessage", json!({ "conversationId": "nope", "role": "user", "content": [] })).unwrap_err().code, "NOT_FOUND");
+        assert_eq!(
+            dispatch(
+                &engine,
+                "ai.addMessage",
+                json!({ "conversationId": conv["id"], "role": "system", "content": [] })
+            )
+            .unwrap_err()
+            .code,
+            "INVALID"
+        );
+        assert_eq!(
+            dispatch(
+                &engine,
+                "ai.addMessage",
+                json!({ "conversationId": conv["id"], "role": "user", "content": "text" })
+            )
+            .unwrap_err()
+            .code,
+            "INVALID"
+        );
+        assert_eq!(
+            dispatch(
+                &engine,
+                "ai.addMessage",
+                json!({ "conversationId": "nope", "role": "user", "content": [] })
+            )
+            .unwrap_err()
+            .code,
+            "NOT_FOUND"
+        );
     }
 
     #[test]
@@ -782,41 +947,117 @@ mod tests {
             assert!(!list.as_array().unwrap().is_empty(), "{scope}");
         }
         let selection = call(&engine, "ai.listPrompts", json!({ "scope": "selection" }));
-        let names: Vec<&str> = selection.as_array().unwrap().iter().map(|p| p["name"].as_str().unwrap()).collect();
-        for quick in ["Rewrite", "Tighten", "Expand", "Fix grammar", "More vivid", "Continue"] {
+        let names: Vec<&str> = selection
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|p| p["name"].as_str().unwrap())
+            .collect();
+        for quick in [
+            "Rewrite",
+            "Tighten",
+            "Expand",
+            "Fix grammar",
+            "More vivid",
+            "Continue",
+        ] {
             assert!(names.contains(&quick), "{quick} must be there");
         }
-        let continue_prompt = selection.as_array().unwrap().iter().find(|p| p["name"] == "Continue").unwrap();
+        let continue_prompt = selection
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|p| p["name"] == "Continue")
+            .unwrap();
         assert_eq!(continue_prompt["action"], "insert");
     }
 
     #[test]
     fn prompts_can_be_added_edited_and_deleted_and_built_ins_can_be_restored() {
         let (engine, _dir) = project();
-        let mine = call(&engine, "ai.savePrompt", json!({ "name": " Mine ", "template": "Do it to {{selection}}", "scope": "selection" }));
+        let mine = call(
+            &engine,
+            "ai.savePrompt",
+            json!({ "name": " Mine ", "template": "Do it to {{selection}}", "scope": "selection" }),
+        );
         assert_eq!(mine["name"], "Mine");
         assert_eq!(mine["builtin"], false);
         assert_eq!(mine["action"], "replace");
-        let edited = call(&engine, "ai.savePrompt", json!({ "id": mine["id"], "name": "Mine 2", "template": "x", "scope": "chat", "action": "chat" }));
+        let edited = call(
+            &engine,
+            "ai.savePrompt",
+            json!({ "id": mine["id"], "name": "Mine 2", "template": "x", "scope": "chat", "action": "chat" }),
+        );
         assert_eq!(edited["name"], "Mine 2");
         assert_eq!(edited["id"], mine["id"]);
         call(&engine, "ai.deletePrompt", json!({ "id": mine["id"] }));
         let gone = call(&engine, "ai.listPrompts", json!({}));
-        assert!(!gone.as_array().unwrap().iter().any(|p| p["id"] == mine["id"]));
+        assert!(!gone
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|p| p["id"] == mine["id"]));
 
         // Built-ins can be changed, and deleting one puts it back.
-        call(&engine, "ai.savePrompt", json!({ "id": "builtin:rewrite", "name": "Rewrite", "template": "My way", "scope": "selection" }));
+        call(
+            &engine,
+            "ai.savePrompt",
+            json!({ "id": "builtin:rewrite", "name": "Rewrite", "template": "My way", "scope": "selection" }),
+        );
         let changed = call(&engine, "ai.listPrompts", json!({ "scope": "selection" }));
         assert_eq!(changed[0]["template"], "My way");
         assert_eq!(changed[0]["builtin"], true);
-        call(&engine, "ai.deletePrompt", json!({ "id": "builtin:rewrite" }));
+        call(
+            &engine,
+            "ai.deletePrompt",
+            json!({ "id": "builtin:rewrite" }),
+        );
         let restored = call(&engine, "ai.listPrompts", json!({ "scope": "selection" }));
-        assert!(restored[0]["template"].as_str().unwrap().starts_with("Rewrite this passage"));
+        assert!(restored[0]["template"]
+            .as_str()
+            .unwrap()
+            .starts_with("Rewrite this passage"));
 
-        assert_eq!(dispatch(&engine, "ai.savePrompt", json!({ "name": "", "template": "x", "scope": "chat" })).unwrap_err().code, "INVALID");
-        assert_eq!(dispatch(&engine, "ai.savePrompt", json!({ "name": "x", "template": "", "scope": "chat" })).unwrap_err().code, "INVALID");
-        assert_eq!(dispatch(&engine, "ai.savePrompt", json!({ "name": "x", "template": "y", "scope": "nope" })).unwrap_err().code, "INVALID");
-        assert_eq!(dispatch(&engine, "ai.savePrompt", json!({ "id": "missing", "name": "x", "template": "y", "scope": "chat" })).unwrap_err().code, "NOT_FOUND");
+        assert_eq!(
+            dispatch(
+                &engine,
+                "ai.savePrompt",
+                json!({ "name": "", "template": "x", "scope": "chat" })
+            )
+            .unwrap_err()
+            .code,
+            "INVALID"
+        );
+        assert_eq!(
+            dispatch(
+                &engine,
+                "ai.savePrompt",
+                json!({ "name": "x", "template": "", "scope": "chat" })
+            )
+            .unwrap_err()
+            .code,
+            "INVALID"
+        );
+        assert_eq!(
+            dispatch(
+                &engine,
+                "ai.savePrompt",
+                json!({ "name": "x", "template": "y", "scope": "nope" })
+            )
+            .unwrap_err()
+            .code,
+            "INVALID"
+        );
+        assert_eq!(
+            dispatch(
+                &engine,
+                "ai.savePrompt",
+                json!({ "id": "missing", "name": "x", "template": "y", "scope": "chat" })
+            )
+            .unwrap_err()
+            .code,
+            "NOT_FOUND"
+        );
     }
 
     #[test]
@@ -824,9 +1065,21 @@ mod tests {
         let (engine, _dir) = project();
         let empty = call(&engine, "ai.usageTotals", json!({}));
         assert_eq!(empty["requests"], 0);
-        call(&engine, "ai.recordUsage", json!({ "profileId": "c", "model": "claude-opus-5-5", "task": "chat", "inputTokens": 100, "outputTokens": 10, "costUsd": 0.5 }));
-        call(&engine, "ai.recordUsage", json!({ "profileId": "c", "model": "claude-opus-5-5", "task": "rewrite", "inputTokens": 50, "outputTokens": 5, "costUsd": 0.25 }));
-        call(&engine, "ai.recordUsage", json!({ "profileId": "local", "model": "q", "task": "chat", "inputTokens": 1000, "outputTokens": 100 }));
+        call(
+            &engine,
+            "ai.recordUsage",
+            json!({ "profileId": "c", "model": "claude-opus-5-5", "task": "chat", "inputTokens": 100, "outputTokens": 10, "costUsd": 0.5 }),
+        );
+        call(
+            &engine,
+            "ai.recordUsage",
+            json!({ "profileId": "c", "model": "claude-opus-5-5", "task": "rewrite", "inputTokens": 50, "outputTokens": 5, "costUsd": 0.25 }),
+        );
+        call(
+            &engine,
+            "ai.recordUsage",
+            json!({ "profileId": "local", "model": "q", "task": "chat", "inputTokens": 1000, "outputTokens": 100 }),
+        );
         let totals = call(&engine, "ai.usageTotals", json!({}));
         assert_eq!(totals["inputTokens"], 1150);
         assert_eq!(totals["outputTokens"], 115);
@@ -839,15 +1092,26 @@ mod tests {
     #[test]
     fn ai_data_lives_in_the_project_file_and_needs_a_project() {
         let (engine, _host, _dir) = Engine::for_test();
-        assert_eq!(dispatch(&engine, "ai.listConversations", json!({})).unwrap_err().code, "NO_PROJECT");
+        assert_eq!(
+            dispatch(&engine, "ai.listConversations", json!({}))
+                .unwrap_err()
+                .code,
+            "NO_PROJECT"
+        );
         // Keys and connection tests belong to the app, not to a project.
-        assert_eq!(call(&engine, "ai.hasKey", json!({ "profileId": "x" })), false);
+        assert_eq!(
+            call(&engine, "ai.hasKey", json!({ "profileId": "x" })),
+            false
+        );
     }
 
     #[test]
     fn unknown_actions_are_refused() {
         let (engine, _dir) = project();
-        assert_eq!(dispatch(&engine, "ai.nope", json!({})).unwrap_err().code, "UNKNOWN_METHOD");
+        assert_eq!(
+            dispatch(&engine, "ai.nope", json!({})).unwrap_err().code,
+            "UNKNOWN_METHOD"
+        );
     }
 
     #[test]
@@ -855,17 +1119,30 @@ mod tests {
         use crate::ai::transport::tests::{json_reply, serve};
         let (engine, _dir) = project();
         let server = serve(vec![
-            json_reply("200 OK", "", "{\"data\":[{\"id\":\"m1\",\"max_model_len\":8192}]}"),
+            json_reply(
+                "200 OK",
+                "",
+                "{\"data\":[{\"id\":\"m1\",\"max_model_len\":8192}]}",
+            ),
             json_reply("200 OK", "", "{\"data\":[{\"id\":\"m1\"}]}"),
         ]);
-        call(&engine, "settings.update", json!({ "patch": { "ai": { "profiles": [
-            { "id": "p", "kind": "openai-compatible", "baseUrl": server.url, "model": "m1" }
-        ]}}}));
+        call(
+            &engine,
+            "settings.update",
+            json!({ "patch": { "ai": { "profiles": [
+                { "id": "p", "kind": "openai-compatible", "baseUrl": server.url, "model": "m1" }
+            ]}}}),
+        );
         let list = call(&engine, "ai.listModels", json!({ "profileId": "p" }));
         assert_eq!(list[0], json!({ "id": "m1", "contextTokens": 8192 }));
         let test = call(&engine, "ai.testConnection", json!({ "profileId": "p" }));
         assert_eq!(test["ok"], true);
-        assert_eq!(dispatch(&engine, "ai.listModels", json!({ "profileId": "gone" })).unwrap_err().code, "NO_PROFILE");
+        assert_eq!(
+            dispatch(&engine, "ai.listModels", json!({ "profileId": "gone" }))
+                .unwrap_err()
+                .code,
+            "NO_PROFILE"
+        );
     }
 
     #[test]
@@ -873,10 +1150,23 @@ mod tests {
         let (engine, _host, _dir) = Engine::for_test();
         // What it finds depends on this computer. That it answers, and takes no say in where
         // it looks, does not. A given address is ignored, so nothing else could be reached.
-        let found = call(&engine, "ai.findLocalServers", json!({ "host": "example.com", "ports": [80] }));
+        let found = call(
+            &engine,
+            "ai.findLocalServers",
+            json!({ "host": "example.com", "ports": [80] }),
+        );
         for server in found.as_array().unwrap() {
-            assert!(server["baseUrl"].as_str().unwrap().starts_with("http://127.0.0.1:"), "{server}");
-            assert!(discover::COMMON_PORTS.contains(&(server["port"].as_u64().unwrap() as u16)), "{server}");
+            assert!(
+                server["baseUrl"]
+                    .as_str()
+                    .unwrap()
+                    .starts_with("http://127.0.0.1:"),
+                "{server}"
+            );
+            assert!(
+                discover::COMMON_PORTS.contains(&(server["port"].as_u64().unwrap() as u16)),
+                "{server}"
+            );
         }
     }
 
@@ -884,14 +1174,31 @@ mod tests {
     fn image_support_answers_through_dispatch() {
         use crate::ai::transport::tests::{json_reply, serve};
         let (engine, _dir) = project();
-        let server = serve(vec![json_reply("200 OK", "", "{\"modalities\":{\"vision\":true}}")]);
-        call(&engine, "settings.update", json!({ "patch": { "ai": { "profiles": [
-            { "id": "p", "kind": "openai-compatible", "baseUrl": server.url },
-            { "id": "c", "kind": "anthropic", "baseUrl": "https://api.anthropic.com" },
-            { "id": "off", "kind": "anthropic", "baseUrl": "https://api.anthropic.com", "supportsImages": false },
-        ]}}}));
-        assert_eq!(call(&engine, "ai.imageSupport", json!({ "profileId": "p" })), json!({ "supported": true, "source": "detected" }));
-        assert_eq!(call(&engine, "ai.imageSupport", json!({ "profileId": "c" })), json!({ "supported": true, "source": "default" }));
-        assert_eq!(call(&engine, "ai.imageSupport", json!({ "profileId": "off" })), json!({ "supported": false, "source": "setting" }));
+        let server = serve(vec![json_reply(
+            "200 OK",
+            "",
+            "{\"modalities\":{\"vision\":true}}",
+        )]);
+        call(
+            &engine,
+            "settings.update",
+            json!({ "patch": { "ai": { "profiles": [
+                { "id": "p", "kind": "openai-compatible", "baseUrl": server.url },
+                { "id": "c", "kind": "anthropic", "baseUrl": "https://api.anthropic.com" },
+                { "id": "off", "kind": "anthropic", "baseUrl": "https://api.anthropic.com", "supportsImages": false },
+            ]}}}),
+        );
+        assert_eq!(
+            call(&engine, "ai.imageSupport", json!({ "profileId": "p" })),
+            json!({ "supported": true, "source": "detected" })
+        );
+        assert_eq!(
+            call(&engine, "ai.imageSupport", json!({ "profileId": "c" })),
+            json!({ "supported": true, "source": "default" })
+        );
+        assert_eq!(
+            call(&engine, "ai.imageSupport", json!({ "profileId": "off" })),
+            json!({ "supported": false, "source": "setting" })
+        );
     }
 }

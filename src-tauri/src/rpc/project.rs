@@ -19,7 +19,8 @@ fn backup_policy(engine: &Engine) -> BackupPolicy {
     let settings = engine.settings();
     let number = |pointer: &str| settings.pointer(pointer).and_then(Value::as_u64);
     BackupPolicy {
-        keep: number("/save/backupsToKeep").map_or(session::DEFAULT_BACKUPS_TO_KEEP, |n| n as usize),
+        keep: number("/save/backupsToKeep")
+            .map_or(session::DEFAULT_BACKUPS_TO_KEEP, |n| n as usize),
         budget_bytes: number("/save/backupBudgetBytes").unwrap_or(session::DEFAULT_BACKUP_BUDGET),
     }
 }
@@ -163,10 +164,12 @@ pub fn handle(engine: &Engine, action: &str, params: Value) -> AppResult<Value> 
             }
             let p: P = parse(params)?;
             let value: Option<String> = engine.read(|c| {
-                Ok(c.query_row("SELECT value FROM meta WHERE key = ?1", [&p.key], |r| {
-                    r.get(0)
-                })
-                .ok())
+                Ok(
+                    c.query_row("SELECT value FROM meta WHERE key = ?1", [&p.key], |r| {
+                        r.get(0)
+                    })
+                    .ok(),
+                )
             })?;
             ok(value)
         }
@@ -291,7 +294,8 @@ fn save(engine: &Engine, force: bool) -> AppResult<Value> {
         }
         let activity = engine.begin_save(session);
         checkpoint_all(session)?;
-        let report = session.save_to(&engine.paths, &path, backups, &|| activity.phase("backup"))?;
+        let report =
+            session.save_to(&engine.paths, &path, backups, &|| activity.phase("backup"))?;
         report_save(engine, &report);
         let name = session.name.clone();
         engine.publish_status(&guard);
@@ -309,7 +313,8 @@ fn save_as(engine: &Engine, path: PathBuf) -> AppResult<Value> {
         let session = guard.as_mut().ok_or_else(AppError::no_project)?;
         let activity = engine.begin_save(session);
         checkpoint_all(session)?;
-        let report = session.save_to(&engine.paths, &path, backups, &|| activity.phase("backup"))?;
+        let report =
+            session.save_to(&engine.paths, &path, backups, &|| activity.phase("backup"))?;
         report_save(engine, &report);
         let name = session.name.clone();
         engine.publish_status(&guard);
@@ -387,9 +392,7 @@ fn list_backups(engine: &Engine, all: bool) -> AppResult<Vec<Backup>> {
         };
         for file in files.filter_map(Result::ok) {
             let path = file.path();
-            let is_project = path
-                .extension()
-                .is_some_and(session::is_project_extension);
+            let is_project = path.extension().is_some_and(session::is_project_extension);
             let Ok(meta) = file.metadata() else { continue };
             if !is_project || !meta.is_file() {
                 continue;
@@ -399,9 +402,11 @@ fn list_backups(engine: &Engine, all: bool) -> AppResult<Vec<Backup>> {
             };
             let (name, kind) = read_backup_name(&path);
             let time = |at: std::time::SystemTime| {
-                chrono::DateTime::<chrono::Utc>::from(at).to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+                chrono::DateTime::<chrono::Utc>::from(at)
+                    .to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
             };
-            let keep_for = std::time::Duration::from_secs(session::DISCARDED_KEEP_DAYS * 24 * 60 * 60);
+            let keep_for =
+                std::time::Duration::from_secs(session::DISCARDED_KEEP_DAYS * 24 * 60 * 60);
             found.push((
                 modified,
                 Backup {
@@ -577,16 +582,25 @@ mod tests {
         call(&engine, "project.new", json!({ "name": "Untitled" }));
         let renamed = call(&engine, "project.rename", json!({ "name": "The Vale" }));
         assert_eq!(renamed["name"], "The Vale");
-        assert!(renamed["dirty"].as_bool().unwrap(), "the new name is unsaved");
+        assert!(
+            renamed["dirty"].as_bool().unwrap(),
+            "the new name is unsaved"
+        );
 
         let file = dir.0.join("vale.lorecraft");
         allow(&engine, &file);
         call(&engine, "project.saveAs", json!({ "path": file }));
-        assert_eq!(call(&engine, "project.status", json!({}))["name"], "The Vale");
+        assert_eq!(
+            call(&engine, "project.status", json!({}))["name"],
+            "The Vale"
+        );
 
         call(&engine, "project.close", json!({}));
         call(&engine, "project.open", json!({ "path": file }));
-        assert_eq!(call(&engine, "project.status", json!({}))["name"], "The Vale");
+        assert_eq!(
+            call(&engine, "project.status", json!({}))["name"],
+            "The Vale"
+        );
         assert!(dispatch(&engine, "project.rename", json!({ "name": "  " })).is_err());
     }
 
@@ -614,25 +628,38 @@ mod tests {
         }
 
         call(&engine, "project.open", json!({ "path": target }));
-        call(&engine, "pages.update", json!({ "id": page["id"], "patch": { "content": doc("Words worth keeping.") } }));
+        call(
+            &engine,
+            "pages.update",
+            json!({ "id": page["id"], "patch": { "content": doc("Words worth keeping.") } }),
+        );
         let found = call(&engine, "pages.get", json!({ "id": page["id"] }));
         assert_eq!(found["content"], doc("Words worth keeping."));
 
         let triggers: Vec<(String, String)> = engine
             .read(|conn| {
-                let mut stmt = conn.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'trigger' ORDER BY name")?;
+                let mut stmt = conn.prepare(
+                    "SELECT name, sql FROM sqlite_master WHERE type = 'trigger' ORDER BY name",
+                )?;
                 let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
                 Ok(rows.collect::<rusqlite::Result<_>>()?)
             })
             .unwrap();
         let names: Vec<&str> = triggers.iter().map(|(n, _)| n.as_str()).collect();
         assert!(!names.contains(&"wipe"), "{names:?}");
-        let purge = triggers.iter().find(|(n, _)| n == "pages_purge_comments").expect("the schema's own is back");
+        let purge = triggers
+            .iter()
+            .find(|(n, _)| n == "pages_purge_comments")
+            .expect("the schema's own is back");
         assert!(!purge.1.contains("DELETE FROM pages;"), "{}", purge.1);
         // The file itself is untouched until the writer saves.
         let file = Connection::open(&target).unwrap();
         let planted: i64 = file
-            .query_row("SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name = 'wipe'", [], |r| r.get(0))
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name = 'wipe'",
+                [],
+                |r| r.get(0),
+            )
             .unwrap();
         assert_eq!(planted, 1);
     }
@@ -673,10 +700,16 @@ mod tests {
         let old = dir.0.join("older.lorebook");
         allow(&engine, &old);
         call(&engine, "project.saveAs", json!({ "path": old }));
-        assert!(old.exists(), "a chosen .lorebook name is kept, not given a second extension");
+        assert!(
+            old.exists(),
+            "a chosen .lorebook name is kept, not given a second extension"
+        );
         call(&engine, "project.close", json!({}));
         call(&engine, "project.open", json!({ "path": old }));
-        assert_eq!(call(&engine, "pages.getByTitle", json!({ "title": "Old Page" }))["title"], "Old Page");
+        assert_eq!(
+            call(&engine, "pages.getByTitle", json!({ "title": "Old Page" }))["title"],
+            "Old Page"
+        );
         assert_eq!(
             crate::session::with_project_extension(dir.0.join("new")),
             dir.0.join("new.lorecraft")
@@ -750,10 +783,7 @@ mod tests {
         let (restarted, _host2) = {
             let host = std::sync::Arc::new(crate::engine::TestHost::default());
             let paths = crate::paths::Paths::at(&dir.0);
-            (
-                Engine::new(paths, host.clone()).unwrap(),
-                host,
-            )
+            (Engine::new(paths, host.clone()).unwrap(), host)
         };
         let list = call(&restarted, "project.listRecoverable", json!({}));
         assert_eq!(list.as_array().unwrap().len(), 1);
@@ -768,7 +798,11 @@ mod tests {
             json!({ "sessionId": list[0]["sessionId"] }),
         );
         assert!(restarted.status().dirty);
-        let found = call(&restarted, "pages.getByTitle", json!({ "title": "Unsaved Page" }));
+        let found = call(
+            &restarted,
+            "pages.getByTitle",
+            json!({ "title": "Unsaved Page" }),
+        );
         assert_eq!(found["content"], doc("Precious."));
 
         call(&restarted, "project.save", json!({}));
@@ -807,7 +841,10 @@ mod tests {
     }
 
     fn discarded(engine: &Engine) -> Vec<Value> {
-        backups(engine).into_iter().filter(|b| b["kind"] == "discarded").collect()
+        backups(engine)
+            .into_iter()
+            .filter(|b| b["kind"] == "discarded")
+            .collect()
     }
 
     fn sessions_left(dir: &crate::engine::TestDir) -> usize {
@@ -821,14 +858,26 @@ mod tests {
         let target = dir.0.join("draft.lorecraft");
         allow(&engine, &target);
         call(&engine, "project.saveAs", json!({ "path": target }));
-        let page = call(&engine, "pages.create", json!({ "title": "Second thoughts" }));
-        call(&engine, "pages.update", json!({ "id": page["id"], "patch": { "content": doc("Days of work.") } }));
+        let page = call(
+            &engine,
+            "pages.create",
+            json!({ "title": "Second thoughts" }),
+        );
+        call(
+            &engine,
+            "pages.update",
+            json!({ "id": page["id"], "patch": { "content": doc("Days of work.") } }),
+        );
         let saved = std::fs::read(&target).unwrap();
 
         // "Don't save".
         call(&engine, "project.close", json!({}));
         assert!(!engine.status().open);
-        assert_eq!(std::fs::read(&target).unwrap(), saved, "the file is untouched");
+        assert_eq!(
+            std::fs::read(&target).unwrap(),
+            saved,
+            "the file is untouched"
+        );
         assert_eq!(sessions_left(&dir), 0);
 
         call(&engine, "project.open", json!({ "path": target }));
@@ -837,18 +886,34 @@ mod tests {
         assert_eq!(kept.len(), 1);
         assert_eq!(kept[0]["name"], "draft");
         assert_eq!(kept[0]["isCurrent"], true);
-        let saved_at = chrono::DateTime::parse_from_rfc3339(kept[0]["savedAt"].as_str().unwrap()).unwrap();
-        let until = chrono::DateTime::parse_from_rfc3339(kept[0]["keepUntil"].as_str().unwrap()).unwrap();
+        let saved_at =
+            chrono::DateTime::parse_from_rfc3339(kept[0]["savedAt"].as_str().unwrap()).unwrap();
+        let until =
+            chrono::DateTime::parse_from_rfc3339(kept[0]["keepUntil"].as_str().unwrap()).unwrap();
         assert_eq!((until - saved_at).num_days(), 14);
-        assert!((chrono::Utc::now() - saved_at.to_utc()).num_minutes() < 5, "dated when discarded");
+        assert!(
+            (chrono::Utc::now() - saved_at.to_utc()).num_minutes() < 5,
+            "dated when discarded"
+        );
 
-        call(&engine, "project.restoreBackup", json!({ "path": kept[0]["path"] }));
-        let found = call(&engine, "pages.getByTitle", json!({ "title": "Second thoughts" }));
+        call(
+            &engine,
+            "project.restoreBackup",
+            json!({ "path": kept[0]["path"] }),
+        );
+        let found = call(
+            &engine,
+            "pages.getByTitle",
+            json!({ "title": "Second thoughts" }),
+        );
         assert_eq!(found["content"], doc("Days of work."));
         assert_eq!(engine.status().path, Some(target.clone()));
         assert!(engine.status().dirty, "the file changes only when saved");
         call(&engine, "project.save", json!({}));
-        assert_eq!(text_in_file(&target, "Second thoughts").as_deref(), Some("Days of work."));
+        assert_eq!(
+            text_in_file(&target, "Second thoughts").as_deref(),
+            Some("Days of work.")
+        );
     }
 
     #[test]
@@ -862,7 +927,11 @@ mod tests {
         let kept = discarded(&engine);
         assert_eq!(kept.len(), 1, "with nothing open, every project's show");
         assert_eq!(kept[0]["name"], "Lost World");
-        call(&engine, "project.openBackup", json!({ "path": kept[0]["path"] }));
+        call(
+            &engine,
+            "project.openBackup",
+            json!({ "path": kept[0]["path"] }),
+        );
         assert!(has_page(&engine, "Only here"));
         assert_eq!(engine.status().name, "Lost World (backup copy)");
     }
@@ -887,24 +956,45 @@ mod tests {
         allow(&engine, &target);
         call(&engine, "project.saveAs", json!({ "path": target }));
         let page = call(&engine, "pages.create", json!({ "title": "Unsaved Page" }));
-        call(&engine, "pages.update", json!({ "id": page["id"], "patch": { "content": doc("Precious.") } }));
+        call(
+            &engine,
+            "pages.update",
+            json!({ "id": page["id"], "patch": { "content": doc("Precious.") } }),
+        );
         // A crash: the edits are still in the write-ahead log beside the working copy.
         drop(engine.session().take());
 
         let list = call(&engine, "project.listRecoverable", json!({}));
-        call(&engine, "project.discardRecovery", json!({ "sessionId": list[0]["sessionId"] }));
-        assert!(call(&engine, "project.listRecoverable", json!({})).as_array().unwrap().is_empty());
+        call(
+            &engine,
+            "project.discardRecovery",
+            json!({ "sessionId": list[0]["sessionId"] }),
+        );
+        assert!(call(&engine, "project.listRecoverable", json!({}))
+            .as_array()
+            .unwrap()
+            .is_empty());
         assert_eq!(sessions_left(&dir), 0);
 
         let kept = discarded(&engine);
         assert_eq!(kept.len(), 1);
         assert_eq!(kept[0]["name"], "crashy");
         let file = Path::new(kept[0]["path"].as_str().unwrap());
-        assert_eq!(text_in_file(file, "Unsaved Page").as_deref(), Some("Precious."));
-        assert!(!file.with_extension("lorecraft-wal").exists(), "one file holds it all");
+        assert_eq!(
+            text_in_file(file, "Unsaved Page").as_deref(),
+            Some("Precious.")
+        );
+        assert!(
+            !file.with_extension("lorecraft-wal").exists(),
+            "one file holds it all"
+        );
 
         call(&engine, "project.open", json!({ "path": target }));
-        call(&engine, "project.restoreBackup", json!({ "path": kept[0]["path"] }));
+        call(
+            &engine,
+            "project.restoreBackup",
+            json!({ "path": kept[0]["path"] }),
+        );
         assert!(has_page(&engine, "Unsaved Page"));
     }
 
@@ -918,11 +1008,18 @@ mod tests {
         std::fs::write(folder.join("working.db"), b"not a database at all").unwrap();
 
         let list = call(&engine, "project.listRecoverable", json!({}));
-        call(&engine, "project.discardRecovery", json!({ "sessionId": list[0]["sessionId"] }));
+        call(
+            &engine,
+            "project.discardRecovery",
+            json!({ "sessionId": list[0]["sessionId"] }),
+        );
         assert_eq!(sessions_left(&dir), 0, "it is no longer offered");
         let kept = discarded(&engine);
         assert_eq!(kept.len(), 1);
-        assert_eq!(std::fs::read(kept[0]["path"].as_str().unwrap()).unwrap(), b"not a database at all");
+        assert_eq!(
+            std::fs::read(kept[0]["path"].as_str().unwrap()).unwrap(),
+            b"not a database at all"
+        );
     }
 
     #[test]
@@ -941,18 +1038,35 @@ mod tests {
             let count = |kind: &str| list.iter().filter(|b| b["kind"] == kind).count();
             (count("save"), count("discarded"))
         };
-        assert_eq!(kinds(&engine), (2, 2), "discarded work does not count against the backups");
+        assert_eq!(
+            kinds(&engine),
+            (2, 2),
+            "discarded work does not count against the backups"
+        );
 
         // The older discard is now fifteen days old, and the next save lets it go.
-        let oldest = discarded(&engine).last().unwrap()["path"].as_str().unwrap().to_string();
-        let file = std::fs::OpenOptions::new().write(true).open(&oldest).unwrap();
-        file.set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(15 * 24 * 60 * 60)).unwrap();
+        let oldest = discarded(&engine).last().unwrap()["path"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let file = std::fs::OpenOptions::new()
+            .write(true)
+            .open(&oldest)
+            .unwrap();
+        file.set_modified(
+            std::time::SystemTime::now() - std::time::Duration::from_secs(15 * 24 * 60 * 60),
+        )
+        .unwrap();
         drop(file);
         call(&engine, "pages.create", json!({ "title": "More" }));
         call(&engine, "project.save", json!({}));
         assert_eq!(kinds(&engine), (2, 1));
         assert!(!Path::new(&oldest).exists());
-        assert!(text_in_file(Path::new(discarded(&engine)[0]["path"].as_str().unwrap()), "Kept a while").is_some());
+        assert!(text_in_file(
+            Path::new(discarded(&engine)[0]["path"].as_str().unwrap()),
+            "Kept a while"
+        )
+        .is_some());
     }
 
     #[test]
@@ -963,28 +1077,55 @@ mod tests {
         let target = dir.0.join("old.lorecraft");
         allow(&engine, &target);
         call(&engine, "project.saveAs", json!({ "path": target }));
-        call(&engine, "pages.create", json!({ "title": "Written in the old days" }));
+        call(
+            &engine,
+            "pages.create",
+            json!({ "title": "Written in the old days" }),
+        );
         call(&engine, "project.save", json!({}));
         // The file on disk is in an older format than the open working copy.
-        Connection::open(&target).unwrap().pragma_update(None, "user_version", 0).unwrap();
+        Connection::open(&target)
+            .unwrap()
+            .pragma_update(None, "user_version", 0)
+            .unwrap();
 
         call(&engine, "pages.create", json!({ "title": "New" }));
         call(&engine, "project.save", json!({ "force": true }));
         for i in 0..3 {
-            call(&engine, "pages.create", json!({ "title": format!("Later {i}") }));
+            call(
+                &engine,
+                "pages.create",
+                json!({ "title": format!("Later {i}") }),
+            );
             call(&engine, "project.save", json!({}));
         }
         let list = backups(&engine);
-        let upgrades: Vec<&Value> = list.iter().filter(|b| b["kind"] == "beforeUpgrade").collect();
+        let upgrades: Vec<&Value> = list
+            .iter()
+            .filter(|b| b["kind"] == "beforeUpgrade")
+            .collect();
         assert_eq!(upgrades.len(), 1, "never pruned: {list:?}");
         assert_eq!(upgrades[0]["upgradeVersion"], env!("CARGO_PKG_VERSION"));
-        assert_eq!(list.iter().filter(|b| b["kind"] == "save").count(), 1, "nor counted against the others");
+        assert_eq!(
+            list.iter().filter(|b| b["kind"] == "save").count(),
+            1,
+            "nor counted against the others"
+        );
         let old = Connection::open(upgrades[0]["path"].as_str().unwrap()).unwrap();
-        let version: i64 = old.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
+        let version: i64 = old
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
         assert_eq!(version, 0, "the file as it was");
-        assert!(text_in_file(Path::new(upgrades[0]["path"].as_str().unwrap()), "Written in the old days").is_some());
+        assert!(text_in_file(
+            Path::new(upgrades[0]["path"].as_str().unwrap()),
+            "Written in the old days"
+        )
+        .is_some());
         // The saved file is in the current format.
-        let saved: i64 = Connection::open(&target).unwrap().query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
+        let saved: i64 = Connection::open(&target)
+            .unwrap()
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
         assert_eq!(saved, db::schema_version());
     }
 
@@ -996,7 +1137,10 @@ mod tests {
         let target = dir.0.join("off.lorecraft");
         allow(&engine, &target);
         call(&engine, "project.saveAs", json!({ "path": target }));
-        Connection::open(&target).unwrap().pragma_update(None, "user_version", 0).unwrap();
+        Connection::open(&target)
+            .unwrap()
+            .pragma_update(None, "user_version", 0)
+            .unwrap();
         call(&engine, "project.save", json!({ "force": true }));
         call(&engine, "project.save", json!({}));
         let list = backups(&engine);
@@ -1027,7 +1171,11 @@ mod tests {
         let error = dispatch(&engine, "project.save", json!({})).unwrap_err();
         assert_eq!(error.code, "READ_ONLY");
         assert!(error.message.contains("is read-only"), "{}", error.message);
-        assert!(!error.message.contains("another program"), "{}", error.message);
+        assert!(
+            !error.message.contains("another program"),
+            "{}",
+            error.message
+        );
         assert!(engine.status().dirty);
         assert_eq!(std::fs::read(&target).unwrap(), before);
         let leftovers = std::fs::read_dir(&dir.0)
@@ -1053,7 +1201,11 @@ mod tests {
         call(&engine, "project.saveAs", json!({ "path": target }));
         call(&engine, "pages.create", json!({ "title": "Precious" }));
         // Another program has the file open and shares nothing.
-        let holder = std::fs::OpenOptions::new().read(true).share_mode(0).open(&target).unwrap();
+        let holder = std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(&target)
+            .unwrap();
         session::set_test_replace_window(Some(std::time::Duration::from_millis(300)));
         let error = dispatch(&engine, "project.save", json!({})).unwrap_err();
         session::set_test_replace_window(None);
@@ -1067,10 +1219,23 @@ mod tests {
             .filter(|p| p.to_string_lossy().contains("held (copy "))
             .collect();
         assert_eq!(kept.len(), 1, "{}", error.message);
-        assert!(error.message.contains(&*kept[0].to_string_lossy()), "{}", error.message);
-        assert!(text_in_file(&kept[0], "Precious").is_some(), "a complete, checked copy");
-        assert!(text_in_file(&target, "Precious").is_none(), "the file is as it was");
-        assert!(engine.status().dirty, "and the work is still unsaved in LoreCraft");
+        assert!(
+            error.message.contains(&*kept[0].to_string_lossy()),
+            "{}",
+            error.message
+        );
+        assert!(
+            text_in_file(&kept[0], "Precious").is_some(),
+            "a complete, checked copy"
+        );
+        assert!(
+            text_in_file(&target, "Precious").is_none(),
+            "the file is as it was"
+        );
+        assert!(
+            engine.status().dirty,
+            "and the work is still unsaved in LoreCraft"
+        );
     }
 
     #[test]
@@ -1086,7 +1251,12 @@ mod tests {
             format!(".tidy.lorecraft.{}.saving", db::new_id()),
             format!("copy.tmp-{}", db::new_id()),
         ];
-        let others = [".lc-nothex12.saving", "draft.saving", ".lc-0a1b2c3d.saving.txt", "notes.tmp-1"];
+        let others = [
+            ".lc-nothex12.saving",
+            "draft.saving",
+            ".lc-0a1b2c3d.saving.txt",
+            "notes.tmp-1",
+        ];
         for name in stale.iter().map(String::as_str).chain(others) {
             let path = dir.0.join(name);
             std::fs::write(&path, b"leftover").unwrap();
@@ -1262,7 +1432,10 @@ mod tests {
             let time = backup["savedAt"].as_str().unwrap();
             assert!(chrono::DateTime::parse_from_rfc3339(time).is_ok(), "{time}");
         }
-        let times: Vec<&str> = list.iter().map(|b| b["savedAt"].as_str().unwrap()).collect();
+        let times: Vec<&str> = list
+            .iter()
+            .map(|b| b["savedAt"].as_str().unwrap())
+            .collect();
         let mut sorted = times.clone();
         sorted.sort_unstable_by(|a, b| b.cmp(a));
         assert_eq!(times, sorted);
@@ -1281,7 +1454,11 @@ mod tests {
         let other = dir.0.join("backups").join("another-project");
         std::fs::create_dir(&other).unwrap();
         std::fs::copy(&chosen, other.join("Other-20260101-120000-000.lorecraft")).unwrap();
-        assert_eq!(backups(&engine).len(), 1, "another project's stays out by default");
+        assert_eq!(
+            backups(&engine).len(),
+            1,
+            "another project's stays out by default"
+        );
 
         let everything = call(&engine, "project.listBackups", json!({ "all": true }));
         let everything = everything.as_array().unwrap();
@@ -1292,30 +1469,49 @@ mod tests {
 
         // Closing without saving keeps the unsaved V0 as a third.
         call(&engine, "project.close", json!({}));
-        assert_eq!(backups(&engine).len(), 3, "with nothing open, all of them show");
+        assert_eq!(
+            backups(&engine).len(),
+            3,
+            "with nothing open, all of them show"
+        );
     }
 
     #[test]
     fn backup_names_read_back_even_with_dashes_and_unknown_shapes() {
         let read = |name: &str| read_backup_name(Path::new(name));
         let named = |name: &str, kind: BackupKind| (name.to_string(), kind);
-        assert_eq!(read("My-World-20261105-104100-123.lorecraft"), named("My-World", BackupKind::Save));
+        assert_eq!(
+            read("My-World-20261105-104100-123.lorecraft"),
+            named("My-World", BackupKind::Save)
+        );
         assert_eq!(
             read("World-20261105-104100-123-before-restore.lorecraft"),
             named("World", BackupKind::BeforeRestore)
         );
-        assert_eq!(read("no-timestamp.lorecraft"), named("no-timestamp", BackupKind::Save));
-        assert_eq!(read("-20261105-104100-123.lorecraft"), named("-20261105-104100-123", BackupKind::Save));
+        assert_eq!(
+            read("no-timestamp.lorecraft"),
+            named("no-timestamp", BackupKind::Save)
+        );
+        assert_eq!(
+            read("-20261105-104100-123.lorecraft"),
+            named("-20261105-104100-123", BackupKind::Save)
+        );
         assert_eq!(
             read("My-World-20261105-104100-123-discarded.lorecraft"),
             named("My-World", BackupKind::Discarded)
         );
         assert_eq!(
             read("World-20261105-104100-123-before-upgrade-1.2.0-beta.1.lorecraft"),
-            named("World", BackupKind::BeforeUpgrade("1.2.0-beta.1".to_string()))
+            named(
+                "World",
+                BackupKind::BeforeUpgrade("1.2.0-beta.1".to_string())
+            )
         );
         // A mark counts only right after the time, so a name cannot pass for one.
-        assert_eq!(read("Notes-discarded.lorecraft"), named("Notes-discarded", BackupKind::Save));
+        assert_eq!(
+            read("Notes-discarded.lorecraft"),
+            named("Notes-discarded", BackupKind::Save)
+        );
         assert_eq!(
             read("A-before-upgrade-x-20261105-104100-123.lorecraft"),
             named("A-before-upgrade-x", BackupKind::Save)
@@ -1335,10 +1531,17 @@ mod tests {
         let chosen_path = PathBuf::from(chosen["path"].as_str().unwrap());
         let chosen_bytes = std::fs::read(&chosen_path).unwrap();
 
-        let status = call(&engine, "project.openBackup", json!({ "path": chosen["path"] }));
+        let status = call(
+            &engine,
+            "project.openBackup",
+            json!({ "path": chosen["path"] }),
+        );
         assert_eq!(status["name"], "history (backup copy)");
         assert!(status["path"].is_null(), "it has no file to overwrite");
-        assert_eq!(status["dirty"], true, "closing it asks first, and a crash keeps it");
+        assert_eq!(
+            status["dirty"], true,
+            "closing it asks first, and a crash keeps it"
+        );
         assert!(!has_page(&engine, "V0"), "this is the oldest version");
         assert_ne!(project_id(&engine), original_id);
 
@@ -1346,15 +1549,32 @@ mod tests {
         let error = dispatch(&engine, "project.save", json!({})).unwrap_err();
         assert_eq!(error.code, "NEEDS_PATH");
 
-        call(&engine, "pages.create", json!({ "title": "Only in the copy" }));
+        call(
+            &engine,
+            "pages.create",
+            json!({ "title": "Only in the copy" }),
+        );
         let elsewhere = dir.0.join("elsewhere.lorecraft");
         allow(&engine, &elsewhere);
         call(&engine, "project.saveAs", json!({ "path": elsewhere }));
 
-        assert_eq!(std::fs::read(&target).unwrap(), original, "the project's file is untouched");
-        assert_eq!(std::fs::read(&chosen_path).unwrap(), chosen_bytes, "the backup is untouched");
+        assert_eq!(
+            std::fs::read(&target).unwrap(),
+            original,
+            "the project's file is untouched"
+        );
+        assert_eq!(
+            std::fs::read(&chosen_path).unwrap(),
+            chosen_bytes,
+            "the backup is untouched"
+        );
         // Only the save reaches the recent list, never the backup's own path.
-        let recent = engine.settings().get("recent").cloned().unwrap().to_string();
+        let recent = engine
+            .settings()
+            .get("recent")
+            .cloned()
+            .unwrap()
+            .to_string();
         assert!(recent.contains("elsewhere"));
         assert!(!recent.contains(chosen_path.file_name().unwrap().to_str().unwrap()));
     }
@@ -1368,8 +1588,15 @@ mod tests {
         let folders = || std::fs::read_dir(dir.0.join("backups")).unwrap().count();
         assert_eq!(folders(), 1);
 
-        call(&engine, "project.openBackup", json!({ "path": chosen["path"] }));
-        assert!(backups(&engine).is_empty(), "a new project has no backups of its own");
+        call(
+            &engine,
+            "project.openBackup",
+            json!({ "path": chosen["path"] }),
+        );
+        assert!(
+            backups(&engine).is_empty(),
+            "a new project has no backups of its own"
+        );
         let elsewhere = dir.0.join("elsewhere.lorecraft");
         allow(&engine, &elsewhere);
         call(&engine, "project.saveAs", json!({ "path": elsewhere }));
@@ -1384,7 +1611,12 @@ mod tests {
         project_with_backups(&engine, &dir, 1);
         let chosen = backups(&engine)[0].clone();
         assert!(engine.status().dirty);
-        let error = dispatch(&engine, "project.openBackup", json!({ "path": chosen["path"] })).unwrap_err();
+        let error = dispatch(
+            &engine,
+            "project.openBackup",
+            json!({ "path": chosen["path"] }),
+        )
+        .unwrap_err();
         assert_eq!(error.code, "UNSAVED_WORK");
         assert!(has_page(&engine, "V0"), "the open project is still there");
     }
@@ -1395,7 +1627,11 @@ mod tests {
         project_with_backups(&engine, &dir, 1);
         call(&engine, "project.save", json!({}));
         let chosen = backups(&engine)[0].clone();
-        call(&engine, "project.openBackup", json!({ "path": chosen["path"] }));
+        call(
+            &engine,
+            "project.openBackup",
+            json!({ "path": chosen["path"] }),
+        );
         drop(engine.session().take());
 
         let list = call(&engine, "project.listRecoverable", json!({}));
@@ -1415,7 +1651,11 @@ mod tests {
         assert_eq!(before.len(), 2);
         let oldest = before.last().unwrap().clone();
 
-        let status = call(&engine, "project.restoreBackup", json!({ "path": oldest["path"] }));
+        let status = call(
+            &engine,
+            "project.restoreBackup",
+            json!({ "path": oldest["path"] }),
+        );
         assert_eq!(status["name"], "history", "still the same project");
         assert_eq!(status["path"], json!(target));
         assert_eq!(status["dirty"], true, "the file changes only when saved");
@@ -1429,17 +1669,28 @@ mod tests {
         assert_eq!(after.len(), 3);
         assert_eq!(after[0]["beforeRestore"], true);
         assert_eq!(after[0]["name"], "history");
-        let kept = text_in_file(Path::new(after[0]["path"].as_str().unwrap()), "Unsaved work");
+        let kept = text_in_file(
+            Path::new(after[0]["path"].as_str().unwrap()),
+            "Unsaved work",
+        );
         assert!(kept.is_some(), "the safety copy holds the unsaved page");
 
         // And it can be restored in its turn.
-        call(&engine, "project.restoreBackup", json!({ "path": after[0]["path"] }));
+        call(
+            &engine,
+            "project.restoreBackup",
+            json!({ "path": after[0]["path"] }),
+        );
         assert!(has_page(&engine, "Unsaved work"));
         assert_eq!(backups(&engine).len(), 4);
 
         // Saving writes the restored state to the project's own file, without asking
         // about outside changes, because the restore did not change the file.
-        call(&engine, "project.restoreBackup", json!({ "path": oldest["path"] }));
+        call(
+            &engine,
+            "project.restoreBackup",
+            json!({ "path": oldest["path"] }),
+        );
         call(&engine, "project.save", json!({}));
         assert!(!engine.status().dirty);
         assert!(text_in_file(&target, "Unsaved work").is_none());
@@ -1457,9 +1708,14 @@ mod tests {
         std::fs::copy(chosen["path"].as_str().unwrap(), &foreign).unwrap();
 
         let count = backups(&engine).len();
-        let error = dispatch(&engine, "project.restoreBackup", json!({ "path": foreign })).unwrap_err();
+        let error =
+            dispatch(&engine, "project.restoreBackup", json!({ "path": foreign })).unwrap_err();
         assert_eq!(error.code, "OTHER_PROJECT");
-        assert_eq!(backups(&engine).len(), count, "no safety copy was made for nothing");
+        assert_eq!(
+            backups(&engine).len(),
+            count,
+            "no safety copy was made for nothing"
+        );
         assert!(has_page(&engine, "V0"));
     }
 
@@ -1472,11 +1728,14 @@ mod tests {
         call(&engine, "project.deleteBackup", json!({ "path": chosen }));
         let after = backups(&engine);
         assert_eq!(after.len(), before.len() - 1);
-        assert!(after.iter().all(|b| b["path"].as_str() != Some(chosen.as_str())));
+        assert!(after
+            .iter()
+            .all(|b| b["path"].as_str() != Some(chosen.as_str())));
 
         let outside = dir.0.join("not-a-backup.lorecraft");
         std::fs::write(&outside, b"x").unwrap();
-        let error = dispatch(&engine, "project.deleteBackup", json!({ "path": outside })).unwrap_err();
+        let error =
+            dispatch(&engine, "project.deleteBackup", json!({ "path": outside })).unwrap_err();
         assert_eq!(error.code, "PATH_NOT_ALLOWED");
         assert!(outside.exists());
     }
@@ -1488,7 +1747,12 @@ mod tests {
         call(&engine, "project.save", json!({}));
         let chosen = backups(&engine)[0].clone();
         call(&engine, "project.close", json!({}));
-        let error = dispatch(&engine, "project.restoreBackup", json!({ "path": chosen["path"] })).unwrap_err();
+        let error = dispatch(
+            &engine,
+            "project.restoreBackup",
+            json!({ "path": chosen["path"] }),
+        )
+        .unwrap_err();
         assert_eq!(error.code, AppError::no_project().code);
     }
 
@@ -1497,7 +1761,10 @@ mod tests {
         let (engine, _host, dir) = Engine::for_test();
         project_with_backups(&engine, &dir, 1);
         let chosen = PathBuf::from(backups(&engine)[0]["path"].as_str().unwrap());
-        let bad = chosen.parent().unwrap().join("broken-20260101-120000-000.lorecraft");
+        let bad = chosen
+            .parent()
+            .unwrap()
+            .join("broken-20260101-120000-000.lorecraft");
         std::fs::write(&bad, b"not a database").unwrap();
 
         let count = backups(&engine).len();
@@ -1540,7 +1807,11 @@ mod tests {
                 assert_eq!(error.code, "PATH_NOT_ALLOWED", "{method} {path}");
             }
         }
-        assert_eq!(engine.status().path, Some(target.clone()), "still the same project");
+        assert_eq!(
+            engine.status().path,
+            Some(target.clone()),
+            "still the same project"
+        );
 
         // A link inside the folder that leads out of it is outside too.
         let link = folder.join("link.lorecraft");
@@ -1550,7 +1821,8 @@ mod tests {
         let linked = std::os::unix::fs::symlink(&outside, &link);
         // Windows allows links only to administrators or in developer mode.
         if linked.is_ok() {
-            let error = dispatch(&engine, "project.openBackup", json!({ "path": link })).unwrap_err();
+            let error =
+                dispatch(&engine, "project.openBackup", json!({ "path": link })).unwrap_err();
             assert_eq!(error.code, "PATH_NOT_ALLOWED");
         }
     }

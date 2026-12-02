@@ -57,19 +57,53 @@ impl Lcg {
 
 /// `bookOfWords` in `e2e/meaning.test.mjs`, sentence for sentence.
 pub fn book_of_words(total: usize) -> Vec<Vec<String>> {
-    let people = ["Lyra", "Tomas", "Old Berrin", "The miller", "Sefa", "Her brother", "The ferryman", "Ansel"];
-    let verbs = ["carried", "mended", "counted", "traded", "painted", "sold", "folded", "cleaned", "weighed", "hid"];
+    let people = [
+        "Lyra",
+        "Tomas",
+        "Old Berrin",
+        "The miller",
+        "Sefa",
+        "Her brother",
+        "The ferryman",
+        "Ansel",
+    ];
+    let verbs = [
+        "carried", "mended", "counted", "traded", "painted", "sold", "folded", "cleaned",
+        "weighed", "hid",
+    ];
     let things = [
-        "the fishing nets", "a basket of plums", "the copper kettle", "his winter boots", "the blue wool", "a sack of barley",
-        "the ledger", "the old map", "a jar of honey", "the rope",
+        "the fishing nets",
+        "a basket of plums",
+        "the copper kettle",
+        "his winter boots",
+        "the blue wool",
+        "a sack of barley",
+        "the ledger",
+        "the old map",
+        "a jar of honey",
+        "the rope",
     ];
     let places = [
-        "by the river", "in the market", "under the willow", "at the mill", "along the canal", "in the orchard",
-        "behind the bakery", "on the hillside", "near the bridge", "in the attic",
+        "by the river",
+        "in the market",
+        "under the willow",
+        "at the mill",
+        "along the canal",
+        "in the orchard",
+        "behind the bakery",
+        "on the hillside",
+        "near the bridge",
+        "in the attic",
     ];
     let times = [
-        "before the rain came", "as the sun went down", "while the bells rang", "early in the spring", "after the long harvest",
-        "when the snow melted", "during the fair", "at first light",
+        "before the rain came",
+        "as the sun went down",
+        "while the bells rang",
+        "early in the spring",
+        "after the long harvest",
+        "when the snow melted",
+        "during the fair",
+        "at first light",
     ];
     let thoughts = [
         "Nobody spoke of the money again.",
@@ -91,7 +125,13 @@ pub fn book_of_words(total: usize) -> Vec<Vec<String>> {
             let sentences = 2 + r.below(5);
             let mut paragraph = String::new();
             for _ in 0..sentences {
-                let (a, b, c, d, e) = (r.pick(&people), r.pick(&verbs), r.pick(&things), r.pick(&places), r.pick(&times));
+                let (a, b, c, d, e) = (
+                    r.pick(&people),
+                    r.pick(&verbs),
+                    r.pick(&things),
+                    r.pick(&places),
+                    r.pick(&times),
+                );
                 let thought = r.pick(&thoughts);
                 paragraph.push_str(&format!("{a} {b} {c} {d} {e}. {thought} "));
             }
@@ -139,7 +179,11 @@ pub fn planted_book() -> (Vec<Vec<String>>, Vec<usize>) {
 
 /// Whether a snippet shows some of the passage: any of its sentences, or its start.
 fn shows(snippet: &str, passage: &str) -> bool {
-    passage.split(". ").map(|s| s.trim_end_matches('.')).filter(|s| s.len() >= 12).any(|s| snippet.contains(s))
+    passage
+        .split(". ")
+        .map(|s| s.trim_end_matches('.'))
+        .filter(|s| s.len() >= 12)
+        .any(|s| snippet.contains(s))
 }
 
 #[derive(Default)]
@@ -155,9 +199,18 @@ impl Recall {
     }
 
     fn line(&self, name: &str) -> String {
-        let within = |n: usize| self.places.iter().filter(|p| p.is_some_and(|p| p < n)).count();
+        let within = |n: usize| {
+            self.places
+                .iter()
+                .filter(|p| p.is_some_and(|p| p < n))
+                .count()
+        };
         let total = self.places.len();
-        let places: Vec<String> = self.places.iter().map(|p| p.map_or("-".to_string(), |p| (p + 1).to_string())).collect();
+        let places: Vec<String> = self
+            .places
+            .iter()
+            .map(|p| p.map_or("-".to_string(), |p| (p + 1).to_string()))
+            .collect();
         let mut line = format!(
             "{name:<44} top 1: {:>2}/{total}  top 5: {:>2}/{total}  top 10: {:>2}/{total}   places: {}",
             within(1),
@@ -166,8 +219,12 @@ impl Recall {
             places.join(" ")
         );
         if !self.scores.is_empty() {
-            let lowest = |pick: fn(&(f32, f32)) -> f32| self.scores.iter().map(pick).fold(f32::INFINITY, f32::min);
-            let mean = |pick: fn(&(f32, f32)) -> f32| self.scores.iter().map(pick).sum::<f32>() / self.scores.len() as f32;
+            let lowest = |pick: fn(&(f32, f32)) -> f32| {
+                self.scores.iter().map(pick).fold(f32::INFINITY, f32::min)
+            };
+            let mean = |pick: fn(&(f32, f32)) -> f32| {
+                self.scores.iter().map(pick).sum::<f32>() / self.scores.len() as f32
+            };
             line.push_str(&format!(
                 "\n{:<44} passage scores: lowest {:.3}, mean {:.3}; tenth scene: lowest {:.3}, mean {:.3}",
                 "",
@@ -186,7 +243,10 @@ fn model_dir() -> std::path::PathBuf {
 }
 
 fn doc(paragraphs: &[String]) -> Value {
-    let content: Vec<Value> = paragraphs.iter().map(|p| json!({ "type": "paragraph", "content": [{ "type": "text", "text": p }] })).collect();
+    let content: Vec<Value> = paragraphs
+        .iter()
+        .map(|p| json!({ "type": "paragraph", "content": [{ "type": "text", "text": p }] }))
+        .collect();
     json!({ "type": "doc", "content": content })
 }
 
@@ -196,7 +256,13 @@ fn project_with(engine: &Engine, scenes: &[Vec<String>]) -> Vec<String> {
     let books = call(engine, "books.list", json!({}));
     let book = books[0]["id"].clone();
     let tree = call(engine, "nodes.tree", json!({ "bookId": book }));
-    let chapter = tree.as_array().unwrap().iter().find(|n| n["kind"] == "chapter").unwrap()["id"].clone();
+    let chapter = tree
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|n| n["kind"] == "chapter")
+        .unwrap()["id"]
+        .clone();
     // The project starts with an empty scene, which stays out of the way.
     scenes
         .iter()
@@ -219,22 +285,28 @@ fn copy_model_into(engine: &Engine) {
 
 /// Where each question's passage is shown, in a list of results.
 fn place_in(results: &Value, target: &str, passage: &str) -> Option<usize> {
-    results
-        .as_array()
-        .unwrap()
-        .iter()
-        .position(|hit| hit["id"] == target && shows(hit["snippet"].as_str().unwrap_or(""), passage))
+    results.as_array().unwrap().iter().position(|hit| {
+        hit["id"] == target && shows(hit["snippet"].as_str().unwrap_or(""), passage)
+    })
 }
 
 #[test]
 #[ignore = "needs the downloaded model, in LORECRAFT_MODEL_DIR, and takes minutes"]
 fn book_scale_through_the_app() {
     let (scenes, targets) = planted_book();
-    let words: usize = scenes.iter().flatten().map(|p| p.split_whitespace().count()).sum();
+    let words: usize = scenes
+        .iter()
+        .flatten()
+        .map(|p| p.split_whitespace().count())
+        .sum();
     let (engine, _host, _dir) = Engine::for_test();
     copy_model_into(&engine);
     let ids = project_with(&engine, &scenes);
-    call(&engine, "settings.update", json!({ "patch": { "ai": { "embeddings": { "enabled": true, "source": "builtin" } } } }));
+    call(
+        &engine,
+        "settings.update",
+        json!({ "patch": { "ai": { "embeddings": { "enabled": true, "source": "builtin" } } } }),
+    );
 
     let start = Instant::now();
     let mut status = Value::Null;
@@ -257,15 +329,34 @@ fn book_scale_through_the_app() {
     let mut hybrid = Recall::default();
     let start = Instant::now();
     for (i, (question, passage)) in PLANTED.iter().enumerate() {
-        let hits = call(&engine, "embeddings.search", json!({ "q": question, "limit": 10 }));
+        let hits = call(
+            &engine,
+            "embeddings.search",
+            json!({ "q": question, "limit": 10 }),
+        );
         meaning.add(place_in(&hits, &ids[targets[i]], passage));
-        let merged = call(&engine, "embeddings.hybrid", json!({ "q": question, "limit": 10 }));
+        let merged = call(
+            &engine,
+            "embeddings.hybrid",
+            json!({ "q": question, "limit": 10 }),
+        );
         hybrid.add(place_in(&merged["results"], &ids[targets[i]], passage));
     }
-    println!("{} searches of each kind in {:?}", PLANTED.len(), start.elapsed());
+    println!(
+        "{} searches of each kind in {:?}",
+        PLANTED.len(),
+        start.elapsed()
+    );
     println!("{}", meaning.line("embeddings.search"));
     println!("{}", hybrid.line("embeddings.hybrid"));
-    println!("{}", Recall { places: meaning.places[..12].to_vec(), scores: Vec::new() }.line("embeddings.search, no words in common"));
+    println!(
+        "{}",
+        Recall {
+            places: meaning.places[..12].to_vec(),
+            scores: Vec::new()
+        }
+        .line("embeddings.search, no words in common")
+    );
 }
 
 // ---- Variants, directly against the model ----------------------------------------------------
@@ -279,7 +370,12 @@ struct Embedded {
     snippet: Vec<String>,
 }
 
-fn embed_book(provider: &dyn Provider, scenes: &[Vec<String>], shape: Shape, known: &mut HashMap<String, Vec<f32>>) -> (Embedded, f64, usize) {
+fn embed_book(
+    provider: &dyn Provider,
+    scenes: &[Vec<String>],
+    shape: Shape,
+    known: &mut HashMap<String, Vec<f32>>,
+) -> (Embedded, f64, usize) {
     let mut texts = Vec::new();
     let mut scene_of = Vec::new();
     let mut snippets = Vec::new();
@@ -292,7 +388,11 @@ fn embed_book(provider: &dyn Provider, scenes: &[Vec<String>], shape: Shape, kno
     }
     let missing: Vec<String> = {
         let mut seen = std::collections::HashSet::new();
-        texts.iter().filter(|t| !known.contains_key(*t) && seen.insert((*t).clone())).cloned().collect()
+        texts
+            .iter()
+            .filter(|t| !known.contains_key(*t) && seen.insert((*t).clone()))
+            .cloned()
+            .collect()
     };
     let start = Instant::now();
     for batch in missing.chunks(64) {
@@ -303,12 +403,29 @@ fn embed_book(provider: &dyn Provider, scenes: &[Vec<String>], shape: Shape, kno
     }
     let seconds = start.elapsed().as_secs_f64();
     let dimensions = known.values().next().map_or(0, Vec::len);
-    let vectors = texts.iter().flat_map(|t| known[t].iter().copied()).collect();
-    (Embedded { dimensions, vectors, scene: scene_of, snippet: snippets }, seconds, missing.len())
+    let vectors = texts
+        .iter()
+        .flat_map(|t| known[t].iter().copied())
+        .collect();
+    (
+        Embedded {
+            dimensions,
+            vectors,
+            scene: scene_of,
+            snippet: snippets,
+        },
+        seconds,
+        missing.len(),
+    )
 }
 
 /// The place of each question's passage, best first and one passage per scene, as `search` does.
-fn ranks(embedded: &Embedded, queries: &[Vec<f32>], targets: &[usize], centering: Option<&Centering>) -> Recall {
+fn ranks(
+    embedded: &Embedded,
+    queries: &[Vec<f32>],
+    targets: &[usize],
+    centering: Option<&Centering>,
+) -> Recall {
     let mut recall = Recall::default();
     let mut scores = Vec::new();
     for (i, query) in queries.iter().enumerate() {
@@ -325,7 +442,11 @@ fn ranks(embedded: &Embedded, queries: &[Vec<f32>], targets: &[usize], centering
             for (row, snippet) in embedded.snippet.iter().enumerate() {
                 if embedded.scene[row] == targets[i] && shows(snippet, PLANTED[i].1) {
                     let place = order.iter().position(|&r| r == row).unwrap();
-                    println!("    {:.3}  at passage {}: {snippet}", scores[row], place + 1);
+                    println!(
+                        "    {:.3}  at passage {}: {snippet}",
+                        scores[row],
+                        place + 1
+                    );
                 }
             }
         }
@@ -379,24 +500,88 @@ fn book_scale_variants() {
     let provider = provider.as_ref();
     let prefix = std::env::var("LORECRAFT_BENCH_QUERY_PREFIX").unwrap_or_default();
     let questions: Vec<String> = PLANTED.iter().map(|(q, _)| q.to_string()).collect();
-    let queries = provider.embed(&questions.iter().map(|q| format!("{prefix}{q}")).collect::<Vec<_>>()).unwrap();
+    let queries = provider
+        .embed(
+            &questions
+                .iter()
+                .map(|q| format!("{prefix}{q}"))
+                .collect::<Vec<_>>(),
+        )
+        .unwrap();
     // The same questions without their small words.
-    const SMALL: [&str; 16] = ["the", "a", "an", "of", "at", "in", "on", "to", "by", "for", "with", "was", "is", "and", "or", "where"];
+    const SMALL: [&str; 16] = [
+        "the", "a", "an", "of", "at", "in", "on", "to", "by", "for", "with", "was", "is", "and",
+        "or", "where",
+    ];
     let stripped: Vec<String> = questions
         .iter()
-        .map(|q| q.split_whitespace().filter(|w| !SMALL.contains(&w.to_lowercase().as_str())).collect::<Vec<_>>().join(" "))
+        .map(|q| {
+            q.split_whitespace()
+                .filter(|w| !SMALL.contains(&w.to_lowercase().as_str()))
+                .collect::<Vec<_>>()
+                .join(" ")
+        })
         .collect();
-    let stripped = provider.embed(&stripped.iter().map(|q| format!("{prefix}{q}")).collect::<Vec<_>>()).unwrap();
+    let stripped = provider
+        .embed(
+            &stripped
+                .iter()
+                .map(|q| format!("{prefix}{q}"))
+                .collect::<Vec<_>>(),
+        )
+        .unwrap();
 
     // The first is what ships and the second what shipped before. The rest only when asked.
     let mut shapes: Vec<(&str, Shape)> = vec![
         ("18 words, no overlap (ships)", SHAPE),
-        ("25 words, overlap 8 (before)", Shape { target: 25, max: 60, overlap: 8 }),
-        ("25 words, no overlap", Shape { target: 25, max: 60, overlap: 0 }),
-        ("12 words, overlap 4", Shape { target: 12, max: 40, overlap: 4 }),
-        ("12 words, no overlap", Shape { target: 12, max: 40, overlap: 0 }),
-        ("8 words, no overlap", Shape { target: 8, max: 30, overlap: 0 }),
-        ("50 words, overlap 8", Shape { target: 50, max: 90, overlap: 8 }),
+        (
+            "25 words, overlap 8 (before)",
+            Shape {
+                target: 25,
+                max: 60,
+                overlap: 8,
+            },
+        ),
+        (
+            "25 words, no overlap",
+            Shape {
+                target: 25,
+                max: 60,
+                overlap: 0,
+            },
+        ),
+        (
+            "12 words, overlap 4",
+            Shape {
+                target: 12,
+                max: 40,
+                overlap: 4,
+            },
+        ),
+        (
+            "12 words, no overlap",
+            Shape {
+                target: 12,
+                max: 40,
+                overlap: 0,
+            },
+        ),
+        (
+            "8 words, no overlap",
+            Shape {
+                target: 8,
+                max: 30,
+                overlap: 0,
+            },
+        ),
+        (
+            "50 words, overlap 8",
+            Shape {
+                target: 50,
+                max: 90,
+                overlap: 8,
+            },
+        ),
     ];
     if !std::env::var("LORECRAFT_BENCH_SHAPES").is_ok_and(|v| v == "all") {
         shapes.truncate(2);
@@ -404,11 +589,28 @@ fn book_scale_variants() {
     let mut known = HashMap::new();
     for (name, shape) in shapes {
         let (embedded, seconds, count) = embed_book(provider, &scenes, shape, &mut known);
-        println!("\n{name}: {} passages, {count} embedded in {seconds:.1} s", embedded.scene.len());
-        println!("{}", ranks(&embedded, &queries, &targets, None).line("  cosine"));
+        println!(
+            "\n{name}: {} passages, {count} embedded in {seconds:.1} s",
+            embedded.scene.len()
+        );
+        println!(
+            "{}",
+            ranks(&embedded, &queries, &targets, None).line("  cosine")
+        );
         let centering = Centering::of(&embedded.vectors, embedded.dimensions);
-        println!("{}", ranks(&embedded, &queries, &targets, Some(&centering)).line("  centered"));
-        println!("{}", ranks(&embedded, &stripped, &targets, None).line("  cosine, question without small words"));
-        println!("{}", ranks(&embedded, &stripped, &targets, Some(&centering)).line("  centered, question without small words"));
+        println!(
+            "{}",
+            ranks(&embedded, &queries, &targets, Some(&centering)).line("  centered")
+        );
+        println!(
+            "{}",
+            ranks(&embedded, &stripped, &targets, None)
+                .line("  cosine, question without small words")
+        );
+        println!(
+            "{}",
+            ranks(&embedded, &stripped, &targets, Some(&centering))
+                .line("  centered, question without small words")
+        );
     }
 }

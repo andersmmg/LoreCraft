@@ -156,7 +156,8 @@ impl Host for TauriHost {
     /// Linux (see `rpc::print_linux` and `rpc::print_stamp`). A test can turn PDFs off to see
     /// what people without them see.
     fn supports_pdf(&self) -> bool {
-        cfg!(any(windows, target_os = "linux")) && !(paths::is_e2e() && std::env::var_os("LORECRAFT_E2E_NO_PDF").is_some())
+        cfg!(any(windows, target_os = "linux"))
+            && !(paths::is_e2e() && std::env::var_os("LORECRAFT_E2E_NO_PDF").is_some())
     }
 
     #[cfg(any(windows, target_os = "linux"))]
@@ -168,14 +169,21 @@ impl Host for TauriHost {
             }
             std::thread::sleep(Duration::from_millis(50));
         }
-        let mut builder =
-            WebviewWindowBuilder::new(&self.app, PRINT_WINDOW, WebviewUrl::App("print.html".into()))
-                .title("LoreCraft")
-                .visible(false)
-                .skip_taskbar(true)
-                .on_navigation(navigation_guard(PRINT_WINDOW, dev_url(&self.app)));
+        let mut builder = WebviewWindowBuilder::new(
+            &self.app,
+            PRINT_WINDOW,
+            WebviewUrl::App("print.html".into()),
+        )
+        .title("LoreCraft")
+        .visible(false)
+        .skip_taskbar(true)
+        .on_navigation(navigation_guard(PRINT_WINDOW, dev_url(&self.app)));
         // WebView2 needs every window in one process to share a data folder.
-        if let Some(dir) = self.app.try_state::<Arc<Engine>>().and_then(|e| e.paths.webview()) {
+        if let Some(dir) = self
+            .app
+            .try_state::<Arc<Engine>>()
+            .and_then(|e| e.paths.webview())
+        {
             builder = builder.data_directory(dir);
         }
         builder
@@ -243,7 +251,9 @@ impl Host for TauriHost {
         let sheet = *sheet;
         let target = out.clone();
         window
-            .with_webview(move |webview| rpc::print_linux::print(&webview.inner(), &sheet, &target, send))
+            .with_webview(move |webview| {
+                rpc::print_linux::print(&webview.inner(), &sheet, &target, send)
+            })
             .map_err(|e| AppError::internal(e.to_string()))?;
         let outcome = receive
             .recv_timeout(PRINT_COMMAND_TIMEOUT)
@@ -275,8 +285,7 @@ async fn rpc(
 }
 
 fn is_project_file(path: &Path) -> bool {
-    path.extension()
-        .is_some_and(session::is_project_extension)
+    path.extension().is_some_and(session::is_project_extension)
 }
 
 /// One chunk of an upload, as raw bytes rather than JSON, so a large video is not
@@ -329,7 +338,10 @@ async fn media_read(
 
 /// A `.lorecraft` path among the launch arguments, from double-clicking a file.
 fn project_arg(args: impl IntoIterator<Item = String>) -> Option<PathBuf> {
-    args.into_iter().skip(1).map(PathBuf::from).find(|p| is_project_file(p))
+    args.into_iter()
+        .skip(1)
+        .map(PathBuf::from)
+        .find(|p| is_project_file(p))
 }
 
 /// A file macOS asked to open before the engine existed. It can arrive before `setup` runs.
@@ -349,7 +361,10 @@ fn open_from_finder(app: &AppHandle, urls: &[tauri::Url]) {
     };
     match app.try_state::<Arc<Engine>>() {
         Some(engine) => {
-            *engine.startup_file.lock().unwrap_or_else(|e| e.into_inner()) = Some(path.clone());
+            *engine
+                .startup_file
+                .lock()
+                .unwrap_or_else(|e| e.into_inner()) = Some(path.clone());
             let _ = app.emit("app://open-file", path);
         }
         None => *OPENED_EARLY.lock().unwrap_or_else(|e| e.into_inner()) = Some(path),
@@ -451,8 +466,12 @@ fn build_window(app: &AppHandle, webview_dir: Option<PathBuf>) -> tauri::Result<
 /// parameters without `path`. This lets a headless run (`xvfb-run` on Linux) check PDFs.
 fn e2e_print(app: &AppHandle) {
     let args: Vec<String> = std::env::args().collect();
-    let Some(at) = args.iter().position(|a| a == "--e2e-print") else { return };
-    let (Some(job), Some(out)) = (args.get(at + 1).cloned(), args.get(at + 2).cloned()) else { return };
+    let Some(at) = args.iter().position(|a| a == "--e2e-print") else {
+        return;
+    };
+    let (Some(job), Some(out)) = (args.get(at + 1).cloned(), args.get(at + 2).cloned()) else {
+        return;
+    };
     let app = app.clone();
     std::thread::spawn(move || {
         let engine = app.state::<Arc<Engine>>().inner().clone();
@@ -471,7 +490,10 @@ fn e2e_print(app: &AppHandle) {
                 0
             }
             Err(error) => {
-                println!("{}", serde_json::json!({ "error": error.code, "message": error.message }));
+                println!(
+                    "{}",
+                    serde_json::json!({ "error": error.code, "message": error.message })
+                );
                 1
             }
         };
@@ -549,8 +571,12 @@ pub fn run() {
             let engine = Arc::new(Engine::new(paths, host)?);
             let startup_file = project_arg(std::env::args());
             #[cfg(target_os = "macos")]
-            let startup_file =
-                startup_file.or_else(|| OPENED_EARLY.lock().unwrap_or_else(|e| e.into_inner()).take());
+            let startup_file = startup_file.or_else(|| {
+                OPENED_EARLY
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .take()
+            });
             *engine
                 .startup_file
                 .lock()
@@ -640,7 +666,10 @@ mod navigation_tests {
     #[test]
     fn the_dev_server_counts_only_when_it_is_the_one_in_use() {
         let dev = url("http://localhost:1420/");
-        assert!(is_app_page(&url("http://localhost:1420/index.html"), Some(&dev)));
+        assert!(is_app_page(
+            &url("http://localhost:1420/index.html"),
+            Some(&dev)
+        ));
         assert!(!is_app_page(&url("http://localhost:1421/"), Some(&dev)));
         assert!(!is_app_page(&url("https://localhost:1420/"), Some(&dev)));
         assert!(!is_app_page(&url("http://127.0.0.1:1420/"), Some(&dev)));
@@ -667,7 +696,10 @@ mod navigation_tests {
             let value = value.as_str().unwrap();
             assert!(!value.contains("unsafe-eval"), "{directive}");
             if directive != "frame-src" {
-                assert!(!value.contains("https:") && !value.contains('*'), "{directive}: {value}");
+                assert!(
+                    !value.contains("https:") && !value.contains('*'),
+                    "{directive}: {value}"
+                );
             }
         }
     }
@@ -676,14 +708,24 @@ mod navigation_tests {
     fn a_refused_page_is_logged_by_scheme_only() {
         let guard = navigation_guard("main", None);
         let lines = logs::capture(|| {
-            assert!(!guard(&url("https://evil.example/Vaelthrix?key=sk-ant-secret")));
+            assert!(!guard(&url(
+                "https://evil.example/Vaelthrix?key=sk-ant-secret"
+            )));
             assert!(guard(&url("http://tauri.localhost/")));
             // A link in the story can make up its own scheme.
             assert!(!guard(&url("ashmoor:burned")));
         });
         assert_eq!(lines.len(), 2, "{lines:?}");
-        assert!(lines[0].contains("window.navigation_blocked window=main scheme=https"), "{}", lines[0]);
-        assert!(lines[1].contains("window.navigation_blocked window=main scheme=other"), "{}", lines[1]);
+        assert!(
+            lines[0].contains("window.navigation_blocked window=main scheme=https"),
+            "{}",
+            lines[0]
+        );
+        assert!(
+            lines[1].contains("window.navigation_blocked window=main scheme=other"),
+            "{}",
+            lines[1]
+        );
         for word in ["evil", "Vaelthrix", "secret", "ashmoor", "burned"] {
             assert!(!lines.concat().contains(word), "{lines:?}");
         }

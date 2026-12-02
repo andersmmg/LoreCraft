@@ -36,7 +36,12 @@ impl Dense {
                 columns[input * out_dim + out] = weight.data[out * in_dim + input];
             }
         }
-        Ok(Self { columns, bias: bias.data, in_dim, out_dim })
+        Ok(Self {
+            columns,
+            bias: bias.data,
+            in_dim,
+            out_dim,
+        })
     }
 }
 
@@ -93,7 +98,14 @@ mod avx2 {
     /// `out[t] = bias + Σ x[t][j] * columns[j]`, four columns at a time, so `out` is loaded
     /// and stored once per four multiplications.
     #[target_feature(enable = "avx2,fma")]
-    pub unsafe fn dense(x: &[f32], columns: &[f32], bias: &[f32], in_dim: usize, out_dim: usize, out: &mut [f32]) {
+    pub unsafe fn dense(
+        x: &[f32],
+        columns: &[f32],
+        bias: &[f32],
+        in_dim: usize,
+        out_dim: usize,
+        out: &mut [f32],
+    ) {
         for (row, y) in x.chunks_exact(in_dim).zip(out.chunks_exact_mut(out_dim)) {
             y.copy_from_slice(bias);
             let y = y.as_mut_ptr();
@@ -118,7 +130,10 @@ mod avx2 {
                     k += 8;
                 }
                 while k < out_dim {
-                    *y.add(k) += row[j] * *w0.add(k) + row[j + 1] * *w1.add(k) + row[j + 2] * *w2.add(k) + row[j + 3] * *w3.add(k);
+                    *y.add(k) += row[j] * *w0.add(k)
+                        + row[j + 1] * *w1.add(k)
+                        + row[j + 2] * *w2.add(k)
+                        + row[j + 3] * *w3.add(k);
                     k += 1;
                 }
                 j += 4;
@@ -142,7 +157,11 @@ mod avx2 {
         let mut i = 0;
         while i + 16 <= n {
             s0 = _mm256_fmadd_ps(_mm256_loadu_ps(pa.add(i)), _mm256_loadu_ps(pb.add(i)), s0);
-            s1 = _mm256_fmadd_ps(_mm256_loadu_ps(pa.add(i + 8)), _mm256_loadu_ps(pb.add(i + 8)), s1);
+            s1 = _mm256_fmadd_ps(
+                _mm256_loadu_ps(pa.add(i + 8)),
+                _mm256_loadu_ps(pb.add(i + 8)),
+                s1,
+            );
             i += 16;
         }
         if i + 8 <= n {
@@ -168,7 +187,10 @@ mod avx2 {
         let (px, py) = (x.as_ptr(), y.as_mut_ptr());
         let mut i = 0;
         while i + 8 <= n {
-            _mm256_storeu_ps(py.add(i), _mm256_fmadd_ps(va, _mm256_loadu_ps(px.add(i)), _mm256_loadu_ps(py.add(i))));
+            _mm256_storeu_ps(
+                py.add(i),
+                _mm256_fmadd_ps(va, _mm256_loadu_ps(px.add(i)), _mm256_loadu_ps(py.add(i))),
+            );
             i += 8;
         }
         while i < n {
@@ -193,10 +215,22 @@ fn dense(layer: &Dense, x: &[f32], out: &mut [f32]) {
     if has_avx2_fma() {
         // SAFETY: the features were just checked, and the sizes are checked by `chunks_exact`
         // on whole rows of `in_dim` and `out_dim`, which `columns` holds by construction.
-        unsafe { avx2::dense(x, &layer.columns, &layer.bias, layer.in_dim, layer.out_dim, out) };
+        unsafe {
+            avx2::dense(
+                x,
+                &layer.columns,
+                &layer.bias,
+                layer.in_dim,
+                layer.out_dim,
+                out,
+            )
+        };
         return;
     }
-    for (row, y) in x.chunks_exact(layer.in_dim).zip(out.chunks_exact_mut(layer.out_dim)) {
+    for (row, y) in x
+        .chunks_exact(layer.in_dim)
+        .zip(out.chunks_exact_mut(layer.out_dim))
+    {
         y.copy_from_slice(&layer.bias);
         for (&a, column) in row.iter().zip(layer.columns.chunks_exact(layer.out_dim)) {
             for (value, w) in y.iter_mut().zip(column) {
@@ -260,7 +294,10 @@ fn gelu_body(values: &mut [f32]) {
         let x = *value;
         let a = x.abs() * std::f32::consts::FRAC_1_SQRT_2;
         let t = 1.0 / (1.0 + 0.327_591_1 * a);
-        let polynomial = ((((1.061_405_4_f32 * t - 1.453_152) * t + 1.421_413_8) * t - 0.284_496_72) * t + 0.254_829_6) * t;
+        let polynomial =
+            ((((1.061_405_4_f32 * t - 1.453_152) * t + 1.421_413_8) * t - 0.284_496_72) * t
+                + 0.254_829_6)
+                * t;
         let erf = 1.0 - polynomial * exp_one(-a * a);
         let signed = if x < 0.0 { -erf } else { erf };
         *value = 0.5 * x * (1.0 + signed);
@@ -304,7 +341,8 @@ fn layer_norm(norm: &Norm, x: &mut [f32]) {
 impl Bert {
     /// Builds the model from weights by their PyTorch names.
     pub fn from_tensors(mut get: impl FnMut(&str) -> Option<Tensor>) -> Result<Self, String> {
-        let mut need = |name: &str| get(name).ok_or_else(|| format!("The model has no weight called {name}."));
+        let mut need =
+            |name: &str| get(name).ok_or_else(|| format!("The model has no weight called {name}."));
         let word = need("embeddings.word_embeddings.weight")?;
         let [_, hidden] = word.shape[..] else {
             return Err("The word table is not a matrix.".to_string());
@@ -344,7 +382,16 @@ impl Bert {
                 gamma: need(&name("output.LayerNorm.weight"))?.data,
                 beta: need(&name("output.LayerNorm.bias"))?.data,
             };
-            layers.push(Layer { query, key, value, attention_out, attention_norm, intermediate, output, output_norm });
+            layers.push(Layer {
+                query,
+                key,
+                value,
+                attention_out,
+                attention_norm,
+                intermediate,
+                output,
+                output_norm,
+            });
         }
         if layers.is_empty() {
             return Err("The model has no encoder layers.".to_string());
@@ -381,7 +428,15 @@ impl Bert {
     }
 
     /// `context[t] = softmax(q[t] k' / sqrt(size)) v`, for each head of `size` numbers.
-    fn attend(&self, n: usize, q: &[f32], k: &[f32], v: &[f32], context: &mut [f32], scores: &mut [f32]) {
+    fn attend(
+        &self,
+        n: usize,
+        q: &[f32],
+        k: &[f32],
+        v: &[f32],
+        context: &mut [f32],
+        scores: &mut [f32],
+    ) {
         let hidden = self.hidden;
         let size = hidden / self.heads;
         let scale = 1.0 / (size as f32).sqrt();
@@ -403,7 +458,11 @@ impl Bert {
                 let total: f32 = scores.iter().sum();
                 let out = &mut context[t * hidden + start..t * hidden + end];
                 for (other, score) in scores.iter().enumerate() {
-                    axpy(score / total, &v[other * hidden + start..other * hidden + end], out);
+                    axpy(
+                        score / total,
+                        &v[other * hidden + start..other * hidden + end],
+                        out,
+                    );
                 }
             }
         }
@@ -498,7 +557,11 @@ mod tests {
     fn exp_matches_the_standard_library() {
         for x in [-80.0_f32, -20.0, -1.5, -0.1, 0.0, 0.1, 1.0, 5.5, 40.0] {
             let want = x.exp();
-            assert!(close(exp_one(x), want, want * 3e-6), "{x}: {} against {want}", exp_one(x));
+            assert!(
+                close(exp_one(x), want, want * 3e-6),
+                "{x}: {} against {want}",
+                exp_one(x)
+            );
         }
     }
 
@@ -507,7 +570,14 @@ mod tests {
         // torch.nn.functional.gelu at these points.
         let mut values = [-3.0_f32, -1.0, 0.0, 0.5, 1.0, 3.0];
         gelu(&mut values);
-        let want = [-0.004_049_7, -0.158_655_3, 0.0, 0.345_731_2, 0.841_344_7, 2.995_950_2];
+        let want = [
+            -0.004_049_7,
+            -0.158_655_3,
+            0.0,
+            0.345_731_2,
+            0.841_344_7,
+            2.995_950_2,
+        ];
         for (got, want) in values.iter().zip(want) {
             assert!(close(*got, want, 2e-6), "{got} against {want}");
         }
@@ -517,15 +587,25 @@ mod tests {
     fn the_fast_and_plain_kernels_agree() {
         let in_dim = 13;
         let out_dim = 19;
-        let columns: Vec<f32> = (0..in_dim * out_dim).map(|i| ((i * 37 % 101) as f32 - 50.0) / 50.0).collect();
+        let columns: Vec<f32> = (0..in_dim * out_dim)
+            .map(|i| ((i * 37 % 101) as f32 - 50.0) / 50.0)
+            .collect();
         let bias: Vec<f32> = (0..out_dim).map(|i| i as f32 / 10.0).collect();
-        let layer = Dense { columns: columns.clone(), bias: bias.clone(), in_dim, out_dim };
+        let layer = Dense {
+            columns: columns.clone(),
+            bias: bias.clone(),
+            in_dim,
+            out_dim,
+        };
         let x: Vec<f32> = (0..in_dim * 3).map(|i| (i as f32 * 0.7).sin()).collect();
         let mut fast = vec![0.0; out_dim * 3];
         dense(&layer, &x, &mut fast);
         for t in 0..3 {
             for o in 0..out_dim {
-                let plain: f32 = bias[o] + (0..in_dim).map(|j| x[t * in_dim + j] * columns[j * out_dim + o]).sum::<f32>();
+                let plain: f32 = bias[o]
+                    + (0..in_dim)
+                        .map(|j| x[t * in_dim + j] * columns[j * out_dim + o])
+                        .sum::<f32>();
                 assert!(close(fast[t * out_dim + o], plain, 1e-4));
             }
         }

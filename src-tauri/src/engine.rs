@@ -140,9 +140,10 @@ pub struct SaveActivity<'a> {
 
 impl SaveActivity<'_> {
     pub fn phase(&self, phase: &str) {
-        self.engine
-            .host
-            .emit("project://saving", json!({ "active": true, "phase": phase }));
+        self.engine.host.emit(
+            "project://saving",
+            json!({ "active": true, "phase": phase }),
+        );
     }
 }
 
@@ -266,7 +267,8 @@ impl Engine {
 
     /// Tells the UI that data of this kind changed.
     pub fn notify(&self, entity: &str) {
-        self.host.emit("data://changed", json!({ "entity": entity }));
+        self.host
+            .emit("data://changed", json!({ "entity": entity }));
     }
 
     pub fn status(&self) -> ProjectStatus {

@@ -55,7 +55,11 @@ pub fn to_blob(vector: &[f32]) -> Vec<u8> {
 }
 
 pub fn from_blob(blob: &[u8]) -> Vec<f32> {
-    blob.chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect()
+    blob.as_chunks::<4>()
+        .0
+        .iter()
+        .map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+        .collect()
 }
 
 // ---- Settings ---------------------------------------------------------------
@@ -75,12 +79,27 @@ pub struct Config {
 impl Config {
     pub fn read(settings: &Value) -> Self {
         let section = settings.pointer("/ai/embeddings");
-        let text = |key: &str| section.and_then(|s| s.get(key)).and_then(Value::as_str).unwrap_or("").to_string();
-        let flag = |key: &str| section.and_then(|s| s.get(key)).and_then(Value::as_bool).unwrap_or(false);
+        let text = |key: &str| {
+            section
+                .and_then(|s| s.get(key))
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string()
+        };
+        let flag = |key: &str| {
+            section
+                .and_then(|s| s.get(key))
+                .and_then(Value::as_bool)
+                .unwrap_or(false)
+        };
         let source = text("source");
         Self {
             enabled: flag("enabled"),
-            source: if source.is_empty() { "builtin".to_string() } else { source },
+            source: if source.is_empty() {
+                "builtin".to_string()
+            } else {
+                source
+            },
             profile_id: text("profileId"),
             model: text("model"),
             fake_cloud: flag("fakeCloud"),
@@ -108,9 +127,15 @@ pub fn provider_for(engine: &Engine, config: &Config) -> AppResult<Arc<dyn Provi
         "profile" => Ok(Arc::new(remote::provider(engine, config)?)),
         "fake" if cfg!(test) || paths::is_e2e() => Ok(Arc::new(fake::FakeProvider {
             cloud: config.fake_cloud,
-            model: if config.model.is_empty() { fake::MODEL.to_string() } else { format!("fake:{}", config.model) },
+            model: if config.model.is_empty() {
+                fake::MODEL.to_string()
+            } else {
+                format!("fake:{}", config.model)
+            },
         })),
-        other => Err(AppError::invalid(format!("Unknown embeddings source: {other}"))),
+        other => Err(AppError::invalid(format!(
+            "Unknown embeddings source: {other}"
+        ))),
     }
 }
 
@@ -153,16 +178,24 @@ impl Shared {
 /// it, as `ai::registry` does for streams.
 pub fn shared(engine: &Engine) -> Arc<Shared> {
     static ALL: OnceLock<Mutex<HashMap<PathBuf, Arc<Shared>>>> = OnceLock::new();
-    let mut all = ALL.get_or_init(Mutex::default).lock().unwrap_or_else(|e| e.into_inner());
+    let mut all = ALL
+        .get_or_init(Mutex::default)
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     all.entry(engine.paths.root.clone()).or_default().clone()
 }
 
 /// One transaction on the working copy that does not mark the project as changed. Only for
 /// the index, which is derived from what is already there.
-pub fn write_quiet<T>(engine: &Engine, f: impl FnOnce(&Transaction) -> AppResult<T>) -> AppResult<T> {
+pub fn write_quiet<T>(
+    engine: &Engine,
+    f: impl FnOnce(&Transaction) -> AppResult<T>,
+) -> AppResult<T> {
     let mut guard = engine.session();
     let session = guard.as_mut().ok_or_else(AppError::no_project)?;
-    let tx = session.conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let tx = session
+        .conn
+        .transaction_with_behavior(TransactionBehavior::Immediate)?;
     let value = f(&tx)?;
     tx.commit()?;
     Ok(value)
@@ -175,14 +208,20 @@ pub fn status(engine: &Engine) -> Value {
     let config = Config::of(engine);
     let shared = shared(engine);
     let work = shared.work.lock().unwrap_or_else(|e| e.into_inner());
-    let download = shared.download.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let download = shared
+        .download
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone();
     let session = engine.session().as_ref().map(|s| s.id.clone());
     let open = session.is_some();
     let builtin_present = builtin::is_present(&engine.paths.root);
 
     let source_problem = match config.source.as_str() {
         "builtin" if !builtin_present => Some(String::new()),
-        "profile" if config.model.trim().is_empty() => Some("Enter the name of an embeddings model.".to_string()),
+        "profile" if config.model.trim().is_empty() => {
+            Some("Enter the name of an embeddings model.".to_string())
+        }
         _ => None,
     };
     let state = if !config.enabled {
@@ -207,7 +246,9 @@ pub fn status(engine: &Engine) -> Value {
         "indexing"
     };
     let message = match state {
-        "failed" if config.source == "builtin" && download.failed.is_some() && !builtin_present => download.failed.clone(),
+        "failed" if config.source == "builtin" && download.failed.is_some() && !builtin_present => {
+            download.failed.clone()
+        }
         "failed" => work.failed.clone(),
         "notSetUp" => source_problem.filter(|m| !m.is_empty()),
         _ => None,
@@ -215,14 +256,21 @@ pub fn status(engine: &Engine) -> Value {
     let is_cloud = match config.source.as_str() {
         "profile" => {
             let settings = engine.settings();
-            crate::ai::profile::Profile::from_settings(&settings, &config.profile_id).is_ok_and(|p| remote::profile_is_cloud(&p))
+            crate::ai::profile::Profile::from_settings(&settings, &config.profile_id)
+                .is_ok_and(|p| remote::profile_is_cloud(&p))
         }
         "fake" => config.fake_cloud,
         _ => false,
     };
     // Turned off, an index stays in the project until the writer removes it, so say it is there.
     let leftover = if state == "off" && open {
-        engine.read(|conn| Ok(conn.query_row("SELECT COUNT(*) FROM embeddings", [], |r| r.get::<_, i64>(0))?)).unwrap_or(0)
+        engine
+            .read(|conn| {
+                Ok(conn.query_row("SELECT COUNT(*) FROM embeddings", [], |r| {
+                    r.get::<_, i64>(0)
+                })?)
+            })
+            .unwrap_or(0)
     } else {
         0
     };

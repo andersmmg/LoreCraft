@@ -42,7 +42,10 @@ fn write_test_store(paths: &Paths, store: &BTreeMap<String, String>) -> AppResul
 fn keyring_error(e: keyring::Error) -> AppError {
     // The keyring's own errors never include the secret, but they can include the
     // account name, which is harmless.
-    AppError::new("KEY_STORE", format!("The system credential store failed: {e}"))
+    AppError::new(
+        "KEY_STORE",
+        format!("The system credential store failed: {e}"),
+    )
 }
 
 fn entry(service: &str, profile_id: &str) -> AppResult<keyring::Entry> {
@@ -52,7 +55,9 @@ fn entry(service: &str, profile_id: &str) -> AppResult<keyring::Entry> {
 pub fn set(paths: &Paths, profile_id: &str, key: &str) -> AppResult<()> {
     let key = key.trim();
     if key.is_empty() {
-        return Err(AppError::invalid("Enter a key, or use Remove to delete it."));
+        return Err(AppError::invalid(
+            "Enter a key, or use Remove to delete it.",
+        ));
     }
     if uses_test_store() {
         let _guard = TEST_STORE_LOCK.lock().unwrap_or_else(|e| e.into_inner());

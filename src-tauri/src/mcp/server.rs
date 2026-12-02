@@ -13,9 +13,9 @@ use rmcp::model::{
     CallToolRequestParams, CallToolResponse, CallToolResult, ClientCapabilities, ClientConfig,
     ContentBlock, GetPromptRequestParams, GetPromptResponse, GetPromptResult, Implementation,
     InitializeRequestParams, InitializeResult, ListPromptsResult, ListResourcesResult,
-    ListToolsResult, PaginatedRequestParams, Prompt, PromptMessage,
-    ReadResourceRequestParams, ReadResourceResponse, ReadResourceResult, Resource,
-    ResourceContents, Role, ServerCapabilities, ServerConfig, Tool, ToolAnnotations,
+    ListToolsResult, PaginatedRequestParams, Prompt, PromptMessage, ReadResourceRequestParams,
+    ReadResourceResponse, ReadResourceResult, Resource, ResourceContents, Role, ServerCapabilities,
+    ServerConfig, Tool, ToolAnnotations,
 };
 use rmcp::service::{Peer, RequestContext, RoleClient, RoleServer, RunningService};
 use rmcp::transport::streamable_http_client::StreamableHttpClientTransportConfig;
@@ -53,8 +53,11 @@ pub fn tool_list(permission: &str) -> Vec<Tool> {
                 Value::Object(map) => map,
                 _ => Default::default(),
             };
-            Tool::new(t.name, t.description, Arc::new(schema))
-                .annotate(ToolAnnotations::new().read_only(!t.suggests).open_world(false))
+            Tool::new(t.name, t.description, Arc::new(schema)).annotate(
+                ToolAnnotations::new()
+                    .read_only(!t.suggests)
+                    .open_world(false),
+            )
         })
         .collect()
 }
@@ -265,7 +268,11 @@ impl StdioBackend {
             ))
             .auth_header(discovery.token.clone()),
         );
-        let (name, version) = self.client.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        let (name, version) = self
+            .client
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone();
         let identity = ClientConfig::new(
             ClientCapabilities::default(),
             Implementation::new(name, version),
@@ -349,9 +356,7 @@ impl StdioBackend {
                 Route::Refuse(message) => {
                     return CallToolResult::error(vec![ContentBlock::text(message)])
                 }
-                Route::File(path, share) => {
-                    return Self::call_file(path, share, name, args).await
-                }
+                Route::File(path, share) => return Self::call_file(path, share, name, args).await,
                 Route::App(peer) => {
                     let call = peer.call_tool(forwarded.clone());
                     if let Ok(Ok(result)) = tokio::time::timeout(BRIDGE_TIMEOUT, call).await {
@@ -361,7 +366,9 @@ impl StdioBackend {
                 }
             }
         }
-        CallToolResult::error(vec![ContentBlock::text("LoreCraft did not answer. Try again.")])
+        CallToolResult::error(vec![ContentBlock::text(
+            "LoreCraft did not answer. Try again.",
+        )])
     }
 }
 
@@ -482,7 +489,9 @@ impl ServerHandler for LorebookServer {
         _request: Option<PaginatedRequestParams>,
         _context: RequestContext<RoleServer>,
     ) -> Result<ListToolsResult, McpError> {
-        Ok(ListToolsResult::with_all_items(tool_list(&self.permission())))
+        Ok(ListToolsResult::with_all_items(tool_list(
+            &self.permission(),
+        )))
     }
 
     async fn call_tool(
@@ -516,7 +525,9 @@ impl ServerHandler for LorebookServer {
         let found = match &self.mode {
             Mode::App(session) => {
                 session.identify(&context);
-                Self::with_app(session, page_resources).await.map_err(mcp_error)?
+                Self::with_app(session, page_resources)
+                    .await
+                    .map_err(mcp_error)?
             }
             Mode::Stdio(backend) => match backend.route().await {
                 Route::App(peer) => {
@@ -525,12 +536,12 @@ impl ServerHandler for LorebookServer {
                         .await
                         .map_err(|e| McpError::internal_error(e.to_string(), None))
                 }
-                Route::File(path, share) => tokio::task::spawn_blocking(move || {
-                    with_file(&path, share, page_resources)
-                })
-                .await
-                .unwrap_or_else(|e| Err(AppError::internal(e.to_string())))
-                .map_err(mcp_error)?,
+                Route::File(path, share) => {
+                    tokio::task::spawn_blocking(move || with_file(&path, share, page_resources))
+                        .await
+                        .unwrap_or_else(|e| Err(AppError::internal(e.to_string())))
+                        .map_err(mcp_error)?
+                }
                 Route::Refuse(_) => Vec::new(),
             },
         };

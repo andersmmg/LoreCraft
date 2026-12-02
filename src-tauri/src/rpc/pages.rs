@@ -216,7 +216,9 @@ fn rewrite_target(holder: &mut Value, kind: &str, old_key: &str, new_title: &str
 /// Moves changes to infobox fields from one scene to another, for when its text moves there.
 pub fn repoint_change_scenes(conn: &Connection, from: &str, to: &str) -> AppResult<()> {
     let mut stmt = conn.prepare("SELECT id, infobox FROM pages WHERE instr(infobox, ?1) > 0")?;
-    let rows = stmt.query_map([from], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
+    let rows = stmt.query_map([from], |r| {
+        Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+    })?;
     let holders: Vec<(String, String)> = rows.collect::<Result<_, _>>()?;
     for (id, text) in holders {
         let mut infobox = parse_json(&text, json!({ "fields": [] }));
@@ -232,7 +234,10 @@ pub fn repoint_change_scenes(conn: &Connection, from: &str, to: &str) -> AppResu
             }
         }
         if moved {
-            conn.execute("UPDATE pages SET infobox = ?1 WHERE id = ?2", params![infobox.to_string(), id])?;
+            conn.execute(
+                "UPDATE pages SET infobox = ?1 WHERE id = ?2",
+                params![infobox.to_string(), id],
+            )?;
         }
     }
     Ok(())
@@ -366,8 +371,11 @@ fn title_taken(conn: &Connection, key: &str, except: Option<&str>) -> AppResult<
 }
 
 fn set_aliases(conn: &Connection, page_id: &str, aliases: &[String]) -> AppResult<()> {
-    let own_key: String =
-        conn.query_row("SELECT title_key FROM pages WHERE id = ?1", [page_id], |r| r.get(0))?;
+    let own_key: String = conn.query_row(
+        "SELECT title_key FROM pages WHERE id = ?1",
+        [page_id],
+        |r| r.get(0),
+    )?;
     conn.execute("DELETE FROM page_aliases WHERE page_id = ?1", [page_id])?;
     for alias in aliases {
         let cleaned = alias.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -540,17 +548,26 @@ fn update_page(conn: &Connection, id: &str, patch: Patch) -> AppResult<UpdateOut
         revisions::auto_checkpoint(conn, KIND_PAGE, id)?;
     }
     if let Some(value) = patch.page_type.as_ref().filter(|v| **v != page_type) {
-        conn.execute("UPDATE pages SET page_type = ?1 WHERE id = ?2", params![value, id])?;
+        conn.execute(
+            "UPDATE pages SET page_type = ?1 WHERE id = ?2",
+            params![value, id],
+        )?;
         titles_changed = true;
     }
     if let Some(value) = patch.status.as_ref().filter(|v| **v != status) {
         check_status(value)?;
-        conn.execute("UPDATE pages SET status = ?1 WHERE id = ?2", params![value, id])?;
+        conn.execute(
+            "UPDATE pages SET status = ?1 WHERE id = ?2",
+            params![value, id],
+        )?;
         titles_changed = true;
     }
     let summary_changed = patch.summary.as_ref().is_some_and(|v| *v != summary);
     if let Some(value) = patch.summary.as_ref().filter(|_| summary_changed) {
-        conn.execute("UPDATE pages SET summary = ?1 WHERE id = ?2", params![value, id])?;
+        conn.execute(
+            "UPDATE pages SET summary = ?1 WHERE id = ?2",
+            params![value, id],
+        )?;
         titles_changed = true;
     }
     if let Some(value) = &patch.notes {
@@ -559,7 +576,10 @@ fn update_page(conn: &Connection, id: &str, patch: Patch) -> AppResult<UpdateOut
         } else {
             value.to_string()
         };
-        conn.execute("UPDATE pages SET notes = ?1 WHERE id = ?2", params![text, id])?;
+        conn.execute(
+            "UPDATE pages SET notes = ?1 WHERE id = ?2",
+            params![text, id],
+        )?;
     }
     if let Some(value) = &patch.reveal_node_id {
         let stored = if value.is_empty() { None } else { Some(value) };
@@ -569,7 +589,10 @@ fn update_page(conn: &Connection, id: &str, patch: Patch) -> AppResult<UpdateOut
         )?;
     }
     if let Some(value) = patch.local_only {
-        conn.execute("UPDATE pages SET local_only = ?1 WHERE id = ?2", params![value as i64, id])?;
+        conn.execute(
+            "UPDATE pages SET local_only = ?1 WHERE id = ?2",
+            params![value as i64, id],
+        )?;
         titles_changed = true;
     }
     if let Some(aliases) = &patch.aliases {
@@ -587,7 +610,9 @@ fn update_page(conn: &Connection, id: &str, patch: Patch) -> AppResult<UpdateOut
             Some(doc) => doc,
             None => {
                 let text: String =
-                    conn.query_row("SELECT content FROM pages WHERE id = ?1", [id], |r| r.get(0))?;
+                    conn.query_row("SELECT content FROM pages WHERE id = ?1", [id], |r| {
+                        r.get(0)
+                    })?;
                 stored_doc = parse_json(&text, content::empty_doc());
                 &stored_doc
             }
@@ -597,7 +622,9 @@ fn update_page(conn: &Connection, id: &str, patch: Patch) -> AppResult<UpdateOut
             Some(infobox) => infobox,
             None => {
                 let text: String =
-                    conn.query_row("SELECT infobox FROM pages WHERE id = ?1", [id], |r| r.get(0))?;
+                    conn.query_row("SELECT infobox FROM pages WHERE id = ?1", [id], |r| {
+                        r.get(0)
+                    })?;
                 stored_infobox = parse_json(&text, json!({ "fields": [] }));
                 &stored_infobox
             }
@@ -705,9 +732,11 @@ fn rewrite_links(
     }
     for id in sources_linking_to(conn, KIND_NODE, old_key)? {
         let row: Option<(String, String)> = conn
-            .query_row("SELECT title, content FROM nodes WHERE id = ?1", [&id], |r| {
-                Ok((r.get(0)?, r.get(1)?))
-            })
+            .query_row(
+                "SELECT title, content FROM nodes WHERE id = ?1",
+                [&id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
             .optional()?;
         let Some((title, text)) = row else {
             continue;
@@ -723,7 +752,15 @@ fn rewrite_links(
             "UPDATE nodes SET content = ?1, content_text = ?2 WHERE id = ?3",
             params![doc.to_string(), extracted.text, id],
         )?;
-        indexing::sync_with(conn, matcher, KIND_NODE, &id, &title, &extracted, &extracted.text)?;
+        indexing::sync_with(
+            conn,
+            matcher,
+            KIND_NODE,
+            &id,
+            &title,
+            &extracted,
+            &extracted.text,
+        )?;
         changed.push((KIND_NODE.to_string(), id));
     }
     Ok(changed)
@@ -822,7 +859,9 @@ pub fn rename_page(
 
 fn delete_page(conn: &Connection, id: &str) -> AppResult<()> {
     let is_home: i64 = conn
-        .query_row("SELECT is_home FROM pages WHERE id = ?1", [id], |r| r.get(0))
+        .query_row("SELECT is_home FROM pages WHERE id = ?1", [id], |r| {
+            r.get(0)
+        })
         .optional()?
         .ok_or_else(|| AppError::not_found("That page"))?;
     if is_home != 0 {
@@ -891,7 +930,13 @@ pub(crate) fn infobox_matches(infobox: &Value, field: &str, value: &str) -> bool
         return false;
     };
     fields.iter().any(|f| {
-        let text = |name: &str| f.get(name).and_then(Value::as_str).unwrap_or("").trim().to_lowercase();
+        let text = |name: &str| {
+            f.get(name)
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .trim()
+                .to_lowercase()
+        };
         if text("key") != field && text("label") != field {
             return false;
         }
@@ -955,7 +1000,9 @@ pub(crate) fn list_pages(conn: &Connection, filter: ListFilter) -> AppResult<Vec
         _ => " ORDER BY title_key",
     });
     let by_field = match (&filter.field, &filter.field_value) {
-        (Some(f), Some(v)) if !f.trim().is_empty() && !v.trim().is_empty() => Some((f.clone(), v.clone())),
+        (Some(f), Some(v)) if !f.trim().is_empty() && !v.trim().is_empty() => {
+            Some((f.clone(), v.clone()))
+        }
         _ => None,
     };
     if let (Some(limit), None) = (filter.limit, &by_field) {
@@ -1272,7 +1319,11 @@ fn reading_order(conn: &Connection) -> AppResult<ReadingOrder> {
 }
 
 fn scene_label(path: &[String]) -> String {
-    let parts: Vec<&str> = path.iter().map(|p| p.trim()).filter(|p| !p.is_empty()).collect();
+    let parts: Vec<&str> = path
+        .iter()
+        .map(|p| p.trim())
+        .filter(|p| !p.is_empty())
+        .collect();
     parts.join(", ")
 }
 
@@ -1280,7 +1331,9 @@ fn scene_label(path: &[String]) -> String {
 /// is told from its point of view or takes place there. Null if none does.
 fn first_appearance(conn: &Connection, id: &str) -> AppResult<Value> {
     let (key,): (String,) = conn
-        .query_row("SELECT title_key FROM pages WHERE id = ?1", [id], |r| Ok((r.get(0)?,)))
+        .query_row("SELECT title_key FROM pages WHERE id = ?1", [id], |r| {
+            Ok((r.get(0)?,))
+        })
         .optional()?
         .ok_or_else(|| AppError::not_found("That page"))?;
     let mut keys = vec![key];
@@ -1314,7 +1367,12 @@ fn first_appearance(conn: &Connection, id: &str) -> AppResult<Value> {
     let order = reading_order(conn)?;
     let first = sources
         .iter()
-        .filter_map(|source| order.scenes.get(source).map(|scene| (scene.0, source, scene)))
+        .filter_map(|source| {
+            order
+                .scenes
+                .get(source)
+                .map(|scene| (scene.0, source, scene))
+        })
         .min_by_key(|(position, _, _)| *position);
     Ok(match first {
         Some((_, source, (_, book, path))) => json!({
@@ -1353,7 +1411,10 @@ pub fn first_appearances(conn: &Connection) -> AppResult<HashMap<String, String>
             }
         }
     }
-    Ok(best.into_iter().map(|(page, (_, scene))| (page, scene)).collect())
+    Ok(best
+        .into_iter()
+        .map(|(page, (_, scene))| (page, scene))
+        .collect())
 }
 
 /// Every scene in reading order, for choosing a point in the story.
@@ -1373,7 +1434,9 @@ fn scene_options(conn: &Connection) -> AppResult<Value> {
 /// already known to link here are read, so this stays fast however large the project is.
 fn infobox_links(conn: &Connection, id: &str) -> AppResult<Value> {
     let (key,): (String,) = conn
-        .query_row("SELECT title_key FROM pages WHERE id = ?1", [id], |r| Ok((r.get(0)?,)))
+        .query_row("SELECT title_key FROM pages WHERE id = ?1", [id], |r| {
+            Ok((r.get(0)?,))
+        })
         .optional()?
         .ok_or_else(|| AppError::not_found("That page"))?;
     let mut keys = vec![key];
@@ -1422,7 +1485,9 @@ fn infobox_links(conn: &Connection, id: &str) -> AppResult<Value> {
                 .entry((label, page_type.clone()))
                 .or_insert_with(|| (field_str(field, "key").to_string(), Vec::new()));
             if !group.1.iter().any(|p| p["id"] == page_id.as_str()) {
-                group.1.push(json!({ "id": page_id, "title": title, "status": status }));
+                group
+                    .1
+                    .push(json!({ "id": page_id, "title": title, "status": status }));
             }
         }
     }
@@ -1501,7 +1566,12 @@ pub fn handle(engine: &Engine, action: &str, params: Value) -> AppResult<Value> 
             }
             let mut p: P = parse(params)?;
             // Family fields the writer is still typing in, which is not stored.
-            let typing = p.patch.infobox.as_mut().map(family::take_typing).unwrap_or_default();
+            let typing = p
+                .patch
+                .infobox
+                .as_mut()
+                .map(family::take_typing)
+                .unwrap_or_default();
             let (outcome, family_report) = engine.write(|tx| {
                 if let Some(reason) = p.snapshot.as_deref().filter(|r| !r.is_empty()) {
                     revisions::checkpoint(tx, KIND_PAGE, &p.id, reason)?;
@@ -1599,9 +1669,7 @@ pub fn handle(engine: &Engine, action: &str, params: Value) -> AppResult<Value> 
                     .optional()?;
                 match deleted {
                     Some(Some(_)) => {}
-                    Some(None) => {
-                        return Err(AppError::invalid("Move a page to the trash first."))
-                    }
+                    Some(None) => return Err(AppError::invalid("Move a page to the trash first.")),
                     None => return Err(AppError::not_found("That page")),
                 }
                 tx.execute("DELETE FROM pages WHERE id = ?1", [&p.id])?;
@@ -1704,7 +1772,8 @@ mod tests {
     fn titles_are_unique_ignoring_case_and_spacing() {
         let (engine, _dir) = project();
         call(&engine, "pages.create", json!({ "title": "Silver Vale" }));
-        let err = dispatch(&engine, "pages.create", json!({ "title": " silver_vale " })).unwrap_err();
+        let err =
+            dispatch(&engine, "pages.create", json!({ "title": " silver_vale " })).unwrap_err();
         assert_eq!(err.code, "TITLE_EXISTS");
     }
 
@@ -1732,7 +1801,10 @@ mod tests {
         assert_eq!(wanted[0]["count"], 1);
 
         let target = call(&engine, "pages.create", json!({ "title": "Silver Vale" }));
-        assert!(call(&engine, "pages.wanted", json!({})).as_array().unwrap().is_empty());
+        assert!(call(&engine, "pages.wanted", json!({}))
+            .as_array()
+            .unwrap()
+            .is_empty());
         let back = call(&engine, "pages.backlinks", json!({ "id": target["id"] }));
         assert_eq!(back["pages"][0]["title"], "Aria");
     }
@@ -1759,7 +1831,11 @@ mod tests {
             source["content"]["content"][0]["content"][0]["marks"][0]["attrs"]["target"],
             "Argent Vale"
         );
-        let by_old_name = call(&engine, "pages.getByTitle", json!({ "title": "Silver Vale" }));
+        let by_old_name = call(
+            &engine,
+            "pages.getByTitle",
+            json!({ "title": "Silver Vale" }),
+        );
         assert_eq!(by_old_name["title"], "Argent Vale");
     }
 
@@ -1779,7 +1855,10 @@ mod tests {
         );
         let back = call(&engine, "pages.backlinks", json!({ "id": target["id"] }));
         assert_eq!(back["pages"][0]["title"], "Story");
-        assert!(call(&engine, "pages.wanted", json!({})).as_array().unwrap().is_empty());
+        assert!(call(&engine, "pages.wanted", json!({}))
+            .as_array()
+            .unwrap()
+            .is_empty());
     }
 
     #[test]
@@ -1795,13 +1874,37 @@ mod tests {
         assert_eq!(found.as_array().unwrap().len(), 1);
 
         call(&engine, "pages.delete", json!({ "id": page["id"] }));
-        assert!(call(&engine, "search.query", json!({ "q": "zebrafinch" })).as_array().unwrap().is_empty());
-        assert!(call(&engine, "pages.wanted", json!({})).as_array().unwrap().is_empty());
-        assert_eq!(call(&engine, "pages.list", json!({ "deleted": true })).as_array().unwrap().len(), 1);
+        assert!(call(&engine, "search.query", json!({ "q": "zebrafinch" }))
+            .as_array()
+            .unwrap()
+            .is_empty());
+        assert!(call(&engine, "pages.wanted", json!({}))
+            .as_array()
+            .unwrap()
+            .is_empty());
+        assert_eq!(
+            call(&engine, "pages.list", json!({ "deleted": true }))
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
 
         call(&engine, "pages.restore", json!({ "id": page["id"] }));
-        assert_eq!(call(&engine, "search.query", json!({ "q": "zebrafinch" })).as_array().unwrap().len(), 1);
-        assert_eq!(call(&engine, "pages.wanted", json!({})).as_array().unwrap().len(), 1);
+        assert_eq!(
+            call(&engine, "search.query", json!({ "q": "zebrafinch" }))
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
+        assert_eq!(
+            call(&engine, "pages.wanted", json!({}))
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
     }
 
     #[test]
@@ -1860,7 +1963,11 @@ mod tests {
         let back = call(&engine, "pages.backlinks", json!({ "id": target["id"] }));
         assert_eq!(back["pages"][0]["id"], source["id"]);
         let orphans = call(&engine, "pages.orphans", json!({}));
-        assert!(!orphans.as_array().unwrap().iter().any(|p| p["title"] == "Morn"));
+        assert!(!orphans
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|p| p["title"] == "Morn"));
 
         // A plain text field holds no link, and editing the infobox alone updates links.
         call(
@@ -1868,7 +1975,10 @@ mod tests {
             "pages.update",
             json!({ "id": source["id"], "patch": { "infobox": infobox_with("text", "Morn") } }),
         );
-        assert!(call(&engine, "pages.wanted", json!({})).as_array().unwrap().is_empty());
+        assert!(call(&engine, "pages.wanted", json!({}))
+            .as_array()
+            .unwrap()
+            .is_empty());
         let back = call(&engine, "pages.backlinks", json!({ "id": target["id"] }));
         assert!(back["pages"].as_array().unwrap().is_empty());
     }
@@ -1885,17 +1995,32 @@ mod tests {
             }] } }),
         );
         let wanted = call(&engine, "pages.wanted", json!({}));
-        let titles: Vec<&str> = wanted.as_array().unwrap().iter().map(|w| w["title"].as_str().unwrap()).collect();
+        let titles: Vec<&str> = wanted
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|w| w["title"].as_str().unwrap())
+            .collect();
         assert!(titles.contains(&"Morn"));
-        assert!(titles.contains(&"Queen Vess"), "a later value is linked too: {titles:?}");
+        assert!(
+            titles.contains(&"Queen Vess"),
+            "a later value is linked too: {titles:?}"
+        );
 
         let vess = call(&engine, "pages.create", json!({ "title": "Queen Vess" }));
-        call(&engine, "pages.rename", json!({ "id": vess["id"], "newTitle": "Empress Vess" }));
+        call(
+            &engine,
+            "pages.rename",
+            json!({ "id": vess["id"], "newTitle": "Empress Vess" }),
+        );
         let page = call(&engine, "pages.get", json!({ "id": source["id"] }));
         let field = &page["infobox"]["fields"][0];
         assert_eq!(field["changes"][0]["value"], "Empress Vess");
         assert_eq!(field["value"], "Morn", "the starting value is left alone");
-        assert_eq!(field["changes"][0]["date"], "312", "what else a change holds is kept");
+        assert_eq!(
+            field["changes"][0]["date"], "312",
+            "what else a change holds is kept"
+        );
     }
 
     #[test]
@@ -1926,7 +2051,13 @@ mod tests {
             "pages.update",
             json!({ "id": source["id"], "patch": { "content": linked_doc("x", "Elsewhere") } }),
         );
-        assert_eq!(call(&engine, "pages.wanted", json!({})).as_array().unwrap().len(), 2);
+        assert_eq!(
+            call(&engine, "pages.wanted", json!({}))
+                .as_array()
+                .unwrap()
+                .len(),
+            2
+        );
     }
 
     #[test]
@@ -1961,7 +2092,10 @@ mod tests {
         .unwrap_err();
         assert_eq!(err.code, "TITLE_EXISTS");
         // A preview changes nothing.
-        assert_eq!(call(&engine, "pages.get", json!({ "id": target["id"] }))["title"], "Morn");
+        assert_eq!(
+            call(&engine, "pages.get", json!({ "id": target["id"] }))["title"],
+            "Morn"
+        );
 
         let result = call(
             &engine,
@@ -1970,7 +2104,10 @@ mod tests {
         );
         assert_eq!(result["documentsChanged"], 2);
         let page = call(&engine, "pages.get", json!({ "id": by_infobox["id"] }));
-        assert_eq!(page["infobox"]["fields"][0]["value"], "Morning Star, Silver Vale");
+        assert_eq!(
+            page["infobox"]["fields"][0]["value"],
+            "Morning Star, Silver Vale"
+        );
         let back = call(&engine, "pages.backlinks", json!({ "id": target["id"] }));
         assert_eq!(back["pages"].as_array().unwrap().len(), 2);
     }
@@ -2063,7 +2200,10 @@ mod tests {
             entity_events(&host)
         };
         // Saving text must not refresh the title list.
-        assert_eq!(update(json!({ "content": linked_doc("a", "B") })), vec!["pageContent"]);
+        assert_eq!(
+            update(json!({ "content": linked_doc("a", "B") })),
+            vec!["pageContent"]
+        );
         // Hover cards and link colors show these, so the title list must refresh.
         assert_eq!(update(json!({ "summary": "New" })), vec!["pages"]);
         assert_eq!(update(json!({ "status": "canon" })), vec!["pages"]);
@@ -2071,7 +2211,10 @@ mod tests {
         assert_eq!(update(json!({ "aliases": ["A"] })), vec!["pages"]);
         // Sending the same value again is not a change.
         assert_eq!(update(json!({ "summary": "New" })), vec!["pageContent"]);
-        assert_eq!(update(json!({ "categories": ["People"] })), vec!["pageContent"]);
+        assert_eq!(
+            update(json!({ "categories": ["People"] })),
+            vec!["pageContent"]
+        );
         assert_eq!(
             update(json!({ "summary": "Newer", "content": linked_doc("b", "C") })),
             vec!["pages", "pageContent"],
@@ -2102,7 +2245,13 @@ mod tests {
         );
         let books = call(&engine, "books.list", json!({}));
         let tree = call(&engine, "nodes.tree", json!({ "bookId": books[0]["id"] }));
-        let scene = tree.as_array().unwrap().iter().find(|n| n["kind"] == "scene").unwrap().clone();
+        let scene = tree
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["kind"] == "scene")
+            .unwrap()
+            .clone();
         call(
             &engine,
             "nodes.update",
@@ -2125,7 +2274,13 @@ mod tests {
         let page = call(&engine, "pages.create", json!({ "title": "Aria" }));
         let books = call(&engine, "books.list", json!({}));
         let tree = call(&engine, "nodes.tree", json!({ "bookId": books[0]["id"] }));
-        let scene = tree.as_array().unwrap().iter().find(|n| n["kind"] == "scene").unwrap().clone();
+        let scene = tree
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["kind"] == "scene")
+            .unwrap()
+            .clone();
         call(
             &engine,
             "nodes.update",
@@ -2153,7 +2308,11 @@ mod tests {
         );
         let ids: Vec<&Value> = list.as_array().unwrap().iter().map(|p| &p["id"]).collect();
         assert_eq!(ids, vec![&short["id"]]);
-        let list = call(&engine, "pages.list", json!({ "excludeHome": true, "sort": "fewestWords" }));
+        let list = call(
+            &engine,
+            "pages.list",
+            json!({ "excludeHome": true, "sort": "fewestWords" }),
+        );
         assert_eq!(list[0]["id"], short["id"]);
         assert_eq!(list[1]["id"], long["id"]);
     }
@@ -2161,20 +2320,46 @@ mod tests {
     #[test]
     fn lists_filter_by_an_infobox_field_at_the_start_of_the_story() {
         let (engine, _dir) = project();
-        let fields = |home: &str| json!({ "fields": [
+        let fields = |home: &str| {
+            json!({ "fields": [
             { "key": "home", "label": "Home", "kind": "pages", "value": home,
               "changes": [{ "value": "Elsewhere" }] }
-        ] });
-        let a = call(&engine, "pages.create", json!({ "title": "Ash", "infobox": fields("Cray Landing") }));
-        call(&engine, "pages.create", json!({ "title": "Bea", "infobox": fields("Elsewhere") }));
-        let c = call(&engine, "pages.create", json!({ "title": "Cy", "infobox": fields("Mor, cray landing") }));
+        ] })
+        };
+        let a = call(
+            &engine,
+            "pages.create",
+            json!({ "title": "Ash", "infobox": fields("Cray Landing") }),
+        );
+        call(
+            &engine,
+            "pages.create",
+            json!({ "title": "Bea", "infobox": fields("Elsewhere") }),
+        );
+        let c = call(
+            &engine,
+            "pages.create",
+            json!({ "title": "Cy", "infobox": fields("Mor, cray landing") }),
+        );
         call(&engine, "pages.create", json!({ "title": "Dee" }));
-        let list = call(&engine, "pages.list", json!({ "field": "HOME", "fieldValue": "Cray Landing", "limit": 5 }));
+        let list = call(
+            &engine,
+            "pages.list",
+            json!({ "field": "HOME", "fieldValue": "Cray Landing", "limit": 5 }),
+        );
         let ids: Vec<&Value> = list.as_array().unwrap().iter().map(|p| &p["id"]).collect();
         assert_eq!(ids, vec![&a["id"], &c["id"]]);
-        let none = call(&engine, "pages.list", json!({ "field": "home", "fieldValue": "Mor Hill" }));
+        let none = call(
+            &engine,
+            "pages.list",
+            json!({ "field": "home", "fieldValue": "Mor Hill" }),
+        );
         assert_eq!(none.as_array().unwrap().len(), 0);
-        let one = call(&engine, "pages.list", json!({ "field": "home", "fieldValue": "cray landing", "limit": 1 }));
+        let one = call(
+            &engine,
+            "pages.list",
+            json!({ "field": "home", "fieldValue": "cray landing", "limit": 1 }),
+        );
         assert_eq!(one.as_array().unwrap().len(), 1);
     }
 
@@ -2192,7 +2377,12 @@ mod tests {
         assert_eq!(list[0]["categories"], json!(["Heroes", "People"]));
         assert_eq!(list[1]["aliases"], json!([]));
         let titles = call(&engine, "pages.titles", json!({}));
-        let aria = titles.as_array().unwrap().iter().find(|t| t["title"] == "Aria").unwrap();
+        let aria = titles
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|t| t["title"] == "Aria")
+            .unwrap();
         assert_eq!(aria["aliases"], json!(["A", "B"]));
     }
 
@@ -2202,8 +2392,14 @@ mod tests {
         assert!(call(&engine, "pages.random", json!({})).is_null());
         let a = call(&engine, "pages.create", json!({ "title": "A" }));
         let b = call(&engine, "pages.create", json!({ "title": "B" }));
-        assert_eq!(call(&engine, "pages.random", json!({ "exceptId": a["id"] })), b["id"]);
-        assert_eq!(call(&engine, "pages.random", json!({ "exceptId": b["id"] })), a["id"]);
+        assert_eq!(
+            call(&engine, "pages.random", json!({ "exceptId": a["id"] })),
+            b["id"]
+        );
+        assert_eq!(
+            call(&engine, "pages.random", json!({ "exceptId": b["id"] })),
+            a["id"]
+        );
         assert!(call(&engine, "pages.random", json!({})).is_string());
     }
 
@@ -2213,7 +2409,8 @@ mod tests {
     fn measure_hot_paths_with_500_pages() {
         use std::time::Instant;
         let (engine, _dir) = project();
-        let paragraph = "The river runs past the old keep and on through the silver vale. ".repeat(10);
+        let paragraph =
+            "The river runs past the old keep and on through the silver vale. ".repeat(10);
         let body = |n: usize| {
             json!({ "type": "doc", "content": (0..30).map(|i| json!({
                 "type": "paragraph",
@@ -2263,7 +2460,11 @@ mod tests {
             call(&engine, "pages.list", json!({}));
         });
         time("pages.firstAppearance", &mut || {
-            call(&engine, "pages.firstAppearance", json!({ "id": last["id"] }));
+            call(
+                &engine,
+                "pages.firstAppearance",
+                json!({ "id": last["id"] }),
+            );
         });
         time("pages.firstAppearances", &mut || {
             call(&engine, "pages.firstAppearances", json!({}));
@@ -2283,7 +2484,13 @@ mod tests {
         let books = call(engine, "books.list", json!({}));
         let book = books[0]["id"].clone();
         let tree = call(engine, "nodes.tree", json!({ "bookId": book }));
-        let first = tree.as_array().unwrap().iter().find(|n| n["kind"] == "scene").unwrap().clone();
+        let first = tree
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["kind"] == "scene")
+            .unwrap()
+            .clone();
         let chapter = call(
             engine,
             "nodes.create",
@@ -2305,36 +2512,93 @@ mod tests {
     fn first_appearance_follows_reading_order_not_edit_order() {
         let (engine, _dir) = project();
         let page = call(&engine, "pages.create", json!({ "title": "Aria" }));
-        assert!(call(&engine, "pages.firstAppearance", json!({ "id": page["id"] })).is_null());
+        assert!(call(
+            &engine,
+            "pages.firstAppearance",
+            json!({ "id": page["id"] })
+        )
+        .is_null());
 
         let (book, first, second) = two_scenes(&engine);
-        call(&engine, "nodes.update", json!({ "id": second["id"], "patch": { "content": scene_text("Aria sang.") } }));
-        let found = call(&engine, "pages.firstAppearance", json!({ "id": page["id"] }));
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": second["id"], "patch": { "content": scene_text("Aria sang.") } }),
+        );
+        let found = call(
+            &engine,
+            "pages.firstAppearance",
+            json!({ "id": page["id"] }),
+        );
         assert_eq!(found["nodeId"], second["id"]);
         assert_eq!(found["bookId"], book);
-        assert!(found["label"].as_str().unwrap().ends_with("Chapter 2, Scene 9"), "{found}");
+        assert!(
+            found["label"]
+                .as_str()
+                .unwrap()
+                .ends_with("Chapter 2, Scene 9"),
+            "{found}"
+        );
 
-        call(&engine, "nodes.update", json!({ "id": first["id"], "patch": { "content": scene_text("Aria slept.") } }));
-        let found = call(&engine, "pages.firstAppearance", json!({ "id": page["id"] }));
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": first["id"], "patch": { "content": scene_text("Aria slept.") } }),
+        );
+        let found = call(
+            &engine,
+            "pages.firstAppearance",
+            json!({ "id": page["id"] }),
+        );
         assert_eq!(found["nodeId"], first["id"]);
         let all = call(&engine, "pages.firstAppearances", json!({}));
         assert_eq!(all[page["id"].as_str().unwrap()], first["id"]);
 
         // A deleted scene no longer counts, so the next one takes over.
         call(&engine, "nodes.delete", json!({ "id": first["id"] }));
-        let found = call(&engine, "pages.firstAppearance", json!({ "id": page["id"] }));
+        let found = call(
+            &engine,
+            "pages.firstAppearance",
+            json!({ "id": page["id"] }),
+        );
         assert_eq!(found["nodeId"], second["id"]);
     }
 
     #[test]
     fn links_under_any_label_and_aliases_count_as_appearing() {
         let (engine, _dir) = project();
-        let page = call(&engine, "pages.create", json!({ "title": "Aria", "aliases": ["The Ranger"] }));
+        let page = call(
+            &engine,
+            "pages.create",
+            json!({ "title": "Aria", "aliases": ["The Ranger"] }),
+        );
         let (_book, first, second) = two_scenes(&engine);
-        call(&engine, "nodes.update", json!({ "id": second["id"], "patch": { "content": linked_doc("she", "Aria") } }));
-        assert_eq!(call(&engine, "pages.firstAppearance", json!({ "id": page["id"] }))["nodeId"], second["id"]);
-        call(&engine, "nodes.update", json!({ "id": first["id"], "patch": { "content": linked_doc("that one", "the ranger") } }));
-        assert_eq!(call(&engine, "pages.firstAppearance", json!({ "id": page["id"] }))["nodeId"], first["id"]);
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": second["id"], "patch": { "content": linked_doc("she", "Aria") } }),
+        );
+        assert_eq!(
+            call(
+                &engine,
+                "pages.firstAppearance",
+                json!({ "id": page["id"] })
+            )["nodeId"],
+            second["id"]
+        );
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": first["id"], "patch": { "content": linked_doc("that one", "the ranger") } }),
+        );
+        assert_eq!(
+            call(
+                &engine,
+                "pages.firstAppearance",
+                json!({ "id": page["id"] })
+            )["nodeId"],
+            first["id"]
+        );
         let all = call(&engine, "pages.firstAppearances", json!({}));
         assert_eq!(all[page["id"].as_str().unwrap()], first["id"]);
     }
@@ -2344,38 +2608,102 @@ mod tests {
         let (engine, _dir) = project();
         let (_book, first, second) = two_scenes(&engine);
         let options = call(&engine, "pages.sceneOptions", json!({}));
-        let ids: Vec<&Value> = options.as_array().unwrap().iter().map(|o| &o["id"]).collect();
+        let ids: Vec<&Value> = options
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|o| &o["id"])
+            .collect();
         assert_eq!(ids, vec![&first["id"], &second["id"]]);
-        assert!(options[1]["label"].as_str().unwrap().ends_with("Chapter 2, Scene 9"));
+        assert!(options[1]["label"]
+            .as_str()
+            .unwrap()
+            .ends_with("Chapter 2, Scene 9"));
 
         // A scene in a later book comes after, however recently it was written.
         let page = call(&engine, "pages.create", json!({ "title": "Aria" }));
         let other = call(&engine, "books.create", json!({ "title": "Book Two" }));
         let tree = call(&engine, "nodes.tree", json!({ "bookId": other["id"] }));
-        let scene = tree.as_array().unwrap().iter().find(|n| n["kind"] == "scene").cloned().unwrap_or_else(|| {
-            call(&engine, "nodes.create", json!({ "bookId": other["id"], "kind": "scene", "title": "Opening" }))
-        });
-        call(&engine, "nodes.update", json!({ "id": scene["id"], "patch": { "content": scene_text("Aria again.") } }));
-        call(&engine, "nodes.update", json!({ "id": second["id"], "patch": { "content": scene_text("Aria early.") } }));
-        assert_eq!(call(&engine, "pages.firstAppearance", json!({ "id": page["id"] }))["nodeId"], second["id"]);
+        let scene = tree
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["kind"] == "scene")
+            .cloned()
+            .unwrap_or_else(|| {
+                call(
+                    &engine,
+                    "nodes.create",
+                    json!({ "bookId": other["id"], "kind": "scene", "title": "Opening" }),
+                )
+            });
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": scene["id"], "patch": { "content": scene_text("Aria again.") } }),
+        );
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": second["id"], "patch": { "content": scene_text("Aria early.") } }),
+        );
+        assert_eq!(
+            call(
+                &engine,
+                "pages.firstAppearance",
+                json!({ "id": page["id"] })
+            )["nodeId"],
+            second["id"]
+        );
     }
 
     #[test]
     fn infobox_links_group_by_field_and_type_and_ignore_links_in_the_text() {
         let (engine, _dir) = project();
-        let guard = call(&engine, "pages.create", json!({ "title": "Silver Guard", "aliases": ["The Guard"] }));
-        let field = |key: &str, label: &str, kind: &str, value: &str| {
-            json!({ "fields": [{ "key": key, "label": label, "kind": kind, "value": value }] })
-        };
+        let guard = call(
+            &engine,
+            "pages.create",
+            json!({ "title": "Silver Guard", "aliases": ["The Guard"] }),
+        );
+        let field = |key: &str, label: &str, kind: &str, value: &str| json!({ "fields": [{ "key": key, "label": label, "kind": kind, "value": value }] });
         for (title, kind, infobox) in [
-            ("Aria", "character", field("affiliation", "Affiliation", "pages", "Silver Guard, Others")),
-            ("Bram", "character", field("affiliation", "Affiliation", "page", "the guard")),
-            ("Keep", "place", field("affiliation", "Controlled by", "pages", "Silver Guard")),
-            ("Plain", "character", field("note", "Note", "text", "Silver Guard")),
+            (
+                "Aria",
+                "character",
+                field(
+                    "affiliation",
+                    "Affiliation",
+                    "pages",
+                    "Silver Guard, Others",
+                ),
+            ),
+            (
+                "Bram",
+                "character",
+                field("affiliation", "Affiliation", "page", "the guard"),
+            ),
+            (
+                "Keep",
+                "place",
+                field("affiliation", "Controlled by", "pages", "Silver Guard"),
+            ),
+            (
+                "Plain",
+                "character",
+                field("note", "Note", "text", "Silver Guard"),
+            ),
         ] {
-            call(&engine, "pages.create", json!({ "title": title, "pageType": kind, "infobox": infobox }));
+            call(
+                &engine,
+                "pages.create",
+                json!({ "title": title, "pageType": kind, "infobox": infobox }),
+            );
         }
-        let mentioned = call(&engine, "pages.create", json!({ "title": "Mentions", "content": linked_doc("x", "Silver Guard") }));
+        let mentioned = call(
+            &engine,
+            "pages.create",
+            json!({ "title": "Mentions", "content": linked_doc("x", "Silver Guard") }),
+        );
         assert!(mentioned["id"].is_string());
 
         let groups = call(&engine, "pages.infoboxLinks", json!({ "id": guard["id"] }));
@@ -2387,15 +2715,28 @@ mod tests {
                 (
                     g["label"].as_str().unwrap().to_string(),
                     g["pageType"].as_str().unwrap().to_string(),
-                    g["pages"].as_array().unwrap().iter().map(|p| p["title"].as_str().unwrap().to_string()).collect(),
+                    g["pages"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|p| p["title"].as_str().unwrap().to_string())
+                        .collect(),
                 )
             })
             .collect();
         assert_eq!(
             summary,
             vec![
-                ("Affiliation".to_string(), "character".to_string(), vec!["Aria".to_string(), "Bram".to_string()]),
-                ("Controlled by".to_string(), "place".to_string(), vec!["Keep".to_string()]),
+                (
+                    "Affiliation".to_string(),
+                    "character".to_string(),
+                    vec!["Aria".to_string(), "Bram".to_string()]
+                ),
+                (
+                    "Controlled by".to_string(),
+                    "place".to_string(),
+                    vec!["Keep".to_string()]
+                ),
             ],
         );
         // A page in the trash no longer counts.
@@ -2416,7 +2757,12 @@ mod tests {
             json!({ "id": a["id"], "patch": { "content": linked_doc("to b", "B page") } }),
         );
         let orphans = call(&engine, "pages.orphans", json!({}));
-        let names: Vec<&str> = orphans.as_array().unwrap().iter().map(|p| p["title"].as_str().unwrap()).collect();
+        let names: Vec<&str> = orphans
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|p| p["title"].as_str().unwrap())
+            .collect();
         assert_eq!(names, vec!["A page"]);
     }
 }

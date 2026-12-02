@@ -29,7 +29,8 @@ pub const LEGACY_PROJECT_EXTENSION: &str = "lorebook";
 
 /// Whether a file extension is one of a LoreCraft project.
 pub fn is_project_extension(ext: &std::ffi::OsStr) -> bool {
-    ext.eq_ignore_ascii_case(PROJECT_EXTENSION) || ext.eq_ignore_ascii_case(LEGACY_PROJECT_EXTENSION)
+    ext.eq_ignore_ascii_case(PROJECT_EXTENSION)
+        || ext.eq_ignore_ascii_case(LEGACY_PROJECT_EXTENSION)
 }
 
 /// How much disk one project's backups may use, unless settings say otherwise.
@@ -87,7 +88,10 @@ pub fn strip_backup_time(text: &str) -> Option<&str> {
     let mut parts = text.rsplitn(4, '-');
     match (parts.next(), parts.next(), parts.next(), parts.next()) {
         (Some(ms), Some(time), Some(day), Some(name))
-            if all_digits(ms, 3) && all_digits(time, 6) && all_digits(day, 8) && !name.is_empty() =>
+            if all_digits(ms, 3)
+                && all_digits(time, 6)
+                && all_digits(day, 8)
+                && !name.is_empty() =>
         {
             Some(name)
         }
@@ -119,7 +123,13 @@ pub fn backup_base_name(origin: Option<&Path>, name: &str) -> String {
         .map(display_name_for)
         .unwrap_or_else(|| name.to_string())
         .chars()
-        .map(|c| if c.is_alphanumeric() || " _-()".contains(c) { c } else { '_' })
+        .map(|c| {
+            if c.is_alphanumeric() || " _-()".contains(c) {
+                c
+            } else {
+                '_'
+            }
+        })
         .collect();
     if base.trim().is_empty() {
         "Untitled".to_string()
@@ -130,8 +140,10 @@ pub fn backup_base_name(origin: Option<&Path>, name: &str) -> String {
 
 /// The project's id, which names its backups folder.
 pub fn project_id_of(conn: &Connection) -> String {
-    conn.query_row("SELECT value FROM meta WHERE key = 'project_id'", [], |r| r.get(0))
-        .unwrap_or_else(|_| UNKNOWN_PROJECT.to_string())
+    conn.query_row("SELECT value FROM meta WHERE key = 'project_id'", [], |r| {
+        r.get(0)
+    })
+    .unwrap_or_else(|_| UNKNOWN_PROJECT.to_string())
 }
 
 /// The folder for backups of projects with no usable id.
@@ -141,7 +153,9 @@ pub const UNKNOWN_PROJECT: &str = "unknown";
 /// one that could lead out of the backups folder is not used.
 pub fn backups_folder(paths: &Paths, project_id: &str) -> PathBuf {
     let safe = !project_id.is_empty()
-        && project_id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-');
+        && project_id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-');
     paths
         .backups()
         .join(if safe { project_id } else { UNKNOWN_PROJECT })
@@ -368,7 +382,9 @@ impl TempFile {
                         handle: Some(handle),
                     })
                 }
-                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists && attempts < 10 => attempts += 1,
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists && attempts < 10 => {
+                    attempts += 1
+                }
                 Err(e) => return Err(e.into()),
             }
         }
@@ -395,13 +411,22 @@ impl Drop for TempFile {
 /// earlier versions.
 fn is_own_temp_name(name: &str) -> bool {
     let is_uuid = |text: &str| text.len() == 36 && uuid::Uuid::parse_str(text).is_ok();
-    if let Some(id) = name.strip_prefix(".lc-").and_then(|r| r.strip_suffix(".saving")) {
+    if let Some(id) = name
+        .strip_prefix(".lc-")
+        .and_then(|r| r.strip_suffix(".saving"))
+    {
         return id.len() == 8 && id.bytes().all(|b| b.is_ascii_hexdigit());
     }
-    if let Some(rest) = name.strip_prefix('.').and_then(|r| r.strip_suffix(".saving")) {
-        return rest.rsplit_once('.').is_some_and(|(file, id)| !file.is_empty() && is_uuid(id));
+    if let Some(rest) = name
+        .strip_prefix('.')
+        .and_then(|r| r.strip_suffix(".saving"))
+    {
+        return rest
+            .rsplit_once('.')
+            .is_some_and(|(file, id)| !file.is_empty() && is_uuid(id));
     }
-    name.rsplit_once(".tmp-").is_some_and(|(file, id)| !file.is_empty() && is_uuid(id))
+    name.rsplit_once(".tmp-")
+        .is_some_and(|(file, id)| !file.is_empty() && is_uuid(id))
 }
 
 /// Whether a save may still be writing this file.
@@ -409,7 +434,11 @@ fn is_own_temp_name(name: &str) -> bool {
 fn in_use(path: &Path) -> bool {
     use std::os::windows::fs::OpenOptionsExt;
     // A running save holds its file open, so asking for it with no sharing fails.
-    OpenOptions::new().read(true).share_mode(0).open(path).is_err()
+    OpenOptions::new()
+        .read(true)
+        .share_mode(0)
+        .open(path)
+        .is_err()
 }
 
 #[cfg(not(windows))]
@@ -417,7 +446,10 @@ fn in_use(path: &Path) -> bool {
     // Without sharing modes to ask, anything changed in the last hour may be a save under way.
     fs::metadata(path)
         .and_then(|m| m.modified())
-        .map(|time| time.elapsed().map_or(true, |age| age < Duration::from_secs(3600)))
+        .map(|time| {
+            time.elapsed()
+                .map_or(true, |age| age < Duration::from_secs(3600))
+        })
         .unwrap_or(true)
 }
 
@@ -509,7 +541,10 @@ impl Session {
             if check != "ok" {
                 // The check's own words mean nothing to a writer, so the message says what to do.
                 crate::logs::warn("project_check_failed", &[], Some(&check));
-                let name = path.file_name().map_or_else(|| path.display().to_string(), |n| n.to_string_lossy().into_owned());
+                let name = path.file_name().map_or_else(
+                    || path.display().to_string(),
+                    |n| n.to_string_lossy().into_owned(),
+                );
                 return Err(AppError::damaged(&name));
             }
             db::migrate(&mut conn)?;
@@ -625,7 +660,11 @@ impl Session {
             // A failed backup must not block the save that protects new work.
             match self.backup_existing(paths, target, backups, upgrading, on_backup) {
                 Ok(skipped) => report.backup_skipped = skipped,
-                Err(e) => crate::logs::error("save.backup_failed", &[("code", e.code.as_str())], Some(&e.message)),
+                Err(e) => crate::logs::error(
+                    "save.backup_failed",
+                    &[("code", e.code.as_str())],
+                    Some(&e.message),
+                ),
             }
         }
 
@@ -664,12 +703,19 @@ impl Session {
         let root = self.dir.parent()?.parent()?;
         let project_id: String = self
             .conn
-            .query_row("SELECT value FROM meta WHERE key = 'project_id'", [], |r| r.get(0))
+            .query_row("SELECT value FROM meta WHERE key = 'project_id'", [], |r| {
+                r.get(0)
+            })
             .ok()?;
         // It becomes a file name, and a project file can come from anywhere.
         let safe = !project_id.is_empty()
-            && project_id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-');
-        safe.then(|| root.join(PENDING_SUMMARIES).join(format!("{project_id}.json")))
+            && project_id
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '-');
+        safe.then(|| {
+            root.join(PENDING_SUMMARIES)
+                .join(format!("{project_id}.json"))
+        })
     }
 
     /// Summaries are made in the background without marking the project as changed, so that
@@ -682,7 +728,9 @@ impl Session {
         if !self.quiet_changes || self.origin.is_none() {
             return;
         }
-        let Some(file) = self.pending_summaries_file() else { return };
+        let Some(file) = self.pending_summaries_file() else {
+            return;
+        };
         let stashed = (|| -> AppResult<()> {
             let mut stmt = self.conn.prepare(
                 "SELECT entity_kind, entity_id, content_hash, summary, model, updated_at
@@ -712,9 +760,13 @@ impl Session {
     /// Brings back summaries stashed when this project last closed. Each is tied to the hash
     /// of the text it describes, so one that no longer applies is simply made again.
     fn restore_pending_summaries(&mut self) {
-        let Some(file) = self.pending_summaries_file() else { return };
+        let Some(file) = self.pending_summaries_file() else {
+            return;
+        };
         let Ok(bytes) = fs::read(&file) else { return };
-        let Ok(rows) = serde_json::from_slice::<Vec<Value>>(&bytes) else { return };
+        let Ok(rows) = serde_json::from_slice::<Vec<Value>>(&bytes) else {
+            return;
+        };
         let restored = (|| -> AppResult<usize> {
             let tx = self.conn.transaction()?;
             let mut count = 0;
@@ -772,7 +824,10 @@ impl Session {
     /// Whether saving over `target` upgrades it: its schema is older than the working copy's.
     /// The file is only read.
     fn upgrades(&self, target: &Path) -> bool {
-        let version = |conn: &Connection| conn.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0)).ok();
+        let version = |conn: &Connection| {
+            conn.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
+                .ok()
+        };
         let file = Connection::open_with_flags(
             target,
             rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX,
@@ -840,7 +895,9 @@ impl Session {
             dir, conn, _lock, ..
         } = self;
         let Some(paths) = root else {
-            return Err(AppError::internal("The working copy is not in a data folder."));
+            return Err(AppError::internal(
+                "The working copy is not in a data folder.",
+            ));
         };
         match keep_as_discarded(conn, &dir, &backups_folder(&paths, &project_id), &base) {
             Ok(_) => {
@@ -849,7 +906,11 @@ impl Session {
                 prune_discarded_everywhere(&paths, policy);
             }
             // The folder stays as it is, and the next launch offers it for recovery.
-            Err(e) => crate::logs::error("close.keep_failed", &[("code", e.code.as_str())], Some(&e.message)),
+            Err(e) => crate::logs::error(
+                "close.keep_failed",
+                &[("code", e.code.as_str())],
+                Some(&e.message),
+            ),
         }
         Ok(())
     }
@@ -928,7 +989,12 @@ fn settle_wal(conn: &Connection) -> bool {
 
 /// Moves a working copy, whose folder is `dir`, into `folder` as changes the writer chose
 /// not to save. Takes the connection to close it first. Returns where it went.
-fn keep_as_discarded(conn: Connection, dir: &Path, folder: &Path, base: &str) -> AppResult<PathBuf> {
+fn keep_as_discarded(
+    conn: Connection,
+    dir: &Path,
+    folder: &Path,
+    base: &str,
+) -> AppResult<PathBuf> {
     fs::create_dir_all(folder)?;
     let kept = new_backup_path(folder, base, DISCARDED_MARK);
     let working = dir.join(WORKING_DB);
@@ -946,7 +1012,8 @@ fn keep_as_discarded(conn: Connection, dir: &Path, folder: &Path, base: &str) ->
     } else {
         // Something still reads the log, so copy through SQLite, which sees all of it.
         let tmp = dir.join("discarded.tmp");
-        let copied = write_verified_copy_of(&conn, &tmp).and_then(|()| Ok(fs::rename(&tmp, &kept)?));
+        let copied =
+            write_verified_copy_of(&conn, &tmp).and_then(|()| Ok(fs::rename(&tmp, &kept)?));
         let _ = conn.close();
         if let Err(e) = copied {
             let _ = fs::remove_file(&tmp);
@@ -954,7 +1021,8 @@ fn keep_as_discarded(conn: Connection, dir: &Path, folder: &Path, base: &str) ->
             // as it is. Not while edits wait in the log, which moving it would leave behind.
             let wal = dir.join(format!("{WORKING_DB}-wal"));
             let log_waiting = fs::metadata(&wal).is_ok_and(|m| m.len() > 0);
-            if log_waiting || replace_file_within(&working, &kept, Duration::from_secs(2)).is_err() {
+            if log_waiting || replace_file_within(&working, &kept, Duration::from_secs(2)).is_err()
+            {
                 return Err(e);
             }
         }
@@ -984,7 +1052,9 @@ fn backup_entries(dir: &Path) -> AppResult<(Vec<BackupEntry>, Vec<BackupEntry>)>
         if !meta.is_file() || !path.extension().is_some_and(is_project_extension) {
             continue;
         }
-        let Ok(modified) = meta.modified() else { continue };
+        let Ok(modified) = meta.modified() else {
+            continue;
+        };
         let found = BackupEntry {
             modified,
             path,
@@ -998,7 +1068,11 @@ fn backup_entries(dir: &Path) -> AppResult<(Vec<BackupEntry>, Vec<BackupEntry>)>
     }
     // Newest first. The name holds the time of the backup, which settles equal timestamps.
     for list in [&mut saves, &mut discarded] {
-        list.sort_by(|a, b| b.modified.cmp(&a.modified).then_with(|| b.path.cmp(&a.path)));
+        list.sort_by(|a, b| {
+            b.modified
+                .cmp(&a.modified)
+                .then_with(|| b.path.cmp(&a.path))
+        });
     }
     Ok((saves, discarded))
 }
@@ -1037,7 +1111,9 @@ fn prune_discarded(discarded: Vec<BackupEntry>, budget_bytes: u64) {
 /// Lets discarded working copies expire in every project's folder, including projects that
 /// were never saved and so are never pruned by a save.
 pub fn prune_discarded_everywhere(paths: &Paths, policy: BackupPolicy) {
-    let Ok(folders) = fs::read_dir(paths.backups()) else { return };
+    let Ok(folders) = fs::read_dir(paths.backups()) else {
+        return;
+    };
     for folder in folders.filter_map(Result::ok) {
         if let Ok((_, discarded)) = backup_entries(&folder.path()) {
             prune_discarded(discarded, policy.budget_bytes);
@@ -1147,7 +1223,9 @@ pub fn discard_recoverable(paths: &Paths, session_id: &str, policy: BackupPolicy
     let working = dir.join(WORKING_DB);
     if working.is_file() {
         let file = read_session_file(&dir);
-        let name = file.as_ref().map_or_else(|| "Untitled".to_string(), |f| f.name.clone());
+        let name = file
+            .as_ref()
+            .map_or_else(|| "Untitled".to_string(), |f| f.name.clone());
         let base = backup_base_name(file.as_ref().and_then(|f| f.origin.as_deref()), &name);
         // Opening replays any log the crash left, so the moved file holds every edit.
         let conn = Connection::open(&working)?;
@@ -1163,9 +1241,7 @@ pub fn discard_recoverable(paths: &Paths, session_id: &str, policy: BackupPolicy
 
 /// Ensures a chosen path ends in `.lorecraft`.
 pub fn with_project_extension(path: PathBuf) -> PathBuf {
-    let has_ext = path
-        .extension()
-        .is_some_and(is_project_extension);
+    let has_ext = path.extension().is_some_and(is_project_extension);
     if has_ext {
         path
     } else {
@@ -1184,7 +1260,10 @@ mod tests {
     fn the_replace_keeps_trying_for_about_twenty_seconds_and_starts_quickly() {
         let delays = replace_delays(REPLACE_WINDOW);
         let total: Duration = delays.iter().sum();
-        assert!(total >= Duration::from_secs(18) && total <= REPLACE_WINDOW, "{total:?}");
+        assert!(
+            total >= Duration::from_secs(18) && total <= REPLACE_WINDOW,
+            "{total:?}"
+        );
         assert_eq!(delays[0], Duration::from_millis(50));
         assert!(delays.windows(2).all(|w| w[1] >= w[0]), "it backs off");
         assert!(delays.iter().all(|d| *d <= Duration::from_secs(2)));
@@ -1221,10 +1300,19 @@ mod tests {
     #[test]
     fn backup_base_names_are_safe_file_names() {
         assert_eq!(backup_base_name(None, "My/World: Two?"), "My_World_ Two_");
-        assert_eq!(backup_base_name(Some(Path::new("C:/x/Saga.lorecraft")), "ignored"), "Saga");
+        assert_eq!(
+            backup_base_name(Some(Path::new("C:/x/Saga.lorecraft")), "ignored"),
+            "Saga"
+        );
         assert_eq!(backup_base_name(None, "   "), "Untitled");
         let paths = Paths::at(Path::new("data"));
-        assert_eq!(backups_folder(&paths, "..\\..\\Desktop"), paths.backups().join(UNKNOWN_PROJECT));
-        assert_eq!(backups_folder(&paths, "abc-123"), paths.backups().join("abc-123"));
+        assert_eq!(
+            backups_folder(&paths, "..\\..\\Desktop"),
+            paths.backups().join(UNKNOWN_PROJECT)
+        );
+        assert_eq!(
+            backups_folder(&paths, "abc-123"),
+            paths.backups().join("abc-123")
+        );
     }
 }

@@ -61,7 +61,10 @@ fn list(conn: &Connection, filter: &ListParams) -> AppResult<Vec<Value>> {
          ORDER BY CASE severity WHEN 'error' THEN 0 WHEN 'warning' THEN 1 ELSE 2 END, rule, title, id"
     );
     let mut stmt = conn.prepare(&sql)?;
-    let rows = stmt.query_map(params![filter.status, filter.source, filter.rule], finding_from_row)?;
+    let rows = stmt.query_map(
+        params![filter.status, filter.source, filter.rule],
+        finding_from_row,
+    )?;
     Ok(rows.collect::<Result<_, _>>()?)
 }
 
@@ -113,10 +116,16 @@ struct UpsertParams {
 
 fn check_finding(finding: &FindingInput) -> AppResult<()> {
     if !SOURCES.contains(&finding.source.as_str()) {
-        return Err(AppError::invalid(format!("Unknown finding source: {}", finding.source)));
+        return Err(AppError::invalid(format!(
+            "Unknown finding source: {}",
+            finding.source
+        )));
     }
     if !SEVERITIES.contains(&finding.severity.as_str()) {
-        return Err(AppError::invalid(format!("Unknown severity: {}", finding.severity)));
+        return Err(AppError::invalid(format!(
+            "Unknown severity: {}",
+            finding.severity
+        )));
     }
     if finding.fingerprint.trim().is_empty() {
         return Err(AppError::invalid("A finding needs a fingerprint."));
@@ -206,7 +215,11 @@ fn plan_upsert(conn: &Connection, input: &UpsertParams) -> AppResult<Plan> {
             plan.add.push(finding.clone());
             continue;
         };
-        let status = if row.status == "fixed" { "open" } else { row.status.as_str() };
+        let status = if row.status == "fixed" {
+            "open"
+        } else {
+            row.status.as_str()
+        };
         if row.status == "fixed" {
             plan.reopened += 1;
         }
@@ -223,7 +236,8 @@ fn plan_upsert(conn: &Connection, input: &UpsertParams) -> AppResult<Plan> {
         if same {
             plan.unchanged += 1;
         } else {
-            plan.change.push((row.id.clone(), finding.clone(), status.to_string()));
+            plan.change
+                .push((row.id.clone(), finding.clone(), status.to_string()));
         }
     }
 
@@ -231,8 +245,14 @@ fn plan_upsert(conn: &Connection, input: &UpsertParams) -> AppResult<Plan> {
         for (fingerprint, row) in &existing {
             let in_scope = row.status == "open"
                 && row.source == scope.source
-                && scope.rules.as_ref().is_none_or(|rules| rules.contains(&row.rule))
-                && scope.source_ids.as_ref().is_none_or(|ids| evidence_cites(&row.evidence, ids));
+                && scope
+                    .rules
+                    .as_ref()
+                    .is_none_or(|rules| rules.contains(&row.rule))
+                && scope
+                    .source_ids
+                    .as_ref()
+                    .is_none_or(|ids| evidence_cites(&row.evidence, ids));
             if in_scope && !reported.contains(fingerprint.as_str()) {
                 plan.close.push(row.id.clone());
             }
@@ -332,7 +352,10 @@ struct SetStatusParams {
 
 fn set_status(engine: &Engine, input: SetStatusParams) -> AppResult<Value> {
     if !STATUSES.contains(&input.status.as_str()) {
-        return Err(AppError::invalid(format!("Unknown status: {}", input.status)));
+        return Err(AppError::invalid(format!(
+            "Unknown status: {}",
+            input.status
+        )));
     }
     let finding = engine.write(|tx| {
         let now = db::now();
@@ -399,7 +422,10 @@ fn claims_get(conn: &Connection, key: &ClaimsKey) -> AppResult<Value> {
 
 fn claims_put(engine: &Engine, input: ClaimsPut) -> AppResult<Value> {
     if input.source_kind != "page" && input.source_kind != "node" {
-        return Err(AppError::invalid(format!("Unknown source kind: {}", input.source_kind)));
+        return Err(AppError::invalid(format!(
+            "Unknown source kind: {}",
+            input.source_kind
+        )));
     }
     engine.write(|tx| {
         tx.execute(
@@ -467,14 +493,21 @@ mod tests {
         })
     }
 
-    fn opened() -> (std::sync::Arc<Engine>, std::sync::Arc<crate::engine::TestHost>, impl Sized) {
+    fn opened() -> (
+        std::sync::Arc<Engine>,
+        std::sync::Arc<crate::engine::TestHost>,
+        impl Sized,
+    ) {
         let (engine, host, dir) = Engine::for_test();
         call(&engine, "project.new", json!({ "name": "C" }));
         (engine, host, dir)
     }
 
     fn all(engine: &Engine) -> Vec<Value> {
-        call(engine, "consistency.list", json!({})).as_array().unwrap().clone()
+        call(engine, "consistency.list", json!({}))
+            .as_array()
+            .unwrap()
+            .clone()
     }
 
     fn status_of(engine: &Engine, fingerprint: &str) -> String {
@@ -496,7 +529,11 @@ mod tests {
     #[test]
     fn stores_a_finding_with_its_evidence() {
         let (engine, _host, _dir) = opened();
-        let result = call(&engine, "consistency.upsert", json!({ "findings": [finding("a")] }));
+        let result = call(
+            &engine,
+            "consistency.upsert",
+            json!({ "findings": [finding("a")] }),
+        );
         assert_eq!(result["added"], 1);
         let stored = all(&engine);
         assert_eq!(stored.len(), 1);
@@ -509,11 +546,19 @@ mod tests {
     #[test]
     fn the_same_fingerprint_updates_the_same_row() {
         let (engine, _host, _dir) = opened();
-        call(&engine, "consistency.upsert", json!({ "findings": [finding("a")] }));
+        call(
+            &engine,
+            "consistency.upsert",
+            json!({ "findings": [finding("a")] }),
+        );
         let id = id_of(&engine, "a");
         let mut changed = finding("a");
         changed["title"] = json!("A better title");
-        let result = call(&engine, "consistency.upsert", json!({ "findings": [changed] }));
+        let result = call(
+            &engine,
+            "consistency.upsert",
+            json!({ "findings": [changed] }),
+        );
         assert_eq!(result["updated"], 1);
         let stored = all(&engine);
         assert_eq!(stored.len(), 1);
@@ -524,9 +569,21 @@ mod tests {
     #[test]
     fn a_rerun_keeps_the_writers_decisions() {
         let (engine, _host, _dir) = opened();
-        call(&engine, "consistency.upsert", json!({ "findings": [finding("a"), finding("b"), finding("c")] }));
-        call(&engine, "consistency.setStatus", json!({ "id": id_of(&engine, "a"), "status": "intentional" }));
-        call(&engine, "consistency.setStatus", json!({ "id": id_of(&engine, "b"), "status": "ignored" }));
+        call(
+            &engine,
+            "consistency.upsert",
+            json!({ "findings": [finding("a"), finding("b"), finding("c")] }),
+        );
+        call(
+            &engine,
+            "consistency.setStatus",
+            json!({ "id": id_of(&engine, "a"), "status": "intentional" }),
+        );
+        call(
+            &engine,
+            "consistency.setStatus",
+            json!({ "id": id_of(&engine, "b"), "status": "ignored" }),
+        );
 
         let result = call(
             &engine,
@@ -539,7 +596,11 @@ mod tests {
         assert_eq!(status_of(&engine, "c"), "open");
 
         // Not reported at all, and still as the writer left them.
-        call(&engine, "consistency.upsert", json!({ "findings": [], "close": { "source": "rule" } }));
+        call(
+            &engine,
+            "consistency.upsert",
+            json!({ "findings": [], "close": { "source": "rule" } }),
+        );
         assert_eq!(status_of(&engine, "a"), "intentional");
         assert_eq!(status_of(&engine, "b"), "ignored");
     }
@@ -547,7 +608,11 @@ mod tests {
     #[test]
     fn findings_that_no_longer_occur_are_closed_and_can_come_back() {
         let (engine, _host, _dir) = opened();
-        call(&engine, "consistency.upsert", json!({ "findings": [finding("a"), finding("b")] }));
+        call(
+            &engine,
+            "consistency.upsert",
+            json!({ "findings": [finding("a"), finding("b")] }),
+        );
 
         let result = call(
             &engine,
@@ -557,7 +622,10 @@ mod tests {
         assert_eq!(result["closed"], 1);
         assert_eq!(status_of(&engine, "a"), "open");
         assert_eq!(status_of(&engine, "b"), "fixed");
-        let closed = all(&engine).into_iter().find(|f| f["fingerprint"] == "b").unwrap();
+        let closed = all(&engine)
+            .into_iter()
+            .find(|f| f["fingerprint"] == "b")
+            .unwrap();
         assert!(closed["resolvedAt"].is_string());
 
         let result = call(
@@ -567,7 +635,10 @@ mod tests {
         );
         assert_eq!(result["reopened"], 1);
         assert_eq!(status_of(&engine, "b"), "open");
-        let back = all(&engine).into_iter().find(|f| f["fingerprint"] == "b").unwrap();
+        let back = all(&engine)
+            .into_iter()
+            .find(|f| f["fingerprint"] == "b")
+            .unwrap();
         assert!(back["resolvedAt"].is_null());
     }
 
@@ -602,7 +673,11 @@ mod tests {
     fn an_unchanged_rerun_does_not_mark_the_project_changed() {
         let (engine, _host, dir) = Engine::for_test();
         call(&engine, "project.new", json!({ "name": "C" }));
-        call(&engine, "consistency.upsert", json!({ "findings": [finding("a")] }));
+        call(
+            &engine,
+            "consistency.upsert",
+            json!({ "findings": [finding("a")] }),
+        );
         let target = dir.0.join("c.lorecraft");
         engine.allow_path(&target);
         call(&engine, "project.saveAs", json!({ "path": target }));
@@ -617,7 +692,10 @@ mod tests {
         assert_eq!(result["added"], 0);
         assert_eq!(result["updated"], 0);
         assert_eq!(result["closed"], 0);
-        assert!(!engine.status().dirty, "nothing changed, so there is nothing to save");
+        assert!(
+            !engine.status().dirty,
+            "nothing changed, so there is nothing to save"
+        );
 
         // A finding persists with the project.
         call(&engine, "project.close", json!({}));
@@ -630,11 +708,19 @@ mod tests {
         let (engine, _host, _dir) = opened();
         let mut info = finding("info");
         info["severity"] = json!("info");
-        call(&engine, "consistency.upsert", json!({ "findings": [info, finding("err")] }));
+        call(
+            &engine,
+            "consistency.upsert",
+            json!({ "findings": [info, finding("err")] }),
+        );
         let stored = all(&engine);
         assert_eq!(stored[0]["fingerprint"], "err");
         assert_eq!(stored[1]["fingerprint"], "info");
-        call(&engine, "consistency.setStatus", json!({ "id": id_of(&engine, "info"), "status": "ignored" }));
+        call(
+            &engine,
+            "consistency.setStatus",
+            json!({ "id": id_of(&engine, "info"), "status": "ignored" }),
+        );
         let open = call(&engine, "consistency.list", json!({ "status": "open" }));
         assert_eq!(open.as_array().unwrap().len(), 1);
         assert_eq!(open[0]["fingerprint"], "err");
@@ -643,12 +729,24 @@ mod tests {
     #[test]
     fn setting_a_status_records_when_and_reopening_clears_it() {
         let (engine, _host, _dir) = opened();
-        call(&engine, "consistency.upsert", json!({ "findings": [finding("a")] }));
+        call(
+            &engine,
+            "consistency.upsert",
+            json!({ "findings": [finding("a")] }),
+        );
         let id = id_of(&engine, "a");
-        let done = call(&engine, "consistency.setStatus", json!({ "id": id, "status": "fixed" }));
+        let done = call(
+            &engine,
+            "consistency.setStatus",
+            json!({ "id": id, "status": "fixed" }),
+        );
         assert_eq!(done["status"], "fixed");
         assert!(done["resolvedAt"].is_string());
-        let back = call(&engine, "consistency.setStatus", json!({ "id": id, "status": "open" }));
+        let back = call(
+            &engine,
+            "consistency.setStatus",
+            json!({ "id": id, "status": "open" }),
+        );
         assert_eq!(back["status"], "open");
         assert!(back["resolvedAt"].is_null());
     }
@@ -665,10 +763,24 @@ mod tests {
         let mut bad = finding("a");
         bad["evidence"] = json!("not a list");
         assert!(dispatch(&engine, "consistency.upsert", json!({ "findings": [bad] })).is_err());
-        call(&engine, "consistency.upsert", json!({ "findings": [finding("a")] }));
+        call(
+            &engine,
+            "consistency.upsert",
+            json!({ "findings": [finding("a")] }),
+        );
         let id = id_of(&engine, "a");
-        assert!(dispatch(&engine, "consistency.setStatus", json!({ "id": id, "status": "maybe" })).is_err());
-        assert!(dispatch(&engine, "consistency.setStatus", json!({ "id": "nope", "status": "fixed" })).is_err());
+        assert!(dispatch(
+            &engine,
+            "consistency.setStatus",
+            json!({ "id": id, "status": "maybe" })
+        )
+        .is_err());
+        assert!(dispatch(
+            &engine,
+            "consistency.setStatus",
+            json!({ "id": "nope", "status": "fixed" })
+        )
+        .is_err());
         assert!(dispatch(&engine, "consistency.nope", json!({})).is_err());
     }
 

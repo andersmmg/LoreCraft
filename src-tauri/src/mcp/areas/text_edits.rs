@@ -89,7 +89,7 @@ fn load_target(cx: &WriteCx, args: &Value, default: &str) -> AppResult<Target> {
         let conn = ctx.conn;
         match target {
             "page" => {
-                let id = resolve_page(&ctx, args)?;
+                let id = resolve_page(ctx, args)?;
                 let page = pages::get_page(conn, &id)?;
                 Ok(Target {
                     kind: "page",
@@ -99,7 +99,7 @@ fn load_target(cx: &WriteCx, args: &Value, default: &str) -> AppResult<Target> {
                 })
             }
             "scene" | "node" => {
-                let (id, title) = resolve_scene_id(&ctx, args)?;
+                let (id, title) = resolve_scene_id(ctx, args)?;
                 let node = manuscript::get_node(conn, &id)?;
                 Ok(Target {
                     kind: "node",

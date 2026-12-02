@@ -48,15 +48,40 @@ impl Tool {
 }
 
 pub fn read(name: &'static str, description: impl Into<String>, schema: Value, f: ReadFn) -> Tool {
-    Tool { name, description: description.into(), schema, handler: Handler::Read(f) }
+    Tool {
+        name,
+        description: description.into(),
+        schema,
+        handler: Handler::Read(f),
+    }
 }
 
-pub fn write(name: &'static str, description: impl Into<String>, schema: Value, f: WriteFn) -> Tool {
-    Tool { name, description: description.into(), schema, handler: Handler::Write(f) }
+pub fn write(
+    name: &'static str,
+    description: impl Into<String>,
+    schema: Value,
+    f: WriteFn,
+) -> Tool {
+    Tool {
+        name,
+        description: description.into(),
+        schema,
+        handler: Handler::Write(f),
+    }
 }
 
-pub fn direct(name: &'static str, description: impl Into<String>, schema: Value, f: DirectFn) -> Tool {
-    Tool { name, description: description.into(), schema, handler: Handler::Direct(f) }
+pub fn direct(
+    name: &'static str,
+    description: impl Into<String>,
+    schema: Value,
+    f: DirectFn,
+) -> Tool {
+    Tool {
+        name,
+        description: description.into(),
+        schema,
+        handler: Handler::Direct(f),
+    }
 }
 
 pub fn empty_schema() -> Value {

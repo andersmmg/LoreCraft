@@ -67,9 +67,12 @@ pub fn build_client(options: &RunOptions) -> Result<reqwest::Client, StreamError
     if options.no_proxy {
         builder = builder.no_proxy();
     }
-    builder
-        .build()
-        .map_err(|e| StreamError::new("INTERNAL", format!("Could not start the network client: {}", e.without_url())))
+    builder.build().map_err(|e| {
+        StreamError::new(
+            "INTERNAL",
+            format!("Could not start the network client: {}", e.without_url()),
+        )
+    })
 }
 
 pub fn header_map(headers: &[(String, String)]) -> HeaderMap {
@@ -157,11 +160,18 @@ fn is_unknown_model(rejection: &Rejection) -> bool {
         || (rejection.status == 404 && message.contains("model"))
         || (rejection.status == 400
             && message.contains("model")
-            && (message.contains("not found") || message.contains("does not exist") || message.contains("unknown model")))
+            && (message.contains("not found")
+                || message.contains("does not exist")
+                || message.contains("unknown model")))
 }
 
 /// Turns an HTTP failure into a clear error. Retryable ones say so in `retryable`.
-pub fn classify_status(status: u16, headers: &HeaderMap, body: &str, context: &ErrorContext) -> StreamError {
+pub fn classify_status(
+    status: u16,
+    headers: &HeaderMap,
+    body: &str,
+    context: &ErrorContext,
+) -> StreamError {
     let rejection = parse_rejection(status, body);
     let provider = &context.provider;
     let server_says = redact(&rejection.message, context);
@@ -175,10 +185,19 @@ pub fn classify_status(status: u16, headers: &HeaderMap, body: &str, context: &E
     } else if is_unknown_model(&rejection) {
         StreamError::new(
             "UNKNOWN_MODEL",
-            format!("{provider} does not have a model called \"{}\". Choose another in Settings > AI.", context.model),
+            format!(
+                "{provider} does not have a model called \"{}\". Choose another in Settings > AI.",
+                context.model
+            ),
         )
-    } else if rejection.code == "insufficient_quota" || status == 402 || rejection.kind == "billing_error" {
-        StreamError::new("BILLING", format!("{provider} says this account is out of credit or has a billing problem."))
+    } else if rejection.code == "insufficient_quota"
+        || status == 402
+        || rejection.kind == "billing_error"
+    {
+        StreamError::new(
+            "BILLING",
+            format!("{provider} says this account is out of credit or has a billing problem."),
+        )
     } else {
         match status {
             401 => StreamError::new("BAD_KEY", format!("{provider} did not accept the API key. Check it in Settings > AI.")),
@@ -233,7 +252,9 @@ pub fn retry_after(headers: &HeaderMap) -> Option<u64> {
         return Some((seconds.max(0.0) * 1000.0) as u64);
     }
     let at = chrono::DateTime::parse_from_rfc2822(text).ok()?;
-    let wait = at.signed_duration_since(chrono::Utc::now()).num_milliseconds();
+    let wait = at
+        .signed_duration_since(chrono::Utc::now())
+        .num_milliseconds();
     Some(wait.max(0) as u64)
 }
 
@@ -270,7 +291,21 @@ async fn cancelled(cancel: &mut watch::Receiver<bool>) {
 }
 
 fn is_output(event: &AiEvent) -> bool {
-    matches!(event, AiEvent::Text(_) | AiEvent::Thinking(_) | AiEvent::ToolStart { .. } | AiEvent::ToolCall { .. })
+    matches!(
+        event,
+        AiEvent::Text(_)
+            | AiEvent::Thinking(_)
+            | AiEvent::ToolStart { .. }
+            | AiEvent::ToolCall { .. }
+    )
+}
+
+pub struct RunConfig<'a> {
+    pub client: &'a reqwest::Client,
+    pub new_decoder: &'a (dyn Fn() -> Box<dyn Decoder> + Sync),
+    pub relax: &'a (dyn Fn(&mut Prepared, &Rejection) -> bool + Sync),
+    pub context: &'a ErrorContext,
+    pub options: &'a RunOptions,
 }
 
 enum Pump {
@@ -283,15 +318,18 @@ enum Pump {
 /// Runs one logical request to its terminal event. Exactly one `Done` or `Error` is
 /// delivered, whatever happens.
 pub async fn run(
-    client: &reqwest::Client,
+    config: RunConfig<'_>,
     mut prepared: Prepared,
-    new_decoder: &(dyn Fn() -> Box<dyn Decoder> + Sync),
-    relax: &(dyn Fn(&mut Prepared, &Rejection) -> bool + Sync),
-    context: &ErrorContext,
-    options: &RunOptions,
     cancel: &mut watch::Receiver<bool>,
     sink: &mut (dyn FnMut(AiEvent) + Send),
 ) {
+    let RunConfig {
+        client,
+        new_decoder,
+        relax,
+        context,
+        options,
+    } = config;
     let done_cancelled = |content: Vec<Value>, model: &str| {
         AiEvent::Done(Done {
             stop_reason: "cancelled".to_string(),
@@ -321,7 +359,11 @@ pub async fn run(
         let failure = match sent {
             Err(_) => StreamError::new(
                 "IDLE_TIMEOUT",
-                format!("{} did not start answering within {} seconds.", context.provider, options.idle_timeout.as_secs()),
+                format!(
+                    "{} did not start answering within {} seconds.",
+                    context.provider,
+                    options.idle_timeout.as_secs()
+                ),
             ),
             Ok(Err(error)) => connection_error(&error, context),
             Ok(Ok(response)) => {
@@ -364,7 +406,11 @@ pub async fn run(
             let mut failure = failure;
             failure.message = redact(&failure.message, context);
             if let Some(ms) = failure.retry_after_ms.filter(|ms| *ms > 1000) {
-                failure.message = format!("{} The server asks to wait about {} seconds.", failure.message, ms.div_ceil(1000));
+                failure.message = format!(
+                    "{} The server asks to wait about {} seconds.",
+                    failure.message,
+                    ms.div_ceil(1000)
+                );
             }
             sink(AiEvent::Error(failure, Vec::new()));
             return;
@@ -452,7 +498,13 @@ async fn pump(
             }
         }
         sink(AiEvent::Error(
-            StreamError::new("BAD_REQUEST", format!("{} sent an answer in a format LoreCraft does not understand.", context.provider)),
+            StreamError::new(
+                "BAD_REQUEST",
+                format!(
+                    "{} sent an answer in a format LoreCraft does not understand.",
+                    context.provider
+                ),
+            ),
             Vec::new(),
         ));
         return Pump::Finished;
@@ -475,7 +527,11 @@ async fn pump(
                 sink(AiEvent::Error(
                     StreamError::new(
                         "IDLE_TIMEOUT",
-                        format!("{} stopped responding for {} seconds, so the request was ended.", context.provider, options.idle_timeout.as_secs()),
+                        format!(
+                            "{} stopped responding for {} seconds, so the request was ended.",
+                            context.provider,
+                            options.idle_timeout.as_secs()
+                        ),
                     ),
                     decoder.partial(),
                 ));
@@ -485,7 +541,10 @@ async fn pump(
             Ok(Some(Err(_))) => {
                 let error = StreamError::new(
                     "STREAM_BROKEN",
-                    format!("The connection to {} broke before the answer finished.", context.provider),
+                    format!(
+                        "The connection to {} broke before the answer finished.",
+                        context.provider
+                    ),
                 );
                 if !started {
                     return Pump::Retry(error.retryable());
@@ -521,7 +580,10 @@ async fn pump(
     // The body ended without the provider saying the response was complete.
     let error = StreamError::new(
         "STREAM_BROKEN",
-        format!("The connection to {} ended before the answer finished.", context.provider),
+        format!(
+            "The connection to {} ended before the answer finished.",
+            context.provider
+        ),
     );
     if !started {
         return Pump::Retry(error.retryable());
@@ -561,8 +623,12 @@ pub mod tests {
 
     pub fn sse_reply(pieces: Vec<(u64, &str)>) -> Reply {
         Reply {
-            head: "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\nconnection: close\r\n\r\n".to_string(),
-            pieces: pieces.into_iter().map(|(ms, text)| (ms, text.to_string())).collect(),
+            head: "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\nconnection: close\r\n\r\n"
+                .to_string(),
+            pieces: pieces
+                .into_iter()
+                .map(|(ms, text)| (ms, text.to_string()))
+                .collect(),
         }
     }
 
@@ -586,8 +652,7 @@ pub mod tests {
         let mut data = Vec::new();
         let mut buf = [0u8; 4096];
         stream.set_read_timeout(Some(Duration::from_secs(5))).ok();
-        loop {
-            let Ok(n) = stream.read(&mut buf) else { break };
+        while let Ok(n) = stream.read(&mut buf) {
             if n == 0 {
                 break;
             }
@@ -618,21 +683,31 @@ pub mod tests {
         let closed = closed_early.clone();
         std::thread::spawn(move || {
             for reply in replies {
-                let Ok((mut stream, _)) = listener.accept() else { return };
+                let Ok((mut stream, _)) = listener.accept() else {
+                    return;
+                };
                 seen.lock().unwrap().push(read_request(&mut stream));
                 if stream.write_all(reply.head.as_bytes()).is_err() {
                     continue;
                 }
                 for (pause, piece) in reply.pieces {
                     std::thread::sleep(Duration::from_millis(pause));
-                    if stream.write_all(piece.as_bytes()).and_then(|_| stream.flush()).is_err() {
+                    if stream
+                        .write_all(piece.as_bytes())
+                        .and_then(|_| stream.flush())
+                        .is_err()
+                    {
                         *closed.lock().unwrap() = true;
                         break;
                     }
                 }
             }
         });
-        Server { url, requests, closed_early }
+        Server {
+            url,
+            requests,
+            closed_early,
+        }
     }
 
     fn context(key: Option<&str>) -> ErrorContext {
@@ -657,20 +732,30 @@ pub mod tests {
     }
 
     fn prepared(url: &str) -> Prepared {
-        Prepared { url: url.to_string(), headers: Vec::new(), body: json!({ "stream": true }) }
+        Prepared {
+            url: url.to_string(),
+            headers: Vec::new(),
+            body: json!({ "stream": true }),
+        }
     }
 
-    async fn run_compat(url: &str, options: &RunOptions, cancel: &mut watch::Receiver<bool>) -> Vec<AiEvent> {
+    async fn run_compat(
+        url: &str,
+        options: &RunOptions,
+        cancel: &mut watch::Receiver<bool>,
+    ) -> Vec<AiEvent> {
         let client = build_client(options).unwrap();
         let mut events = Vec::new();
         let mut sink = |event: AiEvent| events.push(event);
         run(
-            &client,
+            RunConfig {
+                client: &client,
+                new_decoder: &|| Box::new(CompatDecoder::new("m")) as Box<dyn Decoder>,
+                relax: &compat::relax,
+                context: &context(None),
+                options,
+            },
             prepared(url),
-            &|| Box::new(CompatDecoder::new("m")) as Box<dyn Decoder>,
-            &compat::relax,
-            &context(None),
-            options,
             cancel,
             &mut sink,
         )
@@ -682,11 +767,16 @@ pub mod tests {
         tauri::async_runtime::block_on(future)
     }
 
-    const CHUNK_HI: &str = "data: {\"choices\":[{\"delta\":{\"content\":\"hi\"},\"finish_reason\":null}]}\n\n";
-    const CHUNK_STOP: &str = "data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n";
+    const CHUNK_HI: &str =
+        "data: {\"choices\":[{\"delta\":{\"content\":\"hi\"},\"finish_reason\":null}]}\n\n";
+    const CHUNK_STOP: &str =
+        "data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n";
 
     fn terminal_count(events: &[AiEvent]) -> usize {
-        events.iter().filter(|e| matches!(e, AiEvent::Done(_) | AiEvent::Error(..))).count()
+        events
+            .iter()
+            .filter(|e| matches!(e, AiEvent::Done(_) | AiEvent::Error(..)))
+            .count()
     }
 
     #[test]
@@ -702,35 +792,76 @@ pub mod tests {
     #[test]
     fn rate_limits_and_server_errors_retry_and_honor_retry_after() {
         let server = serve(vec![
-            json_reply("429 Too Many Requests", "retry-after: 1\r\n", "{\"error\":{\"message\":\"slow down\"}}"),
-            json_reply("503 Service Unavailable", "", "{\"error\":{\"message\":\"busy\"}}"),
+            json_reply(
+                "429 Too Many Requests",
+                "retry-after: 1\r\n",
+                "{\"error\":{\"message\":\"slow down\"}}",
+            ),
+            json_reply(
+                "503 Service Unavailable",
+                "",
+                "{\"error\":{\"message\":\"busy\"}}",
+            ),
             sse_reply(vec![(0, CHUNK_HI), (0, CHUNK_STOP)]),
         ]);
         let (_tx, mut rx) = watch::channel(false);
         let started = Instant::now();
         let events = block_on(run_compat(&server.url, &fast_options(), &mut rx));
-        assert!(started.elapsed() >= Duration::from_millis(950), "waited for retry-after");
-        let retries: Vec<_> = events.iter().filter(|e| matches!(e, AiEvent::Retrying { .. })).collect();
+        assert!(
+            started.elapsed() >= Duration::from_millis(950),
+            "waited for retry-after"
+        );
+        let retries: Vec<_> = events
+            .iter()
+            .filter(|e| matches!(e, AiEvent::Retrying { .. }))
+            .collect();
         assert_eq!(retries.len(), 2);
-        assert!(matches!(retries[0], AiEvent::Retrying { attempt: 1, delay_ms: 1000, .. }));
+        assert!(matches!(
+            retries[0],
+            AiEvent::Retrying {
+                attempt: 1,
+                delay_ms: 1000,
+                ..
+            }
+        ));
         assert_eq!(joined_text(&events), "hi");
         assert_eq!(server.requests.lock().unwrap().len(), 3);
     }
 
     #[test]
     fn retries_are_bounded() {
-        let busy = json_reply("500 Internal Server Error", "", "{\"error\":{\"message\":\"down\"}}");
-        let server = serve(vec![busy.clone(), busy.clone(), busy.clone(), busy.clone(), busy]);
+        let busy = json_reply(
+            "500 Internal Server Error",
+            "",
+            "{\"error\":{\"message\":\"down\"}}",
+        );
+        let server = serve(vec![
+            busy.clone(),
+            busy.clone(),
+            busy.clone(),
+            busy.clone(),
+            busy,
+        ]);
         let (_tx, mut rx) = watch::channel(false);
         let events = block_on(run_compat(&server.url, &fast_options(), &mut rx));
-        assert_eq!(events.iter().filter(|e| matches!(e, AiEvent::Retrying { .. })).count(), 3);
+        assert_eq!(
+            events
+                .iter()
+                .filter(|e| matches!(e, AiEvent::Retrying { .. }))
+                .count(),
+            3
+        );
         assert!(matches!(events.last(), Some(AiEvent::Error(e, _)) if e.code == "SERVER_ERROR"));
         assert_eq!(terminal_count(&events), 1);
     }
 
     #[test]
     fn a_long_retry_after_becomes_a_clear_error_instead_of_a_long_wait() {
-        let server = serve(vec![json_reply("429 Too Many Requests", "retry-after: 3600\r\n", "{\"error\":{\"message\":\"later\"}}")]);
+        let server = serve(vec![json_reply(
+            "429 Too Many Requests",
+            "retry-after: 3600\r\n",
+            "{\"error\":{\"message\":\"later\"}}",
+        )]);
         let (_tx, mut rx) = watch::channel(false);
         let events = block_on(run_compat(&server.url, &fast_options(), &mut rx));
         match events.last() {
@@ -745,7 +876,10 @@ pub mod tests {
     #[test]
     fn nothing_is_retried_after_output_has_started() {
         // The server sends text, then an error, then there is no second reply queued.
-        let server = serve(vec![sse_reply(vec![(0, CHUNK_HI), (0, "data: {\"error\":{\"message\":\"boom\"}}\n\n")])]);
+        let server = serve(vec![sse_reply(vec![
+            (0, CHUNK_HI),
+            (0, "data: {\"error\":{\"message\":\"boom\"}}\n\n"),
+        ])]);
         let (_tx, mut rx) = watch::channel(false);
         let events = block_on(run_compat(&server.url, &fast_options(), &mut rx));
         assert_eq!(server.requests.lock().unwrap().len(), 1);
@@ -770,11 +904,18 @@ pub mod tests {
             std::thread::sleep(Duration::from_secs(30));
         });
         let events = block_on(run_compat(&server.url, &fast_options(), &mut rx));
-        assert!(started.elapsed() < Duration::from_secs(3), "took {:?}", started.elapsed());
+        assert!(
+            started.elapsed() < Duration::from_secs(3),
+            "took {:?}",
+            started.elapsed()
+        );
         match events.last() {
             Some(AiEvent::Done(done)) => {
                 assert_eq!(done.stop_reason, "cancelled");
-                assert!(block_str(&done.content[0], "text").starts_with("hi"), "partial text is kept");
+                assert!(
+                    block_str(&done.content[0], "text").starts_with("hi"),
+                    "partial text is kept"
+                );
             }
             other => panic!("{other:?}"),
         }
@@ -784,12 +925,19 @@ pub mod tests {
         while !*server.closed_early.lock().unwrap() && wait.elapsed() < Duration::from_secs(5) {
             std::thread::sleep(Duration::from_millis(50));
         }
-        assert!(*server.closed_early.lock().unwrap(), "the HTTP stream was closed");
+        assert!(
+            *server.closed_early.lock().unwrap(),
+            "the HTTP stream was closed"
+        );
     }
 
     #[test]
     fn cancelling_during_a_retry_wait_stops_at_once() {
-        let server = serve(vec![json_reply("429 Too Many Requests", "retry-after: 3\r\n", "{}")]);
+        let server = serve(vec![json_reply(
+            "429 Too Many Requests",
+            "retry-after: 3\r\n",
+            "{}",
+        )]);
         let (tx, mut rx) = watch::channel(false);
         let started = Instant::now();
         std::thread::spawn(move || {
@@ -805,15 +953,26 @@ pub mod tests {
     #[test]
     fn a_silent_server_trips_the_idle_timeout_but_a_slow_one_does_not() {
         // Each gap is under the limit and the total is well over it.
-        let slow: Vec<(u64, &str)> = vec![(200, CHUNK_HI), (200, CHUNK_HI), (200, CHUNK_HI), (200, CHUNK_STOP)];
+        let slow: Vec<(u64, &str)> = vec![
+            (200, CHUNK_HI),
+            (200, CHUNK_HI),
+            (200, CHUNK_HI),
+            (200, CHUNK_STOP),
+        ];
         let server = serve(vec![sse_reply(slow)]);
-        let options = RunOptions { idle_timeout: Duration::from_millis(500), ..fast_options() };
+        let options = RunOptions {
+            idle_timeout: Duration::from_millis(500),
+            ..fast_options()
+        };
         let (_tx, mut rx) = watch::channel(false);
         let events = block_on(run_compat(&server.url, &options, &mut rx));
         assert_eq!(joined_text(&events), "hihihi");
 
         let server = serve(vec![sse_reply(vec![(0, CHUNK_HI), (2000, CHUNK_STOP)])]);
-        let options = RunOptions { idle_timeout: Duration::from_millis(300), ..fast_options() };
+        let options = RunOptions {
+            idle_timeout: Duration::from_millis(300),
+            ..fast_options()
+        };
         let (_tx, mut rx) = watch::channel(false);
         let events = block_on(run_compat(&server.url, &options, &mut rx));
         match events.last() {
@@ -827,17 +986,33 @@ pub mod tests {
 
     #[test]
     fn nothing_listening_is_reported_as_the_server_being_down() {
-        let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+        let port = TcpListener::bind("127.0.0.1:0")
+            .unwrap()
+            .local_addr()
+            .unwrap()
+            .port();
         let (_tx, mut rx) = watch::channel(false);
-        let events = block_on(run_compat(&format!("http://127.0.0.1:{port}/x"), &fast_options(), &mut rx));
+        let events = block_on(run_compat(
+            &format!("http://127.0.0.1:{port}/x"),
+            &fast_options(),
+            &mut rx,
+        ));
         match events.last() {
             Some(AiEvent::Error(e, _)) => {
                 assert_eq!(e.code, "SERVER_DOWN");
-                assert!(e.message.contains("Start your model server"), "{}", e.message);
+                assert!(
+                    e.message.contains("Start your model server"),
+                    "{}",
+                    e.message
+                );
             }
             other => panic!("{other:?}"),
         }
-        assert_eq!(events.len(), 1, "no pointless retries against a stopped server");
+        assert_eq!(
+            events.len(),
+            1,
+            "no pointless retries against a stopped server"
+        );
     }
 
     #[test]
@@ -869,12 +1044,14 @@ pub mod tests {
         let mut events = Vec::new();
         let mut sink = |event: AiEvent| events.push(event);
         block_on(run(
-            &client,
+            RunConfig {
+                client: &client,
+                new_decoder: &|| Box::new(CompatDecoder::new("m")) as Box<dyn Decoder>,
+                relax: &compat::relax,
+                context: &context(None),
+                options: &options,
+            },
             first,
-            &|| Box::new(CompatDecoder::new("m")) as Box<dyn Decoder>,
-            &compat::relax,
-            &context(None),
-            &options,
             &mut rx,
             &mut sink,
         ));
@@ -885,32 +1062,75 @@ pub mod tests {
     }
 
     fn classify(status: u16, body: &str) -> StreamError {
-        classify_status(status, &HeaderMap::new(), body, &context(Some("sk-secret-123")))
+        classify_status(
+            status,
+            &HeaderMap::new(),
+            body,
+            &context(Some("sk-secret-123")),
+        )
     }
 
     #[test]
     fn failures_get_clear_codes() {
         assert_eq!(classify(401, "{\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"invalid x-api-key\"}}").code, "BAD_KEY");
-        assert_eq!(classify(403, "{\"error\":{\"type\":\"permission_error\",\"message\":\"no\"}}").code, "BAD_KEY");
+        assert_eq!(
+            classify(
+                403,
+                "{\"error\":{\"type\":\"permission_error\",\"message\":\"no\"}}"
+            )
+            .code,
+            "BAD_KEY"
+        );
         assert_eq!(classify(404, "{\"type\":\"error\",\"error\":{\"type\":\"not_found_error\",\"message\":\"model: nope\"}}").code, "UNKNOWN_MODEL");
         // The exact error from the local server.
         assert_eq!(classify(404, "{\"error\":{\"code\":\"model_not_found\",\"message\":\"model 'x' not found\",\"param\":\"model\",\"type\":\"invalid_request_error\"}}").code, "UNKNOWN_MODEL");
         assert_eq!(classify(404, "").code, "BAD_URL");
         assert_eq!(classify(400, "{\"error\":{\"code\":\"context_length_exceeded\",\"message\":\"prepared prompt exceeds Engine max_context 262144\",\"param\":\"messages\",\"type\":\"invalid_request_error\"}}").code, "CONTEXT_TOO_LONG");
         assert_eq!(classify(400, "{\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"prompt is too long: 1000001 tokens > 1000000 maximum\"}}").code, "CONTEXT_TOO_LONG");
-        assert_eq!(classify(413, "{\"error\":{\"type\":\"request_too_large\",\"message\":\"too big\"}}").code, "CONTEXT_TOO_LONG");
-        assert_eq!(classify(429, "{\"error\":{\"code\":\"insufficient_quota\",\"message\":\"out of credit\"}}").code, "BILLING");
-        assert!(!classify(429, "{\"error\":{\"code\":\"insufficient_quota\",\"message\":\"x\"}}").retryable, "paying later will not fix itself by waiting");
+        assert_eq!(
+            classify(
+                413,
+                "{\"error\":{\"type\":\"request_too_large\",\"message\":\"too big\"}}"
+            )
+            .code,
+            "CONTEXT_TOO_LONG"
+        );
+        assert_eq!(
+            classify(
+                429,
+                "{\"error\":{\"code\":\"insufficient_quota\",\"message\":\"out of credit\"}}"
+            )
+            .code,
+            "BILLING"
+        );
+        assert!(
+            !classify(
+                429,
+                "{\"error\":{\"code\":\"insufficient_quota\",\"message\":\"x\"}}"
+            )
+            .retryable,
+            "paying later will not fix itself by waiting"
+        );
         assert!(classify(429, "{\"error\":{\"message\":\"slow\"}}").retryable);
         assert!(classify(500, "oops").retryable);
         assert_eq!(classify(529, "{\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"Overloaded\"}}").code, "OVERLOADED");
-        assert_eq!(classify(400, "{\"error\":{\"message\":\"bad field\"}}").code, "BAD_REQUEST");
+        assert_eq!(
+            classify(400, "{\"error\":{\"message\":\"bad field\"}}").code,
+            "BAD_REQUEST"
+        );
     }
 
     #[test]
     fn a_key_echoed_by_a_server_never_reaches_the_message() {
-        let error = classify(400, "{\"error\":{\"message\":\"bad key sk-secret-123 sent\"}}");
-        assert!(!error.message.contains("sk-secret-123"), "{}", error.message);
+        let error = classify(
+            400,
+            "{\"error\":{\"message\":\"bad key sk-secret-123 sent\"}}",
+        );
+        assert!(
+            !error.message.contains("sk-secret-123"),
+            "{}",
+            error.message
+        );
         assert!(error.message.contains("[hidden]"));
     }
 
@@ -931,7 +1151,11 @@ pub mod tests {
 
     #[test]
     fn sensitive_headers_are_marked() {
-        let map = header_map(&[("x-api-key".to_string(), "k".to_string()), ("authorization".to_string(), "Bearer k".to_string()), ("accept".to_string(), "*/*".to_string())]);
+        let map = header_map(&[
+            ("x-api-key".to_string(), "k".to_string()),
+            ("authorization".to_string(), "Bearer k".to_string()),
+            ("accept".to_string(), "*/*".to_string()),
+        ]);
         assert!(map.get("x-api-key").unwrap().is_sensitive());
         assert!(map.get("authorization").unwrap().is_sensitive());
         assert!(!map.get("accept").unwrap().is_sensitive());

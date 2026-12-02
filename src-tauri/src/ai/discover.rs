@@ -50,13 +50,22 @@ async fn read_capped(response: &mut reqwest::Response) -> Option<Vec<u8>> {
 fn read_answer(port: u16, status: u16, body: &[u8]) -> Option<FoundServer> {
     let base_url = format!("http://127.0.0.1:{port}/v1");
     if status == 401 || status == 403 {
-        return Some(FoundServer { port, base_url, models: Vec::new(), needs_key: true });
+        return Some(FoundServer {
+            port,
+            base_url,
+            models: Vec::new(),
+            needs_key: true,
+        });
     }
     if !(200..300).contains(&status) {
         return None;
     }
     let json: Value = serde_json::from_slice(body).ok()?;
-    if !json.get("data").or_else(|| json.get("models")).is_some_and(Value::is_array) {
+    if !json
+        .get("data")
+        .or_else(|| json.get("models"))
+        .is_some_and(Value::is_array)
+    {
         return None;
     }
     let models = models::parse_list(Kind::Compatible, &json)
@@ -64,12 +73,21 @@ fn read_answer(port: u16, status: u16, body: &[u8]) -> Option<FoundServer> {
         .take(MAX_MODELS)
         .map(|model| model.id)
         .collect();
-    Some(FoundServer { port, base_url, models, needs_key: false })
+    Some(FoundServer {
+        port,
+        base_url,
+        models,
+        needs_key: false,
+    })
 }
 
 async fn probe(client: &reqwest::Client, port: u16) -> Option<FoundServer> {
     let ask = async {
-        let mut response = client.get(format!("http://127.0.0.1:{port}/v1/models")).send().await.ok()?;
+        let mut response = client
+            .get(format!("http://127.0.0.1:{port}/v1/models"))
+            .send()
+            .await
+            .ok()?;
         let status = response.status().as_u16();
         let body = read_capped(&mut response).await?;
         read_answer(port, status, &body)
@@ -105,13 +123,25 @@ mod tests {
     }
 
     fn closed_port() -> u16 {
-        std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port()
+        std::net::TcpListener::bind("127.0.0.1:0")
+            .unwrap()
+            .local_addr()
+            .unwrap()
+            .port()
     }
 
     #[test]
     fn finds_what_answers_like_a_model_server_and_nothing_else() {
-        let model_server = serve(vec![json_reply("200 OK", "", "{\"data\":[{\"id\":\"one\"},{\"id\":\"two\"}]}")]);
-        let locked = serve(vec![json_reply("401 Unauthorized", "", "{\"error\":{\"message\":\"no key\"}}")]);
+        let model_server = serve(vec![json_reply(
+            "200 OK",
+            "",
+            "{\"data\":[{\"id\":\"one\"},{\"id\":\"two\"}]}",
+        )]);
+        let locked = serve(vec![json_reply(
+            "401 Unauthorized",
+            "",
+            "{\"error\":{\"message\":\"no key\"}}",
+        )]);
         let web_page = serve(vec![json_reply("200 OK", "", "<html>Hello</html>")]);
         let other_json = serve(vec![json_reply("200 OK", "", "{\"ok\":true}")]);
         let missing = serve(vec![json_reply("404 Not Found", "", "{}")]);
@@ -125,7 +155,10 @@ mod tests {
         ]));
         assert_eq!(found.len(), 2, "{found:?}");
         assert_eq!(found[0].models, ["one", "two"]);
-        assert_eq!(found[0].base_url, format!("http://127.0.0.1:{}/v1", port_of(&model_server.url)));
+        assert_eq!(
+            found[0].base_url,
+            format!("http://127.0.0.1:{}/v1", port_of(&model_server.url))
+        );
         assert!(!found[0].needs_key);
         assert!(found[1].needs_key);
         assert!(model_server.requests.lock().unwrap()[0].starts_with("GET /v1/models"));
@@ -138,7 +171,11 @@ mod tests {
         let started = std::time::Instant::now();
         let found = block_on(find(&[silent.local_addr().unwrap().port()]));
         assert!(found.is_empty());
-        assert!(started.elapsed() < Duration::from_secs(4), "{:?}", started.elapsed());
+        assert!(
+            started.elapsed() < Duration::from_secs(4),
+            "{:?}",
+            started.elapsed()
+        );
     }
 
     #[test]

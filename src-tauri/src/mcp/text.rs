@@ -47,7 +47,11 @@ fn plain(node: &Value, counts: &mut HashMap<String, usize>, out: &mut String) {
         out.push('[');
         out.push_str(figure_name(figure_kind));
         out.push_str(&format!(" {number}: "));
-        out.push_str(if caption.is_empty() { "no label" } else { &caption });
+        out.push_str(if caption.is_empty() {
+            "no label"
+        } else {
+            &caption
+        });
         if !description.is_empty() {
             out.push_str(&format!(" ({description})"));
         }
@@ -100,13 +104,22 @@ pub fn doc_to_text(doc: &Value) -> String {
 
 /// Characters a model cannot see and should not have to type.
 fn is_invisible(c: char) -> bool {
-    matches!(c, '\u{200B}' | '\u{200C}' | '\u{200D}' | '\u{2060}' | '\u{FEFF}')
+    matches!(
+        c,
+        '\u{200B}' | '\u{200C}' | '\u{200D}' | '\u{2060}' | '\u{FEFF}'
+    )
 }
 
 fn is_dash(c: char) -> bool {
     matches!(
         c,
-        '-' | '\u{2010}' | '\u{2011}' | '\u{2012}' | '\u{2013}' | '\u{2014}' | '\u{2015}' | '\u{2212}'
+        '-' | '\u{2010}'
+            | '\u{2011}'
+            | '\u{2012}'
+            | '\u{2013}'
+            | '\u{2014}'
+            | '\u{2015}'
+            | '\u{2212}'
     )
 }
 
@@ -125,8 +138,15 @@ impl Normalized {
         if self.at.is_empty() || start >= end {
             return (0, 0);
         }
-        let first = self.at.partition_point(|&a| a < start).min(self.at.len() - 1);
-        let last = self.at.partition_point(|&a| a < end).saturating_sub(1).max(first);
+        let first = self
+            .at
+            .partition_point(|&a| a < start)
+            .min(self.at.len() - 1);
+        let last = self
+            .at
+            .partition_point(|&a| a < end)
+            .saturating_sub(1)
+            .max(first);
         (self.from[first], self.to[last])
     }
 }
@@ -241,7 +261,10 @@ pub fn closest_passage(original: &str, quote: &str) -> Option<String> {
     }
     let mut words: Vec<(usize, usize, String)> = Vec::new();
     let mut start = None;
-    let ends = hay.text.char_indices().chain(std::iter::once((hay.text.len(), ' ')));
+    let ends = hay
+        .text
+        .char_indices()
+        .chain(std::iter::once((hay.text.len(), ' ')));
     for (i, c) in ends {
         if c == ' ' || c == '-' {
             if let Some(s) = start.take() {
@@ -287,7 +310,10 @@ pub fn closest_passage(original: &str, quote: &str) -> Option<String> {
     let first = &words[best.1];
     let last = &words[best.1 + size - 1];
     let (from, to) = hay.original(first.0, last.1);
-    let passage = original[from..to].split_whitespace().collect::<Vec<_>>().join(" ");
+    let passage = original[from..to]
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
     let short = cut(&passage, 300);
     Some(if short.len() < passage.len() {
         format!("{short}...")
@@ -374,7 +400,8 @@ mod tests {
 
     #[test]
     fn the_closest_passage_is_found() {
-        let text = "The rain fell on the old gate. Aria waited by the river until dusk. Then she left.";
+        let text =
+            "The rain fell on the old gate. Aria waited by the river until dusk. Then she left.";
         let hint = closest_passage(text, "Aria waited at the river till dusk").unwrap();
         assert!(hint.contains("Aria waited by the river"), "{hint}");
         assert!(closest_passage(text, "zebra quantum").is_none());

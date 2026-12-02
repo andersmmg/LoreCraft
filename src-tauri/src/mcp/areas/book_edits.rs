@@ -78,17 +78,15 @@ fn propose_new_scene(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
         let after = optional(args, "after");
         let chapter_arg = optional(args, "chapter");
         let (chapter, after) = if !after.is_empty() {
-            let scene = node_ref(&ctx, after, &["scene"])?;
+            let scene = node_ref(ctx, after, &["scene"])?;
             let parent = scene.meta.parent_id.clone().unwrap_or_default();
-            (node_ref(&ctx, &parent, &["chapter"])?, Some(scene))
+            (node_ref(ctx, &parent, &["chapter"])?, Some(scene))
         } else if !chapter_arg.is_empty() {
-            (node_ref(&ctx, chapter_arg, &["chapter"])?, None)
+            (node_ref(ctx, chapter_arg, &["chapter"])?, None)
         } else {
-            let (book_id, book_title) = resolve_book(&ctx, optional(args, "book"))?;
-            let last = reading_order(&ctx, &book_id)?
-                .into_iter()
-                .filter(|n| n.kind == "chapter")
-                .last()
+            let (book_id, book_title) = resolve_book(ctx, optional(args, "book"))?;
+            let last = reading_order(ctx, &book_id)?
+                .into_iter().rfind(|n| n.kind == "chapter")
                 .ok_or_else(|| {
                     AppError::not_found(format!(
                         "A chapter in \"{book_title}\" to add the scene to. Use propose_new_chapter first"
@@ -112,7 +110,7 @@ fn propose_new_scene(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
         }
         payload.insert("title".into(), json!(title));
         payload.insert("synopsis".into(), json!(cut(optional(args, "synopsis"), 4000)));
-        scene_people(&ctx, args, &mut payload)?;
+        scene_people(ctx, args, &mut payload)?;
         payload.insert("text".into(), json!(text));
         payload.insert("reason".into(), reason(args));
         Ok((payload, chapter.meta.id.clone(), chapter.meta.title.clone()))
@@ -138,18 +136,16 @@ fn propose_new_chapter(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
         let after = optional(args, "after");
         let mut payload = Map::new();
         let book_id = if !after.is_empty() {
-            let chapter = node_ref(&ctx, after, &["chapter"])?;
+            let chapter = node_ref(ctx, after, &["chapter"])?;
             payload.insert("parentId".into(), json!(chapter.meta.parent_id));
             payload.insert("afterId".into(), json!(chapter.meta.id));
             payload.insert("afterTitle".into(), json!(chapter.meta.title));
             chapter.meta.book_id
         } else {
-            let (book_id, _) = resolve_book(&ctx, optional(args, "book"))?;
+            let (book_id, _) = resolve_book(ctx, optional(args, "book"))?;
             // A book in parts gains the chapter at the end of its last part.
-            let top = reading_order(&ctx, &book_id)?
-                .into_iter()
-                .filter(|n| n.parent_id.is_none())
-                .last();
+            let top = reading_order(ctx, &book_id)?
+                .into_iter().rfind(|n| n.parent_id.is_none());
             let part = top.filter(|n| n.kind == "part").map(|n| n.id);
             payload.insert("parentId".into(), json!(part));
             book_id
@@ -163,7 +159,7 @@ fn propose_new_chapter(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
         let mut scene = Map::new();
         scene.insert("title".into(), json!(scene_title));
         scene.insert("synopsis".into(), json!(cut(optional(args, "scene_synopsis"), 4000)));
-        scene_people(&ctx, args, &mut scene)?;
+        scene_people(ctx, args, &mut scene)?;
         scene.insert("text".into(), json!(text));
         payload.insert("scene".into(), Value::Object(scene));
         payload.insert("reason".into(), reason(args));
@@ -180,7 +176,7 @@ fn propose_new_chapter(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
 fn propose_scene_details(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
     let (id, title, payload) = cx.read(|ctx| {
         let conn = ctx.conn;
-        let (id, title) = resolve_scene_id(&ctx, args)?;
+        let (id, title) = resolve_scene_id(ctx, args)?;
         let node = manuscript::get_node(conn, &id)?;
         let page_title = |id: Option<&str>| -> AppResult<Value> {
             Ok(match id {
@@ -246,7 +242,7 @@ fn propose_scene_details(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
         }
         for key in ["pov", "location"] {
             if let Some(value) = args.get(key).and_then(Value::as_str).map(str::trim) {
-                let chosen = if value.is_empty() { Value::Null } else { page_ref(&ctx, value)? };
+                let chosen = if value.is_empty() { Value::Null } else { page_ref(ctx, value)? };
                 if chosen.get("id") != before[key].get("id") {
                     changes.insert(key.into(), chosen);
                 }
@@ -255,7 +251,7 @@ fn propose_scene_details(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
         if args.get("cast").is_some() {
             let mut cast = string_list(args, "cast")
                 .iter()
-                .map(|name| page_ref(&ctx, name))
+                .map(|name| page_ref(ctx, name))
                 .collect::<AppResult<Vec<_>>>()?;
             // Pages this client cannot see stay in the cast it never saw them in.
             for (index, page) in cast_ids.iter().enumerate() {

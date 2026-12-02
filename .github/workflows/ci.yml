@@ -118,6 +118,8 @@ jobs:
           save-if: ${{ github.event_name == 'push' }}
 
       - run: npm ci
+      - run: npm run lint:rust
+      - run: npm run format:rust:check
 
       # The debug build makes dist/ through beforeBuildCommand, and the Rust tests embed dist/,
       # so building first means the frontend is built once.

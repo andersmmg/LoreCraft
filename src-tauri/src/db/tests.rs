@@ -15,7 +15,8 @@ fn count(conn: &Connection, sql: &str) -> i64 {
 }
 
 fn foreign_keys_on(conn: &Connection) -> bool {
-    conn.query_row("PRAGMA foreign_keys", [], |r| r.get(0)).unwrap()
+    conn.query_row("PRAGMA foreign_keys", [], |r| r.get(0))
+        .unwrap()
 }
 
 /// A working copy at the current schema, holding a book whose scenes have everything that can
@@ -62,14 +63,26 @@ fn manuscript_counts(conn: &Connection) -> Vec<i64> {
 /// its indexes and triggers made again. It adds a column on the way.
 fn rebuild_migration(conn: &Connection, table: &str) -> String {
     let create: String = conn
-        .query_row("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?1", [table], |r| r.get(0))
+        .query_row(
+            "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?1",
+            [table],
+            |r| r.get(0),
+        )
         .unwrap();
-    let create = create.replacen(&format!("CREATE TABLE {table} ("), &format!("CREATE TABLE {table}_new ("), 1);
+    let create = create.replacen(
+        &format!("CREATE TABLE {table} ("),
+        &format!("CREATE TABLE {table}_new ("),
+        1,
+    );
     assert!(create.contains(&format!("{table}_new")), "{create}");
     let mut stmt = conn
         .prepare("SELECT sql FROM sqlite_master WHERE tbl_name = ?1 AND type IN ('index', 'trigger') AND sql IS NOT NULL")
         .unwrap();
-    let extras: Vec<String> = stmt.query_map([table], |r| r.get(0)).unwrap().map(Result::unwrap).collect();
+    let extras: Vec<String> = stmt
+        .query_map([table], |r| r.get(0))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
     format!(
         "{create};
          ALTER TABLE {table}_new ADD COLUMN upgrade_note TEXT NOT NULL DEFAULT '';
@@ -108,13 +121,27 @@ fn an_upgrade_that_rebuilds_nodes_keeps_everything_that_hangs_from_them() {
     migrate_with(&mut conn, &[MIGRATIONS[0], &rebuild]).unwrap();
     assert_eq!(manuscript_counts(&conn), before);
     assert_eq!(count(&conn, "PRAGMA user_version"), 2);
-    assert_eq!(count(&conn, "SELECT COUNT(*) FROM nodes WHERE upgrade_note = ''"), 3);
-    assert_eq!(count(&conn, "SELECT COUNT(*) FROM pragma_foreign_key_check"), 0);
-    assert!(foreign_keys_on(&conn), "foreign keys are back on after the upgrade");
+    assert_eq!(
+        count(&conn, "SELECT COUNT(*) FROM nodes WHERE upgrade_note = ''"),
+        3
+    );
+    assert_eq!(
+        count(&conn, "SELECT COUNT(*) FROM pragma_foreign_key_check"),
+        0
+    );
+    assert!(
+        foreign_keys_on(&conn),
+        "foreign keys are back on after the upgrade"
+    );
     // Its triggers are back: purging a scene still takes its comment with it.
-    conn.execute("DELETE FROM nodes WHERE id = 's1'", []).unwrap();
+    conn.execute("DELETE FROM nodes WHERE id = 's1'", [])
+        .unwrap();
     assert_eq!(count(&conn, "SELECT COUNT(*) FROM comments"), 0);
-    assert_eq!(count(&conn, "SELECT COUNT(*) FROM node_cast"), 1, "and the cascade works again");
+    assert_eq!(
+        count(&conn, "SELECT COUNT(*) FROM node_cast"),
+        1,
+        "and the cascade works again"
+    );
 }
 
 #[test]
@@ -128,14 +155,24 @@ fn an_upgrade_that_rebuilds_books_keeps_every_scene() {
         let control = TestDir::new();
         let mut old_way = manuscript_db(&control);
         run_the_old_way(&mut old_way, &rebuild);
-        assert_eq!(count(&old_way, "SELECT COUNT(*) FROM nodes"), 0, "every scene went with its book");
-        assert_eq!(count(&old_way, "SELECT COUNT(*) FROM comments"), 0, "and their comments");
+        assert_eq!(
+            count(&old_way, "SELECT COUNT(*) FROM nodes"),
+            0,
+            "every scene went with its book"
+        );
+        assert_eq!(
+            count(&old_way, "SELECT COUNT(*) FROM comments"),
+            0,
+            "and their comments"
+        );
     }
 
     migrate_with(&mut conn, &[MIGRATIONS[0], &rebuild]).unwrap();
     assert_eq!(manuscript_counts(&conn), before);
     let text: String = conn
-        .query_row("SELECT content_text FROM nodes WHERE id = 's1'", [], |r| r.get(0))
+        .query_row("SELECT content_text FROM nodes WHERE id = 's1'", [], |r| {
+            r.get(0)
+        })
         .unwrap();
     assert_eq!(text, "The boats sat in the mud.");
     assert!(foreign_keys_on(&conn));
@@ -156,7 +193,11 @@ fn an_upgrade_that_leaves_rows_pointing_at_nothing_rolls_back() {
     let before = manuscript_counts(&conn);
     let error = migrate_with(&mut conn, &[MIGRATIONS[0], "DELETE FROM books;"]).unwrap_err();
     assert_eq!(error.code, "UPGRADE_FAILED");
-    assert!(error.message.contains("The file has not changed."), "{}", error.message);
+    assert!(
+        error.message.contains("The file has not changed."),
+        "{}",
+        error.message
+    );
     assert!(error.message.contains("nodes"), "{}", error.message);
     assert_unchanged(&conn, &before);
 }
@@ -175,7 +216,13 @@ fn an_upgrade_that_fails_part_way_changes_nothing() {
     assert_eq!(error.code, "UPGRADE_FAILED");
     assert!(error.message.contains("migration 3"), "{}", error.message);
     assert_unchanged(&conn, &before);
-    assert_eq!(count(&conn, "SELECT COUNT(*) FROM sqlite_master WHERE name = 'upgrade_probe'"), 0);
+    assert_eq!(
+        count(
+            &conn,
+            "SELECT COUNT(*) FROM sqlite_master WHERE name = 'upgrade_probe'"
+        ),
+        0
+    );
 }
 
 #[test]
@@ -213,7 +260,10 @@ fn an_upgrade_inside_a_transaction_is_refused_rather_than_run_with_foreign_keys_
 #[test]
 fn this_version_can_read_what_it_writes() {
     let minimum = parse_version(MIN_READER_VERSION).unwrap();
-    assert!(minimum <= this_version(), "MIN_READER_VERSION is newer than the app");
+    assert!(
+        minimum <= this_version(),
+        "MIN_READER_VERSION is newer than the app"
+    );
     assert_eq!(MIN_READER_VERSION, "0.1.0");
 }
 
@@ -221,7 +271,10 @@ fn this_version_can_read_what_it_writes() {
 fn versions_read_the_way_people_write_them() {
     assert_eq!(parse_version("0.3"), Some(semver::Version::new(0, 3, 0)));
     assert_eq!(parse_version(" 2 "), Some(semver::Version::new(2, 0, 0)));
-    assert_eq!(parse_version("1.2.3-beta.1").unwrap().to_string(), "1.2.3-beta.1");
+    assert_eq!(
+        parse_version("1.2.3-beta.1").unwrap().to_string(),
+        "1.2.3-beta.1"
+    );
     assert_eq!(parse_version("next"), None);
     assert_eq!(version_for_people(&semver::Version::new(0, 3, 0)), "0.3");
     assert_eq!(version_for_people(&semver::Version::new(0, 3, 1)), "0.3.1");
@@ -254,15 +307,30 @@ fn every_project_records_the_versions_that_can_read_it() {
 fn a_minimum_another_version_raised_is_kept() {
     let dir = TestDir::new();
     let conn = manuscript_db(&dir);
-    conn.execute("UPDATE meta SET value = '9.0.0' WHERE key = ?1", [META_MIN_READER]).unwrap();
-    conn.execute("UPDATE meta SET value = '0.0.1' WHERE key = ?1", [META_WRITTEN_BY]).unwrap();
+    conn.execute(
+        "UPDATE meta SET value = '9.0.0' WHERE key = ?1",
+        [META_MIN_READER],
+    )
+    .unwrap();
+    conn.execute(
+        "UPDATE meta SET value = '0.0.1' WHERE key = ?1",
+        [META_WRITTEN_BY],
+    )
+    .unwrap();
     record_versions(&conn).unwrap();
     assert_eq!(meta(&conn, META_MIN_READER).as_deref(), Some("9.0.0"));
     assert_eq!(meta(&conn, META_WRITTEN_BY).as_deref(), Some(APP_VERSION));
     // A lower one, or nonsense, is raised to ours.
-    conn.execute("UPDATE meta SET value = '0.0.5' WHERE key = ?1", [META_MIN_READER]).unwrap();
+    conn.execute(
+        "UPDATE meta SET value = '0.0.5' WHERE key = ?1",
+        [META_MIN_READER],
+    )
+    .unwrap();
     record_versions(&conn).unwrap();
-    assert_eq!(meta(&conn, META_MIN_READER).as_deref(), Some(MIN_READER_VERSION));
+    assert_eq!(
+        meta(&conn, META_MIN_READER).as_deref(),
+        Some(MIN_READER_VERSION)
+    );
 }
 
 /// A saved project, changed by `edit` the way a newer version might have left it.
@@ -274,7 +342,10 @@ fn saved_project(dir: &TestDir, name: &str, edit: &str) -> PathBuf {
     engine.allow_path(&file);
     call(&engine, "project.saveAs", json!({ "path": file }));
     call(&engine, "project.close", json!({}));
-    Connection::open(&file).unwrap().execute_batch(edit).unwrap();
+    Connection::open(&file)
+        .unwrap()
+        .execute_batch(edit)
+        .unwrap();
     file
 }
 
@@ -345,7 +416,11 @@ fn a_file_with_a_newer_schema_is_refused() {
 #[test]
 fn a_minimum_that_is_not_a_version_is_refused() {
     let dir = TestDir::new();
-    let file = saved_project(&dir, "odd.lorecraft", "UPDATE meta SET value = 'next' WHERE key = 'min_reader_version';");
+    let file = saved_project(
+        &dir,
+        "odd.lorecraft",
+        "UPDATE meta SET value = 'next' WHERE key = 'min_reader_version';",
+    );
     assert_eq!(
         refused(&file, "TOO_NEW"),
         "This project was saved by a newer version of LoreCraft. Update LoreCraft to open it."
@@ -366,7 +441,11 @@ fn a_file_from_before_versions_were_recorded_opens_and_gets_them_at_the_next_sav
     let minimum = engine.read(|c| Ok(meta(c, META_MIN_READER))).unwrap();
     assert_eq!(minimum.as_deref(), Some(MIN_READER_VERSION));
     assert!(!engine.status().dirty, "recording them is not an edit");
-    assert_eq!(std::fs::read(&file).unwrap(), bytes, "the file changes only when saved");
+    assert_eq!(
+        std::fs::read(&file).unwrap(),
+        bytes,
+        "the file changes only when saved"
+    );
     call(&engine, "pages.create", json!({ "title": "Bran" }));
     call(&engine, "project.save", json!({}));
     let saved = Connection::open(&file).unwrap();
@@ -385,7 +464,10 @@ fn plain_project(dir: &TestDir) -> PathBuf {
 fn another_programs_database_is_not_a_project() {
     let dir = TestDir::new();
     let file = dir.0.join("other.lorecraft");
-    Connection::open(&file).unwrap().execute_batch("CREATE TABLE t (x); INSERT INTO t VALUES (1);").unwrap();
+    Connection::open(&file)
+        .unwrap()
+        .execute_batch("CREATE TABLE t (x); INSERT INTO t VALUES (1);")
+        .unwrap();
     let message = refused(&file, "NOT_A_PROJECT");
     assert_eq!(message, "other.lorecraft is not a LoreCraft project.");
     let text = dir.0.join("notes.lorecraft");
@@ -416,12 +498,20 @@ fn a_damaged_project_says_it_is_damaged() {
 
     for file in [&cut, &zeros, &scrambled] {
         let message = refused(file, "CORRUPT");
-        assert!(message.ends_with("is damaged, so LoreCraft can't open it. An earlier save may be in Backups."), "{message}");
+        assert!(
+            message.ends_with(
+                "is damaged, so LoreCraft can't open it. An earlier save may be in Backups."
+            ),
+            "{message}"
+        );
     }
     // Zeros under another name are just not a project.
     let other = dir.0.join("zeros.bin");
     std::fs::write(&other, vec![0u8; 4096]).unwrap();
-    assert_eq!(validate_project_file(&other).unwrap_err().code, "NOT_A_PROJECT");
+    assert_eq!(
+        validate_project_file(&other).unwrap_err().code,
+        "NOT_A_PROJECT"
+    );
 }
 
 #[cfg(windows)]
@@ -434,7 +524,11 @@ fn a_project_another_program_holds_open_says_so() {
     let (engine, _host, _engine_dir) = Engine::for_test();
     {
         // As antivirus or a sync tool can, while it works on the file.
-        let _held = std::fs::OpenOptions::new().read(true).share_mode(0).open(&file).unwrap();
+        let _held = std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(&file)
+            .unwrap();
         let error = dispatch(&engine, "project.open", json!({ "path": file })).unwrap_err();
         assert_eq!(error.code, "FILE_LOCKED");
         assert_eq!(
@@ -452,7 +546,9 @@ fn a_project_another_program_holds_open_says_so() {
 #[test]
 fn read_errors_say_what_to_do() {
     use std::io::{Error, ErrorKind};
-    let code = |error: Error, online_only: bool| describe_read_error("world.lorecraft", &error, online_only).code;
+    let code = |error: Error, online_only: bool| {
+        describe_read_error("world.lorecraft", &error, online_only).code
+    };
     if cfg!(windows) {
         // ERROR_CLOUD_FILE_PROVIDER_NOT_RUNNING, ERROR_CLOUD_FILE_NETWORK_UNAVAILABLE and
         // ERROR_CLOUD_FILE_PROVIDER_TERMINATED, the usual OneDrive ones.
@@ -466,11 +562,18 @@ fn read_errors_say_what_to_do() {
         assert_eq!(code(Error::from_raw_os_error(5), true), "ONLINE_ONLY");
         assert_eq!(code(Error::from_raw_os_error(5), false), "NO_PERMISSION");
     }
-    assert_eq!(code(Error::from(ErrorKind::PermissionDenied), false), "NO_PERMISSION");
+    assert_eq!(
+        code(Error::from(ErrorKind::PermissionDenied), false),
+        "NO_PERMISSION"
+    );
     assert_eq!(code(Error::from(ErrorKind::NotFound), false), "NOT_FOUND");
     assert_eq!(code(Error::other("disk on fire"), false), "CANNOT_READ");
-    let message = describe_read_error("world.lorecraft", &Error::from_raw_os_error(362), true).message;
-    assert!(message.starts_with("world.lorecraft is stored online only"), "{message}");
+    let message =
+        describe_read_error("world.lorecraft", &Error::from_raw_os_error(362), true).message;
+    assert!(
+        message.starts_with("world.lorecraft is stored online only"),
+        "{message}"
+    );
 }
 
 /// A folder path well past Windows' 260 characters.
@@ -489,9 +592,18 @@ fn short_paths_go_to_sqlite_as_they_are() {
     assert_eq!(sqlite_path(short), short);
     if cfg!(windows) {
         let long = PathBuf::from(format!(r"C:\{}\world.lorecraft", "x".repeat(300)));
-        assert_eq!(sqlite_path(&long), PathBuf::from(format!(r"\\?\C:\{}\world.lorecraft", "x".repeat(300))));
+        assert_eq!(
+            sqlite_path(&long),
+            PathBuf::from(format!(r"\\?\C:\{}\world.lorecraft", "x".repeat(300)))
+        );
         let shared = PathBuf::from(format!(r"\\server\share\{}\w.lorecraft", "x".repeat(300)));
-        assert_eq!(sqlite_path(&shared), PathBuf::from(format!(r"\\?\UNC\server\share\{}\w.lorecraft", "x".repeat(300))));
+        assert_eq!(
+            sqlite_path(&shared),
+            PathBuf::from(format!(
+                r"\\?\UNC\server\share\{}\w.lorecraft",
+                "x".repeat(300)
+            ))
+        );
         let already = PathBuf::from(format!(r"\\?\C:\{}\w.lorecraft", "x".repeat(300)));
         assert_eq!(sqlite_path(&already), already);
     }
@@ -507,14 +619,20 @@ fn a_project_deep_in_folders_opens_and_saves() {
 
     let (engine, _host, _engine_dir) = Engine::for_test();
     call(&engine, "project.open", json!({ "path": file }));
-    assert_eq!(call(&engine, "pages.getByTitle", json!({ "title": "Aria" }))["title"], "Aria");
+    assert_eq!(
+        call(&engine, "pages.getByTitle", json!({ "title": "Aria" }))["title"],
+        "Aria"
+    );
 
     // And saves back to where it came from.
     call(&engine, "pages.create", json!({ "title": "Bran" }));
     call(&engine, "project.save", json!({}));
     call(&engine, "project.close", json!({}));
     call(&engine, "project.open", json!({ "path": file }));
-    assert_eq!(call(&engine, "pages.getByTitle", json!({ "title": "Bran" }))["title"], "Bran");
+    assert_eq!(
+        call(&engine, "pages.getByTitle", json!({ "title": "Bran" }))["title"],
+        "Bran"
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -526,15 +644,21 @@ fn a_project_deep_in_folders_opens_and_saves() {
 const SAMPLES: &[&str] = &["sample-0.1.0.lorecraft"];
 
 fn sample_path(name: &str) -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("testdata").join("projects").join(name)
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("testdata")
+        .join("projects")
+        .join(name)
 }
 
 /// A real 1 by 1 PNG.
-const PICTURE: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+const PICTURE: &str =
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
 
 fn picture() -> Vec<u8> {
     use base64::Engine as _;
-    base64::engine::general_purpose::STANDARD.decode(PICTURE).unwrap()
+    base64::engine::general_purpose::STANDARD
+        .decode(PICTURE)
+        .unwrap()
 }
 
 fn text(words: &str) -> Value {
@@ -576,11 +700,18 @@ fn chapters(engine: &Engine, book_id: &str) -> Vec<(Value, Vec<Value>)> {
 }
 
 fn page_id(engine: &Engine, title: &str) -> String {
-    call(engine, "pages.getByTitle", json!({ "title": title }))["id"].as_str().unwrap().to_string()
+    call(engine, "pages.getByTitle", json!({ "title": title }))["id"]
+        .as_str()
+        .unwrap()
+        .to_string()
 }
 
 fn set_infobox(engine: &Engine, id: &str, infobox: Value) {
-    call(engine, "pages.update", json!({ "id": id, "patch": { "infobox": infobox }, "fromEditor": true }));
+    call(
+        engine,
+        "pages.update",
+        json!({ "id": id, "patch": { "infobox": infobox }, "fromEditor": true }),
+    );
 }
 
 fn person(fields: &[(&str, &str, &str, &str)]) -> Value {
@@ -600,7 +731,10 @@ fn person(fields: &[(&str, &str, &str, &str)]) -> Value {
 fn make_sample_project() {
     let target = sample_path(&format!("sample-{APP_VERSION}.lorecraft"));
     if std::env::var_os("LORECRAFT_MAKE_SAMPLE").is_none() || target.exists() {
-        eprintln!("Set LORECRAFT_MAKE_SAMPLE to make {}, which must not exist yet.", target.display());
+        eprintln!(
+            "Set LORECRAFT_MAKE_SAMPLE to make {}, which must not exist yet.",
+            target.display()
+        );
         return;
     }
     std::fs::create_dir_all(target.parent().unwrap()).unwrap();
@@ -616,11 +750,19 @@ fn make_sample_project() {
         ],
         "sections": ["History", "Crew"],
     }]);
-    call(&engine, "project.setMeta", json!({ "key": "pageTypes", "value": ship_type.to_string() }));
+    call(
+        &engine,
+        "project.setMeta",
+        json!({ "key": "pageTypes", "value": ship_type.to_string() }),
+    );
 
     // A picture, uploaded as the UI uploads it.
     let bytes = picture();
-    let begun = call(&engine, "media.uploadBegin", json!({ "name": "harbour.png", "mime": "image/png", "size": bytes.len() }));
+    let begun = call(
+        &engine,
+        "media.uploadBegin",
+        json!({ "name": "harbour.png", "mime": "image/png", "size": bytes.len() }),
+    );
     let upload = begun["id"].as_str().unwrap().to_string();
     crate::rpc::media::upload_chunk(&engine, &upload, 0, &bytes).unwrap();
     let asset = call(
@@ -638,7 +780,11 @@ fn make_sample_project() {
         ("children", "Children", "pages", ""),
     ];
     for title in ["Aria Vell", "Bran Vell", "Cara Vell"] {
-        call(&engine, "pages.create", json!({ "title": title, "pageType": "character", "infobox": person(&family) }));
+        call(
+            &engine,
+            "pages.create",
+            json!({ "title": title, "pageType": "character", "infobox": person(&family) }),
+        );
     }
     let aria = page_id(&engine, "Aria Vell");
     let cara = page_id(&engine, "Cara Vell");
@@ -678,7 +824,11 @@ fn make_sample_project() {
         ]},
         paragraph(vec![text("She captained "), linked("The Gull", "The Gull"), text(" for twenty years.")]),
     ]});
-    call(&engine, "pages.update", json!({ "id": aria, "patch": { "content": article, "summary": "Harbourmaster of Saltmarsh." } }));
+    call(
+        &engine,
+        "pages.update",
+        json!({ "id": aria, "patch": { "content": article, "summary": "Harbourmaster of Saltmarsh." } }),
+    );
 
     // A page of the writer's own type.
     call(
@@ -693,11 +843,19 @@ fn make_sample_project() {
     // The book: two chapters of scenes, with a to-do on one of them.
     let book = &call(&engine, "books.list", json!({}))[0];
     let book_id = book["id"].as_str().unwrap().to_string();
-    call(&engine, "books.update", json!({ "id": book_id, "patch": { "title": "The Tide Road" } }));
+    call(
+        &engine,
+        "books.update",
+        json!({ "id": book_id, "patch": { "title": "The Tide Road" } }),
+    );
     let outline = chapters(&engine, &book_id);
     let chapter_one = outline[0].0["id"].as_str().unwrap().to_string();
     let scene_one = outline[0].1[0]["id"].as_str().unwrap().to_string();
-    call(&engine, "nodes.update", json!({ "id": chapter_one, "patch": { "title": "Low Water" } }));
+    call(
+        &engine,
+        "nodes.update",
+        json!({ "id": chapter_one, "patch": { "title": "Low Water" } }),
+    );
     let todo = call(
         &engine,
         "comments.add",
@@ -711,7 +869,11 @@ fn make_sample_project() {
             paragraph(vec![linked("Aria", "Aria Vell"), text(" watched the boats settle into the "), commented("mud", &todo_id), text(".")]),
         ]}}}),
     );
-    call(&engine, "nodes.setCast", json!({ "id": scene_one, "pageIds": [aria] }));
+    call(
+        &engine,
+        "nodes.setCast",
+        json!({ "id": scene_one, "pageIds": [aria] }),
+    );
     let scene_two = call(
         &engine,
         "nodes.create",
@@ -719,7 +881,11 @@ fn make_sample_project() {
                 "content": { "type": "doc", "content": [paragraph(vec![text("Cara found the key under a stone.")])] } }),
     );
     assert!(scene_two["id"].is_string());
-    let chapter_two = call(&engine, "nodes.create", json!({ "bookId": book_id, "kind": "chapter", "title": "High Water" }));
+    let chapter_two = call(
+        &engine,
+        "nodes.create",
+        json!({ "bookId": book_id, "kind": "chapter", "title": "High Water" }),
+    );
     call(
         &engine,
         "nodes.create",
@@ -764,7 +930,9 @@ fn nodes_of(doc: &Value) -> Vec<&Value> {
 
 fn has_mark(doc: &Value, kind: &str) -> bool {
     nodes_of(doc).iter().any(|n| {
-        n["marks"].as_array().is_some_and(|marks| marks.iter().any(|m| m["type"] == kind))
+        n["marks"]
+            .as_array()
+            .is_some_and(|marks| marks.iter().any(|m| m["type"] == kind))
     })
 }
 
@@ -775,27 +943,49 @@ fn check_sample_content(engine: &Engine) {
     assert_eq!(aria["summary"], "Harbourmaster of Saltmarsh.");
     assert_eq!(infobox_value(&aria, "born"), "Spring 1171");
     assert_eq!(infobox_value(&aria, "spouse"), "Bran Vell");
-    assert_eq!(infobox_value(&aria, "children"), "Cara Vell", "filled in by the family sync");
+    assert_eq!(
+        infobox_value(&aria, "children"),
+        "Cara Vell",
+        "filled in by the family sync"
+    );
     assert_eq!(aria["infobox"]["caption"], "Aria on the harbour wall");
-    let asset_id = aria["infobox"]["imageAssetId"].as_str().unwrap().to_string();
+    let asset_id = aria["infobox"]["imageAssetId"]
+        .as_str()
+        .unwrap()
+        .to_string();
 
     // The figure, with its picture, and the marks around it.
     let doc = &aria["content"];
-    let figure = nodes_of(doc).into_iter().find(|n| n["type"] == "figure").expect("a figure");
+    let figure = nodes_of(doc)
+        .into_iter()
+        .find(|n| n["type"] == "figure")
+        .expect("a figure");
     assert_eq!(figure["attrs"]["kind"], "picture");
-    assert_eq!(figure["attrs"]["description"], "A stone harbour wall at low tide");
+    assert_eq!(
+        figure["attrs"]["description"],
+        "A stone harbour wall at low tide"
+    );
     assert_eq!(figure["content"][0]["type"], "image");
     assert_eq!(figure["content"][0]["attrs"]["assetId"], asset_id);
     assert_eq!(figure["content"][1]["type"], "figcaption");
     assert!(has_mark(doc, "wikiLink") && has_mark(doc, "comment"));
     let found = call(engine, "search.query", json!({ "q": "harbourmaster" }));
-    assert!(found.to_string().contains("Aria Vell"), "the search index came along: {found}");
+    assert!(
+        found.to_string().contains("Aria Vell"),
+        "the search index came along: {found}"
+    );
 
     // The picture's bytes.
     let info = call(engine, "media.get", json!({ "id": asset_id }));
     assert_eq!(info["mime"], "image/png");
     let stored: Vec<u8> = engine
-        .read(|c| Ok(c.query_row("SELECT bytes FROM asset_chunks WHERE asset_id = ?1 AND idx = 0", [&asset_id], |r| r.get(0))?))
+        .read(|c| {
+            Ok(c.query_row(
+                "SELECT bytes FROM asset_chunks WHERE asset_id = ?1 AND idx = 0",
+                [&asset_id],
+                |r| r.get(0),
+            )?)
+        })
         .unwrap();
     assert_eq!(stored, picture());
 
@@ -811,12 +1001,28 @@ fn check_sample_content(engine: &Engine) {
         })
         .collect();
     for parent in ["Aria Vell", "Bran Vell"] {
-        assert!(pairs.iter().any(|(from, _, to)| from == parent && to == "Cara Vell"), "{pairs:?}");
+        assert!(
+            pairs
+                .iter()
+                .any(|(from, _, to)| from == parent && to == "Cara Vell"),
+            "{pairs:?}"
+        );
     }
-    assert!(pairs.iter().any(|(from, _, to)| from == "Aria Vell" && to == "Bran Vell" || from == "Bran Vell" && to == "Aria Vell"), "{pairs:?}");
+    assert!(
+        pairs
+            .iter()
+            .any(|(from, _, to)| from == "Aria Vell" && to == "Bran Vell"
+                || from == "Bran Vell" && to == "Aria Vell"),
+        "{pairs:?}"
+    );
 
     // The writer's own page type, and a page of it.
-    let types: Value = serde_json::from_str(call(engine, "project.getMeta", json!({ "key": "pageTypes" })).as_str().unwrap()).unwrap();
+    let types: Value = serde_json::from_str(
+        call(engine, "project.getMeta", json!({ "key": "pageTypes" }))
+            .as_str()
+            .unwrap(),
+    )
+    .unwrap();
     assert_eq!(types[0]["type"], "ship");
     assert_eq!(types[0]["fields"][0]["key"], "captain");
     let gull = call(engine, "pages.getByTitle", json!({ "title": "The Gull" }));
@@ -836,13 +1042,22 @@ fn check_sample_content(engine: &Engine) {
     assert_eq!(
         titles,
         [
-            ("Low Water".to_string(), vec!["The Boats".to_string(), "The Key".to_string()]),
+            (
+                "Low Water".to_string(),
+                vec!["The Boats".to_string(), "The Key".to_string()]
+            ),
             ("High Water".to_string(), vec!["The Return".to_string()]),
         ]
     );
     let boats = call(engine, "nodes.get", json!({ "id": outline[0].1[0]["id"] }));
     assert!(has_mark(&boats["content"], "comment"));
-    assert_eq!(call(engine, "nodes.cast", json!({ "id": boats["id"] })).as_array().unwrap().len(), 1);
+    assert_eq!(
+        call(engine, "nodes.cast", json!({ "id": boats["id"] }))
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
 
     // The comments, one a to-do on a scene.
     let comments = call(engine, "comments.list", json!(null));
@@ -850,12 +1065,20 @@ fn check_sample_content(engine: &Engine) {
         .as_array()
         .unwrap()
         .iter()
-        .map(|c| (c["body"].as_str().unwrap().to_string(), c["isTodo"].as_bool().unwrap()))
+        .map(|c| {
+            (
+                c["body"].as_str().unwrap().to_string(),
+                c["isTodo"].as_bool().unwrap(),
+            )
+        })
         .collect();
     bodies.sort();
     assert_eq!(
         bodies,
-        [("Check her age against the war.".to_string(), false), ("Say what she saw.".to_string(), true)]
+        [
+            ("Check her age against the war.".to_string(), false),
+            ("Say what she saw.".to_string(), true)
+        ]
     );
 }
 
@@ -867,7 +1090,11 @@ fn the_sample_projects_open_with_everything_in_them() {
         let bytes = std::fs::read(sample_path(name)).unwrap();
         check_sample_content(&engine);
         assert!(!engine.status().dirty, "{name}: opening is not an edit");
-        assert_eq!(std::fs::read(&copy).unwrap(), bytes, "{name}: opening does not touch the file");
+        assert_eq!(
+            std::fs::read(&copy).unwrap(),
+            bytes,
+            "{name}: opening does not touch the file"
+        );
 
         // Saved by this version, it opens again with the same content.
         let resaved = dir.0.join(format!("resaved-{name}"));
@@ -884,7 +1111,9 @@ fn schema_of(conn: &Connection) -> Vec<(String, String, String)> {
     let mut stmt = conn
         .prepare("SELECT type, name, IFNULL(sql, '') FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name")
         .unwrap();
-    let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).unwrap();
+    let rows = stmt
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+        .unwrap();
     rows.map(Result::unwrap).collect()
 }
 
@@ -912,7 +1141,10 @@ fn the_sample_projects_upgrade_to_the_schema_of_a_new_project() {
             differ.is_empty(),
             "{name} upgrades to a schema unlike a new project's. Change the schema with a new migration in src-tauri/migrations, not by editing an earlier one. Differences: {differ:#?}"
         );
-        assert_eq!(meta(&conn, META_MIN_READER).as_deref(), Some(MIN_READER_VERSION));
+        assert_eq!(
+            meta(&conn, META_MIN_READER).as_deref(),
+            Some(MIN_READER_VERSION)
+        );
     }
 }
 
@@ -932,10 +1164,19 @@ fn chats_from_before_versions_become_one_line() {
     .unwrap();
     migrate_with(&mut conn, MIGRATIONS).unwrap();
     let parent = |id: &str| -> Option<String> {
-        conn.query_row("SELECT parent_id FROM ai_messages WHERE id = ?1", [id], |r| r.get(0)).unwrap()
+        conn.query_row(
+            "SELECT parent_id FROM ai_messages WHERE id = ?1",
+            [id],
+            |r| r.get(0),
+        )
+        .unwrap()
     };
     assert_eq!(parent("m1"), None);
-    assert_eq!(parent("m2").as_deref(), Some("m1"), "a tie in time goes by id");
+    assert_eq!(
+        parent("m2").as_deref(),
+        Some("m1"),
+        "a tie in time goes by id"
+    );
     assert_eq!(parent("m3").as_deref(), Some("m2"));
     assert_eq!(parent("n1"), None, "each chat is its own line");
 }

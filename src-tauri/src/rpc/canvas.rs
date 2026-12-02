@@ -89,11 +89,15 @@ pub fn check_data(data: &Value) -> AppResult<String> {
         o.get("nodes").is_some_and(Value::is_array) && o.get("edges").is_some_and(Value::is_array)
     });
     if !well_formed {
-        return Err(AppError::invalid("A canvas needs a list of nodes and a list of edges."));
+        return Err(AppError::invalid(
+            "A canvas needs a list of nodes and a list of edges.",
+        ));
     }
     let text = serde_json::to_string(data)?;
     if text.len() > MAX_DATA_BYTES {
-        return Err(AppError::invalid("That canvas is too large to save. The limit is 32 MB."));
+        return Err(AppError::invalid(
+            "That canvas is too large to save. The limit is 32 MB.",
+        ));
     }
     Ok(text)
 }
@@ -222,12 +226,17 @@ fn change(
 fn rename(engine: &Engine, params: Value) -> AppResult<Value> {
     let p: RenameParams = parse(params)?;
     let title = clean_title(&p.title)?;
-    change(engine, &p.id, "That canvas could not be renamed.", |tx, now| {
-        tx.execute(
-            "UPDATE canvases SET title = ?2, title_key = ?3, updated_at = ?4 WHERE id = ?1",
-            params![p.id, title, title_key(&title), now],
-        )
-    })
+    change(
+        engine,
+        &p.id,
+        "That canvas could not be renamed.",
+        |tx, now| {
+            tx.execute(
+                "UPDATE canvases SET title = ?2, title_key = ?3, updated_at = ?4 WHERE id = ?1",
+                params![p.id, title, title_key(&title), now],
+            )
+        },
+    )
 }
 
 pub fn handle(engine: &Engine, action: &str, params: Value) -> AppResult<Value> {
@@ -245,28 +254,46 @@ pub fn handle(engine: &Engine, action: &str, params: Value) -> AppResult<Value> 
         "rename" => rename(engine, params),
         "trash" => {
             let p: IdParams = parse(params)?;
-            change(engine, &p.id, "That canvas is already in the trash.", |tx, now| {
-                tx.execute(
-                    "UPDATE canvases SET deleted_at = ?2 WHERE id = ?1 AND deleted_at IS NULL",
-                    params![p.id, now],
-                )
-            })
+            change(
+                engine,
+                &p.id,
+                "That canvas is already in the trash.",
+                |tx, now| {
+                    tx.execute(
+                        "UPDATE canvases SET deleted_at = ?2 WHERE id = ?1 AND deleted_at IS NULL",
+                        params![p.id, now],
+                    )
+                },
+            )
         }
         "restore" => {
             let p: IdParams = parse(params)?;
-            change(engine, &p.id, "That canvas is not in the trash.", |tx, now| {
-                tx.execute(
-                    "UPDATE canvases SET deleted_at = NULL, updated_at = ?2
+            change(
+                engine,
+                &p.id,
+                "That canvas is not in the trash.",
+                |tx, now| {
+                    tx.execute(
+                        "UPDATE canvases SET deleted_at = NULL, updated_at = ?2
                      WHERE id = ?1 AND deleted_at IS NOT NULL",
-                    params![p.id, now],
-                )
-            })
+                        params![p.id, now],
+                    )
+                },
+            )
         }
         "purge" => {
             let p: IdParams = parse(params)?;
-            change(engine, &p.id, "Only a canvas in the trash can be deleted for good.", |tx, _| {
-                tx.execute("DELETE FROM canvases WHERE id = ?1 AND deleted_at IS NOT NULL", [&p.id])
-            })
+            change(
+                engine,
+                &p.id,
+                "Only a canvas in the trash can be deleted for good.",
+                |tx, _| {
+                    tx.execute(
+                        "DELETE FROM canvases WHERE id = ?1 AND deleted_at IS NOT NULL",
+                        [&p.id],
+                    )
+                },
+            )
         }
         _ => Err(unknown(&format!("canvases.{action}"))),
     }
@@ -299,20 +326,37 @@ mod tests {
     #[test]
     fn creates_gets_updates_and_lists_by_title() {
         let (engine, _host, _dir) = start();
-        let made = call(&engine, "canvases.create", json!({ "title": "  Zeal plot " }));
+        let made = call(
+            &engine,
+            "canvases.create",
+            json!({ "title": "  Zeal plot " }),
+        );
         assert_eq!(made["title"], "Zeal plot");
         assert_eq!(made["data"], json!({ "nodes": [], "edges": [] }));
         assert!(made["deletedAt"].is_null());
         let id = made["id"].as_str().unwrap().to_string();
-        call(&engine, "canvases.create", json!({ "title": "apples", "data": board() }));
+        call(
+            &engine,
+            "canvases.create",
+            json!({ "title": "apples", "data": board() }),
+        );
 
-        let updated = call(&engine, "canvases.update", json!({ "id": id, "data": board() }));
+        let updated = call(
+            &engine,
+            "canvases.update",
+            json!({ "id": id, "data": board() }),
+        );
         assert!(updated["updatedAt"].is_string());
         let got = call(&engine, "canvases.get", json!({ "id": id }));
         assert_eq!(got["data"], board());
 
         let list = call(&engine, "canvases.list", Value::Null);
-        let titles: Vec<_> = list.as_array().unwrap().iter().map(|c| c["title"].clone()).collect();
+        let titles: Vec<_> = list
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|c| c["title"].clone())
+            .collect();
         assert_eq!(titles, vec![json!("apples"), json!("Zeal plot")]);
         assert!(list[0].get("data").is_none(), "lists stay light");
     }
@@ -321,17 +365,33 @@ mod tests {
     fn renames_trashes_restores_and_purges() {
         let (engine, host, _dir) = start();
         let id = call(&engine, "canvases.create", json!({ "title": "One" }))["id"].clone();
-        call(&engine, "canvases.rename", json!({ "id": id, "title": "Two" }));
-        assert_eq!(call(&engine, "canvases.get", json!({ "id": id }))["title"], "Two");
+        call(
+            &engine,
+            "canvases.rename",
+            json!({ "id": id, "title": "Two" }),
+        );
+        assert_eq!(
+            call(&engine, "canvases.get", json!({ "id": id }))["title"],
+            "Two"
+        );
 
-        assert!(dispatch(&engine, "canvases.purge", json!({ "id": id })).is_err(), "not in the trash yet");
+        assert!(
+            dispatch(&engine, "canvases.purge", json!({ "id": id })).is_err(),
+            "not in the trash yet"
+        );
         call(&engine, "canvases.trash", json!({ "id": id }));
         assert_eq!(call(&engine, "canvases.list", json!({})), json!([]));
         let all = call(&engine, "canvases.list", json!({ "includeDeleted": true }));
         assert!(all[0]["deletedAt"].is_string());
 
         call(&engine, "canvases.restore", json!({ "id": id }));
-        assert_eq!(call(&engine, "canvases.list", json!({})).as_array().unwrap().len(), 1);
+        assert_eq!(
+            call(&engine, "canvases.list", json!({}))
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
 
         call(&engine, "canvases.trash", json!({ "id": id }));
         call(&engine, "canvases.purge", json!({ "id": id }));
@@ -345,7 +405,10 @@ mod tests {
             .iter()
             .filter(|(name, payload)| name == "data://changed" && payload["entity"] == "canvases")
             .count();
-        assert_eq!(told, 6, "create, rename, trash, restore, trash and purge each tell the UI");
+        assert_eq!(
+            told, 6,
+            "create, rename, trash, restore, trash and purge each tell the UI"
+        );
     }
 
     #[test]
@@ -355,16 +418,29 @@ mod tests {
         for (method, params) in [
             ("canvases.create", json!({ "title": "   " })),
             ("canvases.create", json!({ "title": "x", "data": [] })),
-            ("canvases.update", json!({ "id": id, "data": { "nodes": [] } })),
-            ("canvases.update", json!({ "id": id, "data": { "nodes": {}, "edges": [] } })),
+            (
+                "canvases.update",
+                json!({ "id": id, "data": { "nodes": [] } }),
+            ),
+            (
+                "canvases.update",
+                json!({ "id": id, "data": { "nodes": {}, "edges": [] } }),
+            ),
             ("canvases.update", json!({ "id": id, "data": "text" })),
-            ("canvases.update", json!({ "id": "nothing", "data": { "nodes": [], "edges": [] } })),
+            (
+                "canvases.update",
+                json!({ "id": "nothing", "data": { "nodes": [], "edges": [] } }),
+            ),
             ("canvases.rename", json!({ "id": id, "title": " " })),
             ("canvases.restore", json!({ "id": id })),
             ("canvases.trash", json!({ "id": "nothing" })),
         ] {
             let err = dispatch(&engine, method, params.clone()).unwrap_err();
-            assert!(err.code == "INVALID" || err.code == "NOT_FOUND", "{method} {params}: {}", err.code);
+            assert!(
+                err.code == "INVALID" || err.code == "NOT_FOUND",
+                "{method} {params}: {}",
+                err.code
+            );
         }
         let huge = "x".repeat(super::MAX_DATA_BYTES);
         let err = dispatch(
@@ -374,7 +450,10 @@ mod tests {
         )
         .unwrap_err();
         assert_eq!(err.code, "INVALID");
-        assert_eq!(call(&engine, "canvases.get", json!({ "id": id }))["data"]["nodes"], json!([]));
+        assert_eq!(
+            call(&engine, "canvases.get", json!({ "id": id }))["data"]["nodes"],
+            json!([])
+        );
     }
 
     #[test]
@@ -383,9 +462,17 @@ mod tests {
         let page = call(&engine, "pages.create", json!({ "title": "Aria" }));
         let pid = page["id"].as_str().unwrap();
         let data = json!({ "nodes": [{ "id": "n", "type": "file", "file": format!("lorecraft:page/{pid}") }], "edges": [] });
-        let id = call(&engine, "canvases.create", json!({ "title": "B", "data": data }))["id"].clone();
+        let id = call(
+            &engine,
+            "canvases.create",
+            json!({ "title": "B", "data": data }),
+        )["id"]
+            .clone();
         call(&engine, "pages.delete", json!({ "id": pid }));
         call(&engine, "pages.purge", json!({ "id": pid }));
-        assert_eq!(call(&engine, "canvases.get", json!({ "id": id }))["data"], data);
+        assert_eq!(
+            call(&engine, "canvases.get", json!({ "id": id }))["data"],
+            data
+        );
     }
 }

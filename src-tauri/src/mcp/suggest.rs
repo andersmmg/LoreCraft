@@ -86,7 +86,11 @@ pub fn list(conn: &Connection, status: &str) -> AppResult<Vec<Value>> {
     if !has_table(conn)? {
         return Ok(Vec::new());
     }
-    let order = if status == STATUS_APPLIED { "created_at DESC, id DESC LIMIT 200" } else { "created_at, id" };
+    let order = if status == STATUS_APPLIED {
+        "created_at DESC, id DESC LIMIT 200"
+    } else {
+        "created_at, id"
+    };
     let mut stmt = conn.prepare(&format!(
         "SELECT id, client, kind, target_kind, target_id, title, payload, status, created_at
          FROM proposals WHERE status = ?1 ORDER BY {order}"
@@ -114,10 +118,17 @@ pub fn status_of(conn: &Connection, id: &str) -> AppResult<Option<(String, Value
         return Ok(None);
     }
     Ok(conn
-        .query_row("SELECT status, payload FROM proposals WHERE id = ?1", [id], |r| {
-            let payload: String = r.get(1)?;
-            Ok((r.get(0)?, serde_json::from_str(&payload).unwrap_or(Value::Null)))
-        })
+        .query_row(
+            "SELECT status, payload FROM proposals WHERE id = ?1",
+            [id],
+            |r| {
+                let payload: String = r.get(1)?;
+                Ok((
+                    r.get(0)?,
+                    serde_json::from_str(&payload).unwrap_or(Value::Null),
+                ))
+            },
+        )
         .optional()?)
 }
 
@@ -139,9 +150,16 @@ pub fn resolve(conn: &Connection, id: &str, status: &str) -> AppResult<bool> {
 
 /// Moves a suggestion on, merging `extra` into its payload: `undo` for an applied change,
 /// `error` for a failed one. Returns false if it was not where that step starts.
-pub fn resolve_with(conn: &Connection, id: &str, status: &str, extra: &Map<String, Value>) -> AppResult<bool> {
+pub fn resolve_with(
+    conn: &Connection,
+    id: &str,
+    status: &str,
+    extra: &Map<String, Value>,
+) -> AppResult<bool> {
     let Some(from) = from_status(status) else {
-        return Err(AppError::invalid("A suggestion is accepted, rejected, applied, failed or undone."));
+        return Err(AppError::invalid(
+            "A suggestion is accepted, rejected, applied, failed or undone.",
+        ));
     };
     if !has_table(conn)? {
         return Err(AppError::not_found("That suggestion"));
@@ -250,9 +268,9 @@ pub fn insert(engine: &Engine, client: &str, draft: &Draft, status: &str) -> App
 // ---------------------------------------------------------------------------
 
 pub fn resolve_book(ctx: &Ctx, wanted: &str) -> AppResult<(String, String)> {
-    let mut stmt = ctx
-        .conn
-        .prepare("SELECT id, title FROM books WHERE deleted_at IS NULL ORDER BY position, created_at")?;
+    let mut stmt = ctx.conn.prepare(
+        "SELECT id, title FROM books WHERE deleted_at IS NULL ORDER BY position, created_at",
+    )?;
     let books: Vec<(String, String)> = stmt
         .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
         .collect::<Result<_, _>>()?;
@@ -262,7 +280,11 @@ pub fn resolve_book(ctx: &Ctx, wanted: &str) -> AppResult<(String, String)> {
             1 => Ok(books[0].clone()),
             _ => Err(AppError::invalid(format!(
                 "This project has more than one book. Give book: {}",
-                books.iter().map(|(_, t)| format!("\"{t}\"")).collect::<Vec<_>>().join(", ")
+                books
+                    .iter()
+                    .map(|(_, t)| format!("\"{t}\""))
+                    .collect::<Vec<_>>()
+                    .join(", ")
             ))),
         };
     }
@@ -282,7 +304,11 @@ pub fn node_ref(ctx: &Ctx, value: &str, kinds: &[&str]) -> AppResult<manuscript:
 /// The book's parts, chapters and scenes in reading order, leaving out what is hidden.
 pub fn reading_order(ctx: &Ctx, book_id: &str) -> AppResult<Vec<manuscript::NodeMeta>> {
     let all = manuscript::tree(ctx.conn, book_id)?;
-    fn walk(all: &[manuscript::NodeMeta], parent: Option<&str>, out: &mut Vec<manuscript::NodeMeta>) {
+    fn walk(
+        all: &[manuscript::NodeMeta],
+        parent: Option<&str>,
+        out: &mut Vec<manuscript::NodeMeta>,
+    ) {
         for node in all.iter().filter(|n| n.parent_id.as_deref() == parent) {
             out.push(node.clone());
             walk(all, Some(&node.id), out);
@@ -298,9 +324,9 @@ pub fn reading_order(ctx: &Ctx, book_id: &str) -> AppResult<Vec<manuscript::Node
 pub fn page_ref(ctx: &Ctx, value: &str) -> AppResult<Value> {
     let id = resolve_page(ctx, &json!({ "title": value }))
         .or_else(|_| resolve_page(ctx, &json!({ "id": value })))?;
-    let title: String = ctx
-        .conn
-        .query_row("SELECT title FROM pages WHERE id = ?1", [&id], |r| r.get(0))?;
+    let title: String =
+        ctx.conn
+            .query_row("SELECT title FROM pages WHERE id = ?1", [&id], |r| r.get(0))?;
     Ok(json!({ "id": id, "title": title }))
 }
 
@@ -321,7 +347,10 @@ pub fn scene_people(ctx: &Ctx, args: &Value, payload: &mut Map<String, Value>) -
 }
 
 pub fn label(args: &Value, name: &str, what: &str) -> AppResult<String> {
-    let value = optional(args, name).split_whitespace().collect::<Vec<_>>().join(" ");
+    let value = optional(args, name)
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
     if value.is_empty() {
         return Err(AppError::invalid(format!("{what} needs a title.")));
     }
@@ -332,8 +361,22 @@ pub fn label(args: &Value, name: &str, what: &str) -> AppResult<String> {
 }
 
 /// Runs a write tool at the suggest level, as before the edit level existed.
-pub fn call(engine: &Engine, client: &str, name: &str, args: &Value, share: bool) -> AppResult<String> {
-    call_as(engine, client, name, args, share, PERMISSION_SUGGEST, write::Waits::default())
+pub fn call(
+    engine: &Engine,
+    client: &str,
+    name: &str,
+    args: &Value,
+    share: bool,
+) -> AppResult<String> {
+    call_as(
+        engine,
+        client,
+        name,
+        args,
+        share,
+        PERMISSION_SUGGEST,
+        write::Waits::default(),
+    )
 }
 
 /// Runs a write tool: checks the hard limits, lets its handler build a draft, and submits it.
@@ -384,7 +427,9 @@ mod tests {
                 let waiting = engine.read(|c| list(c, STATUS_AUTO)).unwrap();
                 if let Some(row) = waiting.first() {
                     let id = row["id"].as_str().unwrap().to_string();
-                    assert!(engine.write(|tx| resolve(tx, &id, STATUS_APPLYING)).unwrap());
+                    assert!(engine
+                        .write(|tx| resolve(tx, &id, STATUS_APPLYING))
+                        .unwrap());
                     let mut extra = Map::new();
                     let status = match fail {
                         Some(reason) => {
@@ -396,7 +441,9 @@ mod tests {
                             STATUS_APPLIED
                         }
                     };
-                    assert!(engine.write(|tx| resolve_with(tx, &id, status, &extra)).unwrap());
+                    assert!(engine
+                        .write(|tx| resolve_with(tx, &id, status, &extra))
+                        .unwrap());
                     return;
                 }
             }
@@ -408,7 +455,16 @@ mod tests {
         let (engine, _dir, _id) = project();
         let helper = window(&engine, None);
         let args = json!({ "target": "page", "title": "Aria", "quote": "She said \"no\" twice.", "replacement": "She refused." });
-        let said = call_as(&engine, "c", "propose_edit", &args, false, PERMISSION_EDIT, quick()).unwrap();
+        let said = call_as(
+            &engine,
+            "c",
+            "propose_edit",
+            &args,
+            false,
+            PERMISSION_EDIT,
+            quick(),
+        )
+        .unwrap();
         helper.join().unwrap();
         assert!(said.starts_with("Done: "), "{said}");
         // A change already made never counts on the badge, and shows with its undo.
@@ -418,15 +474,28 @@ mod tests {
         assert_eq!(applied[0]["payload"]["undo"]["revision"], "r1");
         let id = applied[0]["id"].as_str().unwrap();
         assert!(engine.write(|tx| resolve(tx, id, STATUS_UNDONE)).unwrap());
-        assert!(!engine.write(|tx| resolve(tx, id, STATUS_UNDONE)).unwrap(), "undone only once");
+        assert!(
+            !engine.write(|tx| resolve(tx, id, STATUS_UNDONE)).unwrap(),
+            "undone only once"
+        );
     }
 
     #[test]
     fn at_the_edit_level_a_failure_comes_back_as_the_real_error() {
         let (engine, _dir, _id) = project();
         let helper = window(&engine, Some("The quoted text is no longer there."));
-        let args = json!({ "target": "page", "title": "Aria", "quote": "She said", "replacement": "New" });
-        let err = call_as(&engine, "c", "propose_edit", &args, false, PERMISSION_EDIT, quick()).unwrap_err();
+        let args =
+            json!({ "target": "page", "title": "Aria", "quote": "She said", "replacement": "New" });
+        let err = call_as(
+            &engine,
+            "c",
+            "propose_edit",
+            &args,
+            false,
+            PERMISSION_EDIT,
+            quick(),
+        )
+        .unwrap_err();
         helper.join().unwrap();
         assert_eq!(err.code, "NOT_APPLIED");
         assert!(err.message.contains("no longer there"), "{}", err.message);
@@ -436,20 +505,45 @@ mod tests {
     #[test]
     fn with_no_window_the_change_waits_as_a_normal_suggestion() {
         let (engine, _dir, _id) = project();
-        let args = json!({ "target": "page", "title": "Aria", "quote": "She said", "replacement": "New" });
-        let said = call_as(&engine, "c", "propose_edit", &args, false, PERMISSION_EDIT, quick()).unwrap();
+        let args =
+            json!({ "target": "page", "title": "Aria", "quote": "She said", "replacement": "New" });
+        let said = call_as(
+            &engine,
+            "c",
+            "propose_edit",
+            &args,
+            false,
+            PERMISSION_EDIT,
+            quick(),
+        )
+        .unwrap();
         assert!(said.contains("did not respond"), "{said}");
         assert_eq!(engine.read(pending_count).unwrap(), 1);
         // A window that wakes up late finds nothing to pick up.
-        let id = engine.read(|c| list(c, STATUS_PENDING)).unwrap()[0]["id"].as_str().unwrap().to_string();
-        assert!(!engine.write(|tx| resolve(tx, &id, STATUS_APPLYING)).unwrap());
+        let id = engine.read(|c| list(c, STATUS_PENDING)).unwrap()[0]["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        assert!(!engine
+            .write(|tx| resolve(tx, &id, STATUS_APPLYING))
+            .unwrap());
     }
 
     #[test]
     fn the_suggest_level_still_only_queues() {
         let (engine, _dir, _id) = project();
-        let args = json!({ "target": "page", "title": "Aria", "quote": "She said", "replacement": "New" });
-        let said = call_as(&engine, "c", "propose_edit", &args, false, "suggest", quick()).unwrap();
+        let args =
+            json!({ "target": "page", "title": "Aria", "quote": "She said", "replacement": "New" });
+        let said = call_as(
+            &engine,
+            "c",
+            "propose_edit",
+            &args,
+            false,
+            "suggest",
+            quick(),
+        )
+        .unwrap();
         assert!(said.contains("Nothing has changed yet"), "{said}");
         assert!(engine.read(|c| list(c, STATUS_AUTO)).unwrap().is_empty());
         assert_eq!(engine.read(pending_count).unwrap(), 1);
@@ -458,11 +552,29 @@ mod tests {
     #[test]
     fn statuses_only_move_forward() {
         let (engine, _dir, _id) = project();
-        call(&engine, "c", "propose_new_page", &json!({ "title": "Gate", "body": "x" }), false).unwrap();
-        let id = engine.read(|c| list(c, STATUS_PENDING)).unwrap()[0]["id"].as_str().unwrap().to_string();
+        call(
+            &engine,
+            "c",
+            "propose_new_page",
+            &json!({ "title": "Gate", "body": "x" }),
+            false,
+        )
+        .unwrap();
+        let id = engine.read(|c| list(c, STATUS_PENDING)).unwrap()[0]["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
         // A suggestion waiting for the writer cannot be applied, failed or undone behind them.
-        for status in [STATUS_APPLYING, STATUS_APPLIED, STATUS_FAILED, STATUS_UNDONE] {
-            assert!(!engine.write(|tx| resolve(tx, &id, status)).unwrap(), "{status}");
+        for status in [
+            STATUS_APPLYING,
+            STATUS_APPLIED,
+            STATUS_FAILED,
+            STATUS_UNDONE,
+        ] {
+            assert!(
+                !engine.write(|tx| resolve(tx, &id, status)).unwrap(),
+                "{status}"
+            );
         }
         assert!(engine.write(|tx| resolve(tx, &id, "bogus")).is_err());
         assert!(engine.write(|tx| resolve(tx, &id, "accepted")).unwrap());
@@ -483,7 +595,14 @@ mod tests {
                 Ok(())
             })
             .unwrap();
-        let refused = call(&engine, "c", "propose_new_page", &json!({ "title": "Gate", "body": "x" }), false).unwrap_err();
+        let refused = call(
+            &engine,
+            "c",
+            "propose_new_page",
+            &json!({ "title": "Gate", "body": "x" }),
+            false,
+        )
+        .unwrap_err();
         assert_eq!(refused.code, "TOO_MANY");
     }
 
@@ -492,14 +611,35 @@ mod tests {
         let (engine, _dir, _id) = project();
         for tool in areas::all().iter().filter(|t| t.writes()) {
             for key in ["local_only", "permission", "api_key", "provider"] {
-                let refused = call_as(&engine, "c", tool.name, &json!({ key: true, "title": "x" }), true, PERMISSION_EDIT, quick()).unwrap_err();
+                let refused = call_as(
+                    &engine,
+                    "c",
+                    tool.name,
+                    &json!({ key: true, "title": "x" }),
+                    true,
+                    PERMISSION_EDIT,
+                    quick(),
+                )
+                .unwrap_err();
                 assert_eq!(refused.code, "NOT_ALLOWED", "{} {key}", tool.name);
             }
         }
         // No tool is named for settings, providers, keys, limits, or deleting the project.
         for tool in areas::all() {
-            for word in ["permission", "setting_", "provider", "api_key", "spending", "local_only", "delete_project"] {
-                assert!(!tool.name.contains(word) || tool.name == "get_settings_overview", "{}", tool.name);
+            for word in [
+                "permission",
+                "setting_",
+                "provider",
+                "api_key",
+                "spending",
+                "local_only",
+                "delete_project",
+            ] {
+                assert!(
+                    !tool.name.contains(word) || tool.name == "get_settings_overview",
+                    "{}",
+                    tool.name
+                );
             }
         }
         assert_eq!(engine.read(pending_count).unwrap(), 0);
@@ -513,7 +653,14 @@ mod tests {
             "project.setMeta",
             json!({ "key": "writingStyles.guide", "value": "{\"project\":{\"tense\":\"Past tense\",\"voice\":\"Wry.\"}}" }),
         );
-        call(&engine, "c", "set_style_guide", &json!({ "text": "Short sentences.", "mode": "append", "tense": "Present tense" }), false).unwrap();
+        call(
+            &engine,
+            "c",
+            "set_style_guide",
+            &json!({ "text": "Short sentences.", "mode": "append", "tense": "Present tense" }),
+            false,
+        )
+        .unwrap();
         let p = last(&engine);
         assert_eq!(p["kind"], "styleGuide");
         assert_eq!(p["targetKind"], "meta");
@@ -521,18 +668,52 @@ mod tests {
         assert_eq!(p["payload"]["changes"]["tense"], "Present tense");
         assert_eq!(p["payload"]["before"]["voice"], "Wry.");
         assert_eq!(p["payload"]["before"]["tense"], "Past tense");
-        call(&engine, "c", "set_style_guide", &json!({ "voice": "Plain." }), false).unwrap();
+        call(
+            &engine,
+            "c",
+            "set_style_guide",
+            &json!({ "voice": "Plain." }),
+            false,
+        )
+        .unwrap();
         assert_eq!(last(&engine)["payload"]["changes"]["voice"], "Plain.");
-        let same = call(&engine, "c", "set_style_guide", &json!({ "tense": "Past tense" }), false).unwrap_err();
+        let same = call(
+            &engine,
+            "c",
+            "set_style_guide",
+            &json!({ "tense": "Past tense" }),
+            false,
+        )
+        .unwrap_err();
         assert_eq!(same.code, "INVALID");
-        assert_eq!(call(&engine, "c", "set_style_guide", &json!({}), false).unwrap_err().code, "INVALID");
-        assert_eq!(call(&engine, "c", "set_style_guide", &json!({ "text": "x", "mode": "merge" }), false).unwrap_err().code, "INVALID");
+        assert_eq!(
+            call(&engine, "c", "set_style_guide", &json!({}), false)
+                .unwrap_err()
+                .code,
+            "INVALID"
+        );
+        assert_eq!(
+            call(
+                &engine,
+                "c",
+                "set_style_guide",
+                &json!({ "text": "x", "mode": "merge" }),
+                false
+            )
+            .unwrap_err()
+            .code,
+            "INVALID"
+        );
     }
 
     #[test]
     fn the_settings_overview_says_what_is_allowed() {
         let (engine, _dir, _id) = project();
-        rpc(&engine, "project.setMeta", json!({ "key": "language", "value": "fr" }));
+        rpc(
+            &engine,
+            "project.setMeta",
+            json!({ "key": "language", "value": "fr" }),
+        );
         let overview = |permission: &str, share: bool| {
             engine
                 .read(|conn| {
@@ -577,7 +758,10 @@ mod tests {
         )
         .unwrap();
         assert!(said.contains("Nothing has changed yet"), "{said}");
-        assert_eq!(rpc(&engine, "pages.get", json!({ "id": id }))["content"], before);
+        assert_eq!(
+            rpc(&engine, "pages.get", json!({ "id": id }))["content"],
+            before
+        );
         let waiting = engine.read(|c| list(c, STATUS_PENDING)).unwrap();
         assert_eq!(waiting.len(), 1);
         assert_eq!(waiting[0]["client"], "Test client");
@@ -586,8 +770,12 @@ mod tests {
         assert_eq!(waiting[0]["payload"]["replacement"], "She refused.");
         assert_eq!(engine.read(pending_count).unwrap(), 1);
         let proposal = waiting[0]["id"].as_str().unwrap();
-        assert!(engine.write(|tx| resolve(tx, proposal, "rejected")).unwrap());
-        assert!(!engine.write(|tx| resolve(tx, proposal, "accepted")).unwrap());
+        assert!(engine
+            .write(|tx| resolve(tx, proposal, "rejected"))
+            .unwrap());
+        assert!(!engine
+            .write(|tx| resolve(tx, proposal, "accepted"))
+            .unwrap());
         assert_eq!(engine.read(pending_count).unwrap(), 0);
     }
 
@@ -597,7 +785,14 @@ mod tests {
         let args = |quote: &str| json!({ "target": "page", "title": "Aria", "quote": quote, "replacement": "New" });
         let missing = call(&engine, "c", "propose_edit", &args("not there"), false).unwrap_err();
         assert_eq!(missing.code, "QUOTE_NOT_FOUND");
-        let repeated = call(&engine, "c", "propose_edit", &args("The gate is old."), false).unwrap_err();
+        let repeated = call(
+            &engine,
+            "c",
+            "propose_edit",
+            &args("The gate is old."),
+            false,
+        )
+        .unwrap_err();
         assert_eq!(repeated.code, "QUOTE_NOT_UNIQUE");
         assert_eq!(engine.read(pending_count).unwrap(), 0);
     }
@@ -647,7 +842,14 @@ mod tests {
     #[test]
     fn an_idea_lands_in_the_inbox_naming_its_tool() {
         let (engine, _dir, _id) = project();
-        let said = call(&engine, "Claude Code", "add_idea", &json!({ "text": "What if the gate remembers?" }), false).unwrap();
+        let said = call(
+            &engine,
+            "Claude Code",
+            "add_idea",
+            &json!({ "text": "What if the gate remembers?" }),
+            false,
+        )
+        .unwrap();
         assert!(said.contains("idea inbox"), "{said}");
         let ideas = rpc(&engine, "ideas.list", json!({}));
         let text = ideas[0]["text"].as_str().unwrap();
@@ -679,15 +881,32 @@ mod tests {
                 Ok(())
             })
             .unwrap();
-        let refused = call(&engine, "c", "add_idea", &json!({ "text": "One more" }), false).unwrap_err();
+        let refused = call(
+            &engine,
+            "c",
+            "add_idea",
+            &json!({ "text": "One more" }),
+            false,
+        )
+        .unwrap_err();
         assert_eq!(refused.code, "TOO_MANY");
         engine
             .write(|tx| {
-                tx.execute("UPDATE ideas SET status = 'done' WHERE text LIKE 'Idea 1%'", [])?;
+                tx.execute(
+                    "UPDATE ideas SET status = 'done' WHERE text LIKE 'Idea 1%'",
+                    [],
+                )?;
                 Ok(())
             })
             .unwrap();
-        assert!(call(&engine, "c", "add_idea", &json!({ "text": "One more" }), false).is_ok());
+        assert!(call(
+            &engine,
+            "c",
+            "add_idea",
+            &json!({ "text": "One more" }),
+            false
+        )
+        .is_ok());
     }
 
     #[test]
@@ -737,9 +956,22 @@ mod tests {
         let scene = nodes.iter().find(|n| n["kind"] == "scene").unwrap();
         let scene_id = scene["id"].as_str().unwrap().to_string();
         let chapter = scene["parentId"].as_str().unwrap().to_string();
-        let content = if texts.is_empty() { json!({ "type": "doc", "content": [{ "type": "paragraph" }] }) } else { paragraphs(texts) };
-        rpc(&engine, "nodes.update", json!({ "id": scene_id, "patch": { "title": "At the gate", "content": content } }));
-        Book { engine, _dir: dir, scene: scene_id, chapter }
+        let content = if texts.is_empty() {
+            json!({ "type": "doc", "content": [{ "type": "paragraph" }] })
+        } else {
+            paragraphs(texts)
+        };
+        rpc(
+            &engine,
+            "nodes.update",
+            json!({ "id": scene_id, "patch": { "title": "At the gate", "content": content } }),
+        );
+        Book {
+            engine,
+            _dir: dir,
+            scene: scene_id,
+            chapter,
+        }
     }
 
     fn hide(engine: &Engine, id: &str) {
@@ -752,7 +984,11 @@ mod tests {
     }
 
     fn last(engine: &Engine) -> Value {
-        engine.read(|c| list(c, STATUS_PENDING)).unwrap().pop().unwrap()
+        engine
+            .read(|c| list(c, STATUS_PENDING))
+            .unwrap()
+            .pop()
+            .unwrap()
     }
 
     const SCENE: [&str; 4] = [
@@ -766,7 +1002,9 @@ mod tests {
     fn an_insert_goes_at_an_end_or_beside_a_quote() {
         let b = book(&SCENE);
         let at_end = json!({ "id": b.scene, "at": "end", "text": "Night came.\n\nThen morning." });
-        assert!(call(&b.engine, "c", "propose_insert", &at_end, false).unwrap().contains("Nothing has changed yet"));
+        assert!(call(&b.engine, "c", "propose_insert", &at_end, false)
+            .unwrap()
+            .contains("Nothing has changed yet"));
         let p = last(&b.engine);
         assert_eq!(p["kind"], "insert");
         assert_eq!(p["targetKind"], "node");
@@ -776,14 +1014,33 @@ mod tests {
         call(&b.engine, "c", "propose_insert", &after, false).unwrap();
         assert_eq!(last(&b.engine)["payload"]["at"], "after");
         let both = json!({ "id": b.scene, "at": "start", "after_quote": "Rain", "text": "x" });
-        assert_eq!(call(&b.engine, "c", "propose_insert", &both, false).unwrap_err().code, "INVALID");
+        assert_eq!(
+            call(&b.engine, "c", "propose_insert", &both, false)
+                .unwrap_err()
+                .code,
+            "INVALID"
+        );
     }
 
     #[test]
     fn an_insert_works_on_an_empty_scene() {
         let b = book(&[]);
-        call(&b.engine, "c", "propose_insert", &json!({ "id": b.scene, "at": "start", "text": "It begins." }), false).unwrap();
-        let missing = call(&b.engine, "c", "propose_insert", &json!({ "id": b.scene, "after_quote": "anything", "text": "x" }), false).unwrap_err();
+        call(
+            &b.engine,
+            "c",
+            "propose_insert",
+            &json!({ "id": b.scene, "at": "start", "text": "It begins." }),
+            false,
+        )
+        .unwrap();
+        let missing = call(
+            &b.engine,
+            "c",
+            "propose_insert",
+            &json!({ "id": b.scene, "after_quote": "anything", "text": "x" }),
+            false,
+        )
+        .unwrap_err();
         assert_eq!(missing.code, "QUOTE_NOT_FOUND");
     }
 
@@ -792,8 +1049,21 @@ mod tests {
         let b = book(&SCENE);
         let missing = call(&b.engine, "c", "propose_insert", &json!({ "id": b.scene, "after_quote": "Aria waited at the river till dusk.", "text": "x" }), false).unwrap_err();
         assert_eq!(missing.code, "QUOTE_NOT_FOUND");
-        assert!(missing.message.contains("closest passage is: \"Aria waited by the river"), "{}", missing.message);
-        let repeated = call(&b.engine, "c", "propose_insert", &json!({ "id": b.scene, "before_quote": "The gate is old.", "text": "x" }), false).unwrap_err();
+        assert!(
+            missing
+                .message
+                .contains("closest passage is: \"Aria waited by the river"),
+            "{}",
+            missing.message
+        );
+        let repeated = call(
+            &b.engine,
+            "c",
+            "propose_insert",
+            &json!({ "id": b.scene, "before_quote": "The gate is old.", "text": "x" }),
+            false,
+        )
+        .unwrap_err();
         assert_eq!(repeated.code, "QUOTE_NOT_UNIQUE");
         assert_eq!(b.engine.read(pending_count).unwrap(), 0);
     }
@@ -806,17 +1076,30 @@ mod tests {
         let p = last(&b.engine);
         assert_eq!(p["kind"], "rewrite");
         assert_eq!(p["payload"]["mode"], "range");
-        assert_eq!(p["payload"]["original"], "Aria waited by the river until dusk.\n\nBren came late \u{2014} as always.");
+        assert_eq!(
+            p["payload"]["original"],
+            "Aria waited by the river until dusk.\n\nBren came late \u{2014} as always."
+        );
         // The end must come after the start.
         let backwards = json!({ "id": b.scene, "from_quote": "Bren came", "to_quote": "Rain fell", "replacement": "x" });
         let err = call(&b.engine, "c", "propose_rewrite", &backwards, false).unwrap_err();
         assert_eq!(err.code, "QUOTE_NOT_FOUND");
         assert!(err.message.contains("to_quote"), "{}", err.message);
         let ambiguous = json!({ "id": b.scene, "from_quote": "The gate is old.", "to_quote": "old.", "replacement": "x" });
-        assert_eq!(call(&b.engine, "c", "propose_rewrite", &ambiguous, false).unwrap_err().code, "QUOTE_NOT_UNIQUE");
+        assert_eq!(
+            call(&b.engine, "c", "propose_rewrite", &ambiguous, false)
+                .unwrap_err()
+                .code,
+            "QUOTE_NOT_UNIQUE"
+        );
         // A closing anchor that repeats is fine when only one comes after the start.
         let after_start = json!({ "id": b.scene, "from_quote": "Bren came", "to_quote": "old gate", "replacement": "x" });
-        assert_eq!(call(&b.engine, "c", "propose_rewrite", &after_start, false).unwrap_err().code, "QUOTE_NOT_FOUND");
+        assert_eq!(
+            call(&b.engine, "c", "propose_rewrite", &after_start, false)
+                .unwrap_err()
+                .code,
+            "QUOTE_NOT_FOUND"
+        );
         // propose_edit takes the same anchors.
         let through_edit = json!({ "target": "scene", "id": b.scene, "from_quote": "*Rain* fell", "to_quote": "until dusk.", "replacement": "Snow." });
         call(&b.engine, "c", "propose_edit", &through_edit, false).unwrap();
@@ -827,12 +1110,27 @@ mod tests {
     fn a_whole_rewrite_keeps_what_it_replaces() {
         let b = book(&SCENE);
         let words = "word ".repeat(10_000);
-        call(&b.engine, "c", "propose_rewrite", &json!({ "id": b.scene, "whole": true, "replacement": words }), false).unwrap();
+        call(
+            &b.engine,
+            "c",
+            "propose_rewrite",
+            &json!({ "id": b.scene, "whole": true, "replacement": words }),
+            false,
+        )
+        .unwrap();
         let p = last(&b.engine);
         assert_eq!(p["payload"]["mode"], "whole");
-        assert!(p["payload"]["original"].as_str().unwrap().starts_with("Rain fell"));
+        assert!(p["payload"]["original"]
+            .as_str()
+            .unwrap()
+            .starts_with("Rain fell"));
         let same = json!({ "id": b.scene, "whole": true, "replacement": SCENE.join("\n\n") });
-        assert_eq!(call(&b.engine, "c", "propose_rewrite", &same, false).unwrap_err().code, "INVALID");
+        assert_eq!(
+            call(&b.engine, "c", "propose_rewrite", &same, false)
+                .unwrap_err()
+                .code,
+            "INVALID"
+        );
     }
 
     #[test]
@@ -840,18 +1138,51 @@ mod tests {
         let b = book(&SCENE);
         hide(&b.engine, &b.chapter);
         let tries = [
-            ("propose_insert", json!({ "id": b.scene, "at": "end", "text": "x" })),
-            ("propose_rewrite", json!({ "id": b.scene, "whole": true, "replacement": "x" })),
-            ("propose_scene_details", json!({ "id": b.scene, "synopsis": "x" })),
-            ("propose_new_scene", json!({ "title": "x", "after": b.scene })),
-            ("propose_new_scene", json!({ "title": "x", "chapter": b.chapter })),
-            ("propose_new_chapter", json!({ "title": "x", "after": b.chapter })),
+            (
+                "propose_insert",
+                json!({ "id": b.scene, "at": "end", "text": "x" }),
+            ),
+            (
+                "propose_rewrite",
+                json!({ "id": b.scene, "whole": true, "replacement": "x" }),
+            ),
+            (
+                "propose_scene_details",
+                json!({ "id": b.scene, "synopsis": "x" }),
+            ),
+            (
+                "propose_new_scene",
+                json!({ "title": "x", "after": b.scene }),
+            ),
+            (
+                "propose_new_scene",
+                json!({ "title": "x", "chapter": b.chapter }),
+            ),
+            (
+                "propose_new_chapter",
+                json!({ "title": "x", "after": b.chapter }),
+            ),
         ];
         for (tool, args) in &tries {
-            assert_eq!(call(&b.engine, "c", tool, args, false).unwrap_err().code, "NOT_FOUND", "{tool}");
+            assert_eq!(
+                call(&b.engine, "c", tool, args, false).unwrap_err().code,
+                "NOT_FOUND",
+                "{tool}"
+            );
         }
         // The book has no other chapter for a new scene to go in.
-        assert_eq!(call(&b.engine, "c", "propose_new_scene", &json!({ "title": "x" }), false).unwrap_err().code, "NOT_FOUND");
+        assert_eq!(
+            call(
+                &b.engine,
+                "c",
+                "propose_new_scene",
+                &json!({ "title": "x" }),
+                false
+            )
+            .unwrap_err()
+            .code,
+            "NOT_FOUND"
+        );
         assert_eq!(b.engine.read(pending_count).unwrap(), 0);
         assert!(call(&b.engine, "c", "propose_insert", &tries[0].1, true).is_ok());
     }
@@ -868,31 +1199,79 @@ mod tests {
         assert_eq!(p["payload"]["pov"]["title"], "Aria");
         assert_eq!(p["payload"]["cast"][0]["title"], "Bren");
         // With nothing said, it goes at the end of the book's last chapter.
-        call(&b.engine, "c", "propose_new_scene", &json!({ "title": "Coda" }), false).unwrap();
+        call(
+            &b.engine,
+            "c",
+            "propose_new_scene",
+            &json!({ "title": "Coda" }),
+            false,
+        )
+        .unwrap();
         let p = last(&b.engine);
         assert_eq!(p["payload"]["chapterId"], Value::String(b.chapter.clone()));
         assert!(p["payload"].get("afterId").is_none());
-        let unknown = call(&b.engine, "c", "propose_new_scene", &json!({ "title": "x", "pov": "Nobody" }), false).unwrap_err();
+        let unknown = call(
+            &b.engine,
+            "c",
+            "propose_new_scene",
+            &json!({ "title": "x", "pov": "Nobody" }),
+            false,
+        )
+        .unwrap_err();
         assert_eq!(unknown.code, "NOT_FOUND");
-        let no_place = call(&b.engine, "c", "propose_new_scene", &json!({ "title": "x", "after": "No such scene" }), false).unwrap_err();
+        let no_place = call(
+            &b.engine,
+            "c",
+            "propose_new_scene",
+            &json!({ "title": "x", "after": "No such scene" }),
+            false,
+        )
+        .unwrap_err();
         assert_eq!(no_place.code, "NOT_FOUND");
-        assert_eq!(call(&b.engine, "c", "propose_new_scene", &json!({ "title": " " }), false).unwrap_err().code, "INVALID");
+        assert_eq!(
+            call(
+                &b.engine,
+                "c",
+                "propose_new_scene",
+                &json!({ "title": " " }),
+                false
+            )
+            .unwrap_err()
+            .code,
+            "INVALID"
+        );
     }
 
     #[test]
     fn a_new_chapter_carries_its_first_scene() {
         let b = book(&SCENE);
         let args = json!({ "title": "Two", "after": b.chapter, "text": "It went on.", "scene_title": "Morning", "cast": ["Bren"] });
-        assert!(call(&b.engine, "c", "propose_new_chapter", &args, false).unwrap().contains("new chapter \"Two\""));
+        assert!(call(&b.engine, "c", "propose_new_chapter", &args, false)
+            .unwrap()
+            .contains("new chapter \"Two\""));
         let p = last(&b.engine);
         assert_eq!(p["kind"], "newChapter");
         assert_eq!(p["targetKind"], "book");
         assert_eq!(p["payload"]["afterId"], Value::String(b.chapter.clone()));
         assert_eq!(p["payload"]["scene"]["title"], "Morning");
         assert_eq!(p["payload"]["scene"]["text"], "It went on.");
-        call(&b.engine, "c", "propose_new_chapter", &json!({ "title": "Three" }), false).unwrap();
+        call(
+            &b.engine,
+            "c",
+            "propose_new_chapter",
+            &json!({ "title": "Three" }),
+            false,
+        )
+        .unwrap();
         assert_eq!(last(&b.engine)["payload"]["scene"]["title"], "Three");
-        let wrong_book = call(&b.engine, "c", "propose_new_chapter", &json!({ "title": "x", "book": "Nope" }), false).unwrap_err();
+        let wrong_book = call(
+            &b.engine,
+            "c",
+            "propose_new_chapter",
+            &json!({ "title": "x", "book": "Nope" }),
+            false,
+        )
+        .unwrap_err();
         assert_eq!(wrong_book.code, "NOT_FOUND");
     }
 
@@ -913,11 +1292,26 @@ mod tests {
         assert_eq!(p["payload"]["before"]["title"], "At the gate");
         // Nothing to change, a bad status, or an unknown page are refused.
         let same = json!({ "id": b.scene, "new_title": "At the gate", "pov": "" });
-        assert_eq!(call(&b.engine, "c", "propose_scene_details", &same, false).unwrap_err().code, "INVALID");
+        assert_eq!(
+            call(&b.engine, "c", "propose_scene_details", &same, false)
+                .unwrap_err()
+                .code,
+            "INVALID"
+        );
         let bad = json!({ "id": b.scene, "status": "done" });
-        assert_eq!(call(&b.engine, "c", "propose_scene_details", &bad, false).unwrap_err().code, "INVALID");
+        assert_eq!(
+            call(&b.engine, "c", "propose_scene_details", &bad, false)
+                .unwrap_err()
+                .code,
+            "INVALID"
+        );
         let unknown = json!({ "id": b.scene, "location": "Atlantis" });
-        assert_eq!(call(&b.engine, "c", "propose_scene_details", &unknown, false).unwrap_err().code, "NOT_FOUND");
+        assert_eq!(
+            call(&b.engine, "c", "propose_scene_details", &unknown, false)
+                .unwrap_err()
+                .code,
+            "NOT_FOUND"
+        );
     }
 
     #[test]
@@ -926,8 +1320,16 @@ mod tests {
         let args = json!({ "target": "scene", "id": b.scene, "quote": "Aria waited near the river until dusk", "replacement": "x" });
         let err = call(&b.engine, "c", "propose_edit", &args, false).unwrap_err();
         assert_eq!(err.code, "QUOTE_NOT_FOUND");
-        assert!(err.message.contains("is not in \"At the gate\""), "{}", err.message);
-        assert!(err.message.contains("Aria waited by the river until dusk."), "{}", err.message);
+        assert!(
+            err.message.contains("is not in \"At the gate\""),
+            "{}",
+            err.message
+        );
+        assert!(
+            err.message.contains("Aria waited by the river until dusk."),
+            "{}",
+            err.message
+        );
         // Forgiving matching: curly quotes, dashes and emphasis markers.
         let loose = json!({ "target": "scene", "id": b.scene, "quote": "Bren came *late* - as always", "replacement": "Bren came early" });
         call(&b.engine, "c", "propose_edit", &loose, false).unwrap();

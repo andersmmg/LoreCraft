@@ -16,9 +16,9 @@ pub mod mcp;
 pub mod media;
 pub mod pages;
 pub mod print;
-pub mod print_stamp;
 #[cfg(target_os = "linux")]
 pub mod print_linux;
+pub mod print_stamp;
 pub mod project;
 pub mod revisions;
 pub mod search;
@@ -51,7 +51,11 @@ fn e2e_fail_writes(enabled: bool, method: &str, params: &Value) -> Option<AppRes
         let methods: HashSet<String> = params
             .get("methods")
             .and_then(Value::as_array)
-            .map(|list| list.iter().filter_map(|m| m.as_str().map(str::to_owned)).collect())
+            .map(|list| {
+                list.iter()
+                    .filter_map(|m| m.as_str().map(str::to_owned))
+                    .collect()
+            })
             .unwrap_or_default();
         *failing = (!methods.is_empty()).then_some(methods);
         return Some(Ok(Value::Null));
@@ -132,11 +136,20 @@ mod tests {
     #[test]
     fn the_write_failure_switch_works_only_under_the_e2e_flag() {
         // Outside E2E the switch is an unknown method like any other, and fails nothing.
-        assert!(e2e_fail_writes(false, "app.e2eFailWrites", &json!({ "methods": ["pages.update"] })).is_none());
+        assert!(e2e_fail_writes(
+            false,
+            "app.e2eFailWrites",
+            &json!({ "methods": ["pages.update"] })
+        )
+        .is_none());
         assert!(e2e_fail_writes(false, "pages.update", &json!({})).is_none());
 
         assert!(matches!(
-            e2e_fail_writes(true, "app.e2eFailWrites", &json!({ "methods": ["pages.update"] })),
+            e2e_fail_writes(
+                true,
+                "app.e2eFailWrites",
+                &json!({ "methods": ["pages.update"] })
+            ),
             Some(Ok(_))
         ));
         let failed = e2e_fail_writes(true, "pages.update", &json!({}));
@@ -144,7 +157,10 @@ mod tests {
         // Other methods carry on.
         assert!(e2e_fail_writes(true, "pages.get", &json!({})).is_none());
 
-        assert!(matches!(e2e_fail_writes(true, "app.e2eFailWrites", &json!({ "methods": [] })), Some(Ok(_))));
+        assert!(matches!(
+            e2e_fail_writes(true, "app.e2eFailWrites", &json!({ "methods": [] })),
+            Some(Ok(_))
+        ));
         assert!(e2e_fail_writes(true, "pages.update", &json!({})).is_none());
     }
 }

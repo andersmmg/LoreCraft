@@ -168,7 +168,10 @@ fn check_placement(
     let parent = parent_id.map(|id| node_meta(conn, id)).transpose()?;
     if let Some(parent) = &parent {
         if parent.book_id != book_id || parent.deleted_at.is_some() {
-            return Err(AppError::new("BAD_PLACEMENT", "That place is not in this book."));
+            return Err(AppError::new(
+                "BAD_PLACEMENT",
+                "That place is not in this book.",
+            ));
         }
     }
     let parent_kind = parent.map(|p| p.kind);
@@ -225,7 +228,12 @@ pub struct CreateNode {
 }
 
 pub fn create_node(conn: &Connection, input: CreateNode) -> AppResult<String> {
-    check_placement(conn, &input.book_id, &input.kind, input.parent_id.as_deref())?;
+    check_placement(
+        conn,
+        &input.book_id,
+        &input.kind,
+        input.parent_id.as_deref(),
+    )?;
     if let Some(status) = &input.status {
         check_status(status)?;
     }
@@ -251,7 +259,10 @@ pub fn create_node(conn: &Connection, input: CreateNode) -> AppResult<String> {
             input.status.unwrap_or_else(|| "draft".to_string()),
             input.synopsis.unwrap_or_default(),
             doc.as_ref().map(Value::to_string).unwrap_or_default(),
-            extracted.as_ref().map(|e| e.text.clone()).unwrap_or_default(),
+            extracted
+                .as_ref()
+                .map(|e| e.text.clone())
+                .unwrap_or_default(),
             extracted.as_ref().map_or(0, |e| e.word_count),
             now,
         ],
@@ -354,7 +365,11 @@ fn other_half_of_move(
     delta: i64,
 ) -> AppResult<Option<(String, i64)>> {
     let stored: Option<String> = conn
-        .query_row("SELECT value FROM meta WHERE key = ?1", [LAST_BULK_KEY], |r| r.get(0))
+        .query_row(
+            "SELECT value FROM meta WHERE key = ?1",
+            [LAST_BULK_KEY],
+            |r| r.get(0),
+        )
         .optional()?;
     let last = stored.and_then(|text| serde_json::from_str::<Value>(&text).ok());
     let now = chrono::Utc::now();
@@ -365,8 +380,12 @@ fn other_half_of_move(
         let same_day = v["day"].as_str() == Some(day);
         let opposite = their_delta.signum() == -delta.signum();
         let close = (their_delta.abs() - delta.abs()).abs() <= MOVE_TOLERANCE;
-        (recent && same_day && opposite && close)
-            .then(|| (v["book"].as_str().unwrap_or(book_id).to_string(), their_delta))
+        (recent && same_day && opposite && close).then(|| {
+            (
+                v["book"].as_str().unwrap_or(book_id).to_string(),
+                their_delta,
+            )
+        })
     });
     if earlier.is_some() {
         conn.execute("DELETE FROM meta WHERE key = ?1", [LAST_BULK_KEY])?;
@@ -421,11 +440,17 @@ fn update_node(conn: &Connection, id: &str, patch: NodePatch) -> AppResult<NodeM
         return Err(AppError::not_found("That item"));
     }
     if let Some(value) = &patch.title {
-        conn.execute("UPDATE nodes SET title = ?1 WHERE id = ?2", params![value, id])?;
+        conn.execute(
+            "UPDATE nodes SET title = ?1 WHERE id = ?2",
+            params![value, id],
+        )?;
     }
     if let Some(value) = &patch.status {
         check_status(value)?;
-        conn.execute("UPDATE nodes SET status = ?1 WHERE id = ?2", params![value, id])?;
+        conn.execute(
+            "UPDATE nodes SET status = ?1 WHERE id = ?2",
+            params![value, id],
+        )?;
     }
     if let Some(value) = &patch.pov_page_id {
         let stored = if value.is_empty() { None } else { Some(value) };
@@ -442,10 +467,16 @@ fn update_node(conn: &Connection, id: &str, patch: NodePatch) -> AppResult<NodeM
         )?;
     }
     if let Some(value) = &patch.synopsis {
-        conn.execute("UPDATE nodes SET synopsis = ?1 WHERE id = ?2", params![value, id])?;
+        conn.execute(
+            "UPDATE nodes SET synopsis = ?1 WHERE id = ?2",
+            params![value, id],
+        )?;
     }
     if let Some(value) = &patch.notes {
-        conn.execute("UPDATE nodes SET notes = ?1 WHERE id = ?2", params![value, id])?;
+        conn.execute(
+            "UPDATE nodes SET notes = ?1 WHERE id = ?2",
+            params![value, id],
+        )?;
     }
     if let Some(value) = patch.target_words {
         conn.execute(
@@ -461,7 +492,10 @@ fn update_node(conn: &Connection, id: &str, patch: NodePatch) -> AppResult<NodeM
     }
 
     if let Some(value) = patch.local_only {
-        conn.execute("UPDATE nodes SET local_only = ?1 WHERE id = ?2", params![value as i64, id])?;
+        conn.execute(
+            "UPDATE nodes SET local_only = ?1 WHERE id = ?2",
+            params![value as i64, id],
+        )?;
     }
 
     let title = patch.title.clone().unwrap_or_else(|| current.title.clone());
@@ -475,11 +509,17 @@ fn update_node(conn: &Connection, id: &str, patch: NodePatch) -> AppResult<NodeM
             "UPDATE nodes SET content = ?1, content_text = ?2, word_count = ?3 WHERE id = ?4",
             params![doc.to_string(), extracted.text, extracted.word_count, id],
         )?;
-        record_words(conn, &current.book_id, extracted.word_count - current.word_count)?;
+        record_words(
+            conn,
+            &current.book_id,
+            extracted.word_count - current.word_count,
+        )?;
         indexing::sync_entity(conn, KIND_NODE, id, &title, &extracted)?;
     } else if patch.title.is_some() && current.kind == "scene" {
         let text: String =
-            conn.query_row("SELECT content_text FROM nodes WHERE id = ?1", [id], |r| r.get(0))?;
+            conn.query_row("SELECT content_text FROM nodes WHERE id = ?1", [id], |r| {
+                r.get(0)
+            })?;
         indexing::write_search(conn, KIND_NODE, id, &title, &text)?;
     }
     conn.execute(
@@ -582,7 +622,10 @@ fn purge_node(conn: &Connection, id: &str) -> AppResult<()> {
             )?;
         }
         for prefix in SCENE_META_PREFIXES {
-            conn.execute("DELETE FROM meta WHERE key = ?1", [format!("{prefix}{target}")])?;
+            conn.execute(
+                "DELETE FROM meta WHERE key = ?1",
+                [format!("{prefix}{target}")],
+            )?;
         }
         // Records on other scenes that point at this one can no longer be used.
         conn.execute(
@@ -706,7 +749,13 @@ fn write_moved_text(conn: &Connection, id: &str, title: &str, doc: &Value) -> Ap
     conn.execute(
         "UPDATE nodes SET content = ?1, content_text = ?2, word_count = ?3, updated_at = ?4
          WHERE id = ?5",
-        params![doc.to_string(), extracted.text, extracted.word_count, db::now(), id],
+        params![
+            doc.to_string(),
+            extracted.text,
+            extracted.word_count,
+            db::now(),
+            id
+        ],
     )?;
     indexing::sync_entity(conn, KIND_NODE, id, title, &extracted)
 }
@@ -745,7 +794,9 @@ fn set_meta_json(conn: &Connection, key: &str, value: &Value) -> AppResult<()> {
 }
 
 fn content_hash(conn: &Connection, id: &str) -> AppResult<String> {
-    let text: String = conn.query_row("SELECT content FROM nodes WHERE id = ?1", [id], |r| r.get(0))?;
+    let text: String = conn.query_row("SELECT content FROM nodes WHERE id = ?1", [id], |r| {
+        r.get(0)
+    })?;
     Ok(revisions::hash(&text))
 }
 
@@ -763,7 +814,11 @@ fn unsplit_text(conn: &Connection, first: &str, second: &str) -> AppResult<Optio
         return Ok(None);
     };
     let text: Option<String> = conn
-        .query_row("SELECT content FROM revisions WHERE id = ?1", [revision], |r| r.get(0))
+        .query_row(
+            "SELECT content FROM revisions WHERE id = ?1",
+            [revision],
+            |r| r.get(0),
+        )
         .optional()?;
     Ok(text.and_then(|t| serde_json::from_str(&t).ok()))
 }
@@ -795,7 +850,11 @@ fn unmerge(conn: &Connection, id: &str, force: bool) -> AppResult<Option<String>
     let mut held = blocks(&kept.content);
     // From the end, since the merge put it there and later writing usually follows it.
     let found = (!ours.is_empty() && held.len() >= ours.len())
-        .then(|| (0..=held.len() - ours.len()).rev().find(|&at| held[at..at + ours.len()] == ours[..]))
+        .then(|| {
+            (0..=held.len() - ours.len())
+                .rev()
+                .find(|&at| held[at..at + ours.len()] == ours[..])
+        })
         .flatten();
     if found.is_none() && !ours.is_empty() {
         if force {
@@ -821,10 +880,16 @@ fn unmerge(conn: &Connection, id: &str, force: bool) -> AppResult<Option<String>
         (pair.get(1)?.as_str()? == current).then(|| pair.first()?.as_str().map(str::to_string))?
     };
     if let Some(synopsis) = back("synopsis", &kept.meta.synopsis) {
-        conn.execute("UPDATE nodes SET synopsis = ?1 WHERE id = ?2", params![synopsis, into])?;
+        conn.execute(
+            "UPDATE nodes SET synopsis = ?1 WHERE id = ?2",
+            params![synopsis, into],
+        )?;
     }
     if let Some(notes) = back("notes", &kept.notes) {
-        conn.execute("UPDATE nodes SET notes = ?1 WHERE id = ?2", params![notes, into])?;
+        conn.execute(
+            "UPDATE nodes SET notes = ?1 WHERE id = ?2",
+            params![notes, into],
+        )?;
     }
     let target = record["targetWords"].as_array();
     if let Some([before, after]) = target.map(Vec::as_slice) {
@@ -876,7 +941,13 @@ fn split_scene(
         // Local-only comes along, or half of a private scene could reach a cloud AI.
         "UPDATE nodes SET pov_page_id = ?1, location_page_id = ?2, story_date = ?3, local_only = ?4
          WHERE id = ?5",
-        params![node.pov_page_id, node.location_page_id, node.story_date, node.local_only as i64, new_id],
+        params![
+            node.pov_page_id,
+            node.location_page_id,
+            node.story_date,
+            node.local_only as i64,
+            new_id
+        ],
     )?;
     conn.execute(
         "INSERT INTO node_cast (node_id, page_id) SELECT ?1, page_id FROM node_cast WHERE node_id = ?2",
@@ -936,7 +1007,10 @@ fn merge_scene(conn: &Connection, id: &str) -> AppResult<NodeMeta> {
     let order = scenes_in_order(conn, &node.book_id)?;
     let at = order.iter().position(|n| n.id == id);
     let Some(next) = at.and_then(|at| order.get(at + 1)) else {
-        return Err(AppError::new("NO_NEXT_SCENE", "This is the last scene in the book."));
+        return Err(AppError::new(
+            "NO_NEXT_SCENE",
+            "This is the last scene in the book.",
+        ));
     };
     revisions::checkpoint(conn, KIND_NODE, id, "merge")?;
     revisions::checkpoint(conn, KIND_NODE, &next.id, "merge")?;
@@ -962,7 +1036,10 @@ fn merge_scene(conn: &Connection, id: &str) -> AppResult<NodeMeta> {
         "targetWords": [first.meta.target_words, target_words],
     });
     set_meta_json(conn, &format!("{MERGED_KEY}{}", next.id), &record)?;
-    conn.execute("DELETE FROM meta WHERE key = ?1", [format!("{SPLIT_KEY}{}", next.id)])?;
+    conn.execute(
+        "DELETE FROM meta WHERE key = ?1",
+        [format!("{SPLIT_KEY}{}", next.id)],
+    )?;
     // The joined text holds both, so it is as private as the more private of the two.
     if second.meta.local_only {
         conn.execute("UPDATE nodes SET local_only = 1 WHERE id = ?1", [id])?;
@@ -1052,7 +1129,12 @@ pub fn handle_threads(engine: &Engine, action: &str, params: Value) -> AppResult
                 tx.execute(
                     "INSERT INTO threads (id, name, color, description, position)
                      SELECT ?1, ?2, ?3, ?4, COALESCE(MAX(position) + 1, 0) FROM threads",
-                    params![id, name, p.color.as_deref().unwrap_or("accent"), p.description],
+                    params![
+                        id,
+                        name,
+                        p.color.as_deref().unwrap_or("accent"),
+                        p.description
+                    ],
                 )?;
                 let sql = format!("SELECT {THREAD_COLS} FROM threads WHERE id = ?1");
                 Ok(tx.query_row(&sql, [&id], thread_from_row)?)
@@ -1080,10 +1162,16 @@ pub fn handle_threads(engine: &Engine, action: &str, params: Value) -> AppResult
                     if name.is_empty() {
                         return Err(AppError::invalid("A thread needs a name."));
                     }
-                    tx.execute("UPDATE threads SET name = ?1 WHERE id = ?2", params![name, p.id])?;
+                    tx.execute(
+                        "UPDATE threads SET name = ?1 WHERE id = ?2",
+                        params![name, p.id],
+                    )?;
                 }
                 if let Some(color) = &p.patch.color {
-                    tx.execute("UPDATE threads SET color = ?1 WHERE id = ?2", params![color, p.id])?;
+                    tx.execute(
+                        "UPDATE threads SET color = ?1 WHERE id = ?2",
+                        params![color, p.id],
+                    )?;
                 }
                 if let Some(text) = &p.patch.description {
                     tx.execute(
@@ -1570,7 +1658,8 @@ pub fn handle_nodes(engine: &Engine, action: &str, params: Value) -> AppResult<V
                 title: Option<String>,
             }
             let p: P = parse(params)?;
-            let meta = engine.write(|tx| split_scene(tx, &p.id, &p.before, &p.after, p.title.clone()))?;
+            let meta =
+                engine.write(|tx| split_scene(tx, &p.id, &p.before, &p.after, p.title.clone()))?;
             engine.notify("nodes");
             ok(meta)
         }
@@ -1618,7 +1707,12 @@ mod tests {
     fn a_new_project_starts_with_one_book_chapter_and_scene() {
         let (engine, _dir, book) = project();
         let tree = call(&engine, "nodes.tree", json!({ "bookId": book }));
-        let kinds: Vec<&str> = tree.as_array().unwrap().iter().map(|n| n["kind"].as_str().unwrap()).collect();
+        let kinds: Vec<&str> = tree
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|n| n["kind"].as_str().unwrap())
+            .collect();
         assert_eq!(kinds.len(), 2);
         assert!(kinds.contains(&"chapter") && kinds.contains(&"scene"));
     }
@@ -1634,7 +1728,11 @@ mod tests {
         .unwrap_err();
         assert_eq!(err.code, "BAD_PLACEMENT");
 
-        let part = call(&engine, "nodes.create", json!({ "bookId": book, "kind": "part", "title": "P" }));
+        let part = call(
+            &engine,
+            "nodes.create",
+            json!({ "bookId": book, "kind": "part", "title": "P" }),
+        );
         let err = dispatch(
             &engine,
             "nodes.create",
@@ -1643,58 +1741,139 @@ mod tests {
         .unwrap_err();
         assert_eq!(err.code, "BAD_PLACEMENT");
 
-        let ch = call(&engine, "nodes.create", json!({ "bookId": book, "parentId": part["id"], "kind": "chapter", "title": "C" }));
-        let err = dispatch(&engine, "nodes.move", json!({ "id": part["id"], "parentId": ch["id"] })).unwrap_err();
+        let ch = call(
+            &engine,
+            "nodes.create",
+            json!({ "bookId": book, "parentId": part["id"], "kind": "chapter", "title": "C" }),
+        );
+        let err = dispatch(
+            &engine,
+            "nodes.move",
+            json!({ "id": part["id"], "parentId": ch["id"] }),
+        )
+        .unwrap_err();
         assert_eq!(err.code, "BAD_PLACEMENT");
     }
 
     #[test]
     fn nodes_insert_after_a_sibling_and_move_between_chapters() {
         let (engine, _dir, book) = project();
-        let c1 = call(&engine, "nodes.create", json!({ "bookId": book, "kind": "chapter", "title": "C1" }));
-        let c2 = call(&engine, "nodes.create", json!({ "bookId": book, "kind": "chapter", "title": "C2" }));
-        let a = call(&engine, "nodes.create", json!({ "bookId": book, "parentId": c1["id"], "kind": "scene", "title": "A" }));
-        call(&engine, "nodes.create", json!({ "bookId": book, "parentId": c1["id"], "kind": "scene", "title": "C" }));
-        call(&engine, "nodes.create", json!({ "bookId": book, "parentId": c1["id"], "kind": "scene", "title": "B", "afterId": a["id"] }));
+        let c1 = call(
+            &engine,
+            "nodes.create",
+            json!({ "bookId": book, "kind": "chapter", "title": "C1" }),
+        );
+        let c2 = call(
+            &engine,
+            "nodes.create",
+            json!({ "bookId": book, "kind": "chapter", "title": "C2" }),
+        );
+        let a = call(
+            &engine,
+            "nodes.create",
+            json!({ "bookId": book, "parentId": c1["id"], "kind": "scene", "title": "A" }),
+        );
+        call(
+            &engine,
+            "nodes.create",
+            json!({ "bookId": book, "parentId": c1["id"], "kind": "scene", "title": "C" }),
+        );
+        call(
+            &engine,
+            "nodes.create",
+            json!({ "bookId": book, "parentId": c1["id"], "kind": "scene", "title": "B", "afterId": a["id"] }),
+        );
         assert_eq!(titles_under(&engine, &book, &c1["id"]), ["A", "B", "C"]);
 
-        call(&engine, "nodes.move", json!({ "id": a["id"], "parentId": c2["id"], "index": 0 }));
+        call(
+            &engine,
+            "nodes.move",
+            json!({ "id": a["id"], "parentId": c2["id"], "index": 0 }),
+        );
         assert_eq!(titles_under(&engine, &book, &c1["id"]), ["B", "C"]);
         assert_eq!(titles_under(&engine, &book, &c2["id"]), ["A"]);
 
         // Reordering within the same parent, to the front.
         let tree = call(&engine, "nodes.tree", json!({ "bookId": book }));
-        let c = tree.as_array().unwrap().iter().find(|n| n["title"] == "C").unwrap();
-        call(&engine, "nodes.move", json!({ "id": c["id"], "parentId": c1["id"], "index": 0 }));
+        let c = tree
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["title"] == "C")
+            .unwrap();
+        call(
+            &engine,
+            "nodes.move",
+            json!({ "id": c["id"], "parentId": c1["id"], "index": 0 }),
+        );
         assert_eq!(titles_under(&engine, &book, &c1["id"]), ["C", "B"]);
     }
 
     #[test]
     fn deleting_a_chapter_takes_its_scenes_and_restoring_brings_them_back() {
         let (engine, _dir, book) = project();
-        let ch = call(&engine, "nodes.create", json!({ "bookId": book, "kind": "chapter", "title": "C" }));
-        let s1 = call(&engine, "nodes.create", json!({ "bookId": book, "parentId": ch["id"], "kind": "scene", "title": "S1" }));
-        let s2 = call(&engine, "nodes.create", json!({ "bookId": book, "parentId": ch["id"], "kind": "scene", "title": "S2" }));
-        call(&engine, "nodes.update", json!({ "id": s1["id"], "patch": { "content": doc("xylophone") } }));
+        let ch = call(
+            &engine,
+            "nodes.create",
+            json!({ "bookId": book, "kind": "chapter", "title": "C" }),
+        );
+        let s1 = call(
+            &engine,
+            "nodes.create",
+            json!({ "bookId": book, "parentId": ch["id"], "kind": "scene", "title": "S1" }),
+        );
+        let s2 = call(
+            &engine,
+            "nodes.create",
+            json!({ "bookId": book, "parentId": ch["id"], "kind": "scene", "title": "S2" }),
+        );
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": s1["id"], "patch": { "content": doc("xylophone") } }),
+        );
 
         // S2 is deleted on its own first, so restoring the chapter must not revive it.
         call(&engine, "nodes.delete", json!({ "id": s2["id"] }));
         std::thread::sleep(std::time::Duration::from_millis(5));
         call(&engine, "nodes.delete", json!({ "id": ch["id"] }));
-        assert!(call(&engine, "search.query", json!({ "q": "xylophone" })).as_array().unwrap().is_empty());
+        assert!(call(&engine, "search.query", json!({ "q": "xylophone" }))
+            .as_array()
+            .unwrap()
+            .is_empty());
 
         call(&engine, "nodes.restore", json!({ "id": ch["id"] }));
         assert_eq!(titles_under(&engine, &book, &ch["id"]), ["S1"]);
-        assert_eq!(call(&engine, "search.query", json!({ "q": "xylophone" })).as_array().unwrap().len(), 1);
+        assert_eq!(
+            call(&engine, "search.query", json!({ "q": "xylophone" }))
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
     }
 
     #[test]
     fn word_counts_and_daily_progress_follow_edits() {
         let (engine, _dir, book) = project();
         let tree = call(&engine, "nodes.tree", json!({ "bookId": book }));
-        let scene = tree.as_array().unwrap().iter().find(|n| n["kind"] == "scene").unwrap().clone();
-        call(&engine, "nodes.update", json!({ "id": scene["id"], "patch": { "content": doc("one two three four") } }));
-        call(&engine, "nodes.update", json!({ "id": scene["id"], "patch": { "content": doc("one two") } }));
+        let scene = tree
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["kind"] == "scene")
+            .unwrap()
+            .clone();
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": scene["id"], "patch": { "content": doc("one two three four") } }),
+        );
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": scene["id"], "patch": { "content": doc("one two") } }),
+        );
         let stats = call(&engine, "nodes.stats", json!({ "bookId": book }));
         assert_eq!(stats["words"], 2);
         assert_eq!(stats["writtenToday"], 4);
@@ -1704,8 +1883,17 @@ mod tests {
     #[test]
     fn only_scenes_hold_text() {
         let (engine, _dir, book) = project();
-        let ch = call(&engine, "nodes.create", json!({ "bookId": book, "kind": "chapter", "title": "C" }));
-        let err = dispatch(&engine, "nodes.update", json!({ "id": ch["id"], "patch": { "content": doc("x") } })).unwrap_err();
+        let ch = call(
+            &engine,
+            "nodes.create",
+            json!({ "bookId": book, "kind": "chapter", "title": "C" }),
+        );
+        let err = dispatch(
+            &engine,
+            "nodes.update",
+            json!({ "id": ch["id"], "patch": { "content": doc("x") } }),
+        )
+        .unwrap_err();
         assert_eq!(err.code, "INVALID");
     }
 
@@ -1717,13 +1905,23 @@ mod tests {
         engine.allow_path(&target);
         call(&engine, "project.saveAs", json!({ "path": target }));
         assert!(!engine.status().dirty);
-        assert!(dispatch(&engine, "nodes.update", json!({ "id": "missing", "patch": { "title": "x" } })).is_err());
+        assert!(dispatch(
+            &engine,
+            "nodes.update",
+            json!({ "id": "missing", "patch": { "title": "x" } })
+        )
+        .is_err());
         assert!(!engine.status().dirty);
     }
 
     fn scene_id(engine: &Engine, book: &str) -> Value {
         let tree = call(engine, "nodes.tree", json!({ "bookId": book }));
-        tree.as_array().unwrap().iter().find(|n| n["kind"] == "scene").unwrap()["id"].clone()
+        tree.as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["kind"] == "scene")
+            .unwrap()["id"]
+            .clone()
     }
 
     fn words(count: usize) -> String {
@@ -1738,7 +1936,10 @@ mod tests {
             "books.update",
             json!({ "id": book, "patch": { "coverColor": "warning" } }),
         );
-        assert_eq!(call(&engine, "books.list", json!({}))[0]["coverColor"], "warning");
+        assert_eq!(
+            call(&engine, "books.list", json!({}))[0]["coverColor"],
+            "warning"
+        );
         call(
             &engine,
             "books.update",
@@ -1753,9 +1954,19 @@ mod tests {
         let other = call(&engine, "books.create", json!({ "title": "Other" }));
         let scene = scene_id(&engine, &book);
         let elsewhere = call(&engine, "nodes.tree", json!({ "bookId": other["id"] }));
-        let foreign = elsewhere.as_array().unwrap().iter().find(|n| n["kind"] == "chapter").unwrap();
+        let foreign = elsewhere
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["kind"] == "chapter")
+            .unwrap();
 
-        let err = dispatch(&engine, "nodes.move", json!({ "id": scene, "parentId": foreign["id"] })).unwrap_err();
+        let err = dispatch(
+            &engine,
+            "nodes.move",
+            json!({ "id": scene, "parentId": foreign["id"] }),
+        )
+        .unwrap_err();
         assert_eq!(err.code, "BAD_PLACEMENT");
         let err = dispatch(
             &engine,
@@ -1765,9 +1976,18 @@ mod tests {
         .unwrap_err();
         assert_eq!(err.code, "BAD_PLACEMENT");
 
-        let gone = call(&engine, "nodes.create", json!({ "bookId": book, "kind": "chapter", "title": "Gone" }));
+        let gone = call(
+            &engine,
+            "nodes.create",
+            json!({ "bookId": book, "kind": "chapter", "title": "Gone" }),
+        );
         call(&engine, "nodes.delete", json!({ "id": gone["id"] }));
-        let err = dispatch(&engine, "nodes.move", json!({ "id": scene, "parentId": gone["id"] })).unwrap_err();
+        let err = dispatch(
+            &engine,
+            "nodes.move",
+            json!({ "id": scene, "parentId": gone["id"] }),
+        )
+        .unwrap_err();
         assert_eq!(err.code, "BAD_PLACEMENT");
     }
 
@@ -1786,19 +2006,37 @@ mod tests {
     #[test]
     fn a_restored_node_returns_to_its_place_among_its_siblings() {
         let (engine, _dir, book) = project();
-        let ch = call(&engine, "nodes.create", json!({ "bookId": book, "kind": "chapter", "title": "C" }));
+        let ch = call(
+            &engine,
+            "nodes.create",
+            json!({ "bookId": book, "kind": "chapter", "title": "C" }),
+        );
         let add = |title: &str| {
-            call(&engine, "nodes.create", json!({ "bookId": book, "parentId": ch["id"], "kind": "scene", "title": title }))
+            call(
+                &engine,
+                "nodes.create",
+                json!({ "bookId": book, "parentId": ch["id"], "kind": "scene", "title": title }),
+            )
         };
         let (a, b, c, d) = (add("A"), add("B"), add("C"), add("D"));
         // B ends up after C, so creation order no longer matches reading order.
-        call(&engine, "nodes.move", json!({ "id": b["id"], "parentId": ch["id"], "index": 2 }));
-        assert_eq!(titles_under(&engine, &book, &ch["id"]), ["A", "C", "B", "D"]);
+        call(
+            &engine,
+            "nodes.move",
+            json!({ "id": b["id"], "parentId": ch["id"], "index": 2 }),
+        );
+        assert_eq!(
+            titles_under(&engine, &book, &ch["id"]),
+            ["A", "C", "B", "D"]
+        );
 
         call(&engine, "nodes.delete", json!({ "id": c["id"] }));
         assert_eq!(titles_under(&engine, &book, &ch["id"]), ["A", "B", "D"]);
         call(&engine, "nodes.restore", json!({ "id": c["id"] }));
-        assert_eq!(titles_under(&engine, &book, &ch["id"]), ["A", "C", "B", "D"]);
+        assert_eq!(
+            titles_under(&engine, &book, &ch["id"]),
+            ["A", "C", "B", "D"]
+        );
 
         // Restoring an earlier sibling leaves the rest in order.
         call(&engine, "nodes.delete", json!({ "id": a["id"] }));
@@ -1810,8 +2048,16 @@ mod tests {
     #[test]
     fn restoring_a_child_of_a_deleted_chapter_explains_itself() {
         let (engine, _dir, book) = project();
-        let ch = call(&engine, "nodes.create", json!({ "bookId": book, "kind": "chapter", "title": "C" }));
-        let s = call(&engine, "nodes.create", json!({ "bookId": book, "parentId": ch["id"], "kind": "scene", "title": "S" }));
+        let ch = call(
+            &engine,
+            "nodes.create",
+            json!({ "bookId": book, "kind": "chapter", "title": "C" }),
+        );
+        let s = call(
+            &engine,
+            "nodes.create",
+            json!({ "bookId": book, "parentId": ch["id"], "kind": "scene", "title": "S" }),
+        );
         call(&engine, "nodes.delete", json!({ "id": s["id"] }));
         std::thread::sleep(std::time::Duration::from_millis(5));
         call(&engine, "nodes.delete", json!({ "id": ch["id"] }));
@@ -1825,10 +2071,18 @@ mod tests {
     fn a_scene_lists_the_pages_it_names_most_mentioned_first() {
         let (engine, _dir, book) = project();
         let scene = scene_id(&engine, &book);
-        let aria = call(&engine, "pages.create", json!({ "title": "Aria Vale", "aliases": ["Aria"] }));
+        let aria = call(
+            &engine,
+            "pages.create",
+            json!({ "title": "Aria Vale", "aliases": ["Aria"] }),
+        );
         let keep = call(&engine, "pages.create", json!({ "title": "Silver Keep" }));
         let unused = call(&engine, "pages.create", json!({ "title": "Nowhere" }));
-        call(&engine, "nodes.update", json!({ "id": scene, "patch": { "content": doc("Aria rode to Silver Keep. Aria Vale slept.") } }));
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": scene, "patch": { "content": doc("Aria rode to Silver Keep. Aria Vale slept.") } }),
+        );
 
         let list = call(&engine, "nodes.mentions", json!({ "id": scene }));
         let list = list.as_array().unwrap();
@@ -1841,8 +2095,18 @@ mod tests {
 
         // Deleting the page takes it off the list, and new text is picked up.
         call(&engine, "pages.delete", json!({ "id": keep["id"] }));
-        assert_eq!(call(&engine, "nodes.mentions", json!({ "id": scene })).as_array().unwrap().len(), 1);
-        call(&engine, "nodes.update", json!({ "id": scene, "patch": { "content": doc("Nowhere at all.") } }));
+        assert_eq!(
+            call(&engine, "nodes.mentions", json!({ "id": scene }))
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": scene, "patch": { "content": doc("Nowhere at all.") } }),
+        );
         let list = call(&engine, "nodes.mentions", json!({ "id": scene }));
         assert_eq!(list[0]["pageId"], unused["id"]);
         assert_eq!(list.as_array().unwrap().len(), 1);
@@ -1853,23 +2117,57 @@ mod tests {
         let (engine, _dir, book) = project();
         let a = scene_id(&engine, &book);
         let tree = call(&engine, "nodes.tree", json!({ "bookId": book }));
-        let chapter = tree.as_array().unwrap().iter().find(|n| n["kind"] == "chapter").unwrap()["id"].clone();
-        let b = call(&engine, "nodes.create", json!({ "bookId": book, "parentId": chapter, "kind": "scene", "title": "B" }))["id"].clone();
-        call(&engine, "nodes.update", json!({ "id": a, "patch": { "content": doc(&words(100)) } }));
+        let chapter = tree
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["kind"] == "chapter")
+            .unwrap()["id"]
+            .clone();
+        let b = call(
+            &engine,
+            "nodes.create",
+            json!({ "bookId": book, "parentId": chapter, "kind": "scene", "title": "B" }),
+        )["id"]
+            .clone();
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": a, "patch": { "content": doc(&words(100)) } }),
+        );
         let before = call(&engine, "nodes.stats", json!({ "bookId": book }));
         assert_eq!(before["writtenToday"], 100);
 
         // Cut from A, paste into B.
-        call(&engine, "nodes.update", json!({ "id": a, "patch": { "content": doc(&words(60)) } }));
-        call(&engine, "nodes.update", json!({ "id": b, "patch": { "content": doc(&words(40)) } }));
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": a, "patch": { "content": doc(&words(60)) } }),
+        );
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": b, "patch": { "content": doc(&words(40)) } }),
+        );
         let after = call(&engine, "nodes.stats", json!({ "bookId": book }));
         assert_eq!(after["writtenToday"], 100, "the paste is not new writing");
-        assert_eq!(after["days"][0]["removed"], 0, "and the cut is not a removal");
+        assert_eq!(
+            after["days"][0]["removed"], 0,
+            "and the cut is not a removal"
+        );
         assert_eq!(after["words"], 100);
 
         // Pasting first and then deleting the original is the same move.
-        call(&engine, "nodes.update", json!({ "id": b, "patch": { "content": doc(&words(70)) } }));
-        call(&engine, "nodes.update", json!({ "id": a, "patch": { "content": doc(&words(30)) } }));
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": b, "patch": { "content": doc(&words(70)) } }),
+        );
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": a, "patch": { "content": doc(&words(30)) } }),
+        );
         let after = call(&engine, "nodes.stats", json!({ "bookId": book }));
         assert_eq!(after["writtenToday"], 100);
         assert_eq!(after["days"][0]["removed"], 0);
@@ -1879,15 +2177,23 @@ mod tests {
     fn a_paste_and_a_deletion_far_apart_are_not_a_move() {
         let (engine, _dir, book) = project();
         let a = scene_id(&engine, &book);
-        call(&engine, "nodes.update", json!({ "id": a, "patch": { "content": doc(&words(300)) } }));
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": a, "patch": { "content": doc(&words(300)) } }),
+        );
 
         // The paste was a long time ago, as far as the deletion can tell.
         engine
             .write(|tx| {
-                let stored: String =
-                    tx.query_row("SELECT value FROM meta WHERE key = ?1", [LAST_BULK_KEY], |r| r.get(0))?;
+                let stored: String = tx.query_row(
+                    "SELECT value FROM meta WHERE key = ?1",
+                    [LAST_BULK_KEY],
+                    |r| r.get(0),
+                )?;
                 let mut value: Value = serde_json::from_str(&stored)?;
-                let long_ago = chrono::Utc::now() - chrono::Duration::minutes(MOVE_WINDOW_MINUTES + 1);
+                let long_ago =
+                    chrono::Utc::now() - chrono::Duration::minutes(MOVE_WINDOW_MINUTES + 1);
                 value["at"] = json!(long_ago.to_rfc3339());
                 tx.execute(
                     "UPDATE meta SET value = ?1 WHERE key = ?2",
@@ -1897,7 +2203,11 @@ mod tests {
             })
             .unwrap();
 
-        call(&engine, "nodes.update", json!({ "id": a, "patch": { "content": doc(&words(1)) } }));
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": a, "patch": { "content": doc(&words(1)) } }),
+        );
         let stats = call(&engine, "nodes.stats", json!({ "bookId": book }));
         assert_eq!(stats["writtenToday"], 300);
         assert_eq!(stats["days"][0]["removed"], 299);
@@ -1907,16 +2217,32 @@ mod tests {
     fn real_writing_and_real_deletions_still_count() {
         let (engine, _dir, book) = project();
         let a = scene_id(&engine, &book);
-        call(&engine, "nodes.update", json!({ "id": a, "patch": { "content": doc(&words(100)) } }));
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": a, "patch": { "content": doc(&words(100)) } }),
+        );
         // A big deletion stays a deletion when nothing of that size comes back.
-        call(&engine, "nodes.update", json!({ "id": a, "patch": { "content": doc(&words(50)) } }));
-        call(&engine, "nodes.update", json!({ "id": a, "patch": { "content": doc(&words(55)) } }));
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": a, "patch": { "content": doc(&words(50)) } }),
+        );
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": a, "patch": { "content": doc(&words(55)) } }),
+        );
         let stats = call(&engine, "nodes.stats", json!({ "bookId": book }));
         assert_eq!(stats["writtenToday"], 105);
         assert_eq!(stats["days"][0]["removed"], 50);
 
         // A paste of a different size counts as writing.
-        call(&engine, "nodes.update", json!({ "id": a, "patch": { "content": doc(&words(155)) } }));
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": a, "patch": { "content": doc(&words(155)) } }),
+        );
         let stats = call(&engine, "nodes.stats", json!({ "bookId": book }));
         assert_eq!(stats["writtenToday"], 205);
     }
@@ -1925,8 +2251,18 @@ mod tests {
     fn local_only_survives_splitting_and_merging() {
         let (engine, _dir, book) = project();
         let tree = call(&engine, "nodes.tree", json!({ "bookId": book }));
-        let scene = tree.as_array().unwrap().iter().find(|n| n["kind"] == "scene").unwrap().clone();
-        call(&engine, "nodes.update", json!({ "id": scene["id"], "patch": { "localOnly": true } }));
+        let scene = tree
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["kind"] == "scene")
+            .unwrap()
+            .clone();
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": scene["id"], "patch": { "localOnly": true } }),
+        );
         let half = call(
             &engine,
             "nodes.split",
@@ -1935,18 +2271,33 @@ mod tests {
         assert_eq!(half["localOnly"], true, "the new half stays private");
 
         let chapter = scene["parentId"].clone();
-        let open = call(&engine, "nodes.create", json!({ "bookId": book, "parentId": chapter, "kind": "scene", "title": "Open", "afterId": scene["id"] }));
+        let open = call(
+            &engine,
+            "nodes.create",
+            json!({ "bookId": book, "parentId": chapter, "kind": "scene", "title": "Open", "afterId": scene["id"] }),
+        );
         assert_eq!(open["localOnly"], false);
         let merged = call(&engine, "nodes.merge", json!({ "id": open["id"] }));
-        assert_eq!(merged["localOnly"], true, "joined with a private scene, it is private");
+        assert_eq!(
+            merged["localOnly"], true,
+            "joined with a private scene, it is private"
+        );
     }
 
     #[test]
     fn splitting_an_untitled_scene_leaves_both_halves_untitled() {
         let (engine, _dir, book) = project();
         let scene = scene_id(&engine, &book);
-        call(&engine, "nodes.update", json!({ "id": scene, "patch": { "title": "" } }));
-        let made = call(&engine, "nodes.split", json!({ "id": scene, "before": doc("one"), "after": doc("two") }));
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": scene, "patch": { "title": "" } }),
+        );
+        let made = call(
+            &engine,
+            "nodes.split",
+            json!({ "id": scene, "before": doc("one"), "after": doc("two") }),
+        );
         assert_eq!(made["title"], "");
     }
 
@@ -1955,70 +2306,165 @@ mod tests {
         let (engine, _dir, book) = project();
         let scene = scene_id(&engine, &book);
         let tree = call(&engine, "nodes.tree", json!({ "bookId": book }));
-        let chapter = tree.as_array().unwrap().iter().find(|n| n["kind"] == "chapter").unwrap()["id"].clone();
-        let aria = call(&engine, "pages.create", json!({ "title": "Aria", "pageType": "character" }));
-        let keep = call(&engine, "pages.create", json!({ "title": "The Keep", "pageType": "place" }));
+        let chapter = tree
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["kind"] == "chapter")
+            .unwrap()["id"]
+            .clone();
+        let aria = call(
+            &engine,
+            "pages.create",
+            json!({ "title": "Aria", "pageType": "character" }),
+        );
+        let keep = call(
+            &engine,
+            "pages.create",
+            json!({ "title": "The Keep", "pageType": "place" }),
+        );
         let thread = call(&engine, "threads.create", json!({ "name": "The ford" }));
-        call(&engine, "nodes.update", json!({ "id": scene, "patch": {
-            "title": "Arrival", "status": "revised", "povPageId": aria["id"], "locationPageId": keep["id"],
-            "storyDate": "312", "content": doc("one two three four"),
-        }}));
-        call(&engine, "nodes.setCast", json!({ "id": scene, "pageIds": [aria["id"]] }));
-        call(&engine, "threads.setLink", json!({ "nodeId": scene, "threadId": thread["id"], "on": true }));
-        let later = call(&engine, "nodes.create", json!({ "bookId": book, "parentId": chapter, "kind": "scene", "title": "Later" }));
-        let written = call(&engine, "nodes.stats", json!({ "bookId": book }))["writtenToday"].clone();
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": scene, "patch": {
+                "title": "Arrival", "status": "revised", "povPageId": aria["id"], "locationPageId": keep["id"],
+                "storyDate": "312", "content": doc("one two three four"),
+            }}),
+        );
+        call(
+            &engine,
+            "nodes.setCast",
+            json!({ "id": scene, "pageIds": [aria["id"]] }),
+        );
+        call(
+            &engine,
+            "threads.setLink",
+            json!({ "nodeId": scene, "threadId": thread["id"], "on": true }),
+        );
+        let later = call(
+            &engine,
+            "nodes.create",
+            json!({ "bookId": book, "parentId": chapter, "kind": "scene", "title": "Later" }),
+        );
+        let written =
+            call(&engine, "nodes.stats", json!({ "bookId": book }))["writtenToday"].clone();
 
-        let made = call(&engine, "nodes.split", json!({ "id": scene, "before": doc("one two"), "after": doc("three four") }));
+        let made = call(
+            &engine,
+            "nodes.split",
+            json!({ "id": scene, "before": doc("one two"), "after": doc("three four") }),
+        );
         assert_eq!(made["title"], "Arrival (continued)");
         assert_eq!(made["wordCount"], 2);
         assert_eq!(made["status"], "revised");
         assert_eq!(made["povPageId"], aria["id"]);
         assert_eq!(made["locationPageId"], keep["id"]);
         assert_eq!(made["storyDate"], "312");
-        assert_eq!(call(&engine, "nodes.cast", json!({ "id": made["id"] })), json!([aria["id"]]));
+        assert_eq!(
+            call(&engine, "nodes.cast", json!({ "id": made["id"] })),
+            json!([aria["id"]])
+        );
         let links = call(&engine, "threads.links", json!({ "bookId": book }));
         assert_eq!(links.as_array().unwrap().len(), 2);
 
-        assert_eq!(titles_under(&engine, &book, &chapter), ["Arrival", "Arrival (continued)", "Later"]);
+        assert_eq!(
+            titles_under(&engine, &book, &chapter),
+            ["Arrival", "Arrival (continued)", "Later"]
+        );
         let first = call(&engine, "nodes.get", json!({ "id": scene }));
         assert_eq!(first["content"], doc("one two"));
         assert_eq!(first["wordCount"], 2);
-        assert_eq!(call(&engine, "nodes.get", json!({ "id": made["id"] }))["content"], doc("three four"));
-        assert_eq!(later["id"], call(&engine, "nodes.tree", json!({ "bookId": book })).as_array().unwrap()
-            .iter().find(|n| n["title"] == "Later").unwrap()["id"]);
+        assert_eq!(
+            call(&engine, "nodes.get", json!({ "id": made["id"] }))["content"],
+            doc("three four")
+        );
+        assert_eq!(
+            later["id"],
+            call(&engine, "nodes.tree", json!({ "bookId": book }))
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|n| n["title"] == "Later")
+                .unwrap()["id"]
+        );
 
         // The words only moved, so nothing new was written.
-        assert_eq!(call(&engine, "nodes.stats", json!({ "bookId": book }))["writtenToday"], written);
-        assert_eq!(call(&engine, "nodes.stats", json!({ "bookId": book }))["words"], 4);
+        assert_eq!(
+            call(&engine, "nodes.stats", json!({ "bookId": book }))["writtenToday"],
+            written
+        );
+        assert_eq!(
+            call(&engine, "nodes.stats", json!({ "bookId": book }))["words"],
+            4
+        );
 
         // The whole text is in the history, and each half is found by search.
-        let history = call(&engine, "revisions.list", json!({ "kind": "node", "id": scene }));
+        let history = call(
+            &engine,
+            "revisions.list",
+            json!({ "kind": "node", "id": scene }),
+        );
         assert_eq!(history[0]["reason"], "split");
         let saved = call(&engine, "revisions.get", json!({ "id": history[0]["id"] }));
         assert_eq!(saved["content"], doc("one two three four"));
-        assert_eq!(call(&engine, "search.query", json!({ "q": "four" }))[0]["id"], made["id"]);
+        assert_eq!(
+            call(&engine, "search.query", json!({ "q": "four" }))[0]["id"],
+            made["id"]
+        );
     }
 
     #[test]
     fn a_split_refuses_what_is_not_a_scene_and_changes_nothing() {
         let (engine, _dir, book) = project();
         let scene = scene_id(&engine, &book);
-        call(&engine, "nodes.update", json!({ "id": scene, "patch": { "content": doc("kept whole") } }));
-        let err = dispatch(&engine, "nodes.split", json!({ "id": scene, "before": {}, "after": doc("x") })).unwrap_err();
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": scene, "patch": { "content": doc("kept whole") } }),
+        );
+        let err = dispatch(
+            &engine,
+            "nodes.split",
+            json!({ "id": scene, "before": {}, "after": doc("x") }),
+        )
+        .unwrap_err();
         assert_eq!(err.code, "INVALID");
-        assert_eq!(call(&engine, "nodes.get", json!({ "id": scene }))["content"], doc("kept whole"));
+        assert_eq!(
+            call(&engine, "nodes.get", json!({ "id": scene }))["content"],
+            doc("kept whole")
+        );
         let tree = call(&engine, "nodes.tree", json!({ "bookId": book }));
-        let chapter = tree.as_array().unwrap().iter().find(|n| n["kind"] == "chapter").unwrap()["id"].clone();
-        let err = dispatch(&engine, "nodes.split", json!({ "id": chapter, "before": doc("a"), "after": doc("b") })).unwrap_err();
+        let chapter = tree
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["kind"] == "chapter")
+            .unwrap()["id"]
+            .clone();
+        let err = dispatch(
+            &engine,
+            "nodes.split",
+            json!({ "id": chapter, "before": doc("a"), "after": doc("b") }),
+        )
+        .unwrap_err();
         assert_eq!(err.code, "INVALID");
     }
 
     #[test]
     fn a_merge_moves_changes_to_infobox_fields_with_the_text() {
         let (engine, _dir, book) = project();
-        let chapter = call(&engine, "nodes.create", json!({ "bookId": book, "kind": "chapter", "title": "C" }));
+        let chapter = call(
+            &engine,
+            "nodes.create",
+            json!({ "bookId": book, "kind": "chapter", "title": "C" }),
+        );
         let scene = |title: &str| {
-            call(&engine, "nodes.create", json!({ "bookId": book, "parentId": chapter["id"], "kind": "scene", "title": title }))
+            call(
+                &engine,
+                "nodes.create",
+                json!({ "bookId": book, "parentId": chapter["id"], "kind": "scene", "title": title }),
+            )
         };
         let first = scene("A");
         let second = scene("B");
@@ -2039,7 +2485,10 @@ mod tests {
         let changes = &stored["infobox"]["fields"][0]["changes"];
         assert_eq!(changes[0]["nodeId"], first["id"], "it follows the text");
         assert_eq!(changes[0]["value"], "black");
-        assert_eq!(changes[1]["nodeId"], third["id"], "another scene's is left alone");
+        assert_eq!(
+            changes[1]["nodeId"], third["id"],
+            "another scene's is left alone"
+        );
     }
 
     #[test]
@@ -2047,25 +2496,74 @@ mod tests {
         let (engine, _dir, book) = project();
         let a = scene_id(&engine, &book);
         let tree = call(&engine, "nodes.tree", json!({ "bookId": book }));
-        let c1 = tree.as_array().unwrap().iter().find(|n| n["kind"] == "chapter").unwrap()["id"].clone();
-        let aria = call(&engine, "pages.create", json!({ "title": "Aria", "pageType": "character" }));
-        let tomas = call(&engine, "pages.create", json!({ "title": "Tomas", "pageType": "character" }));
-        let b = call(&engine, "nodes.create", json!({ "bookId": book, "parentId": c1, "kind": "scene", "title": "B" }))["id"].clone();
-        let c2 = call(&engine, "nodes.create", json!({ "bookId": book, "kind": "chapter", "title": "C2" }))["id"].clone();
-        let c = call(&engine, "nodes.create", json!({ "bookId": book, "parentId": c2, "kind": "scene", "title": "C" }))["id"].clone();
-        call(&engine, "nodes.update", json!({ "id": a, "patch": {
-            "synopsis": "First.", "notes": "Note A", "targetWords": 100,
-            "content": { "type": "doc", "content": [
-                { "type": "paragraph", "content": [{ "type": "text", "text": "one two" }] },
-                { "type": "paragraph" },
-            ] },
-        }}));
-        call(&engine, "nodes.update", json!({ "id": b, "patch": {
-            "synopsis": "Second.", "notes": "Note B", "targetWords": 50, "content": doc("three"),
-        }}));
-        call(&engine, "nodes.update", json!({ "id": c, "patch": { "content": doc("four") } }));
-        call(&engine, "nodes.setCast", json!({ "id": a, "pageIds": [aria["id"]] }));
-        call(&engine, "nodes.setCast", json!({ "id": b, "pageIds": [aria["id"], tomas["id"]] }));
+        let c1 = tree
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["kind"] == "chapter")
+            .unwrap()["id"]
+            .clone();
+        let aria = call(
+            &engine,
+            "pages.create",
+            json!({ "title": "Aria", "pageType": "character" }),
+        );
+        let tomas = call(
+            &engine,
+            "pages.create",
+            json!({ "title": "Tomas", "pageType": "character" }),
+        );
+        let b = call(
+            &engine,
+            "nodes.create",
+            json!({ "bookId": book, "parentId": c1, "kind": "scene", "title": "B" }),
+        )["id"]
+            .clone();
+        let c2 = call(
+            &engine,
+            "nodes.create",
+            json!({ "bookId": book, "kind": "chapter", "title": "C2" }),
+        )["id"]
+            .clone();
+        let c = call(
+            &engine,
+            "nodes.create",
+            json!({ "bookId": book, "parentId": c2, "kind": "scene", "title": "C" }),
+        )["id"]
+            .clone();
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": a, "patch": {
+                "synopsis": "First.", "notes": "Note A", "targetWords": 100,
+                "content": { "type": "doc", "content": [
+                    { "type": "paragraph", "content": [{ "type": "text", "text": "one two" }] },
+                    { "type": "paragraph" },
+                ] },
+            }}),
+        );
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": b, "patch": {
+                "synopsis": "Second.", "notes": "Note B", "targetWords": 50, "content": doc("three"),
+            }}),
+        );
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": c, "patch": { "content": doc("four") } }),
+        );
+        call(
+            &engine,
+            "nodes.setCast",
+            json!({ "id": a, "pageIds": [aria["id"]] }),
+        );
+        call(
+            &engine,
+            "nodes.setCast",
+            json!({ "id": b, "pageIds": [aria["id"], tomas["id"]] }),
+        );
 
         let merged = call(&engine, "nodes.merge", json!({ "id": a }));
         assert_eq!(merged["wordCount"], 3);
@@ -2073,21 +2571,49 @@ mod tests {
         assert_eq!(merged["targetWords"], 150);
         let stored = call(&engine, "nodes.get", json!({ "id": a }));
         assert_eq!(stored["notes"], "Note A\n\nNote B");
-        assert_eq!(stored["content"], json!({ "type": "doc", "content": [
-            { "type": "paragraph", "content": [{ "type": "text", "text": "one two" }] },
-            { "type": "paragraph", "content": [{ "type": "text", "text": "three" }] },
-        ]}), "the blank line at the join is gone");
-        assert_eq!(call(&engine, "nodes.cast", json!({ "id": a })).as_array().unwrap().len(), 2);
+        assert_eq!(
+            stored["content"],
+            json!({ "type": "doc", "content": [
+                { "type": "paragraph", "content": [{ "type": "text", "text": "one two" }] },
+                { "type": "paragraph", "content": [{ "type": "text", "text": "three" }] },
+            ]}),
+            "the blank line at the join is gone"
+        );
+        assert_eq!(
+            call(&engine, "nodes.cast", json!({ "id": a }))
+                .as_array()
+                .unwrap()
+                .len(),
+            2
+        );
 
         // The second scene is in the trash with its text, and its text is findable only once.
         let trash = call(&engine, "nodes.trash", json!({ "bookId": book }));
         assert_eq!(trash[0]["id"], b);
-        assert_eq!(call(&engine, "search.query", json!({ "q": "three" })).as_array().unwrap().len(), 1);
-        let first_history = call(&engine, "revisions.list", json!({ "kind": "node", "id": a }));
+        assert_eq!(
+            call(&engine, "search.query", json!({ "q": "three" }))
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
+        let first_history = call(
+            &engine,
+            "revisions.list",
+            json!({ "kind": "node", "id": a }),
+        );
         assert_eq!(first_history[0]["reason"], "merge");
-        let saved = call(&engine, "revisions.get", json!({ "id": first_history[0]["id"] }));
+        let saved = call(
+            &engine,
+            "revisions.get",
+            json!({ "id": first_history[0]["id"] }),
+        );
         assert_eq!(saved["wordCount"], 2);
-        let second_history = call(&engine, "revisions.list", json!({ "kind": "node", "id": b }));
+        let second_history = call(
+            &engine,
+            "revisions.list",
+            json!({ "kind": "node", "id": b }),
+        );
         assert_eq!(second_history[0]["reason"], "merge");
 
         // "Next" means next in reading order, which can be in the next chapter.
@@ -2108,14 +2634,28 @@ mod tests {
     fn two_scenes(engine: &Engine, book: &str) -> (Value, Value) {
         let a = scene_id(engine, book);
         let tree = call(engine, "nodes.tree", json!({ "bookId": book }));
-        let chapter = tree.as_array().unwrap().iter().find(|n| n["kind"] == "chapter").unwrap()["id"].clone();
+        let chapter = tree
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["kind"] == "chapter")
+            .unwrap()["id"]
+            .clone();
         let b = call(engine, "nodes.create", json!({ "bookId": book, "parentId": chapter, "kind": "scene", "title": "B", "afterId": a }))["id"].clone();
-        call(engine, "nodes.update", json!({ "id": a, "patch": {
-            "synopsis": "First.", "notes": "Note A", "targetWords": 100, "content": paragraphs(&["alpha one"]),
-        }}));
-        call(engine, "nodes.update", json!({ "id": b, "patch": {
-            "synopsis": "Second.", "notes": "Note B", "targetWords": 50, "content": paragraphs(&["bravo two", "bravo three"]),
-        }}));
+        call(
+            engine,
+            "nodes.update",
+            json!({ "id": a, "patch": {
+                "synopsis": "First.", "notes": "Note A", "targetWords": 100, "content": paragraphs(&["alpha one"]),
+            }}),
+        );
+        call(
+            engine,
+            "nodes.update",
+            json!({ "id": b, "patch": {
+                "synopsis": "Second.", "notes": "Note B", "targetWords": 50, "content": paragraphs(&["bravo two", "bravo three"]),
+            }}),
+        );
         (a, b)
     }
 
@@ -2124,11 +2664,18 @@ mod tests {
         let (engine, _dir, book) = project();
         let (a, b) = two_scenes(&engine, &book);
         call(&engine, "nodes.merge", json!({ "id": a }));
-        assert_eq!(call(&engine, "nodes.get", json!({ "id": a }))["content"], paragraphs(&["alpha one", "bravo two", "bravo three"]));
+        assert_eq!(
+            call(&engine, "nodes.get", json!({ "id": a }))["content"],
+            paragraphs(&["alpha one", "bravo two", "bravo three"])
+        );
         // Writing after the merge, outside the merged text, is kept.
-        call(&engine, "nodes.update", json!({ "id": a, "patch": {
-            "content": paragraphs(&["alpha one", "bravo two", "bravo three", "charlie later"]),
-        }}));
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": a, "patch": {
+                "content": paragraphs(&["alpha one", "bravo two", "bravo three", "charlie later"]),
+            }}),
+        );
 
         call(&engine, "nodes.restore", json!({ "id": b }));
         let kept = call(&engine, "nodes.get", json!({ "id": a }));
@@ -2140,12 +2687,25 @@ mod tests {
         assert_eq!(back["content"], paragraphs(&["bravo two", "bravo three"]));
         assert!(back["deletedAt"].is_null());
         // Its words are in one place only.
-        assert_eq!(call(&engine, "search.query", json!({ "q": "bravo" })).as_array().unwrap().len(), 1);
+        assert_eq!(
+            call(&engine, "search.query", json!({ "q": "bravo" }))
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
         // And the merged text is in the other scene's history.
-        let history = call(&engine, "revisions.list", json!({ "kind": "node", "id": a }));
+        let history = call(
+            &engine,
+            "revisions.list",
+            json!({ "kind": "node", "id": a }),
+        );
         assert_eq!(history[0]["reason"], "unmerge");
         let saved = call(&engine, "revisions.get", json!({ "id": history[0]["id"] }));
-        assert_eq!(saved["content"], paragraphs(&["alpha one", "bravo two", "bravo three", "charlie later"]));
+        assert_eq!(
+            saved["content"],
+            paragraphs(&["alpha one", "bravo two", "bravo three", "charlie later"])
+        );
     }
 
     #[test]
@@ -2154,15 +2714,26 @@ mod tests {
         let (a, b) = two_scenes(&engine, &book);
         call(&engine, "nodes.merge", json!({ "id": a }));
         let edited = paragraphs(&["alpha one", "bravo two, edited", "bravo three"]);
-        call(&engine, "nodes.update", json!({ "id": a, "patch": { "content": edited } }));
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": a, "patch": { "content": edited } }),
+        );
 
         let err = dispatch(&engine, "nodes.restore", json!({ "id": b })).unwrap_err();
         assert_eq!(err.code, "MERGED_TEXT_CHANGED");
-        assert!(!call(&engine, "nodes.get", json!({ "id": b }))["deletedAt"].is_null(), "nothing happened");
+        assert!(
+            !call(&engine, "nodes.get", json!({ "id": b }))["deletedAt"].is_null(),
+            "nothing happened"
+        );
 
         call(&engine, "nodes.restore", json!({ "id": b, "force": true }));
         assert!(call(&engine, "nodes.get", json!({ "id": b }))["deletedAt"].is_null());
-        assert_eq!(call(&engine, "nodes.get", json!({ "id": a }))["content"], edited, "the other scene is left alone");
+        assert_eq!(
+            call(&engine, "nodes.get", json!({ "id": a }))["content"],
+            edited,
+            "the other scene is left alone"
+        );
     }
 
     #[test]
@@ -2170,124 +2741,313 @@ mod tests {
         let (engine, _dir, book) = project();
         let scene = scene_id(&engine, &book);
         let whole = paragraphs(&["one two three", "four"]);
-        call(&engine, "nodes.update", json!({ "id": scene, "patch": { "content": whole } }));
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": scene, "patch": { "content": whole } }),
+        );
         // Cut inside the first paragraph.
-        let made = call(&engine, "nodes.split", json!({
-            "id": scene, "before": paragraphs(&["one tw"]), "after": paragraphs(&["o three", "four"]),
-        }));
+        let made = call(
+            &engine,
+            "nodes.split",
+            json!({
+                "id": scene, "before": paragraphs(&["one tw"]), "after": paragraphs(&["o three", "four"]),
+            }),
+        );
         // Both halves have history: the whole text before, and where the new one came from.
-        let history = call(&engine, "revisions.list", json!({ "kind": "node", "id": scene }));
+        let history = call(
+            &engine,
+            "revisions.list",
+            json!({ "kind": "node", "id": scene }),
+        );
         assert_eq!(history[0]["reason"], "split");
-        let started = call(&engine, "revisions.list", json!({ "kind": "node", "id": made["id"] }));
+        let started = call(
+            &engine,
+            "revisions.list",
+            json!({ "kind": "node", "id": made["id"] }),
+        );
         assert_eq!(started[0]["reason"], "split-off");
 
         call(&engine, "nodes.merge", json!({ "id": scene }));
-        assert_eq!(call(&engine, "nodes.get", json!({ "id": scene }))["content"], whole);
-        assert_eq!(call(&engine, "nodes.stats", json!({ "bookId": book }))["words"], 4);
+        assert_eq!(
+            call(&engine, "nodes.get", json!({ "id": scene }))["content"],
+            whole
+        );
+        assert_eq!(
+            call(&engine, "nodes.stats", json!({ "bookId": book }))["words"],
+            4
+        );
     }
 
     #[test]
     fn merging_halves_changed_since_the_split_keeps_every_word() {
         let (engine, _dir, book) = project();
         let scene = scene_id(&engine, &book);
-        call(&engine, "nodes.update", json!({ "id": scene, "patch": { "content": paragraphs(&["one two"]) } }));
-        let made = call(&engine, "nodes.split", json!({
-            "id": scene, "before": paragraphs(&["one"]), "after": paragraphs(&["two"]),
-        }));
-        call(&engine, "nodes.update", json!({ "id": made["id"], "patch": { "content": paragraphs(&["two more"]) } }));
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": scene, "patch": { "content": paragraphs(&["one two"]) } }),
+        );
+        let made = call(
+            &engine,
+            "nodes.split",
+            json!({
+                "id": scene, "before": paragraphs(&["one"]), "after": paragraphs(&["two"]),
+            }),
+        );
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": made["id"], "patch": { "content": paragraphs(&["two more"]) } }),
+        );
         call(&engine, "nodes.merge", json!({ "id": scene }));
-        assert_eq!(call(&engine, "nodes.get", json!({ "id": scene }))["content"], paragraphs(&["one", "two more"]));
+        assert_eq!(
+            call(&engine, "nodes.get", json!({ "id": scene }))["content"],
+            paragraphs(&["one", "two more"])
+        );
     }
 
     #[test]
     fn an_ai_synopsis_is_saved_to_history_first_and_can_be_restored() {
         let (engine, _dir, book) = project();
         let scene = scene_id(&engine, &book);
-        call(&engine, "nodes.update", json!({ "id": scene, "patch": { "synopsis": "Mine.", "content": doc("text") } }));
-        call(&engine, "nodes.update", json!({ "id": scene, "snapshot": "ai", "patch": { "synopsis": "The model's." } }));
-        let history = call(&engine, "revisions.list", json!({ "kind": "node", "id": scene }));
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": scene, "patch": { "synopsis": "Mine.", "content": doc("text") } }),
+        );
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": scene, "snapshot": "ai", "patch": { "synopsis": "The model's." } }),
+        );
+        let history = call(
+            &engine,
+            "revisions.list",
+            json!({ "kind": "node", "id": scene }),
+        );
         assert_eq!(history[0]["reason"], "ai");
-        call(&engine, "revisions.restore", json!({ "id": history[0]["id"] }));
-        assert_eq!(call(&engine, "nodes.get", json!({ "id": scene }))["synopsis"], "Mine.");
+        call(
+            &engine,
+            "revisions.restore",
+            json!({ "id": history[0]["id"] }),
+        );
+        assert_eq!(
+            call(&engine, "nodes.get", json!({ "id": scene }))["synopsis"],
+            "Mine."
+        );
     }
 
     #[test]
     fn location_and_cast_are_stored_and_reach_the_snapshot() {
         let (engine, _dir, book) = project();
         let scene = scene_id(&engine, &book);
-        let keep = call(&engine, "pages.create", json!({ "title": "The Keep", "pageType": "place" }));
-        let zed = call(&engine, "pages.create", json!({ "title": "Zed", "pageType": "character" }));
-        let aria = call(&engine, "pages.create", json!({ "title": "Aria", "pageType": "character" }));
+        let keep = call(
+            &engine,
+            "pages.create",
+            json!({ "title": "The Keep", "pageType": "place" }),
+        );
+        let zed = call(
+            &engine,
+            "pages.create",
+            json!({ "title": "Zed", "pageType": "character" }),
+        );
+        let aria = call(
+            &engine,
+            "pages.create",
+            json!({ "title": "Aria", "pageType": "character" }),
+        );
 
-        let meta = call(&engine, "nodes.update", json!({ "id": scene, "patch": { "locationPageId": keep["id"] } }));
+        let meta = call(
+            &engine,
+            "nodes.update",
+            json!({ "id": scene, "patch": { "locationPageId": keep["id"] } }),
+        );
         assert_eq!(meta["locationPageId"], keep["id"]);
-        call(&engine, "nodes.setCast", json!({ "id": scene, "pageIds": [zed["id"], aria["id"], aria["id"], "no-such-page"] }));
-        assert_eq!(call(&engine, "nodes.cast", json!({ "id": scene })), json!([aria["id"], zed["id"]]));
+        call(
+            &engine,
+            "nodes.setCast",
+            json!({ "id": scene, "pageIds": [zed["id"], aria["id"], aria["id"], "no-such-page"] }),
+        );
+        assert_eq!(
+            call(&engine, "nodes.cast", json!({ "id": scene })),
+            json!([aria["id"], zed["id"]])
+        );
 
         let snap = call(&engine, "snapshot.get", json!({}));
-        let node = snap["nodes"].as_array().unwrap().iter().find(|n| n["id"] == scene).unwrap();
+        let node = snap["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["id"] == scene)
+            .unwrap();
         assert_eq!(node["locationPageId"], keep["id"]);
         assert_eq!(node["castPageIds"], json!([aria["id"], zed["id"]]));
-        let chapter = snap["nodes"].as_array().unwrap().iter().find(|n| n["kind"] == "chapter").unwrap();
+        let chapter = snap["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["kind"] == "chapter")
+            .unwrap();
         assert_eq!(chapter["locationPageId"], Value::Null);
         assert_eq!(chapter["castPageIds"], json!([]));
 
         // A deleted page drops off the cast, and an empty string clears the location.
         call(&engine, "pages.delete", json!({ "id": zed["id"] }));
-        assert_eq!(call(&engine, "nodes.cast", json!({ "id": scene })), json!([aria["id"]]));
-        let meta = call(&engine, "nodes.update", json!({ "id": scene, "patch": { "locationPageId": "" } }));
+        assert_eq!(
+            call(&engine, "nodes.cast", json!({ "id": scene })),
+            json!([aria["id"]])
+        );
+        let meta = call(
+            &engine,
+            "nodes.update",
+            json!({ "id": scene, "patch": { "locationPageId": "" } }),
+        );
         assert_eq!(meta["locationPageId"], Value::Null);
         let tree = call(&engine, "nodes.tree", json!({ "bookId": book }));
-        let chapter_id = tree.as_array().unwrap().iter().find(|n| n["kind"] == "chapter").unwrap()["id"].clone();
-        assert_eq!(dispatch(&engine, "nodes.setCast", json!({ "id": chapter_id, "pageIds": [] })).unwrap_err().code, "INVALID");
+        let chapter_id = tree
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["kind"] == "chapter")
+            .unwrap()["id"]
+            .clone();
+        assert_eq!(
+            dispatch(
+                &engine,
+                "nodes.setCast",
+                json!({ "id": chapter_id, "pageIds": [] })
+            )
+            .unwrap_err()
+            .code,
+            "INVALID"
+        );
     }
 
     #[test]
     fn threads_can_be_managed_and_linked_to_scenes() {
         let (engine, _dir, book) = project();
         let scene = scene_id(&engine, &book);
-        let one = call(&engine, "threads.create", json!({ "name": " The heir ", "color": "success" }));
-        let two = call(&engine, "threads.create", json!({ "name": "The war", "description": "It spreads" }));
+        let one = call(
+            &engine,
+            "threads.create",
+            json!({ "name": " The heir ", "color": "success" }),
+        );
+        let two = call(
+            &engine,
+            "threads.create",
+            json!({ "name": "The war", "description": "It spreads" }),
+        );
         assert_eq!(one["name"], "The heir");
         assert_eq!(two["color"], "accent");
         assert_eq!(two["position"], 1);
-        assert_eq!(dispatch(&engine, "threads.create", json!({ "name": "  " })).unwrap_err().code, "INVALID");
+        assert_eq!(
+            dispatch(&engine, "threads.create", json!({ "name": "  " }))
+                .unwrap_err()
+                .code,
+            "INVALID"
+        );
 
-        call(&engine, "threads.update", json!({ "id": one["id"], "patch": { "name": "The true heir", "color": "warning" } }));
-        call(&engine, "threads.reorder", json!({ "ids": [two["id"], one["id"]] }));
+        call(
+            &engine,
+            "threads.update",
+            json!({ "id": one["id"], "patch": { "name": "The true heir", "color": "warning" } }),
+        );
+        call(
+            &engine,
+            "threads.reorder",
+            json!({ "ids": [two["id"], one["id"]] }),
+        );
         let list = call(&engine, "threads.list", json!({}));
         assert_eq!(list[0]["id"], two["id"]);
         assert_eq!(list[1]["name"], "The true heir");
         assert_eq!(list[1]["color"], "warning");
 
-        call(&engine, "threads.setLink", json!({ "nodeId": scene, "threadId": one["id"], "on": true }));
-        call(&engine, "threads.setLink", json!({ "nodeId": scene, "threadId": one["id"], "on": true }));
-        call(&engine, "threads.setLink", json!({ "nodeId": scene, "threadId": two["id"], "on": true }));
-        assert_eq!(call(&engine, "threads.links", json!({ "bookId": book })).as_array().unwrap().len(), 2);
-        call(&engine, "threads.setLink", json!({ "nodeId": scene, "threadId": two["id"], "on": false }));
-        assert_eq!(call(&engine, "threads.links", json!({ "bookId": book })).as_array().unwrap().len(), 1);
+        call(
+            &engine,
+            "threads.setLink",
+            json!({ "nodeId": scene, "threadId": one["id"], "on": true }),
+        );
+        call(
+            &engine,
+            "threads.setLink",
+            json!({ "nodeId": scene, "threadId": one["id"], "on": true }),
+        );
+        call(
+            &engine,
+            "threads.setLink",
+            json!({ "nodeId": scene, "threadId": two["id"], "on": true }),
+        );
+        assert_eq!(
+            call(&engine, "threads.links", json!({ "bookId": book }))
+                .as_array()
+                .unwrap()
+                .len(),
+            2
+        );
+        call(
+            &engine,
+            "threads.setLink",
+            json!({ "nodeId": scene, "threadId": two["id"], "on": false }),
+        );
+        assert_eq!(
+            call(&engine, "threads.links", json!({ "bookId": book }))
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
 
         // Deleting a thread takes its links, and a deleted scene's links stop showing.
-        call(&engine, "threads.setLink", json!({ "nodeId": scene, "threadId": two["id"], "on": true }));
+        call(
+            &engine,
+            "threads.setLink",
+            json!({ "nodeId": scene, "threadId": two["id"], "on": true }),
+        );
         call(&engine, "threads.delete", json!({ "id": one["id"] }));
         let links = call(&engine, "threads.links", json!({ "bookId": book }));
         assert_eq!(links.as_array().unwrap().len(), 1);
         assert_eq!(links[0]["threadId"], two["id"]);
         call(&engine, "nodes.delete", json!({ "id": scene }));
-        assert!(call(&engine, "threads.links", json!({ "bookId": book })).as_array().unwrap().is_empty());
+        assert!(call(&engine, "threads.links", json!({ "bookId": book }))
+            .as_array()
+            .unwrap()
+            .is_empty());
     }
 
     #[test]
     fn presence_lists_who_each_scene_names_and_casts() {
         let (engine, _dir, book) = project();
         let scene = scene_id(&engine, &book);
-        let aria = call(&engine, "pages.create", json!({ "title": "Aria Vale", "pageType": "character" }));
-        let tomas = call(&engine, "pages.create", json!({ "title": "Tomas Reed", "pageType": "character" }));
-        call(&engine, "nodes.update", json!({ "id": scene, "patch": { "content": doc("Aria Vale met Aria Vale.") } }));
-        call(&engine, "nodes.setCast", json!({ "id": scene, "pageIds": [tomas["id"]] }));
+        let aria = call(
+            &engine,
+            "pages.create",
+            json!({ "title": "Aria Vale", "pageType": "character" }),
+        );
+        let tomas = call(
+            &engine,
+            "pages.create",
+            json!({ "title": "Tomas Reed", "pageType": "character" }),
+        );
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": scene, "patch": { "content": doc("Aria Vale met Aria Vale.") } }),
+        );
+        call(
+            &engine,
+            "nodes.setCast",
+            json!({ "id": scene, "pageIds": [tomas["id"]] }),
+        );
         let found = call(&engine, "nodes.presence", json!({ "bookId": book }));
-        assert_eq!(found["mentions"], json!([{ "nodeId": scene, "pageId": aria["id"], "count": 2 }]));
-        assert_eq!(found["cast"], json!([{ "nodeId": scene, "pageId": tomas["id"] }]));
+        assert_eq!(
+            found["mentions"],
+            json!([{ "nodeId": scene, "pageId": aria["id"], "count": 2 }])
+        );
+        assert_eq!(
+            found["cast"],
+            json!([{ "nodeId": scene, "pageId": tomas["id"] }])
+        );
     }
 
     #[test]
@@ -2295,9 +3055,16 @@ mod tests {
         let (engine, _dir, book) = project();
         let scene = scene_id(&engine, &book);
         let page = call(&engine, "pages.create", json!({ "title": "Aria Vale" }));
-        call(&engine, "nodes.update", json!({ "id": scene, "patch": { "content": doc("Aria Vale rode out.") } }));
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": scene, "patch": { "content": doc("Aria Vale rode out.") } }),
+        );
         let scenes_naming_her = |engine: &Engine| {
-            call(engine, "pages.backlinks", json!({ "id": page["id"] }))["scenes"].as_array().unwrap().len()
+            call(engine, "pages.backlinks", json!({ "id": page["id"] }))["scenes"]
+                .as_array()
+                .unwrap()
+                .len()
         };
         assert_eq!(scenes_naming_her(&engine), 1);
 
@@ -2315,25 +3082,54 @@ mod tests {
     fn deleted_books_leave_search_and_return_on_restore() {
         let (engine, _dir, book) = project();
         let tree = call(&engine, "nodes.tree", json!({ "bookId": book }));
-        let scene = tree.as_array().unwrap().iter().find(|n| n["kind"] == "scene").unwrap().clone();
-        call(&engine, "nodes.update", json!({ "id": scene["id"], "patch": { "content": doc("quokka") } }));
+        let scene = tree
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["kind"] == "scene")
+            .unwrap()
+            .clone();
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": scene["id"], "patch": { "content": doc("quokka") } }),
+        );
         call(&engine, "books.delete", json!({ "id": book }));
-        assert!(call(&engine, "search.query", json!({ "q": "quokka" })).as_array().unwrap().is_empty());
+        assert!(call(&engine, "search.query", json!({ "q": "quokka" }))
+            .as_array()
+            .unwrap()
+            .is_empty());
         call(&engine, "books.restore", json!({ "id": book }));
-        assert_eq!(call(&engine, "search.query", json!({ "q": "quokka" })).as_array().unwrap().len(), 1);
+        assert_eq!(
+            call(&engine, "search.query", json!({ "q": "quokka" }))
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
     }
 
     fn is_live(engine: &Engine, id: &str) -> bool {
-        engine.read(|c| Ok(node_meta(c, id).is_ok_and(|n| n.deleted_at.is_none()))).unwrap()
+        engine
+            .read(|c| Ok(node_meta(c, id).is_ok_and(|n| n.deleted_at.is_none())))
+            .unwrap()
     }
 
     #[test]
     fn purging_a_trashed_scene_removes_it_its_history_and_merge_records() {
         let (engine, _dir, book) = project();
         let scene = scene_id(&engine, &book).as_str().unwrap().to_string();
-        call(&engine, "nodes.update", json!({ "id": scene, "patch": { "content": doc("quokka") }, "snapshot": "manual" }));
-        engine.write(|tx| set_meta_json(tx, &format!("{MERGED_KEY}{scene}"), &json!({ "into": "x" }))).unwrap();
-        engine.write(|tx| set_meta_json(tx, "splitFrom:other", &json!({ "from": scene }))).unwrap();
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": scene, "patch": { "content": doc("quokka") }, "snapshot": "manual" }),
+        );
+        engine
+            .write(|tx| set_meta_json(tx, &format!("{MERGED_KEY}{scene}"), &json!({ "into": "x" })))
+            .unwrap();
+        engine
+            .write(|tx| set_meta_json(tx, "splitFrom:other", &json!({ "from": scene })))
+            .unwrap();
         assert!(is_live(&engine, &scene));
         call(&engine, "nodes.delete", json!({ "id": scene }));
         call(&engine, "nodes.purge", json!({ "id": scene }));
@@ -2349,7 +3145,10 @@ mod tests {
             })
             .unwrap();
         assert_eq!(left, 0);
-        assert!(call(&engine, "nodes.trash", json!({ "bookId": book })).as_array().unwrap().is_empty());
+        assert!(call(&engine, "nodes.trash", json!({ "bookId": book }))
+            .as_array()
+            .unwrap()
+            .is_empty());
     }
 
     #[test]
@@ -2357,16 +3156,32 @@ mod tests {
         let (engine, _dir, book) = project();
         let scene = scene_id(&engine, &book).as_str().unwrap().to_string();
         let tree = call(&engine, "nodes.tree", json!({ "bookId": book }));
-        let chapter = tree.as_array().unwrap().iter().find(|n| n["kind"] == "chapter").unwrap()["id"].clone();
-        let gone = call(&engine, "nodes.create", json!({ "bookId": book, "parentId": chapter, "kind": "scene", "title": "Gone" }));
+        let chapter = tree
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["kind"] == "chapter")
+            .unwrap()["id"]
+            .clone();
+        let gone = call(
+            &engine,
+            "nodes.create",
+            json!({ "bookId": book, "parentId": chapter, "kind": "scene", "title": "Gone" }),
+        );
         assert!(handle_nodes(&engine, "purge", json!({ "id": gone["id"] })).is_err());
         call(&engine, "nodes.delete", json!({ "id": gone["id"] }));
         call(&engine, "nodes.delete", json!({ "id": chapter }));
         call(&engine, "nodes.emptyTrash", json!({ "bookId": book }));
-        assert!(call(&engine, "nodes.trash", json!({ "bookId": book })).as_array().unwrap().is_empty());
+        assert!(call(&engine, "nodes.trash", json!({ "bookId": book }))
+            .as_array()
+            .unwrap()
+            .is_empty());
         assert!(engine.read(|c| Ok(node_meta(c, &scene).is_err())).unwrap());
         let other = call(&engine, "books.create", json!({ "title": "Other" }));
-        let kept = scene_id(&engine, other["id"].as_str().unwrap()).as_str().unwrap().to_string();
+        let kept = scene_id(&engine, other["id"].as_str().unwrap())
+            .as_str()
+            .unwrap()
+            .to_string();
         assert!(is_live(&engine, &kept));
     }
 }

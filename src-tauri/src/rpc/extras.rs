@@ -14,7 +14,15 @@ use crate::engine::Engine;
 use crate::error::{AppError, AppResult};
 
 /// Infobox keys the timeline understands. Fields of kind `date` count under any key.
-const TIMELINE_KEYS: [&str; 7] = ["born", "died", "founded", "dissolved", "date", "start", "end"];
+const TIMELINE_KEYS: [&str; 7] = [
+    "born",
+    "died",
+    "founded",
+    "dissolved",
+    "date",
+    "start",
+    "end",
+];
 
 const MAX_KIND_CHARS: usize = 60;
 const MAX_WORD_CHARS: usize = 100;
@@ -85,7 +93,10 @@ fn timeline_fields(infobox: &Value) -> Vec<Value> {
             let value = field.get("value").and_then(Value::as_str).unwrap_or("");
             let holds_a_date = kind == "date" || TIMELINE_KEYS.contains(&key);
             // A change during the story can have a date, whatever the field holds.
-            let changes = field.get("changes").and_then(Value::as_array).is_some_and(|c| !c.is_empty());
+            let changes = field
+                .get("changes")
+                .and_then(Value::as_array)
+                .is_some_and(|c| !c.is_empty());
             changes || (holds_a_date && !value.trim().is_empty())
         })
         .cloned()
@@ -263,11 +274,7 @@ fn page_scope(conn: &Connection, page_id: &str) -> AppResult<Scope> {
     scope.pages.insert(page_id.to_string());
     let names = name_index(conn)?;
 
-    let mut keys = strings(
-        conn,
-        "SELECT title_key FROM pages WHERE id = ?1",
-        page_id,
-    )?;
+    let mut keys = strings(conn, "SELECT title_key FROM pages WHERE id = ?1", page_id)?;
     keys.extend(strings(
         conn,
         "SELECT alias_key FROM page_aliases WHERE page_id = ?1",
@@ -275,15 +282,21 @@ fn page_scope(conn: &Connection, page_id: &str) -> AppResult<Scope> {
     )?);
 
     {
-        let mut stmt = conn.prepare("SELECT source_kind, source_id FROM mentions WHERE page_id = ?1")?;
-        let rows = stmt.query_map([page_id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
+        let mut stmt =
+            conn.prepare("SELECT source_kind, source_id FROM mentions WHERE page_id = ?1")?;
+        let rows = stmt.query_map([page_id], |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+        })?;
         for row in rows {
             let (kind, id) = row?;
             scope.add_source(&kind, id);
         }
-        let mut stmt = conn.prepare("SELECT source_kind, source_id FROM links WHERE target_key = ?1")?;
+        let mut stmt =
+            conn.prepare("SELECT source_kind, source_id FROM links WHERE target_key = ?1")?;
         for key in &keys {
-            let rows = stmt.query_map([key], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
+            let rows = stmt.query_map([key], |r| {
+                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+            })?;
             for row in rows {
                 let (kind, id) = row?;
                 scope.add_source(&kind, id);
@@ -478,7 +491,9 @@ fn get_relationship(conn: &Connection, id: &str) -> AppResult<Value> {
 fn clean_kind(kind: &str) -> AppResult<String> {
     let cleaned = collapse(kind);
     if cleaned.is_empty() {
-        return Err(AppError::invalid("A relationship needs a kind, such as ally or parent of."));
+        return Err(AppError::invalid(
+            "A relationship needs a kind, such as ally or parent of.",
+        ));
     }
     if cleaned.chars().count() > MAX_KIND_CHARS {
         return Err(AppError::invalid("That relationship kind is too long."));
@@ -496,7 +511,9 @@ fn check_relationship(
     except: Option<&str>,
 ) -> AppResult<()> {
     if from == to {
-        return Err(AppError::invalid("A page cannot have a relationship with itself."));
+        return Err(AppError::invalid(
+            "A page cannot have a relationship with itself.",
+        ));
     }
     require_live_page(conn, from)?;
     require_live_page(conn, to)?;
@@ -599,9 +616,13 @@ fn pins_of(conn: &Connection, map_id: &str) -> AppResult<Vec<Value>> {
 }
 
 fn get_pin(conn: &Connection, id: &str) -> AppResult<Value> {
-    conn.query_row(&format!("{PIN_SELECT} WHERE pin.id = ?1"), [id], pin_from_row)
-        .optional()?
-        .ok_or_else(|| AppError::not_found("That pin"))
+    conn.query_row(
+        &format!("{PIN_SELECT} WHERE pin.id = ?1"),
+        [id],
+        pin_from_row,
+    )
+    .optional()?
+    .ok_or_else(|| AppError::not_found("That pin"))
 }
 
 fn clean_map_title(title: &str) -> AppResult<String> {
@@ -616,7 +637,9 @@ fn check_fraction(value: f64) -> AppResult<f64> {
     if (0.0..=1.0).contains(&value) {
         Ok(value)
     } else {
-        Err(AppError::invalid("A pin's position must be between 0 and 1."))
+        Err(AppError::invalid(
+            "A pin's position must be between 0 and 1.",
+        ))
     }
 }
 
@@ -864,7 +887,9 @@ pub fn handle(engine: &Engine, action: &str, params: Value) -> AppResult<Value> 
             let title = clean_map_title(&p.title)?;
             let map = engine.write(|tx| {
                 let asset: Option<String> = tx
-                    .query_row("SELECT id FROM assets WHERE id = ?1", [&p.asset_id], |r| r.get(0))
+                    .query_row("SELECT id FROM assets WHERE id = ?1", [&p.asset_id], |r| {
+                        r.get(0)
+                    })
                     .optional()?;
                 if asset.is_none() {
                     return Err(AppError::not_found("That image"));
@@ -1016,8 +1041,8 @@ pub fn handle(engine: &Engine, action: &str, params: Value) -> AppResult<Value> 
         }
         "pinDelete" => {
             let p: IdParam = parse(params)?;
-            let removed =
-                engine.write(|tx| Ok(tx.execute("DELETE FROM map_pins WHERE id = ?1", [&p.id])?))?;
+            let removed = engine
+                .write(|tx| Ok(tx.execute("DELETE FROM map_pins WHERE id = ?1", [&p.id])?))?;
             if removed == 0 {
                 return Err(AppError::not_found("That pin"));
             }
@@ -1091,7 +1116,9 @@ pub fn handle(engine: &Engine, action: &str, params: Value) -> AppResult<Value> 
             engine.notify("dictionary");
             ok(true)
         }
-        "relationKinds" | "relationKindSet" | "familyData" => family::handle(engine, action, params),
+        "relationKinds" | "relationKindSet" | "familyData" => {
+            family::handle(engine, action, params)
+        }
         _ => Err(unknown(&format!("extras.{action}"))),
     }
 }
@@ -1172,7 +1199,11 @@ mod tests {
         assert_eq!(free["label"], "Here be dragons");
         assert!(free["pageId"].is_null());
 
-        call(&engine, "extras.mapRename", json!({ "id": map, "title": "Old Vale" }));
+        call(
+            &engine,
+            "extras.mapRename",
+            json!({ "id": map, "title": "Old Vale" }),
+        );
         let listed = call(&engine, "extras.mapList", json!({}));
         assert_eq!(listed[0]["title"], "Old Vale");
         assert_eq!(listed[0]["pinCount"], 2);
@@ -1260,7 +1291,11 @@ mod tests {
         assert_eq!(appears[0]["pinId"], pin["id"]);
 
         let not_yet = dispatch(&engine, "extras.mapPurge", json!({ "id": map }));
-        assert_eq!(not_yet.unwrap_err().code, "INVALID", "purge needs the trash first");
+        assert_eq!(
+            not_yet.unwrap_err().code,
+            "INVALID",
+            "purge needs the trash first"
+        );
 
         call(&engine, "extras.mapDelete", json!({ "id": map }));
         assert_eq!(list_len(&call(&engine, "extras.mapList", json!({}))), 0);
@@ -1286,7 +1321,9 @@ mod tests {
         call(&engine, "extras.mapDelete", json!({ "id": map }));
         call(&engine, "extras.mapPurge", json!({ "id": map }));
         assert_eq!(
-            dispatch(&engine, "extras.mapGet", json!({ "id": map })).unwrap_err().code,
+            dispatch(&engine, "extras.mapGet", json!({ "id": map }))
+                .unwrap_err()
+                .code,
             "NOT_FOUND"
         );
         assert_eq!(
@@ -1358,9 +1395,15 @@ mod tests {
         // In the trash: hidden, but ready to come back.
         call(&engine, "pages.delete", json!({ "id": aria }));
         let pins = call(&engine, "extras.mapGet", json!({ "id": map }))["pins"].clone();
-        assert!(pins[0]["pageTitle"].is_null(), "no title for a trashed page");
+        assert!(
+            pins[0]["pageTitle"].is_null(),
+            "no title for a trashed page"
+        );
         assert_eq!(pins[0]["pageId"], aria, "the link is kept for a restore");
-        assert_eq!(list_len(&call(&engine, "extras.relationshipList", json!({}))), 0);
+        assert_eq!(
+            list_len(&call(&engine, "extras.relationshipList", json!({}))),
+            0
+        );
         let graph = call(&engine, "extras.graphData", json!({}));
         assert_eq!(list_len(&graph["relationships"]), 0);
         let blocked = dispatch(
@@ -1374,7 +1417,11 @@ mod tests {
         let pins = call(&engine, "extras.mapGet", json!({ "id": map }))["pins"].clone();
         assert_eq!(pins[0]["pageTitle"], "Aria");
         assert_eq!(
-            call(&engine, "extras.relationshipList", json!({ "pageId": aria }))[0]["id"],
+            call(
+                &engine,
+                "extras.relationshipList",
+                json!({ "pageId": aria })
+            )[0]["id"],
             rel["id"]
         );
 
@@ -1389,7 +1436,10 @@ mod tests {
         assert_eq!(pins[0]["x"], 0.3);
         assert_eq!(pins[1]["id"], named["id"]);
         assert_eq!(pins[1]["label"], "Aria's camp", "keeps its own label");
-        assert_eq!(list_len(&call(&engine, "extras.relationshipList", json!({}))), 0);
+        assert_eq!(
+            list_len(&call(&engine, "extras.relationshipList", json!({}))),
+            0
+        );
         let rows: i64 = engine
             .read(|c| Ok(c.query_row("SELECT COUNT(*) FROM relationships", [], |r| r.get(0))?))
             .unwrap();
@@ -1415,11 +1465,19 @@ mod tests {
         assert_eq!(rel["toTitle"], "Bran");
 
         for page_id in [&a, &b] {
-            let list = call(&engine, "extras.relationshipList", json!({ "pageId": page_id }));
+            let list = call(
+                &engine,
+                "extras.relationshipList",
+                json!({ "pageId": page_id }),
+            );
             assert_eq!(list[0]["id"], rel["id"], "either end lists it");
         }
         assert_eq!(
-            list_len(&call(&engine, "extras.relationshipList", json!({ "pageId": c }))),
+            list_len(&call(
+                &engine,
+                "extras.relationshipList",
+                json!({ "pageId": c })
+            )),
             0
         );
 
@@ -1432,9 +1490,20 @@ mod tests {
         assert_eq!(edited["toTitle"], "Cara");
         assert_eq!(edited["note"], "Adopted.", "untouched fields stay");
 
-        call(&engine, "extras.relationshipDelete", json!({ "id": rel["id"] }));
-        assert_eq!(list_len(&call(&engine, "extras.relationshipList", json!({}))), 0);
-        let again = dispatch(&engine, "extras.relationshipDelete", json!({ "id": rel["id"] }));
+        call(
+            &engine,
+            "extras.relationshipDelete",
+            json!({ "id": rel["id"] }),
+        );
+        assert_eq!(
+            list_len(&call(&engine, "extras.relationshipList", json!({}))),
+            0
+        );
+        let again = dispatch(
+            &engine,
+            "extras.relationshipDelete",
+            json!({ "id": rel["id"] }),
+        );
         assert_eq!(again.unwrap_err().code, "NOT_FOUND");
     }
 
@@ -1452,7 +1521,10 @@ mod tests {
         };
         assert_eq!(add(&a, &a, "ally").unwrap_err().code, "INVALID");
         assert_eq!(add(&a, &b, "  ").unwrap_err().code, "INVALID");
-        assert_eq!(add(&a, &"nope".to_string(), "ally").unwrap_err().code, "NOT_FOUND");
+        assert_eq!(
+            add(&a, &"nope".to_string(), "ally").unwrap_err().code,
+            "NOT_FOUND"
+        );
 
         add(&a, &b, "ally").unwrap();
         assert_eq!(add(&a, &b, "Ally").unwrap_err().code, "EXISTS");
@@ -1533,9 +1605,7 @@ mod tests {
     #[test]
     fn timeline_data_reads_dates_and_scenes_in_reading_order() {
         let (engine, _dir) = project();
-        let field = |key: &str, kind: &str, value: &str| {
-            json!({ "key": key, "label": key, "kind": kind, "value": value })
-        };
+        let field = |key: &str, kind: &str, value: &str| json!({ "key": key, "label": key, "kind": kind, "value": value });
         let hero = call(
             &engine,
             "pages.create",
@@ -1554,7 +1624,11 @@ mod tests {
             ]}}),
         );
         call(&engine, "pages.create", json!({ "title": "Plain page" }));
-        call(&engine, "pages.create", json!({ "title": "Undated battle", "pageType": "event" }));
+        call(
+            &engine,
+            "pages.create",
+            json!({ "title": "Undated battle", "pageType": "event" }),
+        );
 
         let books = call(&engine, "books.list", json!({}));
         let book = books[0]["id"].clone();
@@ -1611,8 +1685,15 @@ mod tests {
         assert_eq!(list_len(&pages[2]["fields"]), 0);
 
         let scenes = data["scenes"].as_array().unwrap();
-        let names: Vec<&str> = scenes.iter().map(|s| s["title"].as_str().unwrap()).collect();
-        assert_eq!(names, ["Earlier", "Later"], "reading order, not creation order");
+        let names: Vec<&str> = scenes
+            .iter()
+            .map(|s| s["title"].as_str().unwrap())
+            .collect();
+        assert_eq!(
+            names,
+            ["Earlier", "Later"],
+            "reading order, not creation order"
+        );
         assert_eq!(scenes[0]["chapterTitle"], "Chapter 1");
         assert_eq!(scenes[1]["chapterTitle"], "Chapter 2");
         assert_eq!(scenes[0]["bookTitle"], "Book One");
@@ -1717,37 +1798,74 @@ mod tests {
     fn the_dictionary_stores_one_copy_of_each_word_and_survives_reopening() {
         let (engine, _host, dir) = Engine::for_test();
         call(&engine, "project.new", json!({ "name": "D" }));
-        assert_eq!(list_len(&call(&engine, "extras.dictionaryList", json!({}))), 0);
+        assert_eq!(
+            list_len(&call(&engine, "extras.dictionaryList", json!({}))),
+            0
+        );
 
-        call(&engine, "extras.dictionaryAdd", json!({ "word": " Zephyrine " }));
-        call(&engine, "extras.dictionaryAdd", json!({ "word": "zephyrine" }));
-        call(&engine, "extras.dictionaryAdd", json!({ "word": "Kel\u{2019}Thuzad" }));
+        call(
+            &engine,
+            "extras.dictionaryAdd",
+            json!({ "word": " Zephyrine " }),
+        );
+        call(
+            &engine,
+            "extras.dictionaryAdd",
+            json!({ "word": "zephyrine" }),
+        );
+        call(
+            &engine,
+            "extras.dictionaryAdd",
+            json!({ "word": "Kel\u{2019}Thuzad" }),
+        );
         let words = call(&engine, "extras.dictionaryList", json!({}));
         assert_eq!(words, json!(["Kel'Thuzad", "zephyrine"]));
 
-        let two = dispatch(&engine, "extras.dictionaryAdd", json!({ "word": "two words" }));
+        let two = dispatch(
+            &engine,
+            "extras.dictionaryAdd",
+            json!({ "word": "two words" }),
+        );
         assert_eq!(two.unwrap_err().code, "INVALID");
         let none = dispatch(&engine, "extras.dictionaryAdd", json!({ "word": "  " }));
         assert_eq!(none.unwrap_err().code, "INVALID");
 
-        call(&engine, "extras.dictionaryRemove", json!({ "word": "KEL'THUZAD" }));
-        assert_eq!(call(&engine, "extras.dictionaryList", json!({})), json!(["zephyrine"]));
+        call(
+            &engine,
+            "extras.dictionaryRemove",
+            json!({ "word": "KEL'THUZAD" }),
+        );
+        assert_eq!(
+            call(&engine, "extras.dictionaryList", json!({})),
+            json!(["zephyrine"])
+        );
         // Removing what is not there is not an error.
-        call(&engine, "extras.dictionaryRemove", json!({ "word": "absent" }));
+        call(
+            &engine,
+            "extras.dictionaryRemove",
+            json!({ "word": "absent" }),
+        );
 
         let target = dir.0.join("d.lorecraft");
         engine.allow_path(&target);
         call(&engine, "project.saveAs", json!({ "path": target }));
         call(&engine, "project.close", json!({}));
         call(&engine, "project.open", json!({ "path": target }));
-        assert_eq!(call(&engine, "extras.dictionaryList", json!({})), json!(["zephyrine"]));
+        assert_eq!(
+            call(&engine, "extras.dictionaryList", json!({})),
+            json!(["zephyrine"])
+        );
     }
 
     #[test]
     fn dictionary_changes_are_announced_under_their_own_name() {
         let (engine, host, _dir) = Engine::for_test();
         call(&engine, "project.new", json!({ "name": "D" }));
-        call(&engine, "extras.dictionaryAdd", json!({ "word": "mithril" }));
+        call(
+            &engine,
+            "extras.dictionaryAdd",
+            json!({ "word": "mithril" }),
+        );
         let events = host.events.lock().unwrap();
         assert!(events
             .iter()

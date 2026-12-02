@@ -82,15 +82,24 @@ pub struct Sniffed {
 }
 
 const fn image(mime: &'static str) -> Option<Sniffed> {
-    Some(Sniffed { mime, kind: "image" })
+    Some(Sniffed {
+        mime,
+        kind: "image",
+    })
 }
 
 const fn video(mime: &'static str) -> Option<Sniffed> {
-    Some(Sniffed { mime, kind: "video" })
+    Some(Sniffed {
+        mime,
+        kind: "video",
+    })
 }
 
 const fn audio(mime: &'static str) -> Option<Sniffed> {
-    Some(Sniffed { mime, kind: "audio" })
+    Some(Sniffed {
+        mime,
+        kind: "audio",
+    })
 }
 
 /// The largest file of a kind, or None when only the disk limits it.
@@ -153,11 +162,16 @@ pub fn sniff(bytes: &[u8]) -> Option<Sniffed> {
         };
     }
     if head.starts_with(b"%PDF-") {
-        return Some(Sniffed { mime: "application/pdf", kind: "pdf" });
+        return Some(Sniffed {
+            mime: "application/pdf",
+            kind: "pdf",
+        });
     }
     if head.starts_with(b"OggS") {
         // Ogg holds sound or pictures. A Theora stream makes it a video.
-        let sound = [&b"OpusHead"[..], b"\x01vorbis", b"\x7fFLAC"].iter().any(|n| contains(head, n));
+        let sound = [&b"OpusHead"[..], b"\x01vorbis", b"\x7fFLAC"]
+            .iter()
+            .any(|n| contains(head, n));
         return if sound && !contains(head, b"\x80theora") {
             audio("audio/ogg")
         } else {
@@ -187,7 +201,9 @@ pub fn sniff(bytes: &[u8]) -> Option<Sniffed> {
         return sniff_iso_media(head);
     }
     // QuickTime files older than the `ftyp` box start straight with one of these.
-    if head.len() >= 8 && [&b"moov"[..], b"mdat", b"wide", b"free", b"skip", b"pnot"].contains(&&head[4..8]) {
+    if head.len() >= 8
+        && [&b"moov"[..], b"mdat", b"wide", b"free", b"skip", b"pnot"].contains(&&head[4..8])
+    {
         return video("video/quicktime");
     }
     None
@@ -203,7 +219,7 @@ fn sniff_iso_media(head: &[u8]) -> Option<Sniffed> {
     let end = declared.clamp(16, head.len().max(16)).min(head.len());
     let major = &head[8..12];
     let brands = head.get(16..end).unwrap_or(&[]);
-    let has = |brand: &[u8]| major == brand || brands.chunks_exact(4).any(|b| b == brand);
+    let has = |brand: &[u8]| major == brand || brands.as_chunks::<4>().0.iter().any(|b| b == brand);
     if has(b"avif") || has(b"avis") {
         return image("image/avif");
     }
@@ -222,16 +238,23 @@ fn sniff_iso_media(head: &[u8]) -> Option<Sniffed> {
 /// The kind a browser's reported type implies. `Ok(None)` when it says nothing useful,
 /// `Err` when it names something we refuse.
 fn reported_kind(reported: &str) -> Result<Option<&'static str>, ()> {
-    let name = reported.split(';').next().unwrap_or("").trim().to_ascii_lowercase();
+    let name = reported
+        .split(';')
+        .next()
+        .unwrap_or("")
+        .trim()
+        .to_ascii_lowercase();
     match name.as_str() {
         // Browsers call any `.ogg` sound, whatever it holds, so the bytes decide.
         "" | "application/octet-stream" | "audio/ogg" | "application/ogg" => Ok(None),
         "image/png" | "image/jpeg" | "image/gif" | "image/webp" | "image/avif" => Ok(Some("image")),
         // Browsers report `.ogg` as audio and `.m4v` under its own name.
-        "video/mp4" | "video/x-m4v" | "video/webm" | "video/quicktime" | "video/ogg" => Ok(Some("video")),
+        "video/mp4" | "video/x-m4v" | "video/webm" | "video/quicktime" | "video/ogg" => {
+            Ok(Some("video"))
+        }
         "audio/mpeg" | "audio/mp3" | "audio/mp4" | "audio/x-m4a" | "audio/m4a" | "audio/aac"
-        | "audio/x-aac" | "audio/aacp" | "audio/opus" | "audio/wav" | "audio/x-wav" | "audio/wave"
-        | "audio/vnd.wave" | "audio/flac" | "audio/x-flac" => Ok(Some("audio")),
+        | "audio/x-aac" | "audio/aacp" | "audio/opus" | "audio/wav" | "audio/x-wav"
+        | "audio/wave" | "audio/vnd.wave" | "audio/flac" | "audio/x-flac" => Ok(Some("audio")),
         "application/pdf" => Ok(Some("pdf")),
         _ => Err(()),
     }
@@ -330,10 +353,9 @@ pub struct AssetInfo {
 
 fn info_of(engine: &Engine, row: AssetRow) -> AssetInfo {
     let linked = row.external_path.is_some();
-    let missing = row
-        .external_path
-        .as_deref()
-        .is_some_and(|path| !may_read_linked(engine, Path::new(path)) || !Path::new(path).is_file());
+    let missing = row.external_path.as_deref().is_some_and(|path| {
+        !may_read_linked(engine, Path::new(path)) || !Path::new(path).is_file()
+    });
     AssetInfo {
         id: row.id,
         name: row.name,
@@ -368,12 +390,7 @@ pub fn read_connection(engine: &Engine) -> AppResult<Connection> {
 // Uploading
 // ---------------------------------------------------------------------------
 
-fn upload_begin(
-    engine: &Engine,
-    name: &str,
-    reported: &str,
-    size: u64,
-) -> AppResult<Value> {
+fn upload_begin(engine: &Engine, name: &str, reported: &str, size: u64) -> AppResult<Value> {
     let kind = reported_kind(reported)
         .map_err(|()| refused(&format!("{reported} files cannot be embedded.")))?;
     if size == 0 {
@@ -390,7 +407,14 @@ fn upload_begin(
         tx.execute(
             "INSERT INTO assets (id, name, mime, size, chunk_size, created_at)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-            params![id, name, reported, size as i64, CHUNK_SIZE as i64, db::now()],
+            params![
+                id,
+                name,
+                reported,
+                size as i64,
+                CHUNK_SIZE as i64,
+                db::now()
+            ],
         )?;
         Ok(())
     })?;
@@ -425,7 +449,10 @@ pub fn upload_chunk(engine: &Engine, id: &str, index: u64, bytes: &[u8]) -> AppR
             }
         } else {
             let found = sniff(bytes).ok_or_else(|| {
-                refused(&format!("The contents of {} are not a supported type.", row.name))
+                refused(&format!(
+                    "The contents of {} are not a supported type.",
+                    row.name
+                ))
             })?;
             match reported_kind(&row.mime) {
                 Ok(Some(kind)) if kind != found.kind => {
@@ -532,7 +559,11 @@ fn upload_finish(engine: &Engine, p: FinishParams) -> AppResult<Value> {
             engine.check_allowed(path)?;
             hash_file(path)?
         }
-        (None, None) => return Err(AppError::invalid("An upload needs a hash to check against.")),
+        (None, None) => {
+            return Err(AppError::invalid(
+                "An upload needs a hash to check against.",
+            ))
+        }
     };
 
     let actual = (|| -> AppResult<(u64, AssetRow, String)> {
@@ -552,14 +583,20 @@ fn upload_finish(engine: &Engine, p: FinishParams) -> AppResult<Value> {
         discard_upload(engine, &p.id)?;
         return Err(AppError::new(
             "UPLOAD_INCOMPLETE",
-            format!("Only {total} of {} bytes of {} arrived.", row.size, row.name),
+            format!(
+                "Only {total} of {} bytes of {} arrived.",
+                row.size, row.name
+            ),
         ));
     }
     if stored_hash != expected {
         discard_upload(engine, &p.id)?;
         return Err(AppError::new(
             "HASH_MISMATCH",
-            format!("{} did not arrive intact. Please try adding it again.", row.name),
+            format!(
+                "{} did not arrive intact. Please try adding it again.",
+                row.name
+            ),
         ));
     }
 
@@ -726,7 +763,11 @@ fn relink_file(engine: &Engine, id: &str, path: &Path) -> AppResult<AssetInfo> {
 // ---------------------------------------------------------------------------
 
 enum Source {
-    Stored { conn: Connection, id: String, chunk_size: u64 },
+    Stored {
+        conn: Connection,
+        id: String,
+        chunk_size: u64,
+    },
     Linked(PathBuf),
 }
 
@@ -750,7 +791,12 @@ impl ReadableAsset {
         }
         if let Some(path) = row.external_path {
             let path = PathBuf::from(path);
-            let missing = || AppError::new("FILE_MISSING", format!("{} cannot be found.", path.display()));
+            let missing = || {
+                AppError::new(
+                    "FILE_MISSING",
+                    format!("{} cannot be found.", path.display()),
+                )
+            };
             if !may_read_linked(engine, &path) {
                 return Err(missing());
             }
@@ -769,7 +815,9 @@ impl ReadableAsset {
         // A project file can come from someone else, and these numbers decide how ranges
         // are worked out. Ones no upload or import writes would only overflow or crawl.
         if row.size < 0 || !STORED_CHUNK_SIZES.contains(&row.chunk_size) {
-            return Err(refused("That picture or video is damaged, so it cannot be shown."));
+            return Err(refused(
+                "That picture or video is damaged, so it cannot be shown.",
+            ));
         }
         Ok(Self {
             mime: row.mime,
@@ -804,7 +852,11 @@ impl ReadableAsset {
                 file.take(length as u64).read_to_end(&mut out)?;
                 Ok(out)
             }
-            Source::Stored { conn, id, chunk_size } => {
+            Source::Stored {
+                conn,
+                id,
+                chunk_size,
+            } => {
                 let mut stmt = conn.prepare_cached(
                     "SELECT substr(bytes, ?1, ?2) FROM asset_chunks WHERE asset_id = ?3 AND idx = ?4",
                 )?;
@@ -865,7 +917,8 @@ fn referenced_ids(conn: &Connection, ids: &[String]) -> AppResult<HashSet<String
         let quoted = format!("\"{}\"", table.replace('"', "\"\""));
         let columns: Vec<String> = {
             let mut stmt = conn.prepare(&format!("PRAGMA table_info({quoted})"))?;
-            let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(1)?, r.get::<_, String>(2)?)))?;
+            let rows =
+                stmt.query_map([], |r| Ok((r.get::<_, String>(1)?, r.get::<_, String>(2)?)))?;
             rows.filter_map(Result::ok)
                 .filter(|(_, kind)| kind.is_empty() || kind.eq_ignore_ascii_case("text"))
                 .map(|(name, _)| format!("\"{}\"", name.replace('"', "\"\"")))
@@ -947,7 +1000,11 @@ fn remove_unused(engine: &Engine, ids: &[String]) -> AppResult<Value> {
                 return Ok(None);
             }
             tx.execute("DELETE FROM assets WHERE id = ?1", [id])?;
-            Ok(Some(if row.external_path.is_some() { 0 } else { row.size }))
+            Ok(Some(if row.external_path.is_some() {
+                0
+            } else {
+                row.size
+            }))
         })?;
         if let Some(size) = size {
             removed += 1;
@@ -1040,7 +1097,12 @@ fn visit_assets(node: &Value, figure: Option<&Value>, visit: &mut dyn FnMut(&str
         return;
     }
     let figure = if kind == "figure" { Some(node) } else { figure };
-    for child in node.get("content").and_then(Value::as_array).into_iter().flatten() {
+    for child in node
+        .get("content")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
         visit_assets(child, figure, visit);
     }
 }
@@ -1067,7 +1129,11 @@ fn note_document(doc: &Value, shown: &mut HashMap<String, Shown>) {
             let caption = figure
                 .get("content")
                 .and_then(Value::as_array)
-                .and_then(|children| children.iter().find(|c| c.get("type").and_then(Value::as_str) == Some("figcaption")));
+                .and_then(|children| {
+                    children
+                        .iter()
+                        .find(|c| c.get("type").and_then(Value::as_str) == Some("figcaption"))
+                });
             entry.label = caption.map(text_of).unwrap_or_default();
         }
         if entry.description.is_empty() {
@@ -1111,7 +1177,8 @@ fn scan_documents(conn: &Connection) -> AppResult<HashMap<String, Shown>> {
             note_document(&parse_doc(row.get(0)?), &mut shown);
         }
     }
-    let mut stmt = conn.prepare("SELECT asset_id FROM maps WHERE deleted_at IS NULL AND asset_id IS NOT NULL")?;
+    let mut stmt = conn
+        .prepare("SELECT asset_id FROM maps WHERE deleted_at IS NULL AND asset_id IS NOT NULL")?;
     let mut rows = stmt.query([])?;
     while let Some(row) = rows.next()? {
         shown.entry(row.get(0)?).or_default().uses += 1;
@@ -1291,7 +1358,9 @@ impl AssetBody {
                 let mut index = 0i64;
                 loop {
                     buffer.clear();
-                    (&mut file).take(CHUNK_SIZE as u64).read_to_end(&mut buffer)?;
+                    (&mut file)
+                        .take(CHUNK_SIZE as u64)
+                        .read_to_end(&mut buffer)?;
                     if buffer.is_empty() {
                         return Ok(());
                     }
@@ -1318,12 +1387,19 @@ pub fn accepted_types() -> String {
 /// What an imported file really is, or why it will not do, as the end of a sentence
 /// that starts with its name.
 pub fn check_body(declared: &str, body: &AssetBody) -> Result<Sniffed, String> {
-    let head = body.head().map_err(|e| format!("could not be read: {}", e.message))?;
+    let head = body
+        .head()
+        .map_err(|e| format!("could not be read: {}", e.message))?;
     let found = sniff(&head).ok_or("is not really a supported picture, video, sound or PDF")?;
     if matches!(reported_kind(declared), Ok(Some(kind)) if kind != found.kind) {
-        return Err(format!("says it is a {declared} but its contents are a {}", found.mime));
+        return Err(format!(
+            "says it is a {declared} but its contents are a {}",
+            found.mime
+        ));
     }
-    let size = body.size().map_err(|e| format!("could not be read: {}", e.message))?;
+    let size = body
+        .size()
+        .map_err(|e| format!("could not be read: {}", e.message))?;
     if size == 0 {
         return Err("is empty".to_string());
     }
@@ -1414,7 +1490,11 @@ fn copy_for_opening(engine: &Engine, id: &str) -> AppResult<PathBuf> {
         _ => return Err(refused("Only PDF and sound files open in another program.")),
     };
     // Ids are UUIDs, but this name becomes a path, so check.
-    if !info.id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+    if !info
+        .id
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '-')
+    {
         return Err(AppError::invalid("That id is not valid."));
     }
     let asset = ReadableAsset::open(engine, id)?;
@@ -1498,8 +1578,9 @@ pub fn handle(engine: &Engine, action: &str, params: Value) -> AppResult<Value> 
         "inspectPath" => {
             let p: PathParam = parse(params)?;
             engine.check_allowed(&p.path)?;
-            let found = sniff(&read_head(&p.path)?)
-                .ok_or_else(|| refused(&format!("{} is not a supported type.", file_name(&p.path))))?;
+            let found = sniff(&read_head(&p.path)?).ok_or_else(|| {
+                refused(&format!("{} is not a supported type.", file_name(&p.path)))
+            })?;
             ok(json!({
                 "name": file_name(&p.path),
                 "size": fs::metadata(&p.path)?.len(),
@@ -1622,10 +1703,7 @@ pub fn handle(engine: &Engine, action: &str, params: Value) -> AppResult<Value> 
             if !paths::is_e2e() {
                 return Err(unknown("media.e2eOpened"));
             }
-            ok(E2E_OPENED
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .clone())
+            ok(E2E_OPENED.lock().unwrap_or_else(|e| e.into_inner()).clone())
         }
         _ => Err(unknown(&format!("media.{action}"))),
     }
@@ -1703,10 +1781,16 @@ mod tests {
     use crate::session::Session;
 
     fn count(engine: &Engine, sql: &str) -> i64 {
-        engine.read(|c| Ok(c.query_row(sql, [], |r| r.get(0))?)).unwrap()
+        engine
+            .read(|c| Ok(c.query_row(sql, [], |r| r.get(0))?))
+            .unwrap()
     }
 
-    fn new_project() -> (std::sync::Arc<Engine>, std::sync::Arc<crate::engine::TestHost>, crate::engine::TestDir) {
+    fn new_project() -> (
+        std::sync::Arc<Engine>,
+        std::sync::Arc<crate::engine::TestHost>,
+        crate::engine::TestDir,
+    ) {
         let (engine, host, dir) = Engine::for_test();
         call(&engine, "project.new", json!({}));
         (engine, host, dir)
@@ -1747,8 +1831,16 @@ mod tests {
         assert_eq!(mime(&webm_bytes(40)), Some("video/webm"));
         assert_eq!(mime(b"OggS\0\x02\0\0\0\0"), Some("video/ogg"));
 
-        assert_eq!(mime(&ftyp(b"heic", b"mif1")), None, "HEIC is not on the list");
-        assert_eq!(mime(&ftyp(b"M4P ", b"isom")), None, "protected audio is not on the list");
+        assert_eq!(
+            mime(&ftyp(b"heic", b"mif1")),
+            None,
+            "HEIC is not on the list"
+        );
+        assert_eq!(
+            mime(&ftyp(b"M4P ", b"isom")),
+            None,
+            "protected audio is not on the list"
+        );
         assert_eq!(mime(&ftyp(b"3gp4", b"isom")), None);
         let mut matroska = vec![0x1A, 0x45, 0xDF, 0xA3, 0x9F, 0x42, 0x82, 0x88];
         matroska.extend_from_slice(b"matroska");
@@ -1762,20 +1854,41 @@ mod tests {
     #[test]
     fn sniffing_recognizes_sound_and_pdf() {
         let kind = |bytes: &[u8]| sniff(bytes).map(|s| (s.mime, s.kind));
-        assert_eq!(kind(b"%PDF-1.7\n%\xE2\xE3"), Some(("application/pdf", "pdf")));
+        assert_eq!(
+            kind(b"%PDF-1.7\n%\xE2\xE3"),
+            Some(("application/pdf", "pdf"))
+        );
         assert_eq!(kind(b"ID3\x04\0\0\0\0\0\0"), Some(("audio/mpeg", "audio")));
-        assert_eq!(kind(&[0xFF, 0xFB, 0x90, 0x64]), Some(("audio/mpeg", "audio")));
-        assert_eq!(kind(&[0xFF, 0xF1, 0x50, 0x80]), Some(("audio/aac", "audio")));
+        assert_eq!(
+            kind(&[0xFF, 0xFB, 0x90, 0x64]),
+            Some(("audio/mpeg", "audio"))
+        );
+        assert_eq!(
+            kind(&[0xFF, 0xF1, 0x50, 0x80]),
+            Some(("audio/aac", "audio"))
+        );
         assert_eq!(kind(b"RIFF\0\0\0\0WAVEfmt "), Some(("audio/wav", "audio")));
         assert_eq!(kind(b"fLaC\0\0\0\x22"), Some(("audio/flac", "audio")));
-        assert_eq!(kind(b"OggS\0\x02\0\0\0\0\0\0\0\0OpusHead"), Some(("audio/ogg", "audio")));
-        assert_eq!(kind(b"OggS\0\x02\0\0\x01vorbis"), Some(("audio/ogg", "audio")));
-        assert_eq!(kind(b"OggS\0\x02\0\0\x80theora..\x01vorbis"), Some(("video/ogg", "video")));
+        assert_eq!(
+            kind(b"OggS\0\x02\0\0\0\0\0\0\0\0OpusHead"),
+            Some(("audio/ogg", "audio"))
+        );
+        assert_eq!(
+            kind(b"OggS\0\x02\0\0\x01vorbis"),
+            Some(("audio/ogg", "audio"))
+        );
+        assert_eq!(
+            kind(b"OggS\0\x02\0\0\x80theora..\x01vorbis"),
+            Some(("video/ogg", "video"))
+        );
         let mut m4a = vec![0, 0, 0, 20];
         m4a.extend_from_slice(b"ftypM4A \0\0\0\0isom");
         assert_eq!(kind(&m4a), Some(("audio/mp4", "audio")));
         // JPEG's marker is not mistaken for an MPEG frame.
-        assert_eq!(kind(&[0xFF, 0xD8, 0xFF, 0xE0]), Some(("image/jpeg", "image")));
+        assert_eq!(
+            kind(&[0xFF, 0xD8, 0xFF, 0xE0]),
+            Some(("image/jpeg", "image"))
+        );
         assert_eq!(kind(&[0xFF, 0x00, 0x00]), None);
         assert_eq!(kind(b"MThd\0\0\0\x06"), None, "MIDI is not on the list");
     }
@@ -1794,7 +1907,10 @@ mod tests {
         assert_eq!(asset["kind"], "audio");
         // `.ogg` reported as sound but holding a video is still a video.
         let ogg = b"OggS\0\x02\0\0\0\0\0\0\0\0\x80theora".to_vec();
-        assert_eq!(upload(&engine, "clip.ogg", "audio/ogg", &ogg)["kind"], "video");
+        assert_eq!(
+            upload(&engine, "clip.ogg", "audio/ogg", &ogg)["kind"],
+            "video"
+        );
 
         let too_big = dispatch(
             &engine,
@@ -1824,11 +1940,17 @@ mod tests {
         let (engine, _host, _dir) = new_project();
         let mut pdf = b"%PDF-1.4\n".to_vec();
         pdf.resize(500, b'x');
-        let id = upload(&engine, "map.pdf", "application/pdf", &pdf)["id"].as_str().unwrap().to_string();
+        let id = upload(&engine, "map.pdf", "application/pdf", &pdf)["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
         let path = copy_for_opening(&engine, &id).unwrap();
         assert_eq!(path.extension().unwrap(), "pdf");
         assert_eq!(fs::read(&path).unwrap(), pdf);
-        assert_eq!(call(&engine, "media.open", json!({ "id": id })), json!(true));
+        assert_eq!(
+            call(&engine, "media.open", json!({ "id": id })),
+            json!(true)
+        );
         let png = upload(&engine, "a.png", "image/png", &png_bytes(100));
         let err = dispatch(&engine, "media.open", json!({ "id": png["id"] })).unwrap_err();
         assert_eq!(err.code, UNSUPPORTED);
@@ -1853,7 +1975,10 @@ mod tests {
             CHUNK_SIZE as i64
         );
         assert_eq!(read_all(&engine, id, bytes.len()), bytes);
-        assert_eq!(call(&engine, "media.get", json!({ "id": id }))["linked"], false);
+        assert_eq!(
+            call(&engine, "media.get", json!({ "id": id }))["linked"],
+            false
+        );
     }
 
     #[test]
@@ -1873,7 +1998,11 @@ mod tests {
             json!({ "id": id, "sha256": "0".repeat(64) }),
         );
         assert_eq!(wrong.unwrap_err().code, "HASH_MISMATCH");
-        assert_eq!(count(&engine, "SELECT COUNT(*) FROM assets"), 0, "the upload is dropped");
+        assert_eq!(
+            count(&engine, "SELECT COUNT(*) FROM assets"),
+            0,
+            "the upload is dropped"
+        );
         assert_eq!(count(&engine, "SELECT COUNT(*) FROM asset_chunks"), 0);
 
         // Declared larger than what arrives.
@@ -1948,7 +2077,12 @@ mod tests {
     #[test]
     fn unsafe_and_unknown_types_are_refused() {
         let (engine, _host, _dir) = new_project();
-        for mime in ["image/svg+xml", "text/html", "audio/midi", "video/x-matroska"] {
+        for mime in [
+            "image/svg+xml",
+            "text/html",
+            "audio/midi",
+            "video/x-matroska",
+        ] {
             let result = dispatch(
                 &engine,
                 "media.uploadBegin",
@@ -1960,7 +2094,10 @@ mod tests {
         // The browser's word is not enough: the bytes decide.
         for (mime, bytes) in [
             ("image/png", &b"<html><script>alert(1)</script></html>"[..]),
-            ("image/png", &b"<svg xmlns='http://www.w3.org/2000/svg'/>"[..]),
+            (
+                "image/png",
+                &b"<svg xmlns='http://www.w3.org/2000/svg'/>"[..],
+            ),
             ("", &b"plain text, not a picture"[..]),
             ("application/octet-stream", &b"MZ\x90\0\x03\0\0\0"[..]),
         ] {
@@ -1971,7 +2108,11 @@ mod tests {
             );
             let err = upload_chunk(&engine, begun["id"].as_str().unwrap(), 0, bytes).unwrap_err();
             assert_eq!(err.code, UNSUPPORTED);
-            assert_eq!(count(&engine, "SELECT COUNT(*) FROM assets"), 0, "refusal ends the upload");
+            assert_eq!(
+                count(&engine, "SELECT COUNT(*) FROM assets"),
+                0,
+                "refusal ends the upload"
+            );
         }
 
         // A video dressed up as a picture.
@@ -2031,7 +2172,13 @@ mod tests {
         let unfinished = start();
         let err = read_range(&engine, &unfinished, 0, 10).unwrap_err();
         assert_eq!(err.code, "NOT_FOUND");
-        assert_eq!(call(&engine, "media.list", json!({})).as_array().unwrap().len(), 0);
+        assert_eq!(
+            call(&engine, "media.list", json!({}))
+                .as_array()
+                .unwrap()
+                .len(),
+            0
+        );
 
         let kept = upload(&engine, "kept.png", "image/png", &png_bytes(100));
         assert_eq!(count(&engine, "SELECT COUNT(*) FROM assets"), 2);
@@ -2045,7 +2192,10 @@ mod tests {
         assert_eq!(count(&engine, "SELECT COUNT(*) FROM assets"), 1);
         assert_eq!(count(&engine, "SELECT COUNT(*) FROM asset_chunks"), 1);
         assert!(!engine.status().dirty, "tidying up is not an edit");
-        assert_eq!(call(&engine, "media.get", json!({ "id": kept["id"] }))["name"], "kept.png");
+        assert_eq!(
+            call(&engine, "media.get", json!({ "id": kept["id"] }))["name"],
+            "kept.png"
+        );
 
         // Interrupted by a crash, then recovered.
         start();
@@ -2054,7 +2204,11 @@ mod tests {
         drop(session);
         let list = call(&engine, "project.listRecoverable", json!({}));
         assert_eq!(list[0]["sessionId"], session_id.as_str());
-        call(&engine, "project.recover", json!({ "sessionId": session_id }));
+        call(
+            &engine,
+            "project.recover",
+            json!({ "sessionId": session_id }),
+        );
         assert_eq!(count(&engine, "SELECT COUNT(*) FROM assets"), 1);
         assert_eq!(count(&engine, "SELECT COUNT(*) FROM asset_chunks"), 1);
     }
@@ -2071,7 +2225,10 @@ mod tests {
         call(&engine, "project.saveAs", json!({ "path": target }));
         assert!(std::fs::metadata(&target).unwrap().len() > bytes.len() as u64);
         call(&engine, "project.close", json!({}));
-        assert_eq!(read_range(&engine, id, 0, 1).unwrap_err().code, "NO_PROJECT");
+        assert_eq!(
+            read_range(&engine, id, 0, 1).unwrap_err().code,
+            "NO_PROJECT"
+        );
 
         call(&engine, "project.open", json!({ "path": target }));
         let info = call(&engine, "media.get", json!({ "id": id }));
@@ -2158,7 +2315,11 @@ mod tests {
         assert_eq!(refused.unwrap_err().code, "PATH_NOT_ALLOWED");
 
         pick(&engine, &host, &path);
-        let info = call(&engine, "media.link", json!({ "path": path, "duration": 2.5 }));
+        let info = call(
+            &engine,
+            "media.link",
+            json!({ "path": path, "duration": 2.5 }),
+        );
         let id = info["id"].as_str().unwrap().to_string();
         assert_eq!(info["linked"], true);
         assert_eq!(info["missing"], false);
@@ -2166,7 +2327,11 @@ mod tests {
         assert_eq!(info["mime"], "video/webm");
         assert_eq!(info["size"], bytes.len());
         assert_eq!(info["duration"], 2.5);
-        assert_eq!(count(&engine, "SELECT COUNT(*) FROM asset_chunks"), 0, "the project stays small");
+        assert_eq!(
+            count(&engine, "SELECT COUNT(*) FROM asset_chunks"),
+            0,
+            "the project stays small"
+        );
         assert_eq!(read_all(&engine, &id, bytes.len()), bytes);
 
         // Linking the same file again reuses the asset.
@@ -2177,7 +2342,10 @@ mod tests {
         std::fs::remove_file(&path).unwrap();
         let info = call(&engine, "media.get", json!({ "id": id }));
         assert_eq!(info["missing"], true);
-        assert_eq!(read_range(&engine, &id, 0, 10).unwrap_err().code, "FILE_MISSING");
+        assert_eq!(
+            read_range(&engine, &id, 0, 10).unwrap_err().code,
+            "FILE_MISSING"
+        );
 
         // Relink finds a new home for it under the same id.
         let moved = dir.0.join("moved.webm");
@@ -2193,7 +2361,11 @@ mod tests {
         // A stored asset has nothing to relink.
         let stored = upload(&engine, "a.png", "image/png", &png_bytes(50));
         pick(&engine, &host, &moved);
-        let result = dispatch(&engine, "media.relink", json!({ "id": stored["id"], "path": moved }));
+        let result = dispatch(
+            &engine,
+            "media.relink",
+            json!({ "id": stored["id"], "path": moved }),
+        );
         assert_eq!(result.unwrap_err().code, "NOT_FOUND");
     }
 
@@ -2242,31 +2414,55 @@ mod tests {
         std::fs::write(&renamed, b"my passwords").unwrap();
 
         let id = plant_link(&engine, secret.to_str().unwrap(), "video/mp4");
-        assert_eq!(read_range(&engine, &id, 0, 10).unwrap_err().code, "FILE_MISSING");
+        assert_eq!(
+            read_range(&engine, &id, 0, 10).unwrap_err().code,
+            "FILE_MISSING"
+        );
 
         let id = plant_link(&engine, renamed.to_str().unwrap(), "video/mp4");
-        assert_eq!(read_range(&engine, &id, 0, 10).unwrap_err().code, UNSUPPORTED);
+        assert_eq!(
+            read_range(&engine, &id, 0, 10).unwrap_err().code,
+            UNSUPPORTED
+        );
 
         let id = plant_link(&engine, "relative/clip.mp4", "video/mp4");
-        assert_eq!(read_range(&engine, &id, 0, 10).unwrap_err().code, "FILE_MISSING");
-        assert_eq!(call(&engine, "media.get", json!({ "id": id }))["missing"], true);
+        assert_eq!(
+            read_range(&engine, &id, 0, 10).unwrap_err().code,
+            "FILE_MISSING"
+        );
+        assert_eq!(
+            call(&engine, "media.get", json!({ "id": id }))["missing"],
+            true
+        );
 
         let traversal = format!("{}/../secret.mp4", dir.0.display());
         let id = plant_link(&engine, &traversal, "video/mp4");
-        assert_eq!(read_range(&engine, &id, 0, 10).unwrap_err().code, "FILE_MISSING");
+        assert_eq!(
+            read_range(&engine, &id, 0, 10).unwrap_err().code,
+            "FILE_MISSING"
+        );
 
         // Reaching a network path can leak credentials, so it needs a dialog first.
         if cfg!(windows) {
             let id = plant_link(&engine, r"\\attacker\share\clip.mp4", "video/mp4");
-            assert_eq!(read_range(&engine, &id, 0, 10).unwrap_err().code, "FILE_MISSING");
-            assert_eq!(call(&engine, "media.get", json!({ "id": id }))["missing"], true);
+            assert_eq!(
+                read_range(&engine, &id, 0, 10).unwrap_err().code,
+                "FILE_MISSING"
+            );
+            assert_eq!(
+                call(&engine, "media.get", json!({ "id": id }))["missing"],
+                true
+            );
         }
 
         // A stored type outside the list is never served, whatever the row says.
         let real = dir.0.join("real.webm");
         std::fs::write(&real, webm_bytes(50)).unwrap();
         let id = plant_link(&engine, real.to_str().unwrap(), "text/html");
-        assert_eq!(read_range(&engine, &id, 0, 10).unwrap_err().code, UNSUPPORTED);
+        assert_eq!(
+            read_range(&engine, &id, 0, 10).unwrap_err().code,
+            UNSUPPORTED
+        );
     }
 
     fn page_with_image(engine: &Engine, title: &str, id: &str) -> Value {
@@ -2299,7 +2495,12 @@ mod tests {
     fn unused_media_is_found_listed_and_removed_only_when_asked() {
         let (engine, host, dir) = new_project();
         let asset = |n: usize| {
-            upload(&engine, &format!("{n}.png"), "image/png", &png_bytes(100 + n))["id"]
+            upload(
+                &engine,
+                &format!("{n}.png"),
+                "image/png",
+                &png_bytes(100 + n),
+            )["id"]
                 .as_str()
                 .unwrap()
                 .to_string()
@@ -2390,7 +2591,11 @@ mod tests {
         assert_eq!(unreferenced_item["name"], "7.png");
         assert_eq!(unreferenced_item["storedBytes"], 107);
         assert_eq!(listed["totalBytes"], 107);
-        assert_eq!(count(&engine, "SELECT COUNT(*) FROM assets"), 8, "listing deletes nothing");
+        assert_eq!(
+            count(&engine, "SELECT COUNT(*) FROM assets"),
+            8,
+            "listing deletes nothing"
+        );
 
         // Asked to remove something that is in use, it refuses that one.
         let result = call(
@@ -2416,24 +2621,52 @@ mod tests {
         let new = upload(&engine, "new.png", "image/png", &second);
         let new_id = new["id"].as_str().unwrap().to_string();
 
-        let replaced = call(&engine, "media.replace", json!({ "id": old_id, "with": new_id }));
+        let replaced = call(
+            &engine,
+            "media.replace",
+            json!({ "id": old_id, "with": new_id }),
+        );
         assert_eq!(replaced["id"], old_id.as_str());
         assert_eq!(replaced["name"], "new.png");
         assert_eq!(read_all(&engine, &old_id, second.len()), second);
-        assert_eq!(count(&engine, "SELECT COUNT(*) FROM assets"), 1, "the upload is used up");
+        assert_eq!(
+            count(&engine, "SELECT COUNT(*) FROM assets"),
+            1,
+            "the upload is used up"
+        );
         let stored = call(&engine, "pages.get", json!({ "id": page["id"] }));
-        assert!(stored["content"].to_string().contains(&old_id), "the page still shows it");
+        assert!(
+            stored["content"].to_string().contains(&old_id),
+            "the page still shows it"
+        );
 
         // A file that is already in use elsewhere is refused, so no use is lost.
         let other = upload(&engine, "other.png", "image/png", &unique_png());
         let other_id = other["id"].as_str().unwrap().to_string();
         page_with_image(&engine, "Keep", &other_id);
-        let error = dispatch(&engine, "media.replace", json!({ "id": old_id, "with": other_id })).unwrap_err();
+        let error = dispatch(
+            &engine,
+            "media.replace",
+            json!({ "id": old_id, "with": other_id }),
+        )
+        .unwrap_err();
         assert_eq!(error.code, "IN_USE");
 
         call(&engine, "media.delete", json!({ "id": old_id }));
-        assert_eq!(count(&engine, &format!("SELECT COUNT(*) FROM assets WHERE id = '{old_id}'")), 0);
-        assert_eq!(count(&engine, &format!("SELECT COUNT(*) FROM asset_chunks WHERE asset_id = '{old_id}'")), 0);
+        assert_eq!(
+            count(
+                &engine,
+                &format!("SELECT COUNT(*) FROM assets WHERE id = '{old_id}'")
+            ),
+            0
+        );
+        assert_eq!(
+            count(
+                &engine,
+                &format!("SELECT COUNT(*) FROM asset_chunks WHERE asset_id = '{old_id}'")
+            ),
+            0
+        );
     }
 
     fn figure_doc(asset: &str, caption: &str) -> Value {
@@ -2466,10 +2699,24 @@ mod tests {
         let in_map = id_of(upload(&engine, "map.png", "image/png", &png_bytes(102)));
         let history_only = id_of(upload(&engine, "old.png", "image/png", &png_bytes(103)));
         let bare = id_of(upload(&engine, "bare.png", "image/png", &png_bytes(104)));
-        assert_eq!(call(&engine, "media.library", json!({}))["items"].as_array().unwrap().len(), 5);
+        assert_eq!(
+            call(&engine, "media.library", json!({}))["items"]
+                .as_array()
+                .unwrap()
+                .len(),
+            5
+        );
 
-        let aria = call(&engine, "pages.create", json!({ "title": "Aria", "content": figure_doc(&shown, "The gate") }));
-        call(&engine, "pages.create", json!({ "title": "Bram", "content": figure_doc(&shown, "Another name") }));
+        let aria = call(
+            &engine,
+            "pages.create",
+            json!({ "title": "Aria", "content": figure_doc(&shown, "The gate") }),
+        );
+        call(
+            &engine,
+            "pages.create",
+            json!({ "title": "Bram", "content": figure_doc(&shown, "Another name") }),
+        );
         let holder = call(&engine, "pages.create", json!({ "title": "Holder" }));
         call(
             &engine,
@@ -2481,13 +2728,23 @@ mod tests {
             "pages.create",
             json!({ "title": "Bare", "content": { "type": "doc", "content": [{ "type": "image", "attrs": { "assetId": bare } }] } }),
         );
-        let trashed = call(&engine, "pages.create", json!({ "title": "Gone", "content": figure_doc(&shown, "Old") }));
+        let trashed = call(
+            &engine,
+            "pages.create",
+            json!({ "title": "Gone", "content": figure_doc(&shown, "Old") }),
+        );
         call(&engine, "pages.delete", json!({ "id": trashed["id"] }));
 
         let books = call(&engine, "books.list", json!({}));
         let book = books[0]["id"].as_str().unwrap().to_string();
         let tree = call(&engine, "nodes.tree", json!({ "bookId": book }));
-        let scene = tree.as_array().unwrap().iter().find(|n| n["kind"] == "scene").unwrap().clone();
+        let scene = tree
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["kind"] == "scene")
+            .unwrap()
+            .clone();
         call(
             &engine,
             "nodes.update",
@@ -2502,8 +2759,16 @@ mod tests {
                 Ok(())
             })
             .unwrap();
-        let old = call(&engine, "pages.create", json!({ "title": "Old", "content": figure_doc(&history_only, "Then") }));
-        call(&engine, "revisions.checkpoint", json!({ "kind": "page", "id": old["id"], "reason": "manual" }));
+        let old = call(
+            &engine,
+            "pages.create",
+            json!({ "title": "Old", "content": figure_doc(&history_only, "Then") }),
+        );
+        call(
+            &engine,
+            "revisions.checkpoint",
+            json!({ "kind": "page", "id": old["id"], "reason": "manual" }),
+        );
         call(
             &engine,
             "pages.update",
@@ -2513,7 +2778,10 @@ mod tests {
         // Named from the first figure in title order, and counted once per place.
         let item = library_item(&engine, &shown);
         assert_eq!(item["label"], "The gate");
-        assert_eq!(item["uses"], 4, "Aria, Bram, Holder's infobox and the scene: {item}");
+        assert_eq!(
+            item["uses"], 4,
+            "Aria, Bram, Holder's infobox and the scene: {item}"
+        );
         assert_eq!(item["inUse"], true);
 
         let item = library_item(&engine, &spare);
@@ -2523,23 +2791,39 @@ mod tests {
         assert_eq!(library_item(&engine, &bare)["uses"], 1);
         let item = library_item(&engine, &history_only);
         assert_eq!(item["uses"], 0);
-        assert_eq!(item["inUse"], true, "a saved version can still bring it back");
+        assert_eq!(
+            item["inUse"], true,
+            "a saved version can still bring it back"
+        );
 
         let usage = call(&engine, "media.usage", json!({ "id": shown }));
         let uses = usage["uses"].as_array().unwrap();
         let place = |title: &str, place: &str| {
-            uses.iter().find(|u| u["title"] == title && u["where"] == place).unwrap_or_else(|| panic!("{title} {place}: {usage}"))
+            uses.iter()
+                .find(|u| u["title"] == title && u["where"] == place)
+                .unwrap_or_else(|| panic!("{title} {place}: {usage}"))
         };
         assert_eq!(place("Aria", "content")["id"], aria["id"]);
-        assert_eq!(place("Aria", "content")["content"]["content"][0]["type"], "figure");
+        assert_eq!(
+            place("Aria", "content")["content"]["content"][0]["type"],
+            "figure"
+        );
         assert_eq!(place("Aria", "content")["deleted"], false);
-        assert_eq!(place("Gone", "content")["deleted"], true, "trash is listed, and marked");
+        assert_eq!(
+            place("Gone", "content")["deleted"],
+            true,
+            "trash is listed, and marked"
+        );
         assert_eq!(place("Holder", "infobox")["content"], Value::Null);
         let scene_use = uses.iter().find(|u| u["kind"] == "node").unwrap();
         assert_eq!(scene_use["bookId"], book.as_str());
         assert_eq!(scene_use["where"], "content");
         assert_eq!(usage["elsewhere"], false);
-        assert_eq!(uses.iter().position(|u| u["deleted"] == true), Some(uses.len() - 2), "{usage}");
+        assert_eq!(
+            uses.iter().position(|u| u["deleted"] == true),
+            Some(uses.len() - 2),
+            "{usage}"
+        );
 
         let usage = call(&engine, "media.usage", json!({ "id": in_map }));
         assert_eq!(usage["uses"][0]["kind"], "map");
@@ -2561,17 +2845,32 @@ mod tests {
         let id = asset["id"].as_str().unwrap();
         assert_eq!(asset["label"], "");
 
-        call(&engine, "media.setLabel", json!({ "id": id, "label": "Stored", "description": "Detail" }));
+        call(
+            &engine,
+            "media.setLabel",
+            json!({ "id": id, "label": "Stored", "description": "Detail" }),
+        );
         let item = library_item(&engine, id);
         assert_eq!(item["label"], "Stored");
         assert_eq!(item["description"], "Detail");
 
-        call(&engine, "pages.create", json!({ "title": "P", "content": figure_doc(id, "Its own") }));
+        call(
+            &engine,
+            "pages.create",
+            json!({ "title": "P", "content": figure_doc(id, "Its own") }),
+        );
         let item = library_item(&engine, id);
         assert_eq!(item["label"], "Its own");
-        assert_eq!(item["description"], "Detail", "that figure has no description of its own");
+        assert_eq!(
+            item["description"], "Detail",
+            "that figure has no description of its own"
+        );
 
-        let missing = dispatch(&engine, "media.setLabel", json!({ "id": "nope", "label": "x" }));
+        let missing = dispatch(
+            &engine,
+            "media.setLabel",
+            json!({ "id": "nope", "label": "x" }),
+        );
         assert_eq!(missing.unwrap_err().code, "NOT_FOUND");
     }
 
@@ -2663,7 +2962,10 @@ mod tests {
         };
         let mut out = Vec::new();
         for project in projects.filter_map(Result::ok) {
-            for file in std::fs::read_dir(project.path()).unwrap().filter_map(Result::ok) {
+            for file in std::fs::read_dir(project.path())
+                .unwrap()
+                .filter_map(Result::ok)
+            {
                 out.push((file.path(), file.metadata().unwrap().len()));
             }
         }
@@ -2691,13 +2993,21 @@ mod tests {
         let backups = backups_of(&dir.0);
         let total: u64 = backups.iter().map(|b| b.1).sum();
         assert!(total <= base * 5 / 2, "{total} over budget");
-        assert_eq!(backups.len(), 2, "two fit, and the rest were pruned: {backups:?}");
+        assert_eq!(
+            backups.len(),
+            2,
+            "two fit, and the rest were pruned: {backups:?}"
+        );
 
         // The ones left are the newest: the last save's previous file has P0, P1 and P2.
         let newest = &backups.last().unwrap().0;
         let conn = Connection::open(newest).unwrap();
         let pages: i64 = conn
-            .query_row("SELECT COUNT(*) FROM pages WHERE title LIKE 'P%'", [], |r| r.get(0))
+            .query_row(
+                "SELECT COUNT(*) FROM pages WHERE title LIKE 'P%'",
+                [],
+                |r| r.get(0),
+            )
             .unwrap();
         assert_eq!(pages, 3);
     }
@@ -2714,13 +3024,18 @@ mod tests {
         let kept = backups_of(&dir.0);
 
         // Now the project is larger than the whole budget.
-        crate::rpc::settings::update(&engine, &json!({ "save": { "backupBudgetBytes": 10 } })).unwrap();
+        crate::rpc::settings::update(&engine, &json!({ "save": { "backupBudgetBytes": 10 } }))
+            .unwrap();
         host.events.lock().unwrap().clear();
         call(&engine, "pages.create", json!({ "title": "B" }));
         call(&engine, "project.save", json!({}));
 
         let size = std::fs::metadata(&kept[0].0).unwrap().len();
-        assert_eq!(backups_of(&dir.0), kept, "nothing new, and the old backup stays");
+        assert_eq!(
+            backups_of(&dir.0),
+            kept,
+            "nothing new, and the old backup stays"
+        );
         let warning: Vec<Value> = host
             .events
             .lock()
@@ -2749,14 +3064,19 @@ mod tests {
 
         // The next previous file fits the budget alone, but not beside the others.
         let size = std::fs::metadata(&target).unwrap().len();
-        crate::rpc::settings::update(&engine, &json!({ "save": { "backupBudgetBytes": size } })).unwrap();
+        crate::rpc::settings::update(&engine, &json!({ "save": { "backupBudgetBytes": size } }))
+            .unwrap();
         call(&engine, "pages.create", json!({ "title": "Last" }));
         call(&engine, "project.save", json!({}));
         let backups = backups_of(&dir.0);
         assert_eq!(backups.len(), 1);
         let conn = Connection::open(&backups[0].0).unwrap();
         let pages: i64 = conn
-            .query_row("SELECT COUNT(*) FROM pages WHERE title LIKE 'N%'", [], |r| r.get(0))
+            .query_row(
+                "SELECT COUNT(*) FROM pages WHERE title LIKE 'N%'",
+                [],
+                |r| r.get(0),
+            )
             .unwrap();
         assert_eq!(pages, 3, "the survivor is the most recent version");
     }

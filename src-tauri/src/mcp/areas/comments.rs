@@ -21,6 +21,7 @@ use crate::rpc::{manuscript, pages};
 
 /// As `MAX_BODY_CHARS` in `rpc::comments`.
 const MAX_BODY: usize = 20_000;
+type CommentRow = (String, String, String, String, bool, bool, bool, String);
 
 fn target_schema() -> Value {
     json!({ "type": "string", "enum": ["page", "scene"], "description": "A wiki page or a scene. Default page." })
@@ -113,7 +114,7 @@ fn list_comments(ctx: &Ctx, args: &Value) -> AppResult<String> {
         "SELECT id, author, body, quote, is_todo, done, resolved, created_at FROM comments
           WHERE source_kind = ?1 AND source_id = ?2 ORDER BY created_at, id",
     )?;
-    let rows: Vec<(String, String, String, String, bool, bool, bool, String)> = stmt
+    let rows: Vec<CommentRow> = stmt
         .query_map([kind, id.as_str()], |r| {
             Ok((
                 r.get(0)?,

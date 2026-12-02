@@ -24,7 +24,12 @@ use crate::indexing::{self, MentionMatcher, KIND_NODE, KIND_PAGE};
 pub fn to_fts_query(input: &str) -> Option<String> {
     let terms: Vec<String> = input
         .split_whitespace()
-        .map(|t| format!("\"{}\"", indexing::search_index_text(t).replace('"', "\"\"")))
+        .map(|t| {
+            format!(
+                "\"{}\"",
+                indexing::search_index_text(t).replace('"', "\"\"")
+            )
+        })
         .collect();
     if terms.is_empty() {
         return None;
@@ -201,7 +206,10 @@ impl Finder {
                 if self.whole_word_literal && !is_whole_word(text, found.start(), found.end()) {
                     // A later match may overlap this one, so look again one character on.
                     from = found.start()
-                        + text[found.start()..].chars().next().map_or(1, char::len_utf8);
+                        + text[found.start()..]
+                            .chars()
+                            .next()
+                            .map_or(1, char::len_utf8);
                     continue;
                 }
                 from = found.end();
@@ -466,7 +474,10 @@ fn scan_page_extras(summary: &mut String, infobox: &mut Value, scan: &mut Scan) 
         return;
     };
     for field in fields {
-        if matches!(field.get("kind").and_then(Value::as_str), Some("page" | "pages")) {
+        if matches!(
+            field.get("kind").and_then(Value::as_str),
+            Some("page" | "pages")
+        ) {
             continue;
         }
         scan_field_text(field, "value", scan);
@@ -548,7 +559,10 @@ struct Doc {
 impl Doc {
     /// Identifies everything a replace can touch, to notice changes after a preview.
     fn hash(&self) -> String {
-        revisions::hash(&format!("{}\u{0}{}\u{0}{}", self.content, self.summary, self.infobox))
+        revisions::hash(&format!(
+            "{}\u{0}{}\u{0}{}",
+            self.content, self.summary, self.infobox
+        ))
     }
 }
 
@@ -666,11 +680,7 @@ fn stale() -> AppError {
 
 /// Replaces the chosen matches inside the caller's transaction. A document that has
 /// changed since the preview fails the whole call, so nothing is replaced by guesswork.
-fn apply_replacements(
-    conn: &Connection,
-    finder: &Finder,
-    chosen: &[Chosen],
-) -> AppResult<Applied> {
+fn apply_replacements(conn: &Connection, finder: &Finder, chosen: &[Chosen]) -> AppResult<Applied> {
     let deadline = Instant::now() + SCAN_TIME_LIMIT;
     let matcher = MentionMatcher::build(conn)?;
     let mut applied = Applied {
@@ -687,7 +697,11 @@ fn apply_replacements(
             KIND_NODE => "nodes",
             other => return Err(AppError::invalid(format!("Unknown entity kind: {other}"))),
         };
-        let extras = if choice.kind == KIND_PAGE { "summary, infobox" } else { "'', ''" };
+        let extras = if choice.kind == KIND_PAGE {
+            "summary, infobox"
+        } else {
+            "'', ''"
+        };
         let stored: Option<Doc> = conn
             .query_row(
                 &format!(
@@ -739,7 +753,13 @@ fn apply_replacements(
             conn.execute(
                 "UPDATE pages SET content = ?1, summary = ?2, infobox = ?3, updated_at = ?4
                  WHERE id = ?5",
-                params![doc.to_string(), summary, infobox.to_string(), now, choice.id],
+                params![
+                    doc.to_string(),
+                    summary,
+                    infobox.to_string(),
+                    now,
+                    choice.id
+                ],
             )?;
             pages::reindex_page(conn, &matcher, &choice.id)?;
         } else {
@@ -747,7 +767,13 @@ fn apply_replacements(
             conn.execute(
                 "UPDATE nodes SET content = ?1, content_text = ?2, word_count = ?3, updated_at = ?4
                  WHERE id = ?5",
-                params![doc.to_string(), extracted.text, extracted.word_count, now, choice.id],
+                params![
+                    doc.to_string(),
+                    extracted.text,
+                    extracted.word_count,
+                    now,
+                    choice.id
+                ],
             )?;
             indexing::sync_with(
                 conn,
@@ -943,8 +969,12 @@ mod tests {
             .unwrap()
             .iter()
             .map(|d| {
-                let indexes: Vec<Value> =
-                    d["matches"].as_array().unwrap().iter().map(|m| m["index"].clone()).collect();
+                let indexes: Vec<Value> = d["matches"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|m| m["index"].clone())
+                    .collect();
                 json!({ "kind": d["kind"], "id": d["id"], "hash": d["hash"], "indexes": indexes })
             })
             .collect();
@@ -978,17 +1008,28 @@ mod tests {
     fn search_finds_titles_and_bodies_and_tolerates_syntax_characters() {
         let (engine, _host, _dir) = project();
         let page = call(&engine, "pages.create", json!({ "title": "Silver Vale" }));
-        call(&engine, "pages.update", json!({ "id": page["id"], "patch": { "content": {
-            "type": "doc", "content": [{ "type": "paragraph", "content": [
-                { "type": "text", "text": "A hidden valley of moonlit rivers." }
-            ]}]
-        }}}));
-        assert_eq!(call(&engine, "search.query", json!({ "q": "silver" }))[0]["title"], "Silver Vale");
+        call(
+            &engine,
+            "pages.update",
+            json!({ "id": page["id"], "patch": { "content": {
+                "type": "doc", "content": [{ "type": "paragraph", "content": [
+                    { "type": "text", "text": "A hidden valley of moonlit rivers." }
+                ]}]
+            }}}),
+        );
+        assert_eq!(
+            call(&engine, "search.query", json!({ "q": "silver" }))[0]["title"],
+            "Silver Vale"
+        );
         let by_body = call(&engine, "search.query", json!({ "q": "moonl" }));
         assert_eq!(by_body[0]["id"], page["id"]);
         assert!(by_body[0]["snippet"].as_str().unwrap().contains('\u{2}'));
         // Must return nothing rather than a syntax error.
-        call(&engine, "search.query", json!({ "q": "\"unterminated AND ( *" }));
+        call(
+            &engine,
+            "search.query",
+            json!({ "q": "\"unterminated AND ( *" }),
+        );
     }
 
     #[test]
@@ -1016,12 +1057,20 @@ mod tests {
         );
 
         // Both documents, wherever in the sentence the word falls.
-        let count = |q: &str| call(&engine, "search.query", json!({ "q": q })).as_array().unwrap().len();
+        let count = |q: &str| {
+            call(&engine, "search.query", json!({ "q": q }))
+                .as_array()
+                .unwrap()
+                .len()
+        };
         assert_eq!(count("大观园"), 2);
         assert_eq!(count("观"), 2);
         assert_eq!(count("贾宝玉 雪夜"), 1);
         // In the title too.
-        assert_eq!(call(&engine, "search.query", json!({ "q": "人物" }))[0]["id"], page["id"]);
+        assert_eq!(
+            call(&engine, "search.query", json!({ "q": "人物" }))[0]["id"],
+            page["id"]
+        );
         // The characters must be next to each other, in this order.
         assert_eq!(count("玉黛林"), 0);
         // Punctuation in the query does not get in the way.
@@ -1056,7 +1105,11 @@ mod tests {
     #[test]
     fn search_keeps_working_for_latin_text_beside_chinese() {
         let (engine, _host, _dir) = project();
-        let page = page_with(&engine, "Notes", doc("我在2024年去了Paris。Ending words here."));
+        let page = page_with(
+            &engine,
+            "Notes",
+            doc("我在2024年去了Paris。Ending words here."),
+        );
         let first = |q: &str| call(&engine, "search.query", json!({ "q": q }))[0]["id"].clone();
         assert_eq!(first("paris"), page["id"]);
         assert_eq!(first("2024"), page["id"]);
@@ -1087,7 +1140,10 @@ mod tests {
         params["id"] = person["id"].clone();
         params["newTitle"] = json!("林妹妹");
         params["documents"] = all_of(&preview);
-        assert_eq!(call(&engine, "search.renameEverywhere", params)["replacements"], 1);
+        assert_eq!(
+            call(&engine, "search.renameEverywhere", params)["replacements"],
+            1
+        );
         assert_eq!(
             call(&engine, "nodes.get", json!({ "id": scene["id"] }))["content"],
             doc("那天林妹妹遇见了李白。")
@@ -1098,7 +1154,8 @@ mod tests {
     fn whole_word_search_counts_chinese_as_a_word_boundary_for_latin_names() {
         let (engine, _host, _dir) = project();
         page_with(&engine, "Notes", doc("我看到Aria走了，但Ariadne没有。Aria"));
-        let total = |options: Value| call(&engine, "search.replacePreview", options)["total"].clone();
+        let total =
+            |options: Value| call(&engine, "search.replacePreview", options)["total"].clone();
         assert_eq!(total(json!({ "find": "Aria", "wholeWord": true })), 2);
         assert_eq!(total(json!({ "find": "Aria" })), 3);
     }
@@ -1107,7 +1164,11 @@ mod tests {
     fn whole_word_search_counts_a_combining_accent_as_part_of_the_word() {
         let (engine, _host, _dir) = project();
         page_with(&engine, "Notes", doc("cafe\u{301} cafe"));
-        let preview = call(&engine, "search.replacePreview", json!({ "find": "cafe", "wholeWord": true }));
+        let preview = call(
+            &engine,
+            "search.replacePreview",
+            json!({ "find": "cafe", "wholeWord": true }),
+        );
         assert_eq!(preview["total"], 1);
         assert_eq!(preview["documents"][0]["matches"][0]["after"], "");
     }
@@ -1116,7 +1177,11 @@ mod tests {
     fn whole_word_search_can_match_just_after_a_near_miss() {
         let (engine, _host, _dir) = project();
         page_with(&engine, "Notes", doc("aa a a"));
-        let preview = call(&engine, "search.replacePreview", json!({ "find": "a a", "wholeWord": true }));
+        let preview = call(
+            &engine,
+            "search.replacePreview",
+            json!({ "find": "a a", "wholeWord": true }),
+        );
         assert_eq!(preview["total"], 1);
         assert_eq!(preview["documents"][0]["matches"][0]["before"], "aa ");
     }
@@ -1125,14 +1190,20 @@ mod tests {
     fn stored_word_counts_follow_the_shared_rule() {
         let (engine, _host, _dir) = project();
         let page = page_with(&engine, "Notes", doc("我爱读书。Hello there."));
-        assert_eq!(call(&engine, "pages.get", json!({ "id": page["id"] }))["wordCount"], 6);
+        assert_eq!(
+            call(&engine, "pages.get", json!({ "id": page["id"] }))["wordCount"],
+            6
+        );
         let scene = first_scene(&engine);
         call(
             &engine,
             "nodes.update",
             json!({ "id": scene["id"], "patch": { "content": doc("吾輩は猫である") } }),
         );
-        assert_eq!(call(&engine, "nodes.get", json!({ "id": scene["id"] }))["wordCount"], 7);
+        assert_eq!(
+            call(&engine, "nodes.get", json!({ "id": scene["id"] }))["wordCount"],
+            7
+        );
     }
 
     #[test]
@@ -1149,15 +1220,27 @@ mod tests {
             }),
         );
         for q in ["quillmaster", "cartographer", "heliotrope"] {
-            assert_eq!(call(&engine, "search.query", json!({ "q": q }))[0]["id"], page["id"], "{q}");
+            assert_eq!(
+                call(&engine, "search.query", json!({ "q": q }))[0]["id"],
+                page["id"],
+                "{q}"
+            );
         }
         call(
             &engine,
             "pages.update",
             json!({ "id": page["id"], "patch": { "summary": "An oboist." } }),
         );
-        assert!(call(&engine, "search.query", json!({ "q": "cartographer" })).as_array().unwrap().is_empty());
-        assert_eq!(call(&engine, "search.query", json!({ "q": "oboist" }))[0]["id"], page["id"]);
+        assert!(
+            call(&engine, "search.query", json!({ "q": "cartographer" }))
+                .as_array()
+                .unwrap()
+                .is_empty()
+        );
+        assert_eq!(
+            call(&engine, "search.query", json!({ "q": "oboist" }))[0]["id"],
+            page["id"]
+        );
     }
 
     #[test]
@@ -1184,7 +1267,10 @@ mod tests {
         assert_eq!(applied["replacements"], 3);
         assert_eq!(applied["documents"].as_array().unwrap().len(), 2);
 
-        assert_eq!(content_of(&engine, &page), doc("Lyra Moon met Lyra Moon at dawn."));
+        assert_eq!(
+            content_of(&engine, &page),
+            doc("Lyra Moon met Lyra Moon at dawn.")
+        );
         let page_now = call(&engine, "pages.get", json!({ "id": page["id"] }));
         assert_eq!(page_now["wordCount"], 7);
         let scene_now = call(&engine, "nodes.get", json!({ "id": scene["id"] }));
@@ -1192,8 +1278,17 @@ mod tests {
         assert_eq!(scene_now["wordCount"], 5);
 
         // Search and name detection follow the new text.
-        assert!(call(&engine, "search.query", json!({ "q": "Aria" })).as_array().unwrap().is_empty());
-        assert!(call(&engine, "search.query", json!({ "q": "dawn" })).as_array().unwrap().len() == 1);
+        assert!(call(&engine, "search.query", json!({ "q": "Aria" }))
+            .as_array()
+            .unwrap()
+            .is_empty());
+        assert!(
+            call(&engine, "search.query", json!({ "q": "dawn" }))
+                .as_array()
+                .unwrap()
+                .len()
+                == 1
+        );
         let back = call(&engine, "pages.backlinks", json!({ "id": lyra["id"] }));
         assert_eq!(back["scenes"][0]["id"], scene["id"]);
     }
@@ -1226,24 +1321,53 @@ mod tests {
         let page = page_with(&engine, "Notes", doc("old words here"));
         let other = page_with(&engine, "Other", doc("old again"));
         let scene = first_scene(&engine);
-        call(&engine, "nodes.update", json!({ "id": scene["id"], "patch": { "content": doc("old scene") } }));
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": scene["id"], "patch": { "content": doc("old scene") } }),
+        );
         let (_, applied) = replace_all(&engine, json!({ "find": "old", "replace": "new" }));
         assert_eq!(applied["undo"].as_array().unwrap().len(), 3);
         // Someone keeps writing in one of them.
-        call(&engine, "pages.update", json!({ "id": other["id"], "patch": { "content": doc("new again, and more") } }));
+        call(
+            &engine,
+            "pages.update",
+            json!({ "id": other["id"], "patch": { "content": doc("new again, and more") } }),
+        );
 
-        let undone = call(&engine, "revisions.undo", json!({ "changes": applied["undo"] }));
+        let undone = call(
+            &engine,
+            "revisions.undo",
+            json!({ "changes": applied["undo"] }),
+        );
         assert_eq!(undone["restored"], 2);
         assert_eq!(undone["kept"][0]["title"], "Other");
         assert_eq!(content_of(&engine, &page), doc("old words here"));
-        assert_eq!(call(&engine, "nodes.get", json!({ "id": scene["id"] }))["content"], doc("old scene"));
-        assert_eq!(content_of(&engine, &other), doc("new again, and more"), "newer writing is not lost");
+        assert_eq!(
+            call(&engine, "nodes.get", json!({ "id": scene["id"] }))["content"],
+            doc("old scene")
+        );
+        assert_eq!(
+            content_of(&engine, &other),
+            doc("new again, and more"),
+            "newer writing is not lost"
+        );
         // The replaced text is in the history, so the undo can be undone too.
-        let list = call(&engine, "revisions.list", json!({ "kind": "page", "id": page["id"] }));
+        let list = call(
+            &engine,
+            "revisions.list",
+            json!({ "kind": "page", "id": page["id"] }),
+        );
         assert_eq!(list[0]["reason"], "undo");
         let saved = call(&engine, "revisions.get", json!({ "id": list[0]["id"] }));
         assert_eq!(saved["content"], doc("new words here"));
-        assert_eq!(call(&engine, "search.query", json!({ "q": "old" })).as_array().unwrap().len(), 2);
+        assert_eq!(
+            call(&engine, "search.query", json!({ "q": "old" }))
+                .as_array()
+                .unwrap()
+                .len(),
+            2
+        );
     }
 
     #[test]
@@ -1289,7 +1413,10 @@ mod tests {
             content,
             para(json!([{ "type": "text", "text": "the Lyra of old", "marks": link }]))
         );
-        assert_eq!(call(&engine, "pages.wanted", json!({}))[0]["title"], "Aria Vale");
+        assert_eq!(
+            call(&engine, "pages.wanted", json!({}))[0]["title"],
+            "Aria Vale"
+        );
     }
 
     #[test]
@@ -1329,10 +1456,16 @@ mod tests {
                 { "type": "reference", "attrs": { "text": "See Silver Vale, p. 1" } },
             ])),
         );
-        let preview = call(&engine, "search.replacePreview", json!({ "find": "SilverVale" }));
+        let preview = call(
+            &engine,
+            "search.replacePreview",
+            json!({ "find": "SilverVale" }),
+        );
         assert_eq!(preview["total"], 0);
-        let (preview, _) =
-            replace_all(&engine, json!({ "find": "Silver Vale", "replace": "Argent Vale" }));
+        let (preview, _) = replace_all(
+            &engine,
+            json!({ "find": "Silver Vale", "replace": "Argent Vale" }),
+        );
         assert_eq!(preview["total"], 1);
         assert_eq!(preview["documents"][0]["matches"][0]["block"], "reference");
         assert_eq!(
@@ -1344,20 +1477,32 @@ mod tests {
     #[test]
     fn case_whole_word_and_regex_options() {
         let (engine, _host, _dir) = project();
-        page_with(&engine, "Notes", doc("Ana ana banana C++ C++x 2024-01-15 Анна"));
-        let count = |options: Value| call(&engine, "search.replacePreview", options)["total"].clone();
+        page_with(
+            &engine,
+            "Notes",
+            doc("Ana ana banana C++ C++x 2024-01-15 Анна"),
+        );
+        let count =
+            |options: Value| call(&engine, "search.replacePreview", options)["total"].clone();
 
         assert_eq!(count(json!({ "find": "ana" })), 3);
         assert_eq!(count(json!({ "find": "ana", "caseSensitive": true })), 2);
         assert_eq!(count(json!({ "find": "ana", "wholeWord": true })), 2);
-        assert_eq!(count(json!({ "find": "ana", "wholeWord": true, "caseSensitive": true })), 1);
+        assert_eq!(
+            count(json!({ "find": "ana", "wholeWord": true, "caseSensitive": true })),
+            1
+        );
         // Punctuation at the edge of a whole word must not stop it matching.
         assert_eq!(count(json!({ "find": "C++", "wholeWord": true })), 1);
         // A literal search does not treat these as syntax.
         assert_eq!(count(json!({ "find": "C+" })), 2);
         assert_eq!(count(json!({ "find": r"C\+\+", "regex": true })), 2);
         assert_eq!(count(json!({ "find": r"\d{4}", "regex": true })), 1);
-        assert_eq!(count(json!({ "find": "анна", "wholeWord": true })), 1, "not only ASCII");
+        assert_eq!(
+            count(json!({ "find": "анна", "wholeWord": true })),
+            1,
+            "not only ASCII"
+        );
     }
 
     #[test]
@@ -1377,7 +1522,10 @@ mod tests {
             &engine,
             json!({ "find": r"(B)orn (\d+)", "replace": "$1rought $$$2th", "regex": true }),
         );
-        assert_eq!(content_of(&engine, &page), doc("Brought $15th/01/2024y and $1"));
+        assert_eq!(
+            content_of(&engine, &page),
+            doc("Brought $15th/01/2024y and $1")
+        );
     }
 
     #[test]
@@ -1405,7 +1553,10 @@ mod tests {
         assert_eq!(change["value"], "Lyra");
         assert_eq!(change["note"], "Lyra takes over");
         assert_eq!(change["nodeId"], "n");
-        assert_eq!(stored["infobox"]["fields"][1]["changes"][0]["value"], "Aria", "a link target is left alone");
+        assert_eq!(
+            stored["infobox"]["fields"][1]["changes"][0]["value"], "Aria",
+            "a link target is left alone"
+        );
     }
 
     #[test]
@@ -1443,11 +1594,21 @@ mod tests {
         let stored = call(&engine, "pages.get", json!({ "id": page["id"] }));
         assert_eq!(stored["summary"], "Daughter of Lyra.");
         assert_eq!(stored["infobox"]["fields"][0]["value"], "Raised by Lyra");
-        assert_eq!(stored["infobox"]["fields"][1]["value"], "Aria, Morn", "a link target is left alone");
-        assert_eq!(call(&engine, "search.query", json!({ "q": "daughter" }))[0]["id"], page["id"]);
+        assert_eq!(
+            stored["infobox"]["fields"][1]["value"], "Aria, Morn",
+            "a link target is left alone"
+        );
+        assert_eq!(
+            call(&engine, "search.query", json!({ "q": "daughter" }))[0]["id"],
+            page["id"]
+        );
 
         // The summary and infobox come back with an undo.
-        let list = call(&engine, "revisions.list", json!({ "kind": "page", "id": page["id"] }));
+        let list = call(
+            &engine,
+            "revisions.list",
+            json!({ "kind": "page", "id": page["id"] }),
+        );
         call(&engine, "revisions.restore", json!({ "id": list[0]["id"] }));
         let stored = call(&engine, "pages.get", json!({ "id": page["id"] }));
         assert_eq!(stored["summary"], "Daughter of Aria.");
@@ -1460,7 +1621,11 @@ mod tests {
         let page = page_with(&engine, "Notes", doc("cat"));
         let options = json!({ "find": "cat", "replace": "dog" });
         let preview = call(&engine, "search.replacePreview", options.clone());
-        call(&engine, "pages.update", json!({ "id": page["id"], "patch": { "summary": "A cat." } }));
+        call(
+            &engine,
+            "pages.update",
+            json!({ "id": page["id"], "patch": { "summary": "A cat." } }),
+        );
         let mut params = options;
         params["documents"] = all_of(&preview);
         let err = dispatch(&engine, "search.replaceApply", params).unwrap_err();
@@ -1487,7 +1652,11 @@ mod tests {
         let applied = call(&engine, "search.replaceApply", params);
         assert_eq!(applied["replacements"], 2);
         assert_eq!(content_of(&engine, &page), doc("dog cat dog"));
-        assert_eq!(content_of(&engine, &other), doc("cat"), "a document left out is not touched");
+        assert_eq!(
+            content_of(&engine, &other),
+            doc("cat"),
+            "a document left out is not touched"
+        );
     }
 
     #[test]
@@ -1522,7 +1691,8 @@ mod tests {
             "nodes.update",
             json!({ "id": scene["id"], "patch": { "content": doc("needle") } }),
         );
-        let total = |options: Value| call(&engine, "search.replacePreview", options)["total"].clone();
+        let total =
+            |options: Value| call(&engine, "search.replacePreview", options)["total"].clone();
         assert_eq!(total(json!({ "find": "needle" })), 2);
         assert_eq!(total(json!({ "find": "needle", "scope": "pages" })), 1);
         assert_eq!(total(json!({ "find": "needle", "scope": "scenes" })), 1);
@@ -1538,7 +1708,12 @@ mod tests {
         let long = "a".repeat(200_000);
         page_with(&engine, "Big", doc(&long));
 
-        let err = dispatch(&engine, "search.replacePreview", json!({ "find": "(", "regex": true })).unwrap_err();
+        let err = dispatch(
+            &engine,
+            "search.replacePreview",
+            json!({ "find": "(", "regex": true }),
+        )
+        .unwrap_err();
         assert_eq!(err.code, "INVALID");
         let err = dispatch(&engine, "search.replacePreview", json!({ "find": "" })).unwrap_err();
         assert_eq!(err.code, "INVALID");
@@ -1553,7 +1728,11 @@ mod tests {
 
         // The classic backtracking killer finishes, because this engine does not backtrack.
         let start = Instant::now();
-        let preview = call(&engine, "search.replacePreview", json!({ "find": "(a+)+$", "regex": true }));
+        let preview = call(
+            &engine,
+            "search.replacePreview",
+            json!({ "find": "(a+)+$", "regex": true }),
+        );
         assert_eq!(preview["total"], 1);
         assert!(start.elapsed() < Duration::from_secs(30));
     }
@@ -1564,11 +1743,19 @@ mod tests {
         let page = page_with(&engine, "Big", doc(&"ab ".repeat(4000)));
 
         // Matches nothing at every position: not a match at all.
-        let preview = call(&engine, "search.replacePreview", json!({ "find": "ж*", "regex": true }));
+        let preview = call(
+            &engine,
+            "search.replacePreview",
+            json!({ "find": "ж*", "regex": true }),
+        );
         assert_eq!(preview["total"], 0);
 
         // More matches than a preview lists: stops at the cap and says so.
-        let preview = call(&engine, "search.replacePreview", json!({ "find": ".", "regex": true }));
+        let preview = call(
+            &engine,
+            "search.replacePreview",
+            json!({ "find": ".", "regex": true }),
+        );
         assert_eq!(preview["total"], MAX_MATCHES);
         assert_eq!(preview["truncated"], true);
 
@@ -1590,7 +1777,11 @@ mod tests {
         let (engine, _host, _dir) = project();
         let text = format!("{}needle{}", "é".repeat(100), "ü".repeat(100));
         page_with(&engine, "Notes", doc(&text));
-        let preview = call(&engine, "search.replacePreview", json!({ "find": "needle" }));
+        let preview = call(
+            &engine,
+            "search.replacePreview",
+            json!({ "find": "needle" }),
+        );
         let m = &preview["documents"][0]["matches"][0];
         assert_eq!(m["before"], format!("…{}", "é".repeat(CONTEXT_CHARS)));
         assert_eq!(m["after"], format!("{}…", "ü".repeat(CONTEXT_CHARS)));
@@ -1603,7 +1794,9 @@ mod tests {
         let page = page_with(&engine, "Notes", doc(&format!("<{long}>")));
         let options = json!({ "find": "<.*>", "replace": "short", "regex": true });
         let preview = call(&engine, "search.replacePreview", options.clone());
-        let shown = preview["documents"][0]["matches"][0]["text"].as_str().unwrap();
+        let shown = preview["documents"][0]["matches"][0]["text"]
+            .as_str()
+            .unwrap();
         assert!(shown.chars().count() < 500);
         assert!(shown.contains('…'));
         let mut params = options;
@@ -1645,7 +1838,8 @@ mod tests {
                 { "type": "text", "text": " met Ariadne." },
             ])),
         );
-        let options = json!({ "find": "Aria", "replace": "Lyra", "wholeWord": true, "caseSensitive": true });
+        let options =
+            json!({ "find": "Aria", "replace": "Lyra", "wholeWord": true, "caseSensitive": true });
         let preview = call(&engine, "search.replacePreview", options.clone());
         assert_eq!(preview["total"], 2, "not Ariadne");
 
@@ -1659,7 +1853,10 @@ mod tests {
 
         let page = call(&engine, "pages.get", json!({ "id": aria["id"] }));
         assert_eq!(page["title"], "Lyra");
-        assert!(page["aliases"].as_array().unwrap().is_empty(), "no alias unless asked");
+        assert!(
+            page["aliases"].as_array().unwrap().is_empty(),
+            "no alias unless asked"
+        );
         assert_eq!(page["content"], doc("Lyra is the hero."));
         let link = json!([{ "type": "wikiLink", "attrs": { "target": "Lyra" } }]);
         assert_eq!(
@@ -1669,7 +1866,10 @@ mod tests {
                 { "type": "text", "text": " met Ariadne." },
             ]))
         );
-        assert!(call(&engine, "pages.wanted", json!({})).as_array().unwrap().is_empty());
+        assert!(call(&engine, "pages.wanted", json!({}))
+            .as_array()
+            .unwrap()
+            .is_empty());
     }
 
     #[test]

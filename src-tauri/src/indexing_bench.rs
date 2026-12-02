@@ -17,8 +17,8 @@ const WORDS_PER_SCENE: usize = 170;
 const SAMPLES: usize = 40;
 
 const FILLER: &[&str] = &[
-    "the", "rain", "fell", "over", "harbour", "while", "she", "waited", "by", "old", "gate",
-    "and", "thought", "about", "letters", "never", "sent", "across", "grey", "water",
+    "the", "rain", "fell", "over", "harbour", "while", "she", "waited", "by", "old", "gate", "and",
+    "thought", "about", "letters", "never", "sent", "across", "grey", "water",
 ];
 
 fn name(i: usize) -> String {
@@ -50,7 +50,11 @@ fn report(label: &str, mut times: Vec<Duration>) {
     times.sort();
     let median = times[times.len() / 2];
     let p95 = times[(times.len() * 95 / 100).min(times.len() - 1)];
-    println!("{label:<14} median {:>8.1} ms   p95 {:>8.1} ms", ms(median), ms(p95));
+    println!(
+        "{label:<14} median {:>8.1} ms   p95 {:>8.1} ms",
+        ms(median),
+        ms(p95)
+    );
 }
 
 fn ms(d: Duration) -> f64 {
@@ -136,7 +140,11 @@ fn a_large_project_stays_quick() {
         let id = &page_ids[(s * 97) % PAGES];
         let content = doc(&format!("{} edit {s}", prose(s, 60)), None);
         page_times.push(timed(|| {
-            call(&engine, "pages.update", json!({ "id": id, "patch": { "content": content }, "fromEditor": true }));
+            call(
+                &engine,
+                "pages.update",
+                json!({ "id": id, "patch": { "content": content }, "fromEditor": true }),
+            );
         }));
     }
     report("page write", page_times);
@@ -146,7 +154,11 @@ fn a_large_project_stays_quick() {
         let id = &scene_ids[(s * 53) % SCENES];
         let content = doc(&format!("{} edit {s}", prose(s, WORDS_PER_SCENE)), None);
         scene_times.push(timed(|| {
-            call(&engine, "nodes.update", json!({ "id": id, "patch": { "content": content } }));
+            call(
+                &engine,
+                "nodes.update",
+                json!({ "id": id, "patch": { "content": content } }),
+            );
         }));
     }
     report("scene write", scene_times);
@@ -155,7 +167,11 @@ fn a_large_project_stays_quick() {
     for s in 0..5 {
         let id = &page_ids[(s * 911 + 13) % PAGES];
         rename_times.push(timed(|| {
-            call(&engine, "pages.rename", json!({ "id": id, "newTitle": format!("Renamed{s:03}") }));
+            call(
+                &engine,
+                "pages.rename",
+                json!({ "id": id, "newTitle": format!("Renamed{s:03}") }),
+            );
         }));
     }
     report("rename", rename_times);
@@ -174,7 +190,11 @@ fn a_large_project_stays_quick() {
     let first_save = timed(|| {
         call(&engine, "project.saveAs", json!({ "path": file }));
     });
-    call(&engine, "pages.update", json!({ "id": page_ids[1], "patch": { "content": doc("small change", None) } }));
+    call(
+        &engine,
+        "pages.update",
+        json!({ "id": page_ids[1], "patch": { "content": doc("small change", None) } }),
+    );
     let save = timed(|| {
         call(&engine, "project.save", json!({}));
     });

@@ -65,7 +65,14 @@ struct CounterStyle {
 }
 
 /// The margin boxes this draws, in the order the spec lists them.
-pub const BOXES: [&str; 6] = ["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"];
+pub const BOXES: [&str; 6] = [
+    "top-left",
+    "top-center",
+    "top-right",
+    "bottom-left",
+    "bottom-center",
+    "bottom-right",
+];
 
 #[derive(Debug, Default)]
 pub struct PageStyles {
@@ -114,7 +121,10 @@ fn items(css: &str) -> Vec<Item> {
     let mut i = 0;
     let flush = |current: &mut String, out: &mut Vec<Item>| {
         if !current.trim().is_empty() {
-            out.push(Item { prelude: current.trim().to_string(), body: None });
+            out.push(Item {
+                prelude: current.trim().to_string(),
+                body: None,
+            });
         }
         current.clear();
     };
@@ -153,7 +163,10 @@ fn items(css: &str) -> Vec<Item> {
                     j += 1;
                 }
                 let body: String = chars[i + 1..j.min(chars.len())].iter().collect();
-                out.push(Item { prelude: current.trim().to_string(), body: Some(body) });
+                out.push(Item {
+                    prelude: current.trim().to_string(),
+                    body: Some(body),
+                });
                 current.clear();
                 i = j + 1;
                 continue;
@@ -169,7 +182,14 @@ fn items(css: &str) -> Vec<Item> {
 
 fn declaration(text: &str) -> Option<(String, String)> {
     let (name, value) = text.split_once(':')?;
-    Some((name.trim().to_ascii_lowercase(), value.trim().trim_end_matches("!important").trim().to_string()))
+    Some((
+        name.trim().to_ascii_lowercase(),
+        value
+            .trim()
+            .trim_end_matches("!important")
+            .trim()
+            .to_string(),
+    ))
 }
 
 /// The quoted strings in a CSS value, unescaped.
@@ -194,7 +214,11 @@ fn unescape(chars: &[char]) -> String {
     let mut i = 0;
     while i < chars.len() {
         if chars[i] == '\\' && i + 1 < chars.len() {
-            let hex: String = chars[i + 1..].iter().take(6).take_while(|c| c.is_ascii_hexdigit()).collect();
+            let hex: String = chars[i + 1..]
+                .iter()
+                .take(6)
+                .take_while(|c| c.is_ascii_hexdigit())
+                .collect();
             if hex.is_empty() {
                 out.push(chars[i + 1]);
                 i += 2;
@@ -238,10 +262,22 @@ fn split_declarations(body: &str) -> (Declarations, Vec<(String, Declarations)>)
 
 fn color(value: &str) -> [f64; 3] {
     let hex = value.trim().trim_start_matches('#');
-    let channel = |s: &str| u8::from_str_radix(s, 16).map(|v| f64::from(v) / 255.0).unwrap_or(0.0);
+    let channel = |s: &str| {
+        u8::from_str_radix(s, 16)
+            .map(|v| f64::from(v) / 255.0)
+            .unwrap_or(0.0)
+    };
     match (value.trim().starts_with('#'), hex.len()) {
-        (true, 3) => [channel(&hex[0..1].repeat(2)), channel(&hex[1..2].repeat(2)), channel(&hex[2..3].repeat(2))],
-        (true, 6) => [channel(&hex[0..2]), channel(&hex[2..4]), channel(&hex[4..6])],
+        (true, 3) => [
+            channel(&hex[0..1].repeat(2)),
+            channel(&hex[1..2].repeat(2)),
+            channel(&hex[2..3].repeat(2)),
+        ],
+        (true, 6) => [
+            channel(&hex[0..2]),
+            channel(&hex[2..4]),
+            channel(&hex[4..6]),
+        ],
         _ if value.trim() == "white" => [1.0; 3],
         _ => [0.0; 3],
     }
@@ -263,22 +299,41 @@ impl PageStyles {
                     _ => continue,
                 };
                 let (declarations, boxes) = split_declarations(&body);
-                styles.rules.push(PageRule { name: name.trim().to_string(), side, declarations, boxes });
+                styles.rules.push(PageRule {
+                    name: name.trim().to_string(),
+                    side,
+                    declarations,
+                    boxes,
+                });
             } else if let Some(name) = item.prelude.strip_prefix("@counter-style") {
                 let (declarations, _) = split_declarations(&body);
-                let get = |key: &str| declarations.iter().rev().find(|(k, _)| k == key).map(|(_, v)| v.clone());
+                let get = |key: &str| {
+                    declarations
+                        .iter()
+                        .rev()
+                        .find(|(k, _)| k == key)
+                        .map(|(_, v)| v.clone())
+                };
                 let system = match get("system") {
-                    Some(s) if s.trim() == "cyclic" => System::Cyclic(css_strings(&get("symbols").unwrap_or_default())),
+                    Some(s) if s.trim() == "cyclic" => {
+                        System::Cyclic(css_strings(&get("symbols").unwrap_or_default()))
+                    }
                     Some(s) if s.trim().starts_with("extends") => {
                         System::Extends(s.trim()["extends".len()..].trim().to_string())
                     }
                     _ => System::Other,
                 };
-                let range_start = get("range").and_then(|r| r.split_whitespace().next()?.parse().ok());
+                let range_start =
+                    get("range").and_then(|r| r.split_whitespace().next()?.parse().ok());
                 let fallback = get("fallback").map(|f| f.trim().to_string());
-                styles
-                    .counters
-                    .insert(name.trim().to_string(), CounterStyle { system, range_start, fallback });
+                styles.counters.insert(
+                    name.trim().to_string(),
+                    CounterStyle {
+                        system,
+                        range_start,
+                        fallback,
+                    },
+                );
             }
         }
         styles
@@ -290,8 +345,16 @@ impl PageStyles {
             .rules
             .iter()
             .enumerate()
-            .filter(|(_, r)| (r.name.is_empty() || r.name == name) && r.side.is_none_or(|s| s == side))
-            .map(|(order, r)| ((!r.name.is_empty()) as usize * 2 + r.side.is_some() as usize, order, r))
+            .filter(|(_, r)| {
+                (r.name.is_empty() || r.name == name) && r.side.is_none_or(|s| s == side)
+            })
+            .map(|(order, r)| {
+                (
+                    (!r.name.is_empty()) as usize * 2 + r.side.is_some() as usize,
+                    order,
+                    r,
+                )
+            })
             .collect();
         rules.sort_by_key(|(specificity, order, _)| (*specificity, *order));
         rules.into_iter().map(|(_, _, r)| r).collect()
@@ -302,7 +365,9 @@ impl PageStyles {
         for rule in self.matching(name, side) {
             for (key, value) in &rule.declarations {
                 let lengths: Option<Vec<f64>> = value.split_whitespace().map(points).collect();
-                let Some(lengths) = lengths.filter(|l| !l.is_empty()) else { continue };
+                let Some(lengths) = lengths.filter(|l| !l.is_empty()) else {
+                    continue;
+                };
                 match key.as_str() {
                     "size" if lengths.len() == 2 => {
                         sheet.width = lengths[0];
@@ -336,8 +401,15 @@ impl PageStyles {
         let Some(counter) = self.counters.get(style).filter(|_| depth < 16) else {
             return page.to_string();
         };
-        if counter.range_start.is_some_and(|start| (page as i64) < start) {
-            return self.represent(page, counter.fallback.as_deref().unwrap_or("decimal"), depth + 1);
+        if counter
+            .range_start
+            .is_some_and(|start| (page as i64) < start)
+        {
+            return self.represent(
+                page,
+                counter.fallback.as_deref().unwrap_or("decimal"),
+                depth + 1,
+            );
         }
         match &counter.system {
             System::Cyclic(symbols) if symbols.is_empty() => String::new(),
@@ -364,7 +436,10 @@ impl PageStyles {
                     i = end;
                 }
                 _ if chars[i..].starts_with(&['c', 'o', 'u', 'n', 't', 'e', 'r', '(']) => {
-                    let close = chars[i..].iter().position(|&c| c == ')').map_or(chars.len(), |p| p + i);
+                    let close = chars[i..]
+                        .iter()
+                        .position(|&c| c == ')')
+                        .map_or(chars.len(), |p| p + i);
                     let inner: String = chars[i + 8..close].iter().collect();
                     let mut args = inner.split(',');
                     let counter = args.next().unwrap_or("").trim();
@@ -387,7 +462,9 @@ impl PageStyles {
         let mut merged: BTreeMap<&str, HashMap<String, String>> = BTreeMap::new();
         for rule in self.matching(name, Side::of(page)) {
             for (at, declarations) in &rule.boxes {
-                let Some(at) = BOXES.iter().find(|b| *b == at) else { continue };
+                let Some(at) = BOXES.iter().find(|b| *b == at) else {
+                    continue;
+                };
                 let entry = merged.entry(*at).or_default();
                 for (key, value) in declarations {
                     entry.insert(key.clone(), value.clone());
@@ -406,7 +483,11 @@ impl PageStyles {
                     .get("font-family")
                     .map(|f| {
                         f.split(',')
-                            .map(|name| name.trim().trim_matches(|c| c == '"' || c == '\'').to_string())
+                            .map(|name| {
+                                name.trim()
+                                    .trim_matches(|c| c == '"' || c == '\'')
+                                    .to_string()
+                            })
                             .collect()
                     })
                     .unwrap_or_default();
@@ -417,7 +498,7 @@ impl PageStyles {
                 let style = declarations.get("font-style").map_or("", String::as_str);
                 let weight = declarations.get("font-weight").map_or("", String::as_str);
                 Some(MarginBox {
-                    at: *at,
+                    at,
                     text,
                     families,
                     size,
@@ -558,7 +639,9 @@ impl<'a> PdfIndex<'a> {
         let raw = self.bytes.get(data..data + length)?;
         if find_from(dict, b"/FlateDecode", 0).is_some() {
             let mut out = Vec::new();
-            flate2::read::ZlibDecoder::new(raw).read_to_end(&mut out).ok()?;
+            flate2::read::ZlibDecoder::new(raw)
+                .read_to_end(&mut out)
+                .ok()?;
             Some(out)
         } else {
             Some(raw.to_vec())
@@ -583,14 +666,21 @@ fn hex_bytes(hex: &[u8]) -> Vec<u8> {
         .chunks(2)
         .map(|pair| {
             let text = std::str::from_utf8(pair).unwrap_or("0");
-            let text = if text.len() == 1 { format!("{text}0") } else { text.to_string() };
+            let text = if text.len() == 1 {
+                format!("{text}0")
+            } else {
+                text.to_string()
+            };
             u8::from_str_radix(&text, 16).unwrap_or(0)
         })
         .collect()
 }
 
 fn utf16(bytes: &[u8]) -> String {
-    let units: Vec<u16> = bytes.chunks(2).map(|p| u16::from_be_bytes([p[0], *p.get(1).unwrap_or(&0)])).collect();
+    let units: Vec<u16> = bytes
+        .chunks(2)
+        .map(|p| u16::from_be_bytes([p[0], *p.get(1).unwrap_or(&0)]))
+        .collect();
     String::from_utf16_lossy(&units)
 }
 
@@ -598,6 +688,8 @@ fn to_unicode(cmap: &[u8]) -> HashMap<Vec<u8>, String> {
     let mut table = HashMap::new();
     let hex = Regex::new(r"<([0-9A-Fa-f]*)>").expect("valid");
     let block = Regex::new(r"(?s)beginbf(char|range)(.*?)endbf(char|range)").expect("valid");
+    let line = Regex::new(r"(?s)<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*(<[0-9A-Fa-f]*>|\[[^\]]*\])")
+        .expect("valid");
     for section in block.captures_iter(cmap) {
         let body = &section[2];
         if &section[1] == b"char" {
@@ -610,7 +702,6 @@ fn to_unicode(cmap: &[u8]) -> HashMap<Vec<u8>, String> {
             continue;
         }
         // Each range is `<lo> <hi> <start>` or `<lo> <hi> [<a> <b> ...]`.
-        let line = Regex::new(r"(?s)<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*(<[0-9A-Fa-f]*>|\[[^\]]*\])").expect("valid");
         for range in line.captures_iter(body) {
             let low = hex_bytes(&range[1]);
             let high = hex_bytes(&range[2]);
@@ -624,8 +715,10 @@ fn to_unicode(cmap: &[u8]) -> HashMap<Vec<u8>, String> {
                 }
             } else {
                 let start = hex_bytes(&range[3]);
-                let mut units: Vec<u16> =
-                    start.chunks(2).map(|p| u16::from_be_bytes([p[0], *p.get(1).unwrap_or(&0)])).collect();
+                let mut units: Vec<u16> = start
+                    .chunks(2)
+                    .map(|p| u16::from_be_bytes([p[0], *p.get(1).unwrap_or(&0)]))
+                    .collect();
                 for n in lo..=hi.min(lo + 0xFFFF) {
                     table.insert(code(n), String::from_utf16_lossy(&units));
                     if let Some(last) = units.last_mut() {
@@ -645,7 +738,11 @@ fn array_items(text: &[u8]) -> Vec<Result<f64, Vec<f64>>> {
     let inner = inner.strip_suffix(']').unwrap_or(inner);
     let mut out = Vec::new();
     let mut nested: Option<Vec<f64>> = None;
-    for token in inner.replace('[', " [ ").replace(']', " ] ").split_whitespace() {
+    for token in inner
+        .replace('[', " [ ")
+        .replace(']', " ] ")
+        .split_whitespace()
+    {
         match token {
             "[" => nested = Some(Vec::new()),
             "]" => out.extend(nested.take().map(Err)),
@@ -672,21 +769,33 @@ fn read_font(pdf: &PdfIndex, number: u32) -> Option<Font> {
         let descriptor = pdf.dict(value(dict, "/FontDescriptor").and_then(as_ref)?)?;
         value(descriptor, "/FontName")
     })?;
-    let base = String::from_utf8_lossy(name).trim_start_matches('/').to_string();
+    let base = String::from_utf8_lossy(name)
+        .trim_start_matches('/')
+        .to_string();
     let unicode = value(dict, "/ToUnicode")
         .and_then(as_ref)
         .and_then(|n| pdf.stream(n))
         .map(|cmap| to_unicode(&cmap))
         .unwrap_or_default();
     // Cairo's Type3 glyphs are drawn upside down, for its flipped page.
-    let flipped = value(dict, "/FontMatrix").is_some_and(|m| matches!(array_items(m).get(3), Some(Ok(d)) if *d < 0.0));
-    let mut font = Font { base, code_bytes: 1, unicode, default_width: 500.0, flipped, ..Font::default() };
+    let flipped = value(dict, "/FontMatrix")
+        .is_some_and(|m| matches!(array_items(m).get(3), Some(Ok(d)) if *d < 0.0));
+    let mut font = Font {
+        base,
+        code_bytes: 1,
+        unicode,
+        default_width: 500.0,
+        flipped,
+        ..Font::default()
+    };
     let subtype = value(dict, "/Subtype").unwrap_or(b"");
     if subtype == b"/Type0" {
         font.code_bytes = 2;
         let descendant = value(dict, "/DescendantFonts").and_then(|v| pdf.resolve(v))?;
         let descendant = pdf.dict(*references(descendant).first()?)?;
-        font.default_width = value(descendant, "/DW").and_then(as_number).unwrap_or(1000.0);
+        font.default_width = value(descendant, "/DW")
+            .and_then(as_number)
+            .unwrap_or(1000.0);
         if let Some(widths) = value(descendant, "/W").and_then(|v| pdf.resolve(v)) {
             let items = array_items(widths);
             let mut i = 0;
@@ -694,7 +803,10 @@ fn read_font(pdf: &PdfIndex, number: u32) -> Option<Font> {
                 match (&items[i], items.get(i + 1), items.get(i + 2)) {
                     (Ok(first), Some(Err(list)), _) => {
                         for (k, w) in list.iter().enumerate() {
-                            font.widths.insert(((*first as u32 + k as u32) as u16).to_be_bytes().to_vec(), *w);
+                            font.widths.insert(
+                                ((*first as u32 + k as u32) as u16).to_be_bytes().to_vec(),
+                                *w,
+                            );
                         }
                         i += 2;
                     }
@@ -724,7 +836,11 @@ fn read_font(pdf: &PdfIndex, number: u32) -> Option<Font> {
 /// The fonts a page uses, by resource name.
 fn page_fonts(pdf: &PdfIndex, page: u32) -> HashMap<Vec<u8>, Font> {
     let mut fonts = HashMap::new();
-    let Some(resources) = pdf.dict(page).and_then(|d| value(d, "/Resources")).and_then(|v| pdf.resolve(v)) else {
+    let Some(resources) = pdf
+        .dict(page)
+        .and_then(|d| value(d, "/Resources"))
+        .and_then(|v| pdf.resolve(v))
+    else {
         return fonts;
     };
     let Some(font_dict) = value(resources, "/Font").and_then(|v| pdf.resolve(v)) else {
@@ -732,7 +848,9 @@ fn page_fonts(pdf: &PdfIndex, page: u32) -> HashMap<Vec<u8>, Font> {
     };
     let entry = Regex::new(r"/([^\s/<>\[\]()]+)\s+(\d+)\s+\d+\s+R").expect("valid");
     for capture in entry.captures_iter(font_dict) {
-        let number = std::str::from_utf8(&capture[2]).ok().and_then(|n| n.parse().ok());
+        let number = std::str::from_utf8(&capture[2])
+            .ok()
+            .and_then(|n| n.parse().ok());
         if let Some(font) = number.and_then(|n| read_font(pdf, n)) {
             fonts.insert(capture[1].to_vec(), font);
         }
@@ -755,8 +873,16 @@ fn literal_string(bytes: &[u8], at: usize) -> (Vec<u8>, usize) {
                     Some(b'b') => out.push(8),
                     Some(b'f') => out.push(12),
                     Some(d) if (b'0'..=b'7').contains(d) => {
-                        let digits: Vec<u8> = bytes[i..].iter().take(3).take_while(|b| (b'0'..=b'7').contains(b)).copied().collect();
-                        out.push(u8::from_str_radix(std::str::from_utf8(&digits).unwrap_or("0"), 8).unwrap_or(0));
+                        let digits: Vec<u8> = bytes[i..]
+                            .iter()
+                            .take(3)
+                            .take_while(|b| (b'0'..=b'7').contains(b))
+                            .copied()
+                            .collect();
+                        out.push(
+                            u8::from_str_radix(std::str::from_utf8(&digits).unwrap_or("0"), 8)
+                                .unwrap_or(0),
+                        );
                         i += digits.len() - 1;
                     }
                     Some(&other) => out.push(other),
@@ -786,7 +912,14 @@ const IDENTITY: Matrix = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
 fn multiply(first: &Matrix, second: &Matrix) -> Matrix {
     let [a, b, c, d, e, f] = *first;
     let [a2, b2, c2, d2, e2, f2] = *second;
-    [a * a2 + b * c2, a * b2 + b * d2, c * a2 + d * c2, c * b2 + d * d2, e * a2 + f * c2 + e2, e * b2 + f * d2 + f2]
+    [
+        a * a2 + b * c2,
+        a * b2 + b * d2,
+        c * a2 + d * c2,
+        c * b2 + d * d2,
+        e * a2 + f * c2 + e2,
+        e * b2 + f * d2 + f2,
+    ]
 }
 
 fn apply(m: &Matrix, x: f64, y: f64) -> (f64, f64) {
@@ -799,7 +932,12 @@ type Rect = [f64; 4];
 fn intersect(a: Option<Rect>, b: Rect) -> Option<Rect> {
     Some(match a {
         None => b,
-        Some(a) => [a[0].max(b[0]), a[1].max(b[1]), a[2].min(b[2]), a[3].min(b[3])],
+        Some(a) => [
+            a[0].max(b[0]),
+            a[1].max(b[1]),
+            a[2].min(b[2]),
+            a[3].min(b[3]),
+        ],
     })
 }
 
@@ -819,7 +957,12 @@ fn stream_text(content: &[u8], fonts: &HashMap<Vec<u8>, Font>, visible_only: boo
     let (mut tm, mut tlm) = (IDENTITY, IDENTITY);
     let mut leading = 0.0;
     let mut i = 0;
-    let decode = |bytes: &[u8], font: Option<&Font>, text: &mut String, tm: &Matrix, ctm: &Matrix, clip: &Option<Rect>| {
+    let decode = |bytes: &[u8],
+                  font: Option<&Font>,
+                  text: &mut String,
+                  tm: &Matrix,
+                  ctm: &Matrix,
+                  clip: &Option<Rect>| {
         let Some(font) = font else { return };
         if visible_only {
             if let Some([left, bottom, right, top]) = *clip {
@@ -852,7 +995,14 @@ fn stream_text(content: &[u8], fonts: &HashMap<Vec<u8>, Font>, visible_only: boo
             b'<' if content.get(i + 1) == Some(&b'<') => i += 1,
             b'<' => {
                 let end = find_from(content, b">", i).unwrap_or(content.len());
-                decode(&hex_bytes(&content[i + 1..end]), font, &mut text, &tm, &ctm, &clip);
+                decode(
+                    &hex_bytes(&content[i + 1..end]),
+                    font,
+                    &mut text,
+                    &tm,
+                    &ctm,
+                    &clip,
+                );
                 i = end + 1;
                 continue;
             }
@@ -871,7 +1021,10 @@ fn stream_text(content: &[u8], fonts: &HashMap<Vec<u8>, Font>, visible_only: boo
                 while i < content.len() && !is_delimiter(content[i]) {
                     i += 1;
                 }
-                if let Some(n) = std::str::from_utf8(&content[start..i]).ok().and_then(|t| t.parse().ok()) {
+                if let Some(n) = std::str::from_utf8(&content[start..i])
+                    .ok()
+                    .and_then(|t| t.parse().ok())
+                {
                     operands.push(n);
                 }
                 continue;
@@ -885,7 +1038,9 @@ fn stream_text(content: &[u8], fonts: &HashMap<Vec<u8>, Font>, visible_only: boo
                     let o = o.get(o.len().checked_sub(6)?..)?;
                     Some([o[0], o[1], o[2], o[3], o[4], o[5]])
                 };
-                let two = |o: &[f64]| -> Option<(f64, f64)> { Some((o[o.len().checked_sub(2)?], o[o.len() - 1])) };
+                let two = |o: &[f64]| -> Option<(f64, f64)> {
+                    Some((o[o.len().checked_sub(2)?], o[o.len() - 1]))
+                };
                 match &content[start..i] {
                     b"q" => saved.push((ctm, clip)),
                     b"Q" => {
@@ -900,8 +1055,12 @@ fn stream_text(content: &[u8], fonts: &HashMap<Vec<u8>, Font>, visible_only: boo
                         }
                     }
                     b"re" => {
-                        if let Some(o) = operands.get(operands.len().saturating_sub(4)..).filter(|o| o.len() == 4) {
-                            let corners = [(o[0], o[1]), (o[0] + o[2], o[1] + o[3])].map(|(x, y)| apply(&ctm, x, y));
+                        if let Some(o) = operands
+                            .get(operands.len().saturating_sub(4)..)
+                            .filter(|o| o.len() == 4)
+                        {
+                            let corners = [(o[0], o[1]), (o[0] + o[2], o[1] + o[3])]
+                                .map(|(x, y)| apply(&ctm, x, y));
                             let rect = [
                                 corners[0].0.min(corners[1].0),
                                 corners[0].1.min(corners[1].1),
@@ -910,7 +1069,12 @@ fn stream_text(content: &[u8], fonts: &HashMap<Vec<u8>, Font>, visible_only: boo
                             ];
                             path = Some(match path {
                                 None => rect,
-                                Some(p) => [p[0].min(rect[0]), p[1].min(rect[1]), p[2].max(rect[2]), p[3].max(rect[3])],
+                                Some(p) => [
+                                    p[0].min(rect[0]),
+                                    p[1].min(rect[1]),
+                                    p[2].max(rect[2]),
+                                    p[3].max(rect[3]),
+                                ],
                             });
                         }
                     }
@@ -995,7 +1159,10 @@ pub fn markers(bytes: &[u8]) -> Option<(usize, HashMap<String, usize>)> {
     let mut found = HashMap::new();
     for (index, &page) in pages.iter().enumerate() {
         // Letters can be spaced apart in the text, so spaces are dropped first.
-        let text: String = page_text_where(&pdf, page, true).chars().filter(|c| !c.is_whitespace()).collect();
+        let text: String = page_text_where(&pdf, page, true)
+            .chars()
+            .filter(|c| !c.is_whitespace())
+            .collect();
         for capture in pattern.captures_iter(&text) {
             found.entry(capture[1].to_string()).or_insert(index + 1);
         }
@@ -1008,17 +1175,25 @@ pub fn markers(bytes: &[u8]) -> Option<(usize, HashMap<String, usize>)> {
 // ---------------------------------------------------------------------------
 
 fn normalized(name: &str) -> String {
-    name.chars().filter(char::is_ascii_alphanumeric).collect::<String>().to_ascii_lowercase()
+    name.chars()
+        .filter(char::is_ascii_alphanumeric)
+        .collect::<String>()
+        .to_ascii_lowercase()
 }
 
 fn is_italic(base: &str) -> bool {
     let base = base.to_ascii_lowercase();
-    base.contains("italic") || base.contains("oblique") || base.ends_with("-it") || base.ends_with("it") && base.contains('-')
+    base.contains("italic")
+        || base.contains("oblique")
+        || base.ends_with("-it")
+        || base.ends_with("it") && base.contains('-')
 }
 
 fn is_bold(base: &str) -> bool {
     let base = base.to_ascii_lowercase();
-    ["bold", "semibold", "black", "heavy", "medium"].iter().any(|w| base.contains(w))
+    ["bold", "semibold", "black", "heavy", "medium"]
+        .iter()
+        .any(|w| base.contains(w))
 }
 
 /// A font from the measuring print that can set `text`.
@@ -1029,16 +1204,35 @@ struct Source {
 
 fn find_font<'f>(fonts: &'f [Source], wanted: &MarginBox) -> Option<&'f Source> {
     let reverse = |font: &Font| -> HashSet<String> { font.unicode.values().cloned().collect() };
-    let generic = ["serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui"];
-    for family in wanted.families.iter().filter(|f| !generic.contains(&f.as_str())) {
+    let generic = [
+        "serif",
+        "sans-serif",
+        "monospace",
+        "cursive",
+        "fantasy",
+        "system-ui",
+    ];
+    for family in wanted
+        .families
+        .iter()
+        .filter(|f| !generic.contains(&f.as_str()))
+    {
         let family = normalized(family);
         let found = fonts.iter().find(|source| {
-            let base = source.font.base.split_once('+').map_or(source.font.base.as_str(), |(_, b)| b);
+            let base = source
+                .font
+                .base
+                .split_once('+')
+                .map_or(source.font.base.as_str(), |(_, b)| b);
             let has = reverse(&source.font);
             normalized(base).starts_with(&family)
                 && is_italic(base) == wanted.italic
                 && is_bold(base) == wanted.bold
-                && wanted.text.chars().filter(|c| *c != ' ').all(|c| has.contains(&c.to_string()))
+                && wanted
+                    .text
+                    .chars()
+                    .filter(|c| *c != ' ')
+                    .all(|c| has.contains(&c.to_string()))
         });
         if found.is_some() {
             return found;
@@ -1119,7 +1313,11 @@ fn set_text(text: &str, size: f64, font: Option<&Font>) -> (String, f64) {
         let mut hex = String::new();
         let mut width = 0.0;
         for c in text.chars() {
-            let code = if (c as u32) < 256 { c as u32 } else { u32::from(b'?') };
+            let code = if (c as u32) < 256 {
+                c as u32
+            } else {
+                u32::from(b'?')
+            };
             hex.push_str(&format!("{code:02X}"));
             width += times_width(c);
         }
@@ -1133,7 +1331,10 @@ fn set_text(text: &str, size: f64, font: Option<&Font>) -> (String, f64) {
     let mut width = 0.0;
     for c in text.chars() {
         let key = c.to_string();
-        let Some(code) = reverse.get(key.as_str()).copied().or_else(|| (c == ' ').then(|| reverse.get("\u{a0}").copied()).flatten())
+        let Some(code) = reverse
+            .get(key.as_str())
+            .copied()
+            .or_else(|| (c == ' ').then(|| reverse.get("\u{a0}").copied()).flatten())
         else {
             // A space the subset lacks is left as a gap.
             width += 250.0;
@@ -1209,12 +1410,17 @@ pub fn stamp(bytes: Vec<u8>, measured: Option<&[u8]>, layout: &Layout) -> Option
         let name = layout.names.get(index).map_or("", String::as_str);
         let sheet = styles.sheet(number, name, Side::of(number));
         let dict = pdf.dict(page)?;
-        let media = value(dict, "/MediaBox").map(array_items).unwrap_or_default();
+        let media = value(dict, "/MediaBox")
+            .map(array_items)
+            .unwrap_or_default();
         let size = |i: usize, fallback: f64| match media.get(i) {
             Some(Ok(v)) => *v,
             _ => fallback,
         };
-        let (width, height) = (size(2, sheet.width) - size(0, 0.0), size(3, sheet.height) - size(1, 0.0));
+        let (width, height) = (
+            size(2, sheet.width) - size(0, 0.0),
+            size(3, sheet.height) - size(1, 0.0),
+        );
 
         let mut content = String::new();
         let mut fonts_used: Vec<(String, u32)> = Vec::new();
@@ -1225,7 +1431,12 @@ pub fn stamp(bytes: Vec<u8>, measured: Option<&[u8]>, layout: &Layout) -> Option
                     let entry = match copied.get(&source.number) {
                         Some(entry) => entry.clone(),
                         None => {
-                            let mut copier = Copier { from, next, map: HashMap::new(), out: Vec::new() };
+                            let mut copier = Copier {
+                                from,
+                                next,
+                                map: HashMap::new(),
+                                out: Vec::new(),
+                            };
                             let new = copier.copy(source.number)?;
                             next = copier.next;
                             objects.extend(copier.out);
@@ -1255,11 +1466,23 @@ pub fn stamp(bytes: Vec<u8>, measured: Option<&[u8]>, layout: &Layout) -> Option
                 _ => (left + width - right - text_width) / 2.0,
             };
             // Centred in the margin, as a margin box's text is by default.
-            let middle = if margin_box.at.starts_with("top") { height - top / 2.0 } else { bottom / 2.0 };
+            let middle = if margin_box.at.starts_with("top") {
+                height - top / 2.0
+            } else {
+                bottom / 2.0
+            };
             let y = middle - margin_box.size * 0.35;
             let [r, g, b] = margin_box.color;
-            let shown = if shown.ends_with("TJ") { shown } else { format!("{shown} Tj") };
-            let flip = if font.is_some_and(|f| f.flipped) { "-1" } else { "1" };
+            let shown = if shown.ends_with("TJ") {
+                shown
+            } else {
+                format!("{shown} Tj")
+            };
+            let flip = if font.is_some_and(|f| f.flipped) {
+                "-1"
+            } else {
+                "1"
+            };
             content.push_str(&format!(
                 "BT /{} {} Tf {} {} {} rg 1 0 0 {flip} {} {} Tm {} ET\n",
                 resource.0,
@@ -1284,7 +1507,11 @@ pub fn stamp(bytes: Vec<u8>, measured: Option<&[u8]>, layout: &Layout) -> Option
         let open = match opens.get(&shift_text) {
             Some(&n) => n,
             None => {
-                let n = add(&mut objects, &mut next, stream_body(format!("q 1 0 0 1 {shift_text} 0 cm\n").as_bytes()));
+                let n = add(
+                    &mut objects,
+                    &mut next,
+                    stream_body(format!("q 1 0 0 1 {shift_text} 0 cm\n").as_bytes()),
+                );
                 opens.insert(shift_text, n);
                 n
             }
@@ -1305,11 +1532,20 @@ pub fn stamp(bytes: Vec<u8>, measured: Option<&[u8]>, layout: &Layout) -> Option
     for (page, dict, contents, fonts_used) in page_updates {
         let mut dict = dict.to_vec();
         if !fonts_used.is_empty() {
-            let entries: String = fonts_used.iter().map(|(name, n)| format!("/{name} {n} 0 R ")).collect();
-            let resources = value(&dict, "/Resources").and_then(|v| pdf.resolve(v)).unwrap_or(b"<<>>").to_vec();
+            let entries: String = fonts_used
+                .iter()
+                .map(|(name, n)| format!("/{name} {n} 0 R "))
+                .collect();
+            let resources = value(&dict, "/Resources")
+                .and_then(|v| pdf.resolve(v))
+                .unwrap_or(b"<<>>")
+                .to_vec();
             let resources = match value_span(&resources, "/Font") {
                 Some((start, end)) => {
-                    let fonts = pdf.resolve(&resources[start..end]).unwrap_or(b"<<>>").to_vec();
+                    let fonts = pdf
+                        .resolve(&resources[start..end])
+                        .unwrap_or(b"<<>>")
+                        .to_vec();
                     let mut merged = fonts.clone();
                     let at = find_from(&merged, b"<<", 0).map_or(0, |a| a + 2);
                     merged.splice(at..at, entries.bytes());
@@ -1376,7 +1612,10 @@ pub fn stamp(bytes: Vec<u8>, measured: Option<&[u8]>, layout: &Layout) -> Option
     if let Some(info) = pdf.info {
         trailer.push_str(&format!("\n/Info {info} 0 R"));
     }
-    trailer.push_str(&format!("\n/Prev {}>>\nstartxref\n{xref_at}\n%%EOF\n", pdf.start_xref));
+    trailer.push_str(&format!(
+        "\n/Prev {}>>\nstartxref\n{xref_at}\n%%EOF\n",
+        pdf.start_xref
+    ));
     out.extend_from_slice(trailer.as_bytes());
     Some(out)
 }
@@ -1403,21 +1642,45 @@ mod tests {
 "#;
 
     fn texts(styles: &PageStyles, page: usize, name: &str) -> Vec<(&'static str, String)> {
-        styles.boxes(page, 10, name).into_iter().map(|b| (b.at, b.text)).collect()
+        styles
+            .boxes(page, 10, name)
+            .into_iter()
+            .map(|b| (b.at, b.text))
+            .collect()
     }
 
     #[test]
     fn page_rules_cascade_by_name_then_side_then_order() {
         let styles = PageStyles::parse(BOOK);
         assert_eq!(texts(&styles, 1, "title-page"), vec![]);
-        assert_eq!(texts(&styles, 2, ""), vec![("top-left", "The \"Salt\" march".into()), ("bottom-left", "2".into())]);
+        assert_eq!(
+            texts(&styles, 2, ""),
+            vec![
+                ("top-left", "The \"Salt\" march".into()),
+                ("bottom-left", "2".into())
+            ]
+        );
         assert_eq!(texts(&styles, 3, ""), vec![("bottom-right", "3".into())]);
         // The later counter style narrows the chapter's head to the pages after its first.
-        assert_eq!(texts(&styles, 3, "running-1"), vec![("bottom-right", "3".into())]);
-        assert_eq!(texts(&styles, 5, "running-1"), vec![("top-right", "Chapter One".into()), ("bottom-right", "5".into())]);
-        assert_eq!(texts(&styles, 4, "running-1")[0], ("top-left", "Book".into()));
+        assert_eq!(
+            texts(&styles, 3, "running-1"),
+            vec![("bottom-right", "3".into())]
+        );
+        assert_eq!(
+            texts(&styles, 5, "running-1"),
+            vec![
+                ("top-right", "Chapter One".into()),
+                ("bottom-right", "5".into())
+            ]
+        );
+        assert_eq!(
+            texts(&styles, 4, "running-1")[0],
+            ("top-left", "Book".into())
+        );
         let head = &styles.boxes(4, 10, "running-1")[0];
-        assert!(head.italic && head.families[0] == "Source Serif 4" && (head.size - 9.0).abs() < 1e-9);
+        assert!(
+            head.italic && head.families[0] == "Source Serif 4" && (head.size - 9.0).abs() < 1e-9
+        );
     }
 
     #[test]
@@ -1448,9 +1711,12 @@ mod tests {
         // Codes 1.. stand for these letters, in order.
         let alphabet: Vec<char> = "LCMKQ0123456789 ThecapCrOn\"Slt".chars().collect();
         let encode = |text: &str| -> String {
-            text.chars().map(|c| format!("{:02X}", alphabet.iter().position(|&a| a == c).unwrap() + 1)).collect()
+            text.chars()
+                .map(|c| format!("{:02X}", alphabet.iter().position(|&a| a == c).unwrap() + 1))
+                .collect()
         };
-        let mut cmap = String::from("begincmap\n1 begincodespacerange <00> <FF> endcodespacerange\n");
+        let mut cmap =
+            String::from("begincmap\n1 begincodespacerange <00> <FF> endcodespacerange\n");
         cmap.push_str(&format!("{} beginbfchar\n", alphabet.len()));
         for (i, c) in alphabet.iter().enumerate() {
             cmap.push_str(&format!("<{:02X}> <{:04X}>\n", i + 1, *c as u32));
@@ -1467,13 +1733,20 @@ mod tests {
         let mut kids = Vec::new();
         for text in pages {
             let content = format!("BT /f-0-0 10 Tf 72 72 Td <{}> Tj ET", encode(text));
-            objects.push(format!("<</Length {}>>\nstream\n{content}\nendstream", content.len() + 1));
+            objects.push(format!(
+                "<</Length {}>>\nstream\n{content}\nendstream",
+                content.len() + 1
+            ));
             let content_number = objects.len();
             objects.push(format!("<</Type /Page /Parent 2 0 R /MediaBox [0 0 432 648] /Resources 5 0 R /Contents {content_number} 0 R>>"));
             kids.push(format!("{} 0 R", objects.len()));
         }
         objects[0] = "<</Type /Catalog /Pages 2 0 R>>".to_string();
-        objects[1] = format!("<</Type /Pages /Count {} /Kids [{}]>>", kids.len(), kids.join(" "));
+        objects[1] = format!(
+            "<</Type /Pages /Count {} /Kids [{}]>>",
+            kids.len(),
+            kids.join(" ")
+        );
         let mut out = String::from("%PDF-1.5\n");
         let mut offsets = Vec::new();
         for (i, object) in objects.iter().enumerate() {
@@ -1481,17 +1754,26 @@ mod tests {
             out.push_str(&format!("{} 0 obj\n{object}\nendobj\n", i + 1));
         }
         let xref = out.len();
-        out.push_str(&format!("xref\n0 {}\n0000000000 65535 f \n", objects.len() + 1));
+        out.push_str(&format!(
+            "xref\n0 {}\n0000000000 65535 f \n",
+            objects.len() + 1
+        ));
         for offset in offsets {
             out.push_str(&format!("{offset:010} 00000 n \n"));
         }
-        out.push_str(&format!("trailer\n<</Size {}\n/Root 1 0 R>>\nstartxref\n{xref}\n%%EOF\n", objects.len() + 1));
+        out.push_str(&format!(
+            "trailer\n<</Size {}\n/Root 1 0 R>>\nstartxref\n{xref}\n%%EOF\n",
+            objects.len() + 1
+        ));
         out.into_bytes()
     }
 
     #[test]
     fn text_drawn_outside_the_clip_does_not_count() {
-        let mut font = Font { code_bytes: 1, ..Font::default() };
+        let mut font = Font {
+            code_bytes: 1,
+            ..Font::default()
+        };
         for (code, letter) in [(1u8, "A"), (2, "B")] {
             font.unicode.insert(vec![code], letter.to_string());
         }
@@ -1499,17 +1781,28 @@ mod tests {
         // Cairo's way: a flipped page, a clip for the page's area, then the long strip of
         // the whole document moved so this page shows through.
         let content = b"1 0 0 -1 0 648 cm q 72 72 288 504 re W* n q .8 0 0 .8 72 -936 cm BT /f 10 Tf 1 0 0 -1 0 1500 Tm <01> Tj ET BT 1 0 0 -1 0 1900 Tm <02> Tj ET Q Q BT /f 10 Tf 0 0 Td <02> Tj ET";
-        assert_eq!(stream_text(content, &fonts, true).replace(' ', ""), "AB", "B outside the clip is dropped, then drawn once unclipped");
+        assert_eq!(
+            stream_text(content, &fonts, true).replace(' ', ""),
+            "AB",
+            "B outside the clip is dropped, then drawn once unclipped"
+        );
         assert_eq!(stream_text(content, &fonts, false).replace(' ', ""), "ABB");
     }
 
     #[test]
     fn markers_are_found_on_their_pages() {
-        let pdf = sample(&["The cap", "LCMK1Q LC MK 2Q", "LCMK3Q"], "SourceSerif4-Regular");
+        let pdf = sample(
+            &["The cap", "LCMK1Q LC MK 2Q", "LCMK3Q"],
+            "SourceSerif4-Regular",
+        );
         let (pages, found) = markers(&pdf).unwrap();
         assert_eq!(pages, 3);
         assert_eq!(found.get("1"), Some(&2));
-        assert_eq!(found.get("2"), Some(&2), "spacing inside a marker does not hide it");
+        assert_eq!(
+            found.get("2"),
+            Some(&2),
+            "spacing inside a marker does not hide it"
+        );
         assert_eq!(found.get("3"), Some(&3));
         assert!(markers(b"not a pdf").is_none());
     }
@@ -1521,34 +1814,64 @@ mod tests {
         // The measuring print wrote out the digits the boxes need.
         let measured = sample(&["0123456789"], "SourceSerif4Roman-Regular");
         let names = vec!["quiet".to_string(), String::new(), String::new()];
-        let layout = Layout { css, names: &names, printed: PageStyles::parse(css).sheet(1, "", Side::Right) };
+        let layout = Layout {
+            css,
+            names: &names,
+            printed: PageStyles::parse(css).sheet(1, "", Side::Right),
+        };
         let stamped = stamp(printed.clone(), Some(&measured), &layout).unwrap();
-        assert!(stamped.starts_with(&printed), "the update only adds to the end");
+        assert!(
+            stamped.starts_with(&printed),
+            "the update only adds to the end"
+        );
 
         let index = PdfIndex::read(&stamped).unwrap();
         let pages = page_objects(&index).unwrap();
         assert_eq!(pages.len(), 3);
-        let text = |i: usize| page_text(&index, pages[i]).chars().filter(|c| !c.is_whitespace()).collect::<String>();
-        assert_eq!(text(0), "Thecap", "a quiet page gets no number and is not moved");
+        let text = |i: usize| {
+            page_text(&index, pages[i])
+                .chars()
+                .filter(|c| !c.is_whitespace())
+                .collect::<String>()
+        };
+        assert_eq!(
+            text(0),
+            "Thecap",
+            "a quiet page gets no number and is not moved"
+        );
         assert_eq!(text(1), "Thecap2");
         assert_eq!(text(2), "Thecap3");
         let left = String::from_utf8_lossy(index.dict(pages[1]).unwrap()).to_string();
         let shift = references(value(left.as_bytes(), "/Contents").unwrap())[0];
-        assert_eq!(index.stream(shift).unwrap(), b"q 1 0 0 1 -36 0 cm\n".to_vec());
+        assert_eq!(
+            index.stream(shift).unwrap(),
+            b"q 1 0 0 1 -36 0 cm\n".to_vec()
+        );
         assert!(left.contains("/LCF0"), "{left}");
         // The copied font is the measured one, with its own ToUnicode map.
         let fonts = page_fonts(&index, pages[1]);
-        assert!(fonts.values().any(|f| f.base.ends_with("SourceSerif4Roman-Regular")));
+        assert!(fonts
+            .values()
+            .any(|f| f.base.ends_with("SourceSerif4Roman-Regular")));
         // Page numbers still come out right once the document info is added after.
         let finished = super::super::print::with_document_info(stamped, "T", "");
-        assert_eq!(page_objects(&PdfIndex::read(&finished).unwrap()).unwrap().len(), 3);
+        assert_eq!(
+            page_objects(&PdfIndex::read(&finished).unwrap())
+                .unwrap()
+                .len(),
+            3
+        );
     }
 
     #[test]
     fn without_a_measured_font_it_falls_back_to_times() {
         let css = "@page { size: 6in 9in; margin: 1in; @bottom-center { content: counter(page); font-family: 'Inter'; font-size: 9pt; } }";
         let printed = sample(&["The cap"], "SourceSerif4-Regular");
-        let layout = Layout { css, names: &[], printed: PageStyles::parse(css).sheet(1, "", Side::Right) };
+        let layout = Layout {
+            css,
+            names: &[],
+            printed: PageStyles::parse(css).sheet(1, "", Side::Right),
+        };
         let stamped = stamp(printed, None, &layout).unwrap();
         let text = String::from_utf8_lossy(&stamped).to_string();
         assert!(text.contains("/BaseFont /Times-Roman"));

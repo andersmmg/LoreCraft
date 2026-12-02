@@ -166,7 +166,9 @@ fn check_kind(kind: &str) -> AppResult<()> {
     if kind == "page" || kind == "node" {
         Ok(())
     } else {
-        Err(AppError::invalid(format!("Unknown kind of document: {kind}")))
+        Err(AppError::invalid(format!(
+            "Unknown kind of document: {kind}"
+        )))
     }
 }
 
@@ -437,15 +439,28 @@ mod tests {
         assert_eq!(comment["quote"], "the gate");
         assert_eq!(comment["sourceTitle"], "Mara");
 
-        let by_ai = add(&engine, "page", &page, json!({ "author": "ai", "isTodo": true }));
+        let by_ai = add(
+            &engine,
+            "page",
+            &page,
+            json!({ "author": "ai", "isTodo": true }),
+        );
         assert_eq!(by_ai["author"], "ai");
         assert_eq!(by_ai["isTodo"], true);
 
         let all = call(&engine, "comments.list", json!(null));
         assert_eq!(all.as_array().unwrap().len(), 2);
-        let here = call(&engine, "comments.list", json!({ "sourceKind": "page", "sourceId": page }));
+        let here = call(
+            &engine,
+            "comments.list",
+            json!({ "sourceKind": "page", "sourceId": page }),
+        );
         assert_eq!(here.as_array().unwrap().len(), 2);
-        let elsewhere = call(&engine, "comments.list", json!({ "sourceKind": "page", "sourceId": "nope" }));
+        let elsewhere = call(
+            &engine,
+            "comments.list",
+            json!({ "sourceKind": "page", "sourceId": "nope" }),
+        );
         assert!(elsewhere.as_array().unwrap().is_empty());
     }
 
@@ -470,7 +485,11 @@ mod tests {
             json!({ "sourceKind": "book", "sourceId": page, "body": "x" }),
         );
         assert!(odd.is_err());
-        let gone = dispatch(&engine, "comments.update", json!({ "id": "nope", "patch": { "done": true } }));
+        let gone = dispatch(
+            &engine,
+            "comments.update",
+            json!({ "id": "nope", "patch": { "done": true } }),
+        );
         assert_eq!(gone.unwrap_err().code, "NOT_FOUND");
     }
 
@@ -480,15 +499,29 @@ mod tests {
         let comment = add(&engine, "page", &page, json!({ "quote": "old gate" }));
         let id = comment["id"].as_str().unwrap();
 
-        call(&engine, "pages.update", json!({ "id": page, "patch": { "content": doc_with("new gate", id) } }));
+        call(
+            &engine,
+            "pages.update",
+            json!({ "id": page, "patch": { "content": doc_with("new gate", id) } }),
+        );
         let found = call(&engine, "comments.get", json!({ "id": id }));
         assert_eq!(found["anchored"], true);
-        assert_eq!(found["quote"], "new gate", "shows the words as they are now");
+        assert_eq!(
+            found["quote"], "new gate",
+            "shows the words as they are now"
+        );
 
-        call(&engine, "pages.update", json!({ "id": page, "patch": { "content": plain_doc("Nothing here.") } }));
+        call(
+            &engine,
+            "pages.update",
+            json!({ "id": page, "patch": { "content": plain_doc("Nothing here.") } }),
+        );
         let found = call(&engine, "comments.get", json!({ "id": id }));
         assert_eq!(found["anchored"], false, "the text has gone");
-        assert_eq!(found["quote"], "old gate", "the words it was first attached to");
+        assert_eq!(
+            found["quote"], "old gate",
+            "the words it was first attached to"
+        );
         let all = call(&engine, "comments.list", json!(null));
         assert_eq!(all.as_array().unwrap().len(), 1, "it stays listed");
 
@@ -501,7 +534,13 @@ mod tests {
         let (engine, _dir, page) = engine_with_page();
         let comment = add(&engine, "page", &page, json!({}));
         let id = comment["id"].as_str().unwrap();
-        let update = |patch: serde_json::Value| call(&engine, "comments.update", json!({ "id": id, "patch": patch }));
+        let update = |patch: serde_json::Value| {
+            call(
+                &engine,
+                "comments.update",
+                json!({ "id": id, "patch": patch }),
+            )
+        };
 
         assert_eq!(update(json!({ "body": "Edited" }))["body"], "Edited");
         let ticked = update(json!({ "done": true }));
@@ -514,7 +553,10 @@ mod tests {
         assert_eq!(update(json!({ "resolved": false }))["resolved"], false);
 
         call(&engine, "comments.delete", json!({ "id": id }));
-        assert!(call(&engine, "comments.list", json!(null)).as_array().unwrap().is_empty());
+        assert!(call(&engine, "comments.list", json!(null))
+            .as_array()
+            .unwrap()
+            .is_empty());
     }
 
     #[test]
@@ -526,7 +568,9 @@ mod tests {
         let id = page["id"].as_str().unwrap();
         add(&engine, "page", id, json!({}));
         let events = host.events.lock().unwrap();
-        assert!(events.iter().any(|(name, payload)| name == "data://changed" && payload["entity"] == "comments"));
+        assert!(events
+            .iter()
+            .any(|(name, payload)| name == "data://changed" && payload["entity"] == "comments"));
         assert!(engine.status().dirty);
     }
 
@@ -535,13 +579,25 @@ mod tests {
         let (engine, _dir, page) = engine_with_page();
         add(&engine, "page", &page, json!({}));
         call(&engine, "pages.delete", json!({ "id": page }));
-        assert!(call(&engine, "comments.list", json!(null)).as_array().unwrap().is_empty());
+        assert!(call(&engine, "comments.list", json!(null))
+            .as_array()
+            .unwrap()
+            .is_empty());
         call(&engine, "pages.restore", json!({ "id": page }));
-        assert_eq!(call(&engine, "comments.list", json!(null)).as_array().unwrap().len(), 1);
+        assert_eq!(
+            call(&engine, "comments.list", json!(null))
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
         call(&engine, "pages.delete", json!({ "id": page }));
         call(&engine, "pages.purge", json!({ "id": page }));
         call(&engine, "pages.create", json!({ "title": "Mara again" }));
-        assert!(call(&engine, "comments.list", json!(null)).as_array().unwrap().is_empty());
+        assert!(call(&engine, "comments.list", json!(null))
+            .as_array()
+            .unwrap()
+            .is_empty());
         let left: i64 = engine
             .read(|c| Ok(c.query_row("SELECT COUNT(*) FROM comments", [], |r| r.get(0))?))
             .unwrap();
@@ -576,12 +632,27 @@ mod tests {
         assert_eq!(comment["chapterTitle"], "Chapter One");
         assert_eq!(comment["bookId"], book_id);
 
-        call(&engine, "nodes.update", json!({ "id": first_id, "patch": { "content": doc_with("the marked words", id) } }));
-        assert_eq!(call(&engine, "comments.get", json!({ "id": id }))["anchored"], true);
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": first_id, "patch": { "content": doc_with("the marked words", id) } }),
+        );
+        assert_eq!(
+            call(&engine, "comments.get", json!({ "id": id }))["anchored"],
+            true
+        );
 
         // Splitting a scene moves its text to another document.
-        call(&engine, "nodes.update", json!({ "id": first_id, "patch": { "content": plain_doc("Left behind.") } }));
-        call(&engine, "nodes.update", json!({ "id": second["id"], "patch": { "content": doc_with("the marked words", id) } }));
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": first_id, "patch": { "content": plain_doc("Left behind.") } }),
+        );
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": second["id"], "patch": { "content": doc_with("the marked words", id) } }),
+        );
         let moved = call(&engine, "comments.get", json!({ "id": id }));
         assert_eq!(moved["sourceId"], second["id"]);
         assert_eq!(moved["sourceTitle"], "Departure");
@@ -604,9 +675,18 @@ mod tests {
             json!({ "bookId": book_id, "parentId": chapter["id"], "kind": "scene", "title": "Arrival" }),
         );
         let scene_id = scene["id"].as_str().unwrap().to_string();
-        let comment = add(&engine, "node", &scene_id, json!({ "quote": "the marked words" }));
+        let comment = add(
+            &engine,
+            "node",
+            &scene_id,
+            json!({ "quote": "the marked words" }),
+        );
         let id = comment["id"].as_str().unwrap();
-        call(&engine, "nodes.update", json!({ "id": scene_id, "patch": { "content": doc_with("the marked words", id) } }));
+        call(
+            &engine,
+            "nodes.update",
+            json!({ "id": scene_id, "patch": { "content": doc_with("the marked words", id) } }),
+        );
 
         let made = call(
             &engine,
@@ -614,12 +694,18 @@ mod tests {
             json!({ "id": scene_id, "before": plain_doc("Left behind."), "after": doc_with("the marked words", id) }),
         );
         let moved = call(&engine, "comments.get", json!({ "id": id }));
-        assert_eq!(moved["sourceId"], made["id"], "it goes with the second half");
+        assert_eq!(
+            moved["sourceId"], made["id"],
+            "it goes with the second half"
+        );
         assert_eq!(moved["anchored"], true);
 
         call(&engine, "nodes.merge", json!({ "id": scene_id }));
         let back = call(&engine, "comments.get", json!({ "id": id }));
-        assert_eq!(back["sourceId"], scene_id, "and comes back when they are joined");
+        assert_eq!(
+            back["sourceId"], scene_id,
+            "and comes back when they are joined"
+        );
         assert_eq!(back["anchored"], true);
         assert_eq!(back["quote"], "the marked words");
     }
@@ -627,6 +713,11 @@ mod tests {
     #[test]
     fn unknown_action_is_an_error() {
         let (engine, _dir, _page) = engine_with_page();
-        assert_eq!(dispatch(&engine, "comments.nope", json!(null)).unwrap_err().code, "UNKNOWN_METHOD");
+        assert_eq!(
+            dispatch(&engine, "comments.nope", json!(null))
+                .unwrap_err()
+                .code,
+            "UNKNOWN_METHOD"
+        );
     }
 }

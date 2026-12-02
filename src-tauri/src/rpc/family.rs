@@ -166,10 +166,9 @@ fn set_kind(conn: &Connection, kind: &str, inverse: &str) -> AppResult<()> {
     }
     let mut table = KindTable::load(conn)?;
     let is_builtin = |name: &str| {
-        table
-            .pairs
-            .iter()
-            .any(|pair| pair.builtin && (same_kind(&pair.kind, name) || same_kind(&pair.inverse, name)))
+        table.pairs.iter().any(|pair| {
+            pair.builtin && (same_kind(&pair.kind, name) || same_kind(&pair.inverse, name))
+        })
     };
     if is_builtin(&kind) {
         return Err(AppError::invalid(format!(
@@ -188,12 +187,20 @@ fn set_kind(conn: &Connection, kind: &str, inverse: &str) -> AppResult<()> {
             (same_kind(&pair.kind, &kind) && same_kind(&pair.inverse, &inverse))
                 || (same_kind(&pair.kind, &inverse) && same_kind(&pair.inverse, &kind))
         };
-        for pair in table.pairs.iter().filter(|pair| !pair.builtin && !same_pair(pair)) {
+        for pair in table
+            .pairs
+            .iter()
+            .filter(|pair| !pair.builtin && !same_pair(pair))
+        {
             for name in [&kind, &inverse] {
                 if same_kind(&pair.kind, name) || same_kind(&pair.inverse, name) {
                     return Err(AppError::invalid(format!(
                         "\"{name}\" already goes with \"{}\". Clear that other side first.",
-                        if same_kind(&pair.kind, name) { &pair.inverse } else { &pair.kind }
+                        if same_kind(&pair.kind, name) {
+                            &pair.inverse
+                        } else {
+                            &pair.kind
+                        }
                     )));
                 }
             }
@@ -284,7 +291,11 @@ fn family_label(key: &str) -> &'static str {
 }
 
 /// The relationship a family field stands for: who is the "from" page, and the kind.
-fn relation_for<'a>(key: &str, page_id: &'a str, other_id: &'a str) -> (&'a str, &'a str, &'static str) {
+fn relation_for<'a>(
+    key: &str,
+    page_id: &'a str,
+    other_id: &'a str,
+) -> (&'a str, &'a str, &'static str) {
     match key {
         PARENTS => (other_id, page_id, PARENT_KIND),
         CHILDREN => (page_id, other_id, PARENT_KIND),
@@ -344,7 +355,9 @@ fn trashed_names(conn: &Connection) -> AppResult<HashMap<String, String>> {
 
 fn is_trashed(conn: &Connection, id: &str) -> AppResult<bool> {
     let deleted: Option<String> =
-        conn.query_row("SELECT deleted_at FROM pages WHERE id = ?1", [id], |r| r.get(0))?;
+        conn.query_row("SELECT deleted_at FROM pages WHERE id = ?1", [id], |r| {
+            r.get(0)
+        })?;
     Ok(deleted.is_some())
 }
 
@@ -378,7 +391,11 @@ type Waiting = HashMap<String, HashMap<String, Vec<String>>>;
 
 fn load_waiting(conn: &Connection) -> AppResult<Waiting> {
     let stored: Option<String> = conn
-        .query_row("SELECT value FROM meta WHERE key = ?1", [WAITING_META_KEY], |r| r.get(0))
+        .query_row(
+            "SELECT value FROM meta WHERE key = ?1",
+            [WAITING_META_KEY],
+            |r| r.get(0),
+        )
         .ok();
     Ok(stored
         .and_then(|text| serde_json::from_str(&text).ok())
@@ -400,9 +417,18 @@ fn save_waiting(conn: &Connection, waiting: &Waiting) -> AppResult<()> {
 
 /// A sync wrote a field the writer is still typing in, on another page. What it last saw has
 /// to follow, or the writer's next save would undo the sync.
-fn follow_waiting(conn: &Connection, page_id: &str, key: &str, title: &str, added: bool) -> AppResult<()> {
+fn follow_waiting(
+    conn: &Connection,
+    page_id: &str,
+    key: &str,
+    title: &str,
+    added: bool,
+) -> AppResult<()> {
     let mut waiting = load_waiting(conn)?;
-    let Some(titles) = waiting.get_mut(page_id).and_then(|fields| fields.get_mut(key)) else {
+    let Some(titles) = waiting
+        .get_mut(page_id)
+        .and_then(|fields| fields.get_mut(key))
+    else {
         return Ok(());
     };
     let wanted = title_key(title);
@@ -447,7 +473,12 @@ fn link_titles(infobox: &Value, key: &str) -> Vec<String> {
 
 /// The live pages a family field points at, without the page itself. A red link counts
 /// once its page exists: see `after_page_created`.
-fn ids_in(infobox: &Value, key: &str, own_id: &str, index: &HashMap<String, String>) -> Vec<String> {
+fn ids_in(
+    infobox: &Value,
+    key: &str,
+    own_id: &str,
+    index: &HashMap<String, String>,
+) -> Vec<String> {
     ids_of(&link_titles(infobox, key), own_id, index, None)
 }
 
@@ -462,7 +493,9 @@ fn ids_of(
     let mut ids = Vec::new();
     for title in titles {
         let key = title_key(title);
-        let found = index.get(&key).or_else(|| trashed.and_then(|t| t.get(&key)));
+        let found = index
+            .get(&key)
+            .or_else(|| trashed.and_then(|t| t.get(&key)));
         if let Some(id) = found {
             if id != own_id && !ids.contains(id) {
                 ids.push(id.clone());
@@ -565,7 +598,15 @@ impl<'c> Syncer<'c> {
         Ok(())
     }
 
-    fn change(&mut self, kind: &str, page_id: &str, title: &str, field: &str, other: &str, alongside: &[String]) {
+    fn change(
+        &mut self,
+        kind: &str,
+        page_id: &str,
+        title: &str,
+        field: &str,
+        other: &str,
+        alongside: &[String],
+    ) {
         self.report.changes.push(json!({
             "type": kind,
             "pageId": page_id,
@@ -586,13 +627,19 @@ impl<'c> Syncer<'c> {
                 return Ok(());
             }
             // A title with a comma in it can only be held by a single-page field.
-            let kind = if other_title.contains(',') { "page" } else { "pages" };
+            let kind = if other_title.contains(',') {
+                "page"
+            } else {
+                "pages"
+            };
             let label = family_label(key);
             if !page.infobox["fields"].is_array() {
                 page.infobox["fields"] = json!([]);
             }
             if let Some(fields) = page.infobox["fields"].as_array_mut() {
-                fields.push(json!({ "key": key, "label": label, "kind": kind, "value": other_title }));
+                fields.push(
+                    json!({ "key": key, "label": label, "kind": kind, "value": other_title }),
+                );
             }
             self.store_infobox(page_id, &page.infobox)?;
             follow_waiting(self.conn, page_id, key, &other_title, true)?;
@@ -601,26 +648,40 @@ impl<'c> Syncer<'c> {
         };
 
         let existing = entries_in(field);
-        let lists_other = existing
-            .iter()
-            .any(|t| self.index.get(&title_key(t)).is_some_and(|id| id == other_id));
+        let lists_other = existing.iter().any(|t| {
+            self.index
+                .get(&title_key(t))
+                .is_some_and(|id| id == other_id)
+        });
         if lists_other {
             return Ok(());
         }
-        let label = field["label"].as_str().unwrap_or(family_label(key)).to_string();
+        let label = field["label"]
+            .as_str()
+            .unwrap_or(family_label(key))
+            .to_string();
         let was_page = field["kind"].as_str() == Some("page");
         // Free text stays free text. An empty field is free to become a list of links.
         let links = is_link_field(field) || existing.is_empty();
         let mut all = existing.clone();
         all.push(other_title.clone());
         if links && all.len() > 1 && all.iter().any(|t| t.contains(',')) {
-            self.change("noRoom", page_id, &page.title, &label, &other_title, &existing);
+            self.change(
+                "noRoom",
+                page_id,
+                &page.title,
+                &label,
+                &other_title,
+                &existing,
+            );
             return Ok(());
         }
         let single = all.len() == 1 && (was_page || other_title.contains(','));
         let new_kind = if single { "page" } else { "pages" };
         let fields = page.infobox["fields"].as_array_mut();
-        if let Some(target) = fields.and_then(|f| f.iter_mut().find(|f| f["key"].as_str() == Some(key))) {
+        if let Some(target) =
+            fields.and_then(|f| f.iter_mut().find(|f| f["key"].as_str() == Some(key)))
+        {
             target["value"] = json!(all.join(", "));
             if links {
                 target["kind"] = json!(new_kind);
@@ -630,7 +691,14 @@ impl<'c> Syncer<'c> {
         if links {
             follow_waiting(self.conn, page_id, key, &other_title, true)?;
         }
-        self.change("added", page_id, &page.title, &label, &other_title, &existing);
+        self.change(
+            "added",
+            page_id,
+            &page.title,
+            &label,
+            &other_title,
+            &existing,
+        );
         Ok(())
     }
 
@@ -642,16 +710,26 @@ impl<'c> Syncer<'c> {
         let existing = entries_in(field);
         let kept: Vec<String> = existing
             .iter()
-            .filter(|t| !self.index.get(&title_key(t)).is_some_and(|id| id == other_id))
+            .filter(|t| {
+                !self
+                    .index
+                    .get(&title_key(t))
+                    .is_some_and(|id| id == other_id)
+            })
             .cloned()
             .collect();
         if kept.len() == existing.len() {
             return Ok(());
         }
-        let label = field["label"].as_str().unwrap_or(family_label(key)).to_string();
+        let label = field["label"]
+            .as_str()
+            .unwrap_or(family_label(key))
+            .to_string();
         let removed = load_page(self.conn, other_id)?.title;
         let fields = page.infobox["fields"].as_array_mut();
-        if let Some(target) = fields.and_then(|f| f.iter_mut().find(|f| f["key"].as_str() == Some(key))) {
+        if let Some(target) =
+            fields.and_then(|f| f.iter_mut().find(|f| f["key"].as_str() == Some(key)))
+        {
             target["value"] = json!(kept.join(", "));
         }
         self.store_infobox(page_id, &page.infobox)?;
@@ -663,7 +741,8 @@ impl<'c> Syncer<'c> {
     /// A family field on `page_id` now names `other_id`.
     fn link(&mut self, page_id: &str, key: &str, other_id: &str) -> AppResult<()> {
         let (from, to, kind) = relation_for(key, page_id, other_id);
-        if find_relationship(self.conn, &self.table, from, to, kind, kind == SPOUSE_KIND)?.is_none() {
+        if find_relationship(self.conn, &self.table, from, to, kind, kind == SPOUSE_KIND)?.is_none()
+        {
             self.conn.execute(
                 "INSERT INTO relationships (id, from_page_id, to_page_id, kind, note, created_at)
                  VALUES (?1, ?2, ?3, ?4, '', ?5)",
@@ -678,7 +757,9 @@ impl<'c> Syncer<'c> {
     /// holds something the field never did, so it stays until the writer deletes it.
     fn unlink(&mut self, page_id: &str, key: &str, other_id: &str) -> AppResult<()> {
         let (from, to, kind) = relation_for(key, page_id, other_id);
-        if let Some((id, note)) = find_relationship(self.conn, &self.table, from, to, kind, kind == SPOUSE_KIND)? {
+        if let Some((id, note)) =
+            find_relationship(self.conn, &self.table, from, to, kind, kind == SPOUSE_KIND)?
+        {
             if note.is_empty() {
                 self.conn
                     .execute("DELETE FROM relationships WHERE id = ?1", [&id])?;
@@ -818,10 +899,16 @@ fn link_waiting_fields(conn: &Connection, id: &str) -> AppResult<FamilyReport> {
         let infobox = load_page(conn, &source)?.infobox;
         for key in FAMILY_KEYS {
             // A field still being typed in is linked when the writer leaves it.
-            if typing.get(&source).is_some_and(|fields| fields.contains_key(key)) {
+            if typing
+                .get(&source)
+                .is_some_and(|fields| fields.contains_key(key))
+            {
                 continue;
             }
-            if ids_in(&infobox, key, &source, &sync.index).iter().any(|other| other == id) {
+            if ids_in(&infobox, key, &source, &sync.index)
+                .iter()
+                .any(|other| other == id)
+            {
                 sync.link(&source, key, id)?;
             }
         }
@@ -856,9 +943,15 @@ impl Fact {
     /// The fields this fact shows up in: (page, field, other page).
     fn fields(&self) -> Vec<(&str, &'static str, &str)> {
         if same_kind(&self.kind, PARENT_KIND) {
-            vec![(&self.from, CHILDREN, &self.to), (&self.to, PARENTS, &self.from)]
+            vec![
+                (&self.from, CHILDREN, &self.to),
+                (&self.to, PARENTS, &self.from),
+            ]
         } else if same_kind(&self.kind, SPOUSE_KIND) {
-            vec![(&self.from, SPOUSE, &self.to), (&self.to, SPOUSE, &self.from)]
+            vec![
+                (&self.from, SPOUSE, &self.to),
+                (&self.to, SPOUSE, &self.from),
+            ]
         } else {
             Vec::new()
         }
@@ -932,7 +1025,9 @@ fn date_field(infobox: &Value, key: &str) -> Value {
 
 /// What a writer puts in a family field to say there is no name to give. Everyone with
 /// "Unknown" for a parent is not one family. A page by that name still counts as a page.
-const NOT_A_NAME: [&str; 9] = ["unknown", "none", "n/a", "na", "?", "??", "???", "-", "unnamed"];
+const NOT_A_NAME: [&str; 9] = [
+    "unknown", "none", "n/a", "na", "?", "??", "???", "-", "unnamed",
+];
 
 #[derive(Default)]
 struct FamilyEdges {
@@ -1128,7 +1223,9 @@ mod tests {
         let fields = infobox["fields"].as_array_mut().unwrap();
         match fields.iter_mut().find(|f| f["key"] == key) {
             Some(field) => field["value"] = json!(value),
-            None => fields.push(json!({ "key": key, "label": key, "kind": "pages", "value": value })),
+            None => {
+                fields.push(json!({ "key": key, "label": key, "kind": "pages", "value": value }))
+            }
         }
         call(
             engine,
@@ -1225,7 +1322,11 @@ mod tests {
 
         // Both pages see the same row, and deleting it clears both.
         for page in [&a, &b] {
-            let list = call(&engine, "extras.relationshipList", json!({ "pageId": page }));
+            let list = call(
+                &engine,
+                "extras.relationshipList",
+                json!({ "pageId": page }),
+            );
             assert_eq!(list[0]["id"], row["id"]);
         }
         let edited = call(
@@ -1234,9 +1335,16 @@ mod tests {
             json!({ "id": row["id"], "kind": "student of" }),
         );
         assert_eq!(edited["kind"], "mentor of");
-        assert_eq!(edited["fromPageId"], b, "the two pages swap with the wording");
+        assert_eq!(
+            edited["fromPageId"], b,
+            "the two pages swap with the wording"
+        );
         assert_eq!(edited["inverse"], "student of");
-        call(&engine, "extras.relationshipDelete", json!({ "id": row["id"] }));
+        call(
+            &engine,
+            "extras.relationshipDelete",
+            json!({ "id": row["id"] }),
+        );
         assert!(relationships(&engine).is_empty());
     }
 
@@ -1272,9 +1380,17 @@ mod tests {
         );
         let rows = relationships(&engine);
         assert_eq!(rows.len(), 2, "the two wordings of one fact became one row");
-        assert!(rows.iter().all(|r| r["kind"] == "liege of" && r["inverse"] == "vassal of"));
-        let merged = rows.iter().find(|r| r["fromPageId"] == b && r["toPageId"] == a).unwrap();
-        assert_eq!(merged["note"], "Sworn young; Reluctantly", "neither note is lost");
+        assert!(rows
+            .iter()
+            .all(|r| r["kind"] == "liege of" && r["inverse"] == "vassal of"));
+        let merged = rows
+            .iter()
+            .find(|r| r["fromPageId"] == b && r["toPageId"] == a)
+            .unwrap();
+        assert_eq!(
+            merged["note"], "Sworn young; Reluctantly",
+            "neither note is lost"
+        );
 
         let flipped = call(
             &engine,
@@ -1301,7 +1417,11 @@ mod tests {
         assert_eq!(fixed.unwrap_err().code, "INVALID");
 
         // A declared word that means the same both ways is one fact in either direction.
-        call(&engine, "extras.relationKindSet", json!({ "kind": "cousin", "inverse": "cousin" }));
+        call(
+            &engine,
+            "extras.relationKindSet",
+            json!({ "kind": "cousin", "inverse": "cousin" }),
+        );
         call(
             &engine,
             "extras.relationshipAdd",
@@ -1315,23 +1435,50 @@ mod tests {
         assert_eq!(same.unwrap_err().code, "EXISTS");
 
         // Forgetting a declaration leaves the facts as they are.
-        call(&engine, "extras.relationKindSet", json!({ "kind": "liege of" }));
+        call(
+            &engine,
+            "extras.relationKindSet",
+            json!({ "kind": "liege of" }),
+        );
         let after = relationships(&engine);
-        assert!(after.iter().filter(|r| r["kind"] == "liege of").all(|r| r["inverse"].is_null()));
+        assert!(after
+            .iter()
+            .filter(|r| r["kind"] == "liege of")
+            .all(|r| r["inverse"].is_null()));
     }
 
     #[test]
     fn a_name_cannot_move_from_one_pair_to_another() {
         let (engine, _host, _dir) = project();
-        call(&engine, "extras.relationKindSet", json!({ "kind": "liege of", "inverse": "vassal of" }));
+        call(
+            &engine,
+            "extras.relationKindSet",
+            json!({ "kind": "liege of", "inverse": "vassal of" }),
+        );
         for (kind, inverse) in [("vassal of", "lord of"), ("ward of", "Liege Of")] {
-            let moved = dispatch(&engine, "extras.relationKindSet", json!({ "kind": kind, "inverse": inverse }));
+            let moved = dispatch(
+                &engine,
+                "extras.relationKindSet",
+                json!({ "kind": kind, "inverse": inverse }),
+            );
             assert_eq!(moved.unwrap_err().code, "INVALID", "{kind} / {inverse}");
         }
         // The same pair the other way round is fine, and so is forgetting it.
-        call(&engine, "extras.relationKindSet", json!({ "kind": "vassal of", "inverse": "liege of" }));
-        call(&engine, "extras.relationKindSet", json!({ "kind": "vassal of" }));
-        call(&engine, "extras.relationKindSet", json!({ "kind": "vassal of", "inverse": "lord of" }));
+        call(
+            &engine,
+            "extras.relationKindSet",
+            json!({ "kind": "vassal of", "inverse": "liege of" }),
+        );
+        call(
+            &engine,
+            "extras.relationKindSet",
+            json!({ "kind": "vassal of" }),
+        );
+        call(
+            &engine,
+            "extras.relationKindSet",
+            json!({ "kind": "vassal of", "inverse": "lord of" }),
+        );
     }
 
     #[test]
@@ -1360,7 +1507,10 @@ mod tests {
         set_field(&engine, &bran, "parents", "Aria");
         assert_eq!(relationships(&engine).len(), 1, "no second row");
         set_field(&engine, &bran, "parents", "");
-        assert!(relationships(&engine).is_empty(), "clearing the field clears the old row");
+        assert!(
+            relationships(&engine).is_empty(),
+            "clearing the field clears the old row"
+        );
     }
 
     // ---- Infoboxes ----------------------------------------------------------
@@ -1418,7 +1568,10 @@ mod tests {
             .map(|(_, payload)| payload["entity"].as_str().unwrap().to_string())
             .collect();
         assert!(changed.contains(&format!("doc:page:{bran}")), "{changed:?}");
-        assert!(!changed.contains(&format!("doc:page:{aria}")), "{changed:?}");
+        assert!(
+            !changed.contains(&format!("doc:page:{aria}")),
+            "{changed:?}"
+        );
         assert!(changed.contains(&"extras".to_string()), "{changed:?}");
     }
 
@@ -1432,7 +1585,11 @@ mod tests {
         set_field(&engine, &bran, "spouse", "Cara");
         assert_eq!(field(&engine, &cara, "spouse"), "Bran");
         set_field(&engine, &aria, "spouse", "Bran");
-        assert_eq!(field(&engine, &bran, "spouse"), "Cara, Aria", "added, not replaced");
+        assert_eq!(
+            field(&engine, &bran, "spouse"),
+            "Cara, Aria",
+            "added, not replaced"
+        );
 
         let last = last_change(&host);
         assert_eq!(last["type"], "added");
@@ -1493,7 +1650,11 @@ mod tests {
         let (engine, host, _dir) = project();
         let bran = character(&engine, "Bran");
         // A field can hold this title only on its own, as a single page.
-        let lord = call(&engine, "pages.create", json!({ "title": "Tomas, Lord of Reeds", "pageType": "character" }))["id"]
+        let lord = call(
+            &engine,
+            "pages.create",
+            json!({ "title": "Tomas, Lord of Reeds", "pageType": "character" }),
+        )["id"]
             .as_str()
             .unwrap()
             .to_string();
@@ -1523,8 +1684,16 @@ mod tests {
         );
         assert_eq!(field(&engine, &cara, "spouse"), "Dov");
         let events = synced_events(&host);
-        let changes = events.last().unwrap()["changes"].as_array().unwrap().clone();
-        assert!(changes.iter().any(|c| c["type"] == "noRoom" && c["title"] == "Cara"), "{changes:?}");
+        let changes = events.last().unwrap()["changes"]
+            .as_array()
+            .unwrap()
+            .clone();
+        assert!(
+            changes
+                .iter()
+                .any(|c| c["type"] == "noRoom" && c["title"] == "Cara"),
+            "{changes:?}"
+        );
     }
 
     #[test]
@@ -1538,7 +1707,11 @@ mod tests {
         set_field(&engine, &aria, "parents", "The Order");
         let page = call(&engine, "pages.get", json!({ "id": order }));
         assert_eq!(page["infobox"]["fields"].as_array().unwrap().len(), 0);
-        assert_eq!(relationships(&engine).len(), 1, "the fact is still recorded");
+        assert_eq!(
+            relationships(&engine).len(),
+            1,
+            "the fact is still recorded"
+        );
     }
 
     #[test]
@@ -1547,7 +1720,11 @@ mod tests {
         let aria = character(&engine, "Aria");
         set_field(&engine, &aria, "spouse", "Aria");
         assert!(relationships(&engine).is_empty());
-        assert_eq!(field(&engine, &aria, "spouse"), "Aria", "as the writer put it");
+        assert_eq!(
+            field(&engine, &aria, "spouse"),
+            "Aria",
+            "as the writer put it"
+        );
     }
 
     #[test]
@@ -1564,7 +1741,10 @@ mod tests {
                 { "key": "spouse", "label": "Spouse", "kind": "pages", "value": "" },
             ]}}),
         );
-        assert_eq!(created["infobox"]["fields"][0]["value"], "Aria", "the page comes back filled in");
+        assert_eq!(
+            created["infobox"]["fields"][0]["value"], "Aria",
+            "the page comes back filled in"
+        );
         assert_eq!(relationships(&engine).len(), 1);
         assert_eq!(last_change(&host)["title"], "Nobody Yet");
     }
@@ -1582,7 +1762,11 @@ mod tests {
         set_field(&engine, &bran, "spouse", "Aria");
         set_field(&engine, &aria, "spouse", "Bran the Bold");
         assert_eq!(relationships(&engine).len(), 1, "one fact");
-        assert_eq!(field(&engine, &bran, "spouse"), "Aria", "and no second entry");
+        assert_eq!(
+            field(&engine, &bran, "spouse"),
+            "Aria",
+            "and no second entry"
+        );
     }
 
     #[test]
@@ -1603,7 +1787,11 @@ mod tests {
         let last = last_change(&host);
         assert_eq!(last["type"], "kept");
         assert_eq!(last["other"], "Bran");
-        assert_eq!(field(&engine, &bran, "spouse"), "Aria", "it still holds, so the other page says so");
+        assert_eq!(
+            field(&engine, &bran, "spouse"),
+            "Aria",
+            "it still holds, so the other page says so"
+        );
     }
 
     #[test]
@@ -1643,14 +1831,27 @@ mod tests {
         host.events.lock().unwrap().clear();
         for typed in ["Ar", "Bran", "Brann", "Brannoc"] {
             type_into(&engine, &cara, "spouse", typed);
-            assert!(relationships(&engine).is_empty(), "nothing links at {typed:?}");
+            assert!(
+                relationships(&engine).is_empty(),
+                "nothing links at {typed:?}"
+            );
         }
-        assert_eq!(field(&engine, &cara, "spouse"), "Brannoc", "every pause is still saved");
+        assert_eq!(
+            field(&engine, &cara, "spouse"),
+            "Brannoc",
+            "every pause is still saved"
+        );
         assert_eq!(field(&engine, &bran, "spouse"), "");
         assert_eq!(field(&engine, &brannoc, "spouse"), "");
-        assert!(synced_events(&host).is_empty(), "and nobody is told about a name half typed");
+        assert!(
+            synced_events(&host).is_empty(),
+            "and nobody is told about a name half typed"
+        );
         let stored = call(&engine, "pages.get", json!({ "id": cara }));
-        assert!(stored["infobox"].get("familyTyping").is_none(), "the note is never stored");
+        assert!(
+            stored["infobox"].get("familyTyping").is_none(),
+            "the note is never stored"
+        );
 
         // Leaving the field keeps the name the writer settled on, and only that one.
         leave_field(&engine, &cara);
@@ -1659,7 +1860,11 @@ mod tests {
         assert!(rows[0]["fromPageId"] == json!(brannoc) || rows[0]["toPageId"] == json!(brannoc));
         assert_eq!(field(&engine, &brannoc, "spouse"), "Cara");
         assert_eq!(field(&engine, &bran, "spouse"), "", "never touched");
-        assert_eq!(last_change(&host)["other"], "Cara", "and the writer is told");
+        assert_eq!(
+            last_change(&host)["other"],
+            "Cara",
+            "and the writer is told"
+        );
 
         // Leaving it again has nothing left to do.
         let told = synced_events(&host).len();
@@ -1678,7 +1883,11 @@ mod tests {
         // Deleting it a letter at a time, past a pause, then typing it back.
         for typed in ["Bra", "", "Br", "Bran"] {
             type_into(&engine, &cara, "spouse", typed);
-            assert_eq!(relationships(&engine).len(), 1, "still married at {typed:?}");
+            assert_eq!(
+                relationships(&engine).len(),
+                1,
+                "still married at {typed:?}"
+            );
             assert_eq!(field(&engine, &bran, "spouse"), "Cara");
         }
         leave_field(&engine, &cara);
@@ -1716,11 +1925,17 @@ mod tests {
         assert_eq!(field(&engine, &bran, "spouse"), "Ca, Aria");
         type_into(&engine, &bran, "spouse", "Cara");
         leave_field(&engine, &bran);
-        assert_eq!(field(&engine, &aria, "spouse"), "", "both pages agree again");
+        assert_eq!(
+            field(&engine, &aria, "spouse"),
+            "",
+            "both pages agree again"
+        );
         assert_eq!(field(&engine, &cara, "spouse"), "Bran");
         let rows = relationships(&engine);
         assert_eq!(rows.len(), 1);
-        assert!(rows.iter().all(|r| r["fromPageId"] != json!(aria) && r["toPageId"] != json!(aria)));
+        assert!(rows
+            .iter()
+            .all(|r| r["fromPageId"] != json!(aria) && r["toPageId"] != json!(aria)));
     }
 
     #[test]
@@ -1730,14 +1945,21 @@ mod tests {
         let cara = character(&engine, "Cara");
         call(&engine, "pages.delete", json!({ "id": bran }));
         set_field(&engine, &cara, "parents", "Bran");
-        assert!(relationships(&engine).is_empty(), "a red link, as for any link to the trash");
+        assert!(
+            relationships(&engine).is_empty(),
+            "a red link, as for any link to the trash"
+        );
 
         call(&engine, "pages.restore", json!({ "id": bran }));
         let rows = relationships(&engine);
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0]["fromPageId"], json!(bran));
         assert_eq!(field(&engine, &bran, "children"), "Cara");
-        assert_eq!(last_change(&host)["title"], "Bran", "and the writer is told");
+        assert_eq!(
+            last_change(&host)["title"],
+            "Bran",
+            "and the writer is told"
+        );
     }
 
     #[test]
@@ -1747,16 +1969,29 @@ mod tests {
         let bran = character(&engine, "Bran");
         set_field(&engine, &aria, "spouse", "Bran");
         call(&engine, "pages.delete", json!({ "id": bran }));
-        assert_eq!(field(&engine, &aria, "spouse"), "Bran", "kept as a red link while in the trash");
+        assert_eq!(
+            field(&engine, &aria, "spouse"),
+            "Bran",
+            "kept as a red link while in the trash"
+        );
         let data = call(&engine, "extras.familyData", json!({}));
-        let shown = data["people"].as_array().unwrap().iter().find(|p| p["title"] == "Bran").unwrap().clone();
+        let shown = data["people"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|p| p["title"] == "Bran")
+            .unwrap()
+            .clone();
         assert_eq!(shown["missing"], true);
         assert_eq!(shown["trashed"], true, "the tree can say where it went");
 
         set_field(&engine, &aria, "spouse", "");
         assert!(relationships(&engine).is_empty());
         call(&engine, "pages.restore", json!({ "id": bran }));
-        assert!(relationships(&engine).is_empty(), "the fact the writer removed stays removed");
+        assert!(
+            relationships(&engine).is_empty(),
+            "the fact the writer removed stays removed"
+        );
         assert_eq!(field(&engine, &bran, "spouse"), "");
         assert_eq!(field(&engine, &aria, "spouse"), "");
 
@@ -1781,8 +2016,16 @@ mod tests {
         assert_eq!(relationships(&engine).len(), 1);
 
         host.events.lock().unwrap().clear();
-        call(&engine, "pages.rename", json!({ "id": bran, "newTitle": "Brannoc", "keepAlias": false }));
-        assert_eq!(field(&engine, &aria, "spouse"), "Brannoc", "other pages show the new title");
+        call(
+            &engine,
+            "pages.rename",
+            json!({ "id": bran, "newTitle": "Brannoc", "keepAlias": false }),
+        );
+        assert_eq!(
+            field(&engine, &aria, "spouse"),
+            "Brannoc",
+            "other pages show the new title"
+        );
         assert_eq!(relationships(&engine).len(), 2);
         assert_eq!(field(&engine, &bran, "children"), "Cara");
         assert_eq!(last_change(&host)["title"], "Brannoc");
@@ -1794,8 +2037,14 @@ mod tests {
             .filter(|(name, _)| name == "data://changed")
             .map(|(_, payload)| payload["entity"].as_str().unwrap().to_string())
             .collect();
-        assert!(replaced.contains(&format!("doc:page:{aria}")), "open editors reload: {replaced:?}");
-        assert!(replaced.contains(&format!("doc:page:{bran}")), "{replaced:?}");
+        assert!(
+            replaced.contains(&format!("doc:page:{aria}")),
+            "open editors reload: {replaced:?}"
+        );
+        assert!(
+            replaced.contains(&format!("doc:page:{bran}")),
+            "{replaced:?}"
+        );
     }
 
     #[test]
@@ -1822,7 +2071,11 @@ mod tests {
         assert_eq!(field(&engine, &aria, "spouse"), "Bran");
         assert_eq!(field(&engine, &bran, "spouse"), "Aria");
 
-        call(&engine, "extras.relationshipDelete", json!({ "id": spouse["id"] }));
+        call(
+            &engine,
+            "extras.relationshipDelete",
+            json!({ "id": spouse["id"] }),
+        );
         assert_eq!(field(&engine, &aria, "spouse"), "");
         assert_eq!(field(&engine, &bran, "spouse"), "");
     }
@@ -1835,7 +2088,11 @@ mod tests {
         let aria = character(&engine, "Aria");
         let bran = character(&engine, "Bran");
         let gone = character(&engine, "Gone");
-        call(&engine, "pages.create", json!({ "title": "Stranger", "pageType": "character" }));
+        call(
+            &engine,
+            "pages.create",
+            json!({ "title": "Stranger", "pageType": "character" }),
+        );
 
         // Written straight in, as an import would, so nothing has been synced.
         engine
@@ -1913,7 +2170,11 @@ mod tests {
         assert_eq!(titles, ["Aria", "Cara"]);
 
         // Unless that is what a page is actually called.
-        call(&engine, "pages.create", json!({ "title": "Unknown", "pageType": "character" }));
+        call(
+            &engine,
+            "pages.create",
+            json!({ "title": "Unknown", "pageType": "character" }),
+        );
         let data = call(&engine, "extras.familyData", json!({}));
         assert_eq!(data["parents"].as_array().unwrap().len(), 3);
     }

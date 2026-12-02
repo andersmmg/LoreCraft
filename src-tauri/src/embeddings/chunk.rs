@@ -27,7 +27,11 @@ pub struct Shape {
     pub overlap: usize,
 }
 
-pub const SHAPE: Shape = Shape { target: TARGET_WORDS, max: MAX_WORDS, overlap: OVERLAP_WORDS };
+pub const SHAPE: Shape = Shape {
+    target: TARGET_WORDS,
+    max: MAX_WORDS,
+    overlap: OVERLAP_WORDS,
+};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Chunk {
@@ -66,20 +70,29 @@ fn sentences(paragraph: &str) -> Vec<&str> {
     let mut start = 0;
     let mut chars = paragraph.char_indices().peekable();
     while let Some((at, c)) = chars.next() {
-        if !matches!(c, '.' | '!' | '?' | '\u{2026}' | '\u{3002}' | '\u{ff01}' | '\u{ff1f}') {
+        if !matches!(
+            c,
+            '.' | '!' | '?' | '\u{2026}' | '\u{3002}' | '\u{ff01}' | '\u{ff1f}'
+        ) {
             continue;
         }
         // Closing quotes and brackets belong to the sentence they end.
         let mut end = at + c.len_utf8();
         while let Some((next_at, next)) = chars.peek().copied() {
-            if matches!(next, '"' | '\'' | ')' | ']' | '\u{201d}' | '\u{2019}' | '.' | '!' | '?') {
+            if matches!(
+                next,
+                '"' | '\'' | ')' | ']' | '\u{201d}' | '\u{2019}' | '.' | '!' | '?'
+            ) {
                 end = next_at + next.len_utf8();
                 chars.next();
             } else {
                 break;
             }
         }
-        let followed_by_space = paragraph[end..].chars().next().is_none_or(char::is_whitespace);
+        let followed_by_space = paragraph[end..]
+            .chars()
+            .next()
+            .is_none_or(char::is_whitespace);
         if followed_by_space || matches!(c, '\u{3002}' | '\u{ff01}' | '\u{ff1f}') {
             out.push(paragraph[start..end].trim());
             start = end;
@@ -99,7 +112,10 @@ fn hard_split(text: &str, max: usize, out: &mut Vec<String>) {
         // A long run of Chinese or Japanese has no spaces, so it breaks between characters.
         let characters: Vec<char> = word.chars().collect();
         let parts: Vec<String> = if words(word) > max {
-            characters.chunks(max).map(|part| part.iter().collect()).collect()
+            characters
+                .chunks(max)
+                .map(|part| part.iter().collect())
+                .collect()
         } else {
             vec![word.to_string()]
         };
@@ -214,7 +230,10 @@ fn passages(text: &str, shape: Shape) -> Vec<Passage> {
         } else {
             format!("{}\n{group}", last_words(&groups[i - 1], shape.overlap))
         };
-        out.push(Passage { own: group.clone(), with_overlap });
+        out.push(Passage {
+            own: group.clone(),
+            with_overlap,
+        });
     }
     out
 }
@@ -242,7 +261,9 @@ pub fn chunk_document_shaped(shape: Shape, title: Option<&str>, body: &str) -> V
         .into_iter()
         .map(|passage| {
             let text = match title {
-                Some(title) if !title.trim().is_empty() => format!("{}: {}", title.trim(), passage.with_overlap),
+                Some(title) if !title.trim().is_empty() => {
+                    format!("{}: {}", title.trim(), passage.with_overlap)
+                }
                 _ => passage.with_overlap,
             };
             Chunk {
@@ -259,11 +280,17 @@ mod tests {
     use super::*;
 
     fn split_text(text: &str) -> Vec<String> {
-        passages(text, SHAPE).into_iter().map(|p| p.with_overlap).collect()
+        passages(text, SHAPE)
+            .into_iter()
+            .map(|p| p.with_overlap)
+            .collect()
     }
 
     fn numbered(n: usize, prefix: &str) -> String {
-        (0..n).map(|i| format!("{prefix}{i}")).collect::<Vec<_>>().join(" ")
+        (0..n)
+            .map(|i| format!("{prefix}{i}"))
+            .collect::<Vec<_>>()
+            .join(" ")
     }
 
     #[test]
@@ -276,7 +303,12 @@ mod tests {
     #[test]
     fn paragraphs_group_up_to_the_target_then_start_a_new_chunk() {
         let short = TARGET_WORDS / 2 + 1;
-        let text = format!("{}\n{}\n{}", numbered(short, "a"), numbered(short, "b"), numbered(short, "c"));
+        let text = format!(
+            "{}\n{}\n{}",
+            numbered(short, "a"),
+            numbered(short, "b"),
+            numbered(short, "c")
+        );
         let chunks = split_text(&text);
         assert_eq!(chunks.len(), 2);
         assert!(chunks[0].starts_with("a0 "));
@@ -290,8 +322,22 @@ mod tests {
     #[test]
     fn an_overlap_when_asked_for_begins_with_the_end_of_the_passage_before() {
         let short = TARGET_WORDS / 2 + 1;
-        let text = format!("{}\n{}\n{}", numbered(short, "a"), numbered(short, "b"), numbered(short, "c"));
-        let chunks: Vec<String> = passages(&text, Shape { overlap: 3, ..SHAPE }).into_iter().map(|p| p.with_overlap).collect();
+        let text = format!(
+            "{}\n{}\n{}",
+            numbered(short, "a"),
+            numbered(short, "b"),
+            numbered(short, "c")
+        );
+        let chunks: Vec<String> = passages(
+            &text,
+            Shape {
+                overlap: 3,
+                ..SHAPE
+            },
+        )
+        .into_iter()
+        .map(|p| p.with_overlap)
+        .collect();
         assert_eq!(chunks.len(), 2);
         assert!(chunks[1].starts_with(&last_words(&chunks[0], 3)));
         assert!(chunks[1].contains("c0"));
@@ -304,10 +350,19 @@ mod tests {
         let chunks = split_text(&text);
         assert!(chunks.len() >= 2);
         for chunk in &chunks {
-            assert!(words(chunk) <= MAX_WORDS + OVERLAP_WORDS, "{}", words(chunk));
+            assert!(
+                words(chunk) <= MAX_WORDS + OVERLAP_WORDS,
+                "{}",
+                words(chunk)
+            );
         }
         for i in 0..12 {
-            assert!(chunks.iter().any(|c| c.contains(&format!("s{i}w{}.", MAX_WORDS / 4 - 1))), "sentence {i}");
+            assert!(
+                chunks
+                    .iter()
+                    .any(|c| c.contains(&format!("s{i}w{}.", MAX_WORDS / 4 - 1))),
+                "sentence {i}"
+            );
         }
     }
 
@@ -339,10 +394,23 @@ mod tests {
         assert_eq!(a[0].text, "Aria: She guarded the door.");
         assert_eq!(a[0].snippet, "She guarded the door.");
         // What a reader sees leaves out any overlap with the passage before.
-        let long = format!("{}\n{}", numbered(MAX_WORDS - 5, "x"), "The second paragraph.");
-        let two = chunk_document_shaped(Shape { overlap: 4, ..SHAPE }, None, &long);
+        let long = format!(
+            "{}\n{}",
+            numbered(MAX_WORDS - 5, "x"),
+            "The second paragraph."
+        );
+        let two = chunk_document_shaped(
+            Shape {
+                overlap: 4,
+                ..SHAPE
+            },
+            None,
+            &long,
+        );
         assert_eq!(two.len(), 2);
-        assert!(two[1].text.starts_with(&last_words(&numbered(MAX_WORDS - 5, "x"), 4)));
+        assert!(two[1]
+            .text
+            .starts_with(&last_words(&numbered(MAX_WORDS - 5, "x"), 4)));
         assert_eq!(two[1].snippet, "The second paragraph.");
         assert_eq!(chunk_document(None, &long)[1].text, "The second paragraph.");
         assert_eq!(d[0].text, "She guarded the door.");

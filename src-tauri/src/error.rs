@@ -52,7 +52,11 @@ impl AppError {
 
     /// The final step of a save could not replace the file, but the new version was written
     /// and checked, and is kept at `kept`.
-    pub fn save_kept_copy(target: &std::path::Path, kept: &std::path::Path, error: &std::io::Error) -> Self {
+    pub fn save_kept_copy(
+        target: &std::path::Path,
+        kept: &std::path::Path,
+        error: &std::io::Error,
+    ) -> Self {
         Self::new(
             "SAVE_FAILED",
             format!(
@@ -97,18 +101,26 @@ impl AppError {
     }
 
     pub fn cannot_read(name: &str, reason: &str) -> Self {
-        Self::new("CANNOT_READ", format!("LoreCraft could not read {name}: {reason}"))
+        Self::new(
+            "CANNOT_READ",
+            format!("LoreCraft could not read {name}: {reason}"),
+        )
     }
 
     pub fn damaged(name: &str) -> Self {
         Self::new(
             "CORRUPT",
-            format!("{name} is damaged, so LoreCraft can't open it. An earlier save may be in Backups."),
+            format!(
+                "{name} is damaged, so LoreCraft can't open it. An earlier save may be in Backups."
+            ),
         )
     }
 
     pub fn not_a_project(name: &str) -> Self {
-        Self::new("NOT_A_PROJECT", format!("{name} is not a LoreCraft project."))
+        Self::new(
+            "NOT_A_PROJECT",
+            format!("{name} is not a LoreCraft project."),
+        )
     }
 
     /// The file's minimum reader version is newer than this app.

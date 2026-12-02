@@ -25,6 +25,8 @@ npm run app:dev
 npm run typecheck
 npm run lint
 npm run format:check
+npm run lint:rust
+npm run format:rust:check
 npm test
 npm run build
 npm run test:rust

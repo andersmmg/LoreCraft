@@ -35,7 +35,9 @@ pub fn handle(engine: &Engine, action: &str, params: Value) -> AppResult<Value> 
                 status: Option<String>,
             }
             let p: P = parse(params)?;
-            let status = p.status.unwrap_or_else(|| suggest::STATUS_PENDING.to_string());
+            let status = p
+                .status
+                .unwrap_or_else(|| suggest::STATUS_PENDING.to_string());
             ok(engine.read(|c| suggest::list(c, &status))?)
         }
         "proposalCount" => {
@@ -106,7 +108,10 @@ mod tests {
         let off = call(&engine, "mcp.update", json!({ "enabled": false }));
         assert_eq!(off["running"], false);
         assert!(crate::mcp::config::read_discovery(&engine.paths).is_none());
-        assert!(crate::rpc::dispatch(&engine, "mcp.update", json!({ "permission": "everything" })).is_err());
+        assert!(
+            crate::rpc::dispatch(&engine, "mcp.update", json!({ "permission": "everything" }))
+                .is_err()
+        );
         let edit = call(&engine, "mcp.update", json!({ "permission": "edit" }));
         assert_eq!(edit["permission"], "edit");
     }

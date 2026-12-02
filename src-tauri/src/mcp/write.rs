@@ -17,7 +17,9 @@ use serde_json::Value;
 
 use super::config::PERMISSION_EDIT;
 use super::limits;
-use super::suggest::{self, STATUS_APPLIED, STATUS_APPLYING, STATUS_AUTO, STATUS_FAILED, STATUS_PENDING};
+use super::suggest::{
+    self, STATUS_APPLIED, STATUS_APPLYING, STATUS_AUTO, STATUS_FAILED, STATUS_PENDING,
+};
 use super::tools::Ctx;
 use crate::engine::Engine;
 use crate::error::{AppError, AppResult};
@@ -96,7 +98,11 @@ pub struct WriteCx<'a> {
 
 impl<'a> WriteCx<'a> {
     pub fn new(engine: &'a Engine, client: &'a str, share: bool) -> Self {
-        Self { engine, client, share }
+        Self {
+            engine,
+            client,
+            share,
+        }
     }
 
     pub fn read<T>(&self, f: impl FnOnce(&Ctx) -> AppResult<T>) -> AppResult<T> {
@@ -132,7 +138,13 @@ impl Default for Waits {
 pub const NO_WINDOW: &str = "LoreCraft's window did not respond, so nothing has changed yet. The change waits as a normal suggestion for the writer to review under Outside suggestions";
 
 /// Stores a draft, and at the edit level waits for the app to apply it.
-pub fn submit(engine: &Engine, client: &str, draft: Draft, permission: &str, waits: Waits) -> AppResult<String> {
+pub fn submit(
+    engine: &Engine,
+    client: &str,
+    draft: Draft,
+    permission: &str,
+    waits: Waits,
+) -> AppResult<String> {
     limits::check_draft(&draft)?;
     let auto = permission == PERMISSION_EDIT;
     if let (false, Some(run)) = (auto, draft.at_once) {

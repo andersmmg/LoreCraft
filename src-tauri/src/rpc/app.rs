@@ -137,10 +137,32 @@ fn diagnostics(engine: &Engine) -> Value {
     let os = os_info::get();
     let lines = [
         format!("LoreCraft {}", env!("CARGO_PKG_VERSION")),
-        format!("Build: {}", if cfg!(debug_assertions) { "debug" } else { "release" }),
-        format!("OS: {} {} ({})", os.os_type(), os.version(), std::env::consts::ARCH),
-        format!("Web view: {}", tauri::webview_version().unwrap_or_else(|_| "unknown".to_string())),
-        format!("PDF export: {}", if engine.host.supports_pdf() { "available" } else { "not available" }),
+        format!(
+            "Build: {}",
+            if cfg!(debug_assertions) {
+                "debug"
+            } else {
+                "release"
+            }
+        ),
+        format!(
+            "OS: {} {} ({})",
+            os.os_type(),
+            os.version(),
+            std::env::consts::ARCH
+        ),
+        format!(
+            "Web view: {}",
+            tauri::webview_version().unwrap_or_else(|_| "unknown".to_string())
+        ),
+        format!(
+            "PDF export: {}",
+            if engine.host.supports_pdf() {
+                "available"
+            } else {
+                "not available"
+            }
+        ),
     ];
     json!({ "text": lines.join("\n") })
 }
@@ -153,19 +175,31 @@ mod tests {
     #[test]
     fn diagnostics_name_the_version_and_platform_and_no_path() {
         let (engine, _host, dir) = Engine::for_test();
-        let text = call(&engine, "app.diagnostics", json!({}))["text"].as_str().unwrap().to_string();
-        assert!(text.starts_with(&format!("LoreCraft {}", env!("CARGO_PKG_VERSION"))), "{text}");
+        let text = call(&engine, "app.diagnostics", json!({}))["text"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        assert!(
+            text.starts_with(&format!("LoreCraft {}", env!("CARGO_PKG_VERSION"))),
+            "{text}"
+        );
         assert!(text.contains("OS: "), "{text}");
         assert!(text.contains("PDF export: not available"), "{text}");
         assert!(!text.contains(&*dir.0.to_string_lossy()), "{text}");
-        assert!(!text.contains(&*engine.paths.root.to_string_lossy()), "{text}");
+        assert!(
+            !text.contains(&*engine.paths.root.to_string_lossy()),
+            "{text}"
+        );
     }
 
     #[test]
     fn the_ui_learns_up_front_whether_pdfs_can_be_made() {
         let (engine, _host, _dir) = Engine::for_test();
         let boot = call(&engine, "app.bootstrap", json!({}));
-        assert_eq!(boot["platform"]["pdf"], false, "the test host has no browser engine");
+        assert_eq!(
+            boot["platform"]["pdf"], false,
+            "the test host has no browser engine"
+        );
         assert_eq!(boot["platform"]["os"], std::env::consts::OS);
     }
 
@@ -181,11 +215,19 @@ mod tests {
         let (engine, _host, _dir) = Engine::for_test();
         let lines = logs::capture(|| {
             let story = "Vaelthrix burned Ashmoor";
-            call(&engine, "app.logClientError", json!({ "origin": "error", "name": "TypeError", "message": story, "frames": [story], "code": story }));
+            call(
+                &engine,
+                "app.logClientError",
+                json!({ "origin": "error", "name": "TypeError", "message": story, "frames": [story], "code": story }),
+            );
             call(&engine, "app.logClientError", json!({}));
         });
         assert_eq!(lines.len(), 2);
-        assert!(lines[0].contains("js.uncaught origin=error name=TypeError"), "{}", lines[0]);
+        assert!(
+            lines[0].contains("js.uncaught origin=error name=TypeError"),
+            "{}",
+            lines[0]
+        );
         assert!(!lines.concat().contains("Vaelthrix"), "{lines:?}");
     }
 
@@ -229,7 +271,10 @@ mod platform_tests {
         let (engine, _host, dir) = Engine::for_test();
         *engine.startup_file.lock().unwrap() = Some(dir.0.join("waiting.lorecraft"));
         let info = call(&engine, "app.info", Value::Null);
-        assert_eq!(info, json!({ "version": env!("CARGO_PKG_VERSION"), "dataDir": dir.0, "portable": false }));
+        assert_eq!(
+            info,
+            json!({ "version": env!("CARGO_PKG_VERSION"), "dataDir": dir.0, "portable": false })
+        );
         assert!(
             engine.startup_file.lock().unwrap().is_some(),
             "unlike bootstrap, it leaves the file waiting to open"

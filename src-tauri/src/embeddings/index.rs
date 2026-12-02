@@ -70,7 +70,11 @@ impl Work {
 
     pub fn reset(&mut self) {
         let (paused_in, embedded) = (std::mem::take(&mut self.paused_in), self.embedded);
-        *self = Work { paused_in, embedded, ..Work::default() };
+        *self = Work {
+            paused_in,
+            embedded,
+            ..Work::default()
+        };
     }
 
     pub fn is_paused_in(&self, session: &str) -> bool {
@@ -125,9 +129,22 @@ fn list_documents(conn: &Connection) -> AppResult<Vec<DocStamp>> {
 fn infobox_lines(infobox: &str) -> String {
     let parsed: Value = serde_json::from_str(infobox).unwrap_or(Value::Null);
     let mut out = String::new();
-    for field in parsed.get("fields").and_then(Value::as_array).into_iter().flatten() {
-        let value = field.get("value").and_then(Value::as_str).unwrap_or("").trim();
-        let label = field.get("label").and_then(Value::as_str).unwrap_or("").trim();
+    for field in parsed
+        .get("fields")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        let value = field
+            .get("value")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim();
+        let label = field
+            .get("label")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim();
         if !value.is_empty() {
             out.push_str(&format!("{label}: {value}\n"));
         }
@@ -155,7 +172,11 @@ fn read_chunks(conn: &Connection, key: &DocKey) -> AppResult<Vec<Chunk>> {
     }
 }
 
-fn existing_hashes(conn: &Connection, key: &DocKey, model: &str) -> AppResult<HashMap<i64, String>> {
+fn existing_hashes(
+    conn: &Connection,
+    key: &DocKey,
+    model: &str,
+) -> AppResult<HashMap<i64, String>> {
     let mut stmt = conn.prepare_cached(
         "SELECT chunk_index, content_hash FROM embeddings WHERE entity_kind = ?1 AND entity_id = ?2 AND model = ?3",
     )?;
@@ -163,7 +184,12 @@ fn existing_hashes(conn: &Connection, key: &DocKey, model: &str) -> AppResult<Ha
     Ok(rows.collect::<Result<_, _>>()?)
 }
 
-fn vector_for_hash(conn: &Connection, key: &DocKey, model: &str, hash: &str) -> AppResult<Option<Vec<u8>>> {
+fn vector_for_hash(
+    conn: &Connection,
+    key: &DocKey,
+    model: &str,
+    hash: &str,
+) -> AppResult<Option<Vec<u8>>> {
     let mut stmt = conn.prepare_cached(
         "SELECT vector FROM embeddings WHERE entity_kind = ?1 AND entity_id = ?2 AND model = ?3 AND content_hash = ?4 LIMIT 1",
     )?;
@@ -198,7 +224,9 @@ impl Pending {
 
     fn apply(&mut self, tx: &Transaction, model: &str) -> AppResult<()> {
         {
-            let mut forget = tx.prepare_cached("DELETE FROM embeddings WHERE entity_kind = ?1 AND entity_id = ?2")?;
+            let mut forget = tx.prepare_cached(
+                "DELETE FROM embeddings WHERE entity_kind = ?1 AND entity_id = ?2",
+            )?;
             for key in &self.forget_docs {
                 forget.execute(params![key.0, key.1])?;
             }
@@ -212,14 +240,28 @@ impl Pending {
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
             )?;
             for row in &self.rows {
-                insert.execute(params![row.kind, row.id, row.index, row.hash, model, row.vector, row.snippet])?;
+                insert.execute(params![
+                    row.kind,
+                    row.id,
+                    row.index,
+                    row.hash,
+                    model,
+                    row.vector,
+                    row.snippet
+                ])?;
             }
         }
         *self = Pending::default();
         Ok(())
     }
 
-    fn flush(&mut self, engine: &Engine, shared: &Shared, session: &str, model: &str) -> AppResult<()> {
+    fn flush(
+        &mut self,
+        engine: &Engine,
+        shared: &Shared,
+        session: &str,
+        model: &str,
+    ) -> AppResult<()> {
         if self.is_empty() {
             return Ok(());
         }
@@ -230,7 +272,11 @@ impl Pending {
 }
 
 /// A write that is dropped if another project was opened in the meantime.
-fn same_session_write(engine: &Engine, session: &str, f: impl FnOnce(&Transaction) -> AppResult<()>) -> AppResult<()> {
+fn same_session_write(
+    engine: &Engine,
+    session: &str,
+    f: impl FnOnce(&Transaction) -> AppResult<()>,
+) -> AppResult<()> {
     let still_open = engine.session().as_ref().is_some_and(|s| s.id == session);
     if !still_open {
         return Ok(());
@@ -240,7 +286,13 @@ fn same_session_write(engine: &Engine, session: &str, f: impl FnOnce(&Transactio
 
 /// Compares every changed document with what is indexed. Reuses any vector whose text has
 /// not changed, even if it moved, and queues the rest.
-fn scan(engine: &Engine, shared: &Shared, work: &mut Work, provider: &dyn Provider, session: &str) -> AppResult<()> {
+fn scan(
+    engine: &Engine,
+    shared: &Shared,
+    work: &mut Work,
+    provider: &dyn Provider,
+    session: &str,
+) -> AppResult<()> {
     let model = provider.model_id();
     let current = engine.read(fingerprint)?;
     if work.scanned && current == work.fingerprint {
@@ -279,7 +331,12 @@ fn scan(engine: &Engine, shared: &Shared, work: &mut Work, provider: &dyn Provid
         }
         work.skipped.remove(&document.key);
         let key = document.key.clone();
-        let (chunks, existing) = engine.read(|conn| Ok((read_chunks(conn, &key)?, existing_hashes(conn, &key, &model)?)))?;
+        let (chunks, existing) = engine.read(|conn| {
+            Ok((
+                read_chunks(conn, &key)?,
+                existing_hashes(conn, &key, &model)?,
+            ))
+        })?;
 
         // Rows that hold the right text in the right place need nothing.
         let needed: Vec<(i64, &Chunk)> = chunks
@@ -294,7 +351,10 @@ fn scan(engine: &Engine, shared: &Shared, work: &mut Work, provider: &dyn Provid
             }
         }
         if !needed.is_empty() {
-            let hashes: Vec<&str> = needed.iter().map(|(_, chunk)| chunk.hash.as_str()).collect();
+            let hashes: Vec<&str> = needed
+                .iter()
+                .map(|(_, chunk)| chunk.hash.as_str())
+                .collect();
             let cached = match cache {
                 Some(cache) => cache.get_many(&model, &hashes).unwrap_or_default(),
                 None => HashMap::new(),
@@ -339,7 +399,10 @@ fn scan(engine: &Engine, shared: &Shared, work: &mut Work, provider: &dyn Provid
         }
     }
     pending.flush(engine, shared, session, &model)?;
-    work.todo.retain(|item| live.contains(&(item.kind.clone(), item.id.clone())) && !changed.contains(&(item.kind.clone(), item.id.clone())));
+    work.todo.retain(|item| {
+        live.contains(&(item.kind.clone(), item.id.clone()))
+            && !changed.contains(&(item.kind.clone(), item.id.clone()))
+    });
     work.todo.extend(queue);
     if anything_removed {
         write_quiet(engine, |tx| {
@@ -355,7 +418,11 @@ fn scan(engine: &Engine, shared: &Shared, work: &mut Work, provider: &dyn Provid
         shared.touched();
     }
     work.indexed = engine.read(|conn| {
-        Ok(conn.query_row("SELECT COUNT(*) FROM embeddings WHERE model = ?1", [&model], |r| r.get::<_, i64>(0))? as usize)
+        Ok(conn.query_row(
+            "SELECT COUNT(*) FROM embeddings WHERE model = ?1",
+            [&model],
+            |r| r.get::<_, i64>(0),
+        )? as usize)
     })?;
     work.fingerprint = current;
     work.scanned = true;
@@ -416,7 +483,10 @@ pub fn step(engine: &Engine) -> AppResult<Value> {
         if vectors.len() == batch.len() {
             Ok(vectors)
         } else {
-            Err(AppError::new("BAD_REQUEST", "The model did not embed every passage."))
+            Err(AppError::new(
+                "BAD_REQUEST",
+                "The model did not embed every passage.",
+            ))
         }
     });
 
@@ -438,7 +508,11 @@ pub fn step(engine: &Engine) -> AppResult<Value> {
     work.embedded += batch.len() as u64;
     let blobs: Vec<Vec<u8>> = vectors.iter().map(|v| to_blob(v)).collect();
     if let Some(cache) = shared.cache(engine) {
-        let rows: Vec<(&str, &[u8])> = batch.iter().zip(&blobs).map(|(item, blob)| (item.hash.as_str(), blob.as_slice())).collect();
+        let rows: Vec<(&str, &[u8])> = batch
+            .iter()
+            .zip(&blobs)
+            .map(|(item, blob)| (item.hash.as_str(), blob.as_slice()))
+            .collect();
         if let Err(e) = cache.put_many(&model, &rows) {
             eprintln!("lorecraft: could not cache embeddings: {e}");
         }
@@ -446,7 +520,14 @@ pub fn step(engine: &Engine) -> AppResult<Value> {
     let mut pending = Pending::default();
     let wrote = batch.len();
     for (item, vector) in batch.into_iter().zip(blobs) {
-        pending.rows.push(Row { kind: item.kind, id: item.id, index: item.index, hash: item.hash, vector, snippet: item.snippet });
+        pending.rows.push(Row {
+            kind: item.kind,
+            id: item.id,
+            index: item.index,
+            hash: item.hash,
+            vector,
+            snippet: item.snippet,
+        });
     }
     match pending.flush(engine, &shared, &session, &model) {
         Ok(()) => work.indexed += wrote,
@@ -460,7 +541,11 @@ pub fn step(engine: &Engine) -> AppResult<Value> {
 
 /// Stops indexing until `resume`. Whatever is in flight finishes and is kept.
 pub fn pause(engine: &Engine) {
-    let session = engine.session().as_ref().map(|s| s.id.clone()).unwrap_or_default();
+    let session = engine
+        .session()
+        .as_ref()
+        .map(|s| s.id.clone())
+        .unwrap_or_default();
     lock_work(&shared(engine)).paused_in = session;
 }
 
@@ -469,7 +554,11 @@ pub fn resume(engine: &Engine) {
     let mut work = lock_work(&shared);
     work.paused_in.clear();
     work.failed = None;
-    shared.download.lock().unwrap_or_else(|e| e.into_inner()).failed = None;
+    shared
+        .download
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .failed = None;
 }
 
 /// Empties the index and starts it again.
@@ -495,6 +584,8 @@ pub fn row_count(engine: &Engine) -> AppResult<i64> {
 pub fn check_provider(engine: &Engine, config: &Config) -> AppResult<usize> {
     let provider = provider_for(engine, config)?;
     let vectors = provider.embed(&["A short test of this model.".to_string()])?;
-    let first = vectors.first().ok_or_else(|| AppError::new("BAD_REQUEST", "The model sent nothing back."))?;
+    let first = vectors
+        .first()
+        .ok_or_else(|| AppError::new("BAD_REQUEST", "The model sent nothing back."))?;
     Ok(first.len())
 }
