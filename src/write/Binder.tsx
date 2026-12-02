@@ -915,9 +915,11 @@ function BookSwitcher() {
         <span className="truncate">
           {current ? current.title || t("Untitled book") : ready ? t("No books") : ""}
         </span>
-        <span aria-hidden="true" className="faint">
-          ▾
-        </span>
+        <span
+          aria-hidden="true"
+          className="select-caret"
+          dangerouslySetInnerHTML={{ __html: ICONS.caretDown }}
+        />
       </button>
       {open &&
         createPortal(

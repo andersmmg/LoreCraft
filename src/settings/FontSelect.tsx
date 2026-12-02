@@ -4,6 +4,7 @@ import { autoUpdate, computePosition, flip, offset, shift, size } from "@floatin
 
 import { t } from "../lib/i18n";
 import { WRITING_FONTS } from "../lib/settings";
+import { ICONS } from "../editor/figure/icons";
 import { useLocale } from "../state/language";
 
 interface FontChoice {
@@ -172,9 +173,11 @@ export function FontSelect(props: {
         >
           {current!.name}
         </span>
-        <span aria-hidden="true" className="faint">
-          ▾
-        </span>
+        <span
+          aria-hidden="true"
+          className="select-caret"
+          dangerouslySetInnerHTML={{ __html: ICONS.caretDown }}
+        />
       </button>
       {open &&
         createPortal(

@@ -23,6 +23,10 @@ body,
   unicode-bidi: plaintext;
 }
 
+:where(button:not(:disabled)) {
+  cursor: pointer;
+}
+
 body {
   background: var(--bg);
   color: var(--text);
@@ -216,6 +220,28 @@ ol {
 }
 .select {
   width: auto;
+  cursor: pointer;
+}
+select.select {
+  appearance: none;
+  line-height: inherit;
+  padding-right: 2rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='%238a9199' stroke-width='1.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: calc(100% - 0.75rem) center;
+  background-size: 1rem 1rem;
+  background-repeat: no-repeat;
+}
+select.select:disabled {
+  cursor: default;
+}
+.select-caret {
+  display: inline-flex;
+  flex: none;
+  color: var(--text-faint);
+}
+.select-caret svg {
+  width: 1rem;
+  height: 1rem;
 }
 
 .font-select-button {

@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { autoUpdate, computePosition, flip, offset, shift } from "@floating-ui/dom";
 
 import { t } from "../lib/i18n";
+import { ICONS } from "../editor/figure/icons";
 import { useLocale } from "../state/language";
 import { useSettings } from "../state/settings";
 import { pickerOrder } from "./defaults";
@@ -253,9 +254,11 @@ export function StylePicker(props: {
         onClick={() => setOpen(!open)}
       >
         <span className="truncate">{name}</span>
-        <span aria-hidden="true" className="faint">
-          ▾
-        </span>
+        <span
+          aria-hidden="true"
+          className="select-caret"
+          dangerouslySetInnerHTML={{ __html: ICONS.caretDown }}
+        />
       </button>
       {open &&
         createPortal(
