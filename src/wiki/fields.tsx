@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState, type KeyboardEvent, type Ref } from "react";
 
+import { ICONS } from "../editor/figure/icons";
 import { foldName, rankTitles } from "../editor/linkSuggest";
 import { useLocale } from "../state/language";
 import { useTitles } from "../state/project";
@@ -240,7 +241,7 @@ export function TagInput(props: {
               inputRef.current?.focus();
             }}
           >
-            ×
+            <span aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONS.close }} />
           </button>
         </span>
       ))}
