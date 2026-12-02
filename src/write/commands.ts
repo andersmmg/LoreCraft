@@ -25,6 +25,7 @@ import { subscribeLocale, t } from "../lib/i18n";
 import { areaOf, useNav, type WriteMode } from "../state/nav";
 import { useProject } from "../state/project";
 import { useSettings } from "../state/settings";
+import { useUi } from "../state/ui";
 
 const hasProject = () => useProject.getState().status.open;
 const inWrite = () => hasProject() && areaOf(useNav.getState().route) === "write";
@@ -46,12 +47,24 @@ function once(run: () => void | Promise<void>) {
   return () => (keyRepeating ? undefined : run());
 }
 
-function viewCommand(mode: WriteMode, title: string, shortcut: string, order: number) {
+function viewCommand(
+  mode: WriteMode,
+  title: string,
+  shortcut: string,
+  order: number,
+  menuTitle?: string,
+) {
   return {
     id: `write.view.${mode}`,
     title,
+    menuTitle,
     shortcut,
     menu: "View" as const,
+    submenu: t("Writing view"),
+    checked: () => {
+      const route = useNav.getState().route;
+      return route.view === "write" && (route.mode ?? "scene") === mode;
+    },
     order,
     when: hasProject,
     keywords: "write novel book manuscript view",
@@ -91,10 +104,10 @@ function registerWriteCommands() {
   registerCommands([
     {
       id: "write.open",
-      title: t("Go to Write"),
+      title: t("Write"),
       shortcut: "Ctrl+Shift+W",
-      menu: "View",
-      order: 2,
+      menu: "Go",
+      order: 20,
       when: hasProject,
       keywords: "novel book manuscript",
       run: () => useNav.getState().go({ view: "write" }),
@@ -105,8 +118,9 @@ function registerWriteCommands() {
       id: "write.newScene",
       title: t("New scene"),
       shortcut: "Ctrl+Alt+Enter",
-      menu: "Insert",
-      order: 10,
+      menu: "File",
+      submenu: t("Create"),
+      order: 12,
       when: hasProject,
       keywords: "write novel",
       run: once(() => newScene()),
@@ -115,8 +129,9 @@ function registerWriteCommands() {
       id: "write.newChapter",
       title: t("New chapter"),
       shortcut: "Ctrl+Alt+Shift+N",
-      menu: "Insert",
-      order: 11,
+      menu: "File",
+      submenu: t("Create"),
+      order: 13,
       when: hasProject,
       keywords: "write novel",
       run: once(() => newChapter()),
@@ -124,8 +139,9 @@ function registerWriteCommands() {
     {
       id: "write.newPart",
       title: t("New part"),
-      menu: "Insert",
-      order: 12,
+      menu: "File",
+      submenu: t("Create"),
+      order: 14,
       when: hasProject,
       keywords: "write novel",
       run: () => newPart(),
@@ -133,8 +149,9 @@ function registerWriteCommands() {
     {
       id: "write.newBook",
       title: t("New book…"),
-      menu: "Insert",
-      order: 13,
+      menu: "File",
+      submenu: t("Create"),
+      order: 15,
       when: hasProject,
       keywords: "write novel series",
       run: () => newBook(),
@@ -142,8 +159,10 @@ function registerWriteCommands() {
     {
       id: "write.moveBookUp",
       title: t("Move book up"),
-      menu: "Insert",
-      order: 14,
+      menuTitle: t("Move up"),
+      menu: "Tools",
+      submenu: t("Book"),
+      order: 23,
       when: () => hasProject() && bookIndex() > 0,
       keywords: "write novel series order reorder",
       run: () => moveCurrentBook(-1),
@@ -151,8 +170,10 @@ function registerWriteCommands() {
     {
       id: "write.moveBookDown",
       title: t("Move book down"),
-      menu: "Insert",
-      order: 15,
+      menuTitle: t("Move down"),
+      menu: "Tools",
+      submenu: t("Book"),
+      order: 24,
       when: () =>
         hasProject() && bookIndex() >= 0 && bookIndex() < useWrite.getState().books.length - 1,
       keywords: "write novel series order reorder",
@@ -162,7 +183,7 @@ function registerWriteCommands() {
     // Cutting and joining
     {
       id: "write.splitScene",
-      title: t("Split scene at the cursor"),
+      title: t("Split scene at cursor"),
       shortcut: "Ctrl+Alt+S",
       menu: "Edit",
       order: 40,
@@ -172,7 +193,7 @@ function registerWriteCommands() {
     },
     {
       id: "write.mergeScene",
-      title: t("Merge scene with the next one"),
+      title: t("Merge with next scene"),
       shortcut: "Ctrl+Alt+M",
       menu: "Edit",
       order: 41,
@@ -223,17 +244,17 @@ function registerWriteCommands() {
     },
 
     // Views
-    viewCommand("scene", t("Scene view"), "Ctrl+Alt+1", 62),
-    viewCommand("read", t("Chapter read-through"), "Ctrl+Alt+2", 63),
-    viewCommand("cork", t("Corkboard"), "Ctrl+Alt+3", 64),
-    viewCommand("outline", t("Outline"), "Ctrl+Alt+4", 65),
-    viewCommand("threads", t("Plot threads"), "Ctrl+Alt+5", 65),
-    viewCommand("presence", t("Character presence"), "Ctrl+Alt+6", 65),
+    viewCommand("scene", t("Scene view"), "Ctrl+Alt+1", 50, t("Scene")),
+    viewCommand("read", t("Chapter read-through"), "Ctrl+Alt+2", 51, t("Read-through")),
+    viewCommand("cork", t("Corkboard"), "Ctrl+Alt+3", 52),
+    viewCommand("outline", t("Outline"), "Ctrl+Alt+4", 53),
+    viewCommand("threads", t("Plot threads"), "Ctrl+Alt+5", 54),
+    viewCommand("presence", t("Character presence"), "Ctrl+Alt+6", 55),
     {
       id: "write.stats",
       title: t("Writing stats"),
-      menu: "View",
-      order: 66,
+      menu: "Go",
+      order: 21,
       when: hasProject,
       keywords: "progress goal streak words",
       run: () =>
@@ -242,8 +263,8 @@ function registerWriteCommands() {
     {
       id: "write.trash",
       title: t("Manuscript trash"),
-      menu: "View",
-      order: 67,
+      menu: "Go",
+      order: 22,
       when: hasProject,
       keywords: "deleted restore scene chapter book",
       run: () => useNav.getState().go({ view: "write", mode: "trash" }),
@@ -255,6 +276,7 @@ function registerWriteCommands() {
       title: t("Focus mode"),
       shortcut: "F11",
       menu: "View",
+      checked: () => useUi.getState().focusMode,
       order: 70,
       when: hasProject,
       keywords: "distraction free zen write fullscreen",
@@ -265,6 +287,7 @@ function registerWriteCommands() {
       title: t("Scene details"),
       shortcut: "Ctrl+Alt+D",
       menu: "View",
+      checked: () => useWrite.getState().detailsOpen,
       order: 71,
       when: inWrite,
       keywords: "status pov synopsis notes",
@@ -272,9 +295,10 @@ function registerWriteCommands() {
     },
     {
       id: "write.toggleNames",
-      title: t("Underline page names in the manuscript"),
+      title: t("Underline page names"),
       menu: "View",
-      order: 72,
+      checked: () => useSettings.getState().settings.editor.highlightNames,
+      order: 100,
       keywords: "highlight wiki mentions",
       run: () => {
         const { settings, update } = useSettings.getState();
@@ -285,7 +309,8 @@ function registerWriteCommands() {
       id: "write.toggleTypewriter",
       title: t("Typewriter scrolling"),
       menu: "View",
-      order: 73,
+      checked: () => useSettings.getState().settings.editor.typewriterScroll,
+      order: 101,
       keywords: "center current line write",
       run: () => {
         const { settings, update } = useSettings.getState();
@@ -297,6 +322,7 @@ function registerWriteCommands() {
       id: "write.bookSettings",
       title: t("Book settings…"),
       menu: "Tools",
+      submenu: t("Book"),
       order: 20,
       when: inWrite,
       keywords: "title author target words",

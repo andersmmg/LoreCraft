@@ -69,9 +69,9 @@ export function registerExporters() {
   registerCommands([
     {
       id: "file.export",
-      title: t("Export…"),
+      title: t("Export"),
       menu: "File",
-      order: 40,
+      order: 42,
       when: hasProject,
       keywords:
         "json markdown csv yaml xml mediawiki html site sillytavern sqlite docx word epub pdf backup",
@@ -79,27 +79,27 @@ export function registerExporters() {
     },
     {
       id: "file.exportPagePdf",
-      title: t("Export this page as PDF…"),
+      title: t("Export page as PDF…"),
       menu: "File",
-      order: 41,
+      order: 43,
       when: canExportPagePdf,
       keywords: "print pdf",
       run: exportThisPage,
     },
     {
       id: "file.import",
-      title: t("Import…"),
+      title: t("Import"),
       menu: "File",
-      order: 42,
+      order: 40,
       when: hasProject,
       keywords: "json markdown obsidian docx word text lore",
       run: () => useNav.getState().go({ view: "import" }),
     },
     {
       id: "file.publishing",
-      title: t("Publishing details…"),
+      title: t("Publishing details"),
       menu: "File",
-      order: 43,
+      order: 44,
       when: hasProject,
       keywords:
         "cover series isbn copyright dedication epigraph acknowledgments about author appendix glossary cast",

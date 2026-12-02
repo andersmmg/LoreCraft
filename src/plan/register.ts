@@ -21,18 +21,20 @@ function registerPlanCommands() {
   registerCommands([
     {
       id: "plan.wizard",
-      title: t("Plan a story…"),
-      menu: "Insert",
-      order: 16,
+      title: t("Plan story"),
+      menu: "Tools",
+      submenu: t("Book"),
+      order: 21,
       when: hasProject,
       keywords: "wizard outline braindump synopsis characters world structure new book plan",
       run: () => openPlanWizard(),
     },
     {
       id: "plan.applyStructure",
-      title: t("Apply a story structure…"),
-      menu: "Insert",
-      order: 17,
+      title: t("Apply story structure…"),
+      menu: "Tools",
+      submenu: t("Book"),
+      order: 22,
       when: hasBook,
       keywords:
         "template beats three act hero journey story circle seven point beat sheet romance mystery outline corkboard",

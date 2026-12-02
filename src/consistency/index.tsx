@@ -28,7 +28,7 @@ function registerConsistencyCommands() {
       id: "consistency.open",
       title: t("Consistency checks"),
       menu: "Tools",
-      order: 30,
+      order: 60,
       when: hasProject,
       keywords: "findings contradictions errors check lore canon",
       run: () => useNav.getState().go({ view: "consistency" }),
@@ -46,9 +46,9 @@ function registerConsistencyCommands() {
     ...aiCommands([
       {
         id: "consistency.wikiUpdates",
-        title: t("Suggest wiki updates from this chapter"),
+        title: t("Suggest wiki updates"),
         menu: "AI",
-        order: 52,
+        order: 41,
         when: hasProject,
         keywords: "propose new pages infobox lore after chapter done final",
         run: suggestForCurrentChapter,

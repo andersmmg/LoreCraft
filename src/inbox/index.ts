@@ -28,10 +28,10 @@ function registerInboxCommands() {
   registerCommands([
     {
       id: "inbox.capture",
-      title: t("Capture an idea…"),
+      title: t("Capture idea…"),
       shortcut: "Ctrl+Alt+N",
       menu: "Tools",
-      order: 20,
+      order: 10,
       keywords: "note quick inbox write down",
       when: hasProject,
       run: openCapture,
@@ -40,7 +40,7 @@ function registerInboxCommands() {
       id: "inbox.open",
       title: t("Inbox"),
       menu: "Tools",
-      order: 21,
+      order: 11,
       keywords: "ideas notes",
       when: hasProject,
       run: () => useNav.getState().go({ view: "inbox" }),

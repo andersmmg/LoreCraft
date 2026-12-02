@@ -160,7 +160,7 @@ export function registerUpdateCommand() {
           id: UPDATE_COMMAND_ID,
           title: t("Update available: {version}…", { version: check.latest ?? "" }),
           menu: "Help",
-          order: 20,
+          order: 30,
           keywords: "new version release",
           run: () => showAvailable(check),
         }
@@ -168,7 +168,7 @@ export function registerUpdateCommand() {
           id: UPDATE_COMMAND_ID,
           title: t("Check for updates…"),
           menu: "Help",
-          order: 20,
+          order: 30,
           keywords: "new version release",
           run: checkForUpdatesByHand,
         },

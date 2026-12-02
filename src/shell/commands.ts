@@ -3,10 +3,19 @@
  * stay in agreement. Modules add theirs from `register()`.
  */
 
-export type MenuName = "File" | "Edit" | "View" | "Insert" | "AI" | "Tools" | "Help";
+export type MenuName = "File" | "Edit" | "View" | "Insert" | "Go" | "AI" | "Tools" | "Help";
 
 /** The menus, in the order the menu bar shows them. */
-export const MENU_NAMES: MenuName[] = ["File", "Edit", "View", "Insert", "AI", "Tools", "Help"];
+export const MENU_NAMES: MenuName[] = [
+  "File",
+  "Edit",
+  "View",
+  "Insert",
+  "Go",
+  "AI",
+  "Tools",
+  "Help",
+];
 
 export interface Command {
   id: string;

@@ -171,17 +171,18 @@ function registerCanvasCommands() {
     {
       id: "canvas.new",
       title: t("New canvas…"),
-      menu: "File",
-      order: 15,
+      menu: "Tools",
+      submenu: t("Atlas"),
+      order: 43,
       when: hasProject,
       keywords: "board brainstorm whiteboard diagram",
       run: newCanvas,
     },
     {
       id: "canvas.import",
-      title: t("Import a .canvas file…"),
+      title: t("Import .canvas file…"),
       menu: "File",
-      order: 16,
+      order: 41,
       when: hasProject,
       keywords: "json canvas obsidian",
       run: importCanvasFile,
@@ -204,9 +205,9 @@ function registerCanvasCommands() {
     },
     {
       id: "canvas.insertEmbed",
-      title: t("Canvas…"),
+      title: t("Embed canvas…"),
       menu: "Insert",
-      order: 13,
+      order: 14,
       keywords: "board embed preview",
       when: () => {
         const { tab, editor } = useWikiSession.getState();

@@ -20,7 +20,7 @@ function registerBrainstormCommands() {
         id: "brainstorm.open",
         title: t("Brainstorm…"),
         menu: "AI",
-        order: 76,
+        order: 40,
         keywords: "ideas names places plot twists conflicts titles objects dialogue traits suggest",
         when: () => useProject.getState().status.open,
         run: () => {

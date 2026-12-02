@@ -27,7 +27,7 @@ function registerNotesCommands() {
   registerCommands([
     {
       id: "notes.comment",
-      title: t("Comment"),
+      title: t("Add comment"),
       shortcut: "Ctrl+Alt+C",
       menu: "Insert",
       order: 40,
@@ -51,8 +51,8 @@ function registerNotesCommands() {
       id: "notes.open",
       title: t("Comments and to-dos"),
       shortcut: "Ctrl+Alt+Shift+C",
-      menu: "View",
-      order: 50,
+      menu: "Go",
+      order: 23,
       when: hasProject,
       keywords: "notes annotations todo list open items",
       run: () => useNav.getState().go({ view: "notes" }),

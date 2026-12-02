@@ -41,6 +41,8 @@ function groupLabel(name: MenuName | typeof OTHER_GROUP): string {
       return t("View");
     case "Insert":
       return t("Insert");
+    case "Go":
+      return t("Go");
     case "AI":
       return t("AI");
     case "Tools":

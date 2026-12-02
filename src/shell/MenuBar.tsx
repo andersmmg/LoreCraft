@@ -37,6 +37,8 @@ function menuLabel(menu: MenuName): string {
       return t("View");
     case "Insert":
       return t("Insert");
+    case "Go":
+      return t("Go");
     case "AI":
       return t("AI");
     case "Tools":
@@ -48,9 +50,7 @@ function menuLabel(menu: MenuName): string {
 
 const MENU_ROW = ':is([role="menuitem"], [role="menuitemradio"]):not(:disabled)';
 
-function shortName(path: string): string {
-  return path.split(/[\\/]/).pop() ?? path;
-}
+type RecentProject = { name: string; path: string };
 
 function itemsFor(menu: MenuName): Command[] {
   return allCommands()
@@ -62,7 +62,7 @@ type MenuEntry =
   | { kind: "command"; order: number; command: Command }
   | { kind: "submenu"; order: number; label: string; commands: Command[] };
 
-function entriesFor(menu: MenuName): MenuEntry[] {
+function entriesFor(menu: MenuName, recent: readonly RecentProject[]): MenuEntry[] {
   const items = itemsFor(menu);
   const entries: MenuEntry[] = [];
   for (const command of items) {
@@ -79,6 +79,19 @@ function entriesFor(menu: MenuName): MenuEntry[] {
       label: command.submenu,
       commands: items.filter((c) => c.submenu === command.submenu && isEnabled(c)),
     });
+  }
+  if (menu === "File" && recent.length > 0) {
+    entries.push({
+      kind: "submenu",
+      order: 21,
+      label: t("Recent projects"),
+      commands: recent.slice(0, 8).map((file) => ({
+        id: `file.recent.${file.path}`,
+        title: file.name,
+        run: () => openProject(file.path),
+      })),
+    });
+    entries.sort((a, b) => a.order - b.order);
   }
   return entries;
 }
@@ -291,7 +304,7 @@ export function MenuBar() {
       case "ArrowLeft": {
         if (e.key === "ArrowRight" && inPopup) {
           const trigger = target.closest<HTMLElement>("[data-submenu]");
-          const entry = entriesFor(menu).find(
+          const entry = entriesFor(menu, recent).find(
             (item) => item.kind === "submenu" && item.label === trigger?.dataset.submenu,
           );
           if (trigger && entry) {
@@ -382,7 +395,7 @@ export function MenuBar() {
       }}
     >
       {menus.map((menu) => {
-        const entries = entriesFor(menu);
+        const entries = entriesFor(menu, recent);
         const checkable = entries.some(
           (entry) => entry.kind === "command" && entry.command.checked,
         );
@@ -413,7 +426,11 @@ export function MenuBar() {
               {menuLabel(menu)}
             </button>
             {open === menu && (
-              <div className="menu-popup" role="menu" aria-label={menuLabel(menu)}>
+              <div
+                className={`menu-popup${checkable ? " is-checkable" : ""}`}
+                role="menu"
+                aria-label={menuLabel(menu)}
+              >
                 {entries.map((entry, i) => {
                   const section = Math.floor(entry.order / 10);
                   const previous = entries[i - 1];
@@ -470,33 +487,12 @@ export function MenuBar() {
                     </div>
                   );
                 })}
-                {menu === "File" && recent.length > 0 && (
-                  <>
-                    <div className="menu-sep" role="separator" />
-                    <div className="menu-label" role="presentation">
-                      {t("Recent")}
-                    </div>
-                    {recent.slice(0, 8).map((file) => (
-                      <button
-                        key={file.path}
-                        type="button"
-                        className="menu-item"
-                        role="menuitem"
-                        tabIndex={-1}
-                        title={file.path}
-                        onClick={(e) => activate(e, () => void openProject(file.path))}
-                      >
-                        <span>{shortName(file.path)}</span>
-                      </button>
-                    ))}
-                  </>
-                )}
               </div>
             )}
             {open === menu && flyout && (
               <div
                 ref={flyoutRef}
-                className="menu-popup menu-submenu"
+                className={`menu-popup menu-submenu${flyoutCheckable ? " is-checkable" : ""}`}
                 role="menu"
                 aria-label={flyout.label}
                 style={{ position: "fixed", left: flyout.left, top: flyout.top, right: "auto" }}

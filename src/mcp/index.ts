@@ -32,7 +32,7 @@ function registerMcpCommands() {
       },
       {
         id: "mcp.settings",
-        title: t("AI tools outside LoreCraft…"),
+        title: t("Outside AI tools"),
         menu: "AI",
         order: 81,
         keywords: "mcp claude code opencode connect",

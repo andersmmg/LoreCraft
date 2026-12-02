@@ -142,7 +142,7 @@ function registerAiCommands() {
       },
       {
         id: "ai.ask",
-        title: t("Ask AI about the selection…"),
+        title: t("Ask AI about selection…"),
         shortcut: "Ctrl+Shift+K",
         menu: "AI",
         order: 20,
@@ -155,10 +155,10 @@ function registerAiCommands() {
       },
       {
         id: "ai.rewriteInMyStyle",
-        title: t("Rewrite the selection in my style"),
+        title: t("Rewrite in my style"),
         shortcut: "Ctrl+Shift+Y",
         menu: "AI",
-        order: 20.5,
+        order: 22,
         when: () => !!activeEditor(),
         keywords: "writing style default rewrite voice",
         run: () => {
@@ -172,7 +172,7 @@ function registerAiCommands() {
       },
       {
         id: "ai.sendToPane",
-        title: t("Send the selection to the AI pane"),
+        title: t("Send selection to AI pane"),
         shortcut: "Ctrl+Shift+M",
         menu: "AI",
         order: 21,
@@ -184,17 +184,17 @@ function registerAiCommands() {
       },
       {
         id: "ai.stopAction",
-        title: t("Stop the running AI action"),
+        title: t("Stop AI action"),
         menu: "AI",
-        order: 22,
+        order: 25,
         when: hasRunningActions,
         run: stopRunningActions,
       },
       {
         id: "ai.localOnly",
-        title: t("Mark or unmark this document as local only"),
+        title: t("Toggle local only"),
         menu: "AI",
-        order: 23,
+        order: 24,
         when: () => !!activeEditor() && activeEditor()?.source.kind !== "notes",
         keywords: "private cloud withhold",
         run: async () => {
@@ -215,10 +215,10 @@ function registerAiCommands() {
       // On a suggestion. These only apply while one is showing.
       {
         id: "ai.acceptChange",
-        title: t("Accept this suggested change"),
+        title: t("Accept suggestion"),
         shortcut: "Alt+A",
         menu: "AI",
-        order: 30,
+        order: 50,
         when: hasPending,
         run: async () => {
           const entry = activeEditor();
@@ -229,10 +229,10 @@ function registerAiCommands() {
       },
       {
         id: "ai.rejectChange",
-        title: t("Reject this suggested change"),
+        title: t("Reject suggestion"),
         shortcut: "Alt+R",
         menu: "AI",
-        order: 31,
+        order: 51,
         when: hasPending,
         run: () => {
           const entry = activeEditor();
@@ -242,10 +242,10 @@ function registerAiCommands() {
       },
       {
         id: "ai.nextChange",
-        title: t("Next suggested change"),
+        title: t("Next suggestion"),
         shortcut: "Alt+N",
         menu: "AI",
-        order: 32,
+        order: 52,
         when: hasPending,
         run: () => {
           const entry = activeEditor();
@@ -254,10 +254,10 @@ function registerAiCommands() {
       },
       {
         id: "ai.previousChange",
-        title: t("Previous suggested change"),
+        title: t("Previous suggestion"),
         shortcut: "Alt+P",
         menu: "AI",
-        order: 33,
+        order: 53,
         when: hasPending,
         run: () => {
           const entry = activeEditor();
@@ -266,10 +266,10 @@ function registerAiCommands() {
       },
       {
         id: "ai.acceptAll",
-        title: t("Accept all suggested changes"),
+        title: t("Accept all suggestions"),
         shortcut: "Alt+Shift+A",
         menu: "AI",
-        order: 34,
+        order: 54,
         when: hasPending,
         run: async () => {
           const entry = activeEditor();
@@ -281,10 +281,10 @@ function registerAiCommands() {
       },
       {
         id: "ai.rejectAll",
-        title: t("Reject all suggested changes"),
+        title: t("Reject all suggestions"),
         shortcut: "Alt+Shift+R",
         menu: "AI",
-        order: 35,
+        order: 55,
         when: hasPending,
         run: () => {
           const entry = activeEditor();
@@ -298,9 +298,10 @@ function registerAiCommands() {
       // Whole documents. All of these end in a suggestion to review.
       {
         id: "ai.fleshOut",
-        title: t("Flesh out this page"),
+        title: t("Flesh out page"),
         menu: "AI",
-        order: 40,
+        submenu: t("Drafting"),
+        order: 35,
         when: hasOpenPage,
         keywords: "write expand article",
         run: fleshOutWithEstimate,
@@ -309,15 +310,17 @@ function registerAiCommands() {
         id: "ai.infobox",
         title: t("Suggest infobox fields"),
         menu: "AI",
-        order: 41,
+        submenu: t("Drafting"),
+        order: 36,
         when: hasOpenPage,
         run: suggestInfobox,
       },
       {
         id: "ai.summary",
-        title: t("Write a summary"),
+        title: t("Summarize page"),
         menu: "AI",
-        order: 42,
+        submenu: t("Drafting"),
+        order: 37,
         when: hasOpenPage,
         run: summarizePage,
       },
@@ -325,16 +328,17 @@ function registerAiCommands() {
         id: "ai.continue",
         title: t("Continue writing"),
         menu: "AI",
-        order: 50,
+        order: 30,
         when: hasOpenScene,
         keywords: "scene next",
         run: continueScene,
       },
       {
         id: "ai.synopsis",
-        title: t("Describe this scene's synopsis"),
+        title: t("Write synopsis"),
         menu: "AI",
-        order: 51,
+        submenu: t("Drafting"),
+        order: 34,
         when: hasOpenScene,
         run: describeSynopsis,
       },
@@ -342,9 +346,9 @@ function registerAiCommands() {
       // Drafting help: Describe with the senses, on the selection.
       {
         id: "ai.describeSenses",
-        title: t("Describe with the senses"),
+        title: t("Add sensory detail"),
         menu: "AI",
-        order: 52,
+        order: 23,
         when: () => !!activeEditor() && activeEditor()?.source.kind !== "notes",
         keywords: "sight sound smell touch taste metaphor sensory detail",
         run: () => {
@@ -357,9 +361,9 @@ function registerAiCommands() {
       // Help that gives something to read rather than something to accept.
       {
         id: "ai.feedback",
-        title: t("Get beta-reader feedback…"),
+        title: t("Beta-reader feedback"),
         menu: "AI",
-        order: 60,
+        order: 42,
         keywords: "notes critique review pacing tension dialogue clarity continuity character",
         run: () => {
           usePane.getState().setView("feedback");
@@ -368,9 +372,10 @@ function registerAiCommands() {
       },
       {
         id: "ai.newChat",
-        title: t("New AI chat"),
+        title: t("New chat"),
         menu: "AI",
-        order: 63,
+        submenu: t("Chats"),
+        order: 60,
         keywords: "conversation start",
         run: () => {
           usePane.getState().newChat();
@@ -379,33 +384,35 @@ function registerAiCommands() {
       },
       {
         id: "ai.renameChat",
-        title: t("Rename this AI chat"),
+        title: t("Rename chat…"),
         menu: "AI",
-        order: 64,
+        submenu: t("Chats"),
+        order: 61,
         when: () => !!usePane.getState().conversation,
         keywords: "conversation name title",
         run: renameOpenChat,
       },
       {
         id: "ai.deleteChat",
-        title: t("Delete this AI chat"),
+        title: t("Delete chat"),
         menu: "AI",
-        order: 65,
+        submenu: t("Chats"),
+        order: 62,
         when: () => !!usePane.getState().conversation,
         keywords: "conversation remove",
         run: deleteOpenChat,
       },
       {
         id: "ai.storySoFar",
-        title: t("Show the story-so-far summaries"),
+        title: t("Story so far"),
         menu: "AI",
-        order: 62,
+        order: 43,
         keywords: "summary summaries recap chapters",
         run: () => openPaneView("story"),
       },
       {
         id: "ai.settings",
-        title: t("Open AI settings"),
+        title: t("AI settings"),
         menu: "AI",
         order: 90,
         keywords: "model provider profile key server preferences",
@@ -413,9 +420,10 @@ function registerAiCommands() {
       },
       {
         id: "ai.talkToCharacter",
-        title: t("Talk to this character"),
+        title: t("Talk to character"),
         menu: "AI",
-        order: 61,
+        submenu: t("Chats"),
+        order: 63,
         when: () => !!characterOnScreen(),
         keywords: "voice roleplay chat persona",
         run: () => {

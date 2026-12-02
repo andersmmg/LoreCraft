@@ -23,7 +23,7 @@ function registerMeaningCommands() {
       id: "meaning.search",
       title: t("Search by meaning…"),
       menu: "Edit",
-      order: 23,
+      order: 22,
       keywords: "semantic similar passages ideas embeddings find",
       when: () => useProject.getState().status.open,
       run: () => {

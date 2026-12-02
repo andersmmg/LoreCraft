@@ -17,10 +17,10 @@ function registerMakePageCommands() {
   registerCommands([
     {
       id: "makePage.link",
-      title: t("Link or make a page from the selection"),
+      title: t("Link or create page…"),
       shortcut: "Alt+L",
       menu: "Insert",
-      order: 15,
+      order: 21,
       keywords: "wiki link create new",
       when: () => activeEditor() !== null,
       run: async () => {
