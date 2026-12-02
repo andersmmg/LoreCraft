@@ -326,9 +326,10 @@ export function DialogHost() {
     if (!top) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        // An open list of suggestions closes first, and the dialog stays.
+        // An open list of suggestions or popup closes first, and the dialog stays.
         if ((e.target as HTMLElement | null)?.matches?.('[role="combobox"][aria-expanded="true"]'))
           return;
+        if (document.querySelector(`[data-dialog="${top.id}"] [data-dialog-popup]`)) return;
         e.stopPropagation();
         close(top.id);
         top.onDismiss();

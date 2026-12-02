@@ -276,6 +276,160 @@ ol {
   font-size: 0.8125rem;
   margin: -0.375rem 0 0.75rem;
 }
+
+.color-picker {
+  display: grid;
+  gap: 0.5rem;
+}
+.color-picker-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+.color-swatch {
+  position: relative;
+  flex: none;
+  width: 1.625rem;
+  height: 1.625rem;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
+  border-radius: 0.375rem;
+  cursor: pointer;
+}
+.color-swatch:hover {
+  border-color: var(--text);
+}
+.color-swatch.is-active {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.color-swatch-check {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 0.875rem;
+  line-height: 1;
+  text-shadow:
+    0 0 2px #000,
+    0 0 3px #000;
+}
+.color-picker-custom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.color-picker-trigger {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.375rem;
+  cursor: pointer;
+}
+.color-picker-trigger:hover {
+  border-color: var(--text);
+}
+.color-picker-trigger.is-active {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.color-picker-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.color-picker-popup {
+  position: fixed;
+  z-index: 150;
+  width: min(17rem, calc(100vw - 1rem));
+  overflow-y: auto;
+  padding: 0.625rem;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 0.5rem;
+  box-shadow: var(--shadow);
+}
+.color-popover {
+  display: grid;
+  gap: 0.5rem;
+}
+.color-popover .color-picker-hex {
+  width: 100%;
+}
+.color-picker-panel {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.color-field {
+  position: relative;
+  height: 8rem;
+  border-radius: 0.375rem;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 12%);
+  cursor: crosshair;
+  touch-action: none;
+}
+.color-field:focus-visible,
+.color-hue:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.color-field-thumb,
+.color-hue-thumb {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.color-field-thumb {
+  width: 0.875rem;
+  height: 0.875rem;
+  transform: translate(-50%, -50%);
+  border: 2px solid #fff;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 50%),
+    inset 0 0 0 1px rgb(0 0 0 / 25%);
+}
+.color-hue {
+  position: relative;
+  height: 0.875rem;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    #f00,
+    #ff0 17%,
+    #0f0 33%,
+    #0ff 50%,
+    #00f 67%,
+    #f0f 83%,
+    #f00
+  );
+  cursor: pointer;
+  touch-action: none;
+}
+.color-hue-thumb {
+  top: 50%;
+  width: 1rem;
+  height: 1rem;
+  transform: translate(-50%, -50%);
+  border: 2px solid #fff;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 45%),
+    inset 0 0 0 1px rgb(0 0 0 / 25%);
+}
+.color-picker-hex {
+  width: 8rem;
+  font-family: var(--font-mono);
+  text-transform: lowercase;
+}
+.color-picker-hex.is-invalid {
+  border-color: var(--danger);
+}
+.color-picker .field-error {
+  margin: 0;
+}
 .checkbox {
   display: flex;
   gap: 0.5rem;
@@ -453,6 +607,28 @@ ol {
   color: var(--text);
   text-align: left;
   cursor: pointer;
+}
+.menu-item-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.menu-swatch {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 1px solid color-mix(in srgb, var(--text) 22%, transparent);
+  border-radius: 0.25rem;
+}
+.menu-swatch.is-empty {
+  background: linear-gradient(
+    to top right,
+    transparent 43%,
+    var(--text-faint) 43%,
+    var(--text-faint) 57%,
+    transparent 57%
+  );
 }
 .menu-item:hover:not(:disabled) {
   background: var(--surface-3);

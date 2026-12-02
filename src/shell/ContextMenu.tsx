@@ -16,6 +16,21 @@ export interface ContextMenuItem {
   shortcut?: string;
   run?: () => void;
   items?: ContextMenuItem[];
+  swatch?: string | null;
+}
+
+function MenuLabel({ item }: { item: ContextMenuItem }) {
+  if (item.swatch === undefined) return <span>{item.label}</span>;
+  return (
+    <span className="menu-item-label">
+      <span
+        className={`menu-swatch${item.swatch === null ? " is-empty" : ""}`}
+        style={item.swatch === null ? undefined : { background: item.swatch }}
+        aria-hidden="true"
+      />
+      {item.label}
+    </span>
+  );
 }
 
 interface Open {
@@ -182,7 +197,7 @@ function OpenMenu({ menu }: { menu: Open }) {
                 item.run?.();
               }}
             >
-              <span>{item.label}</span>
+              <MenuLabel item={item} />
               <span className="menu-side">
                 {item.shortcut && <span className="menu-shortcut">{item.shortcut}</span>}
                 {hasSubmenu && (
@@ -229,7 +244,7 @@ function OpenMenu({ menu }: { menu: Open }) {
                 item.run?.();
               }}
             >
-              <span>{item.label}</span>
+              <MenuLabel item={item} />
               {item.shortcut && <span className="menu-shortcut">{item.shortcut}</span>}
             </button>
           ))}

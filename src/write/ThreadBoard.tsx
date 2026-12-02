@@ -14,6 +14,7 @@ import { addThread, useThreadData } from "./threadData";
 import { displayTitle } from "./tree";
 import { t } from "../lib/i18n";
 import { errorMessage } from "../lib/rpc";
+import { ColorPicker } from "../shell/ColorPicker";
 import { confirm, showDialog } from "../shell/dialogs";
 import { toast } from "../shell/toasts";
 import { useLocale } from "../state/language";
@@ -57,19 +58,16 @@ function ThreadForm({ thread, close }: { thread: Thread; close: (changed: boolea
       </label>
       <fieldset className="settings-group">
         <legend className="field-label">{t("Color")}</legend>
-        <div className="thread-colors">
-          {THREAD_COLORS.map((token, i) => (
-            <button
-              key={token}
-              type="button"
-              className={`thread-color${color === token ? " is-active" : ""}`}
-              style={{ background: threadColor(token) }}
-              aria-label={t("Color {number}", { number: i + 1 })}
-              aria-pressed={color === token}
-              onClick={() => setColor(token)}
-            />
-          ))}
-        </div>
+        <ColorPicker
+          value={color}
+          choices={THREAD_COLORS.map((token, i) => ({
+            value: token,
+            color: threadColor(token),
+            label: t("Color {number}", { number: i + 1 }),
+          }))}
+          onChange={setColor}
+          label={t("Color")}
+        />
       </fieldset>
       <div className="dialog-actions book-settings-actions">
         <button

@@ -86,4 +86,16 @@ describe("context menu submenus", () => {
     expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
     expect(document.activeElement?.textContent).toContain("Color");
   });
+
+  it("shows a swatch for each choice that names a color", () => {
+    act(() =>
+      openContextMenu(10, 10, "Canvas", [
+        { label: "Red", swatch: "#ff0000", run: () => {} },
+        { label: "Remove color", swatch: null, run: () => {} },
+      ]),
+    );
+    const swatches = document.querySelectorAll<HTMLElement>(".menu-swatch");
+    expect(swatches).toHaveLength(2);
+    expect(swatches[1]!.classList.contains("is-empty")).toBe(true);
+  });
 });

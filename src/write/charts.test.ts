@@ -149,8 +149,9 @@ describe("presenceRows", () => {
 });
 
 describe("small helpers", () => {
-  it("only ever uses theme tokens for thread colors", () => {
+  it("uses theme tokens or a hex color for threads, and nothing else", () => {
     expect(threadColor("success")).toBe("var(--success)");
+    expect(threadColor("#3366cc")).toBe("#3366cc");
     expect(threadColor("url(evil)")).toBe("var(--accent)");
   });
 

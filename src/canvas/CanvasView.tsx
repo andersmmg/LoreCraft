@@ -22,6 +22,7 @@ import {
 
 import * as api from "../lib/api";
 import { uploadAsset, uploadPath } from "../lib/assets";
+import { cssColorToHex } from "../lib/colors";
 import { t } from "../lib/i18n";
 import { errorMessage } from "../lib/rpc";
 import { titleKey } from "../lib/text";
@@ -30,6 +31,7 @@ import { ICONS } from "../editor/figure/icons";
 import { unwrittenValue, useDocSaver } from "../editor/saving";
 import { CARD_FILTERS } from "../media/filters";
 import { CARD_KINDS } from "../media/sniff";
+import { ColorPopover } from "../shell/ColorPicker";
 import { openContextMenu, type ContextMenuItem } from "../shell/ContextMenu";
 import { promptText } from "../shell/dialogs";
 import { toast } from "../shell/toasts";
@@ -47,7 +49,7 @@ import {
 } from "./arrange";
 import { canvases, type Canvas } from "./api";
 import { NodeView } from "./cards";
-import { PRESETS, presetName } from "./colors";
+import { colorVar, PRESETS, presetName } from "./colors";
 import { CanvasEdges } from "./CanvasEdges";
 import { exportCanvasPng } from "./exportImage";
 import {
@@ -176,6 +178,12 @@ function Board({ canvas }: { canvas: Canvas }) {
   const [guides, setGuides] = useState<Guide[]>([]);
   const [title, setTitle] = useState(canvas.title);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [colorPopover, setColorPopover] = useState<{
+    at: Point;
+    ids: string[];
+    edge: string | null;
+    color: string;
+  } | null>(null);
   const moreMenuRef = useRef<HTMLDivElement>(null);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
   const space = useRef(false);
@@ -537,22 +545,25 @@ function Board({ canvas }: { canvas: Canvas }) {
       let next = dataRef.current;
       if (edge) next = updateEdge(next, edge, { color });
       for (const id of ids) next = updateNode(next, id, { color });
-      commit(next);
+      commit(next, "color");
     },
     [commit],
   );
 
-  const customColor = useCallback(
-    async (ids: Iterable<string>, edge: string | null) => {
-      const value = await promptText({
-        title: t("Custom color"),
-        label: t("Hex color, such as #3366cc"),
-        validate: (v) => (/^#[0-9a-f]{6}$/i.test(v.trim()) ? null : t("Use # and six hex digits.")),
-      });
-      if (value) setColor(value.trim().toLowerCase(), ids, edge);
-    },
-    [setColor],
-  );
+  const customColor = useCallback((ids: Iterable<string>, edge: string | null, at: Point) => {
+    const list = [...ids];
+    const current = edge
+      ? dataRef.current.edges.find((e) => e.id === edge)?.color
+      : nodeById(dataRef.current, list[0] ?? "")?.color;
+    setColorPopover({
+      at,
+      ids: list,
+      edge,
+      color: cssColorToHex(colorVar(current) ?? "var(--accent)"),
+    });
+  }, []);
+
+  const closeColorPicker = useCallback(() => setColorPopover(null), []);
 
   const editEdgeLabel = useCallback(
     async (edgeId: string) => {
@@ -1023,14 +1034,32 @@ function Board({ canvas }: { canvas: Canvas }) {
 
   // ---- Menus ---------------------------------------------------------------------------------
 
-  const colorItems = (ids: Iterable<string>, edge: string | null = null): ContextMenuItem[] => [
-    ...PRESETS.map((p) => ({
-      label: t("Color: {name}", { name: presetName(p) }),
-      run: () => setColor(p, ids, edge),
-    })),
-    { label: t("Custom color…"), run: () => void customColor(ids, edge) },
-    { label: t("Remove color"), run: () => setColor(undefined, ids, edge) },
-  ];
+  const colorItems = (
+    ids: Iterable<string>,
+    edge: string | null = null,
+    at: Point | null = null,
+  ): ContextMenuItem[] => {
+    const list = [...ids];
+    const current = edge
+      ? dataRef.current.edges.find((e) => e.id === edge)?.color
+      : nodeById(dataRef.current, list[0] ?? "")?.color;
+    const custom = current && !PRESETS.some((p) => p === current) ? colorVar(current) : null;
+    return [
+      ...PRESETS.map((p) => ({
+        label: presetName(p),
+        swatch: colorVar(p) ?? undefined,
+        run: () => setColor(p, ids, edge),
+      })),
+      {
+        label: t("Custom color…"),
+        swatch: custom ?? "conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)",
+        run: () => {
+          if (at) customColor(ids, edge, at);
+        },
+      },
+      { label: t("Remove color"), swatch: null, run: () => setColor(undefined, ids, edge) },
+    ];
+  };
 
   const showMenu = (x: number, y: number, at: Point) => {
     const hit = index.hit(at);
@@ -1081,7 +1110,7 @@ function Board({ canvas }: { canvas: Canvas }) {
               { label: t("Arrange in a grid"), run: () => arrange("grid") },
             ]
           : []),
-        { label: t("Color"), items: colorItems(ids) },
+        { label: t("Color"), items: colorItems(ids, null, { x, y }) },
         { label: t("Delete"), shortcut: "Delete", run: removeSelected },
       ];
     } else if (edgeHit) {
@@ -1090,7 +1119,7 @@ function Board({ canvas }: { canvas: Canvas }) {
         { label: t("Copy"), shortcut: "Ctrl+C", run: () => void copySelection(false) },
         { label: t("Arrow at start"), run: () => toggleArrow(edgeHit, "from") },
         { label: t("Arrow at end"), run: () => toggleArrow(edgeHit, "to") },
-        { label: t("Color"), items: colorItems([], edgeHit) },
+        { label: t("Color"), items: colorItems([], edgeHit, { x, y }) },
         { label: t("Delete"), shortcut: "Delete", run: removeSelected },
       ];
     } else {
@@ -1760,6 +1789,17 @@ function Board({ canvas }: { canvas: Canvas }) {
           </div>
         )}
       </div>
+      {colorPopover && (
+        <ColorPopover
+          at={colorPopover.at}
+          color={colorPopover.color}
+          onChange={(hex) => {
+            setColorPopover((open) => (open ? { ...open, color: hex } : open));
+            setColor(hex, colorPopover.ids, colorPopover.edge);
+          }}
+          onClose={closeColorPicker}
+        />
+      )}
     </div>
   );
 }

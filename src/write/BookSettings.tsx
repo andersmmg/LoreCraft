@@ -8,6 +8,7 @@ import { coverColorValue, coverPalette } from "../lib/colors";
 import { t } from "../lib/i18n";
 import { errorMessage } from "../lib/rpc";
 import type { Book } from "../lib/types";
+import { ColorPicker } from "../shell/ColorPicker";
 import { confirm, showDialog } from "../shell/dialogs";
 import { useLocale } from "../state/language";
 import { useNav } from "../state/nav";
@@ -93,20 +94,17 @@ function BookForm({
       </label>
       <fieldset className="settings-group">
         <legend className="field-label">{t("Cover color")}</legend>
-        <div className="thread-colors" data-testid="book-cover-color">
-          {palette.map((hex, index) => (
-            <button
-              key={hex}
-              type="button"
-              className={`thread-color${color === hex ? " is-active" : ""}`}
-              style={{ background: hex }}
-              aria-label={t("Color {number}", { number: index + 1 })}
-              aria-pressed={color === hex}
-              onClick={() => setColor(hex)}
-            />
-          ))}
-        </div>
-        <span className="field-hint">{t("Used for this book's cover on the shelf.")}</span>
+        <ColorPicker
+          value={color}
+          choices={palette.map((hex, index) => ({
+            value: hex,
+            color: hex,
+            label: t("Color {number}", { number: index + 1 }),
+          }))}
+          onChange={setColor}
+          label={t("Cover color")}
+          testId="book-cover-color"
+        />
       </fieldset>
       <BookStyleField bookId={book.id} />
       <BookVoiceField bookId={book.id} />

@@ -1174,23 +1174,6 @@ html.write-drag-refused * {
 .thread-popup-row .checkbox input {
   margin-top: 0;
 }
-.thread-colors {
-  display: flex;
-  gap: 0.375rem;
-}
-.thread-color {
-  width: 1.5rem;
-  height: 1.5rem;
-  padding: 0;
-  border: 2px solid transparent;
-  border-radius: 0.25rem;
-  cursor: pointer;
-}
-.thread-color.is-active {
-  outline: 2px solid var(--text);
-  outline-offset: 1px;
-}
-
 .presence-legend {
   flex-wrap: wrap;
   margin-top: 0.25rem;

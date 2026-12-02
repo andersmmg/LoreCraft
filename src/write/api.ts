@@ -35,7 +35,7 @@ export const bookPresence = (bookId: string) => rpc<BookPresence>("nodes.presenc
 export interface Thread {
   id: string;
   name: string;
-  /** The name of a theme token. */
+  /** A theme token name or a six-digit hex color. */
   color: string;
   description: string;
   position: number;

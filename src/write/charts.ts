@@ -4,7 +4,7 @@ import type { BookPresence, Thread, ThreadLink } from "./api";
 import { childrenOf, type TreeIndex } from "./tree";
 import type { NodeMeta, TitleEntry } from "../lib/types";
 
-/** Thread colors are theme tokens, so they work in every theme. */
+/** Thread colors are theme tokens or custom hex colors. */
 export const THREAD_COLORS = [
   "accent",
   "success",
@@ -15,6 +15,7 @@ export const THREAD_COLORS = [
 ] as const;
 
 export function threadColor(name: string): string {
+  if (/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(name)) return name;
   return `var(--${(THREAD_COLORS as readonly string[]).includes(name) ? name : "accent"})`;
 }
 
