@@ -130,15 +130,22 @@ export function showRouteMenu(
   const box = e.currentTarget.getBoundingClientRect();
   const fromKeyboard = e.clientX === 0 && e.clientY === 0;
   const nav = useNav.getState;
+  const items = [
+    { label: t("Open"), run: () => nav().go(route) },
+    { label: t("Open in new tab"), run: () => nav().openTab(route) },
+    { label: t("Open beside"), run: () => nav().openBeside(route, { keepFocus: true }) },
+  ];
+  if (route.view === "page") {
+    items.push({
+      label: t("Family tree"),
+      run: () => nav().go({ view: "familyTree", pageId: route.id }),
+    });
+  }
   openContextMenu(
     fromKeyboard ? box.left : e.clientX,
     fromKeyboard ? box.bottom : e.clientY,
     label,
-    [
-      { label: t("Open"), run: () => nav().go(route) },
-      { label: t("Open in new tab"), run: () => nav().openTab(route) },
-      { label: t("Open beside"), run: () => nav().openBeside(route, { keepFocus: true }) },
-    ],
+    items,
   );
 }
 

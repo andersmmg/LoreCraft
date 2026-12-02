@@ -396,6 +396,14 @@ function NodeMenu(props: { x: number; y: number; id: string; title: string; onCl
         type="button"
         className="menu-item"
         role="menuitem"
+        onClick={run(() => go({ view: "familyTree", pageId: id }))}
+      >
+        {t("Family tree")}
+      </button>
+      <button
+        type="button"
+        className="menu-item"
+        role="menuitem"
         onClick={run(() => void openRelationshipDialog({ from: { id, title } }))}
       >
         {t("Add relationship from here…")}

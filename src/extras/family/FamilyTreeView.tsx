@@ -542,23 +542,25 @@ export function FamilyTreeView({ pageId }: { pageId?: string }) {
       ) : (
         <div ref={scroller} className="family-scroll">
           <LoopNotice families={families} />
-          {families.map((family) => (
-            <section
-              key={family.key}
-              className="family-block"
-              aria-label={t("Family of {name}", { name: family.label })}
-            >
-              <h2 className="family-block-title">
-                {t("Family of {name}", { name: family.label })}{" "}
-                <span className="muted">({peopleText(family.cards.length)})</span>
-              </h2>
-              {mode === "tree" ? (
-                <FamilyChart family={family} focusId={pageId} people={people} />
-              ) : (
-                <FamilyList family={family} focusId={pageId} people={people} />
-              )}
-            </section>
-          ))}
+          {families.map((family) => {
+            const title = pageId ? t("Family of {name}", { name: family.label }) : family.label;
+            return (
+              <section
+                key={family.key}
+                className="family-block"
+                aria-label={t("Family of {name}", { name: family.label })}
+              >
+                <h2 className="family-block-title">
+                  {title} <span className="muted">({peopleText(family.cards.length)})</span>
+                </h2>
+                {mode === "tree" ? (
+                  <FamilyChart family={family} focusId={pageId} people={people} />
+                ) : (
+                  <FamilyList family={family} focusId={pageId} people={people} />
+                )}
+              </section>
+            );
+          })}
         </div>
       )}
     </div>
