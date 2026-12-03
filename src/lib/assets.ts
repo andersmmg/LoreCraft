@@ -99,6 +99,16 @@ export async function playbackUrl(id: string): Promise<string> {
   return revision ? `${url}?v=${revision}` : url;
 }
 
+/**
+ * YouTube needs a Referer which a `tauri://` page can't send, so on Linux the player loads
+ * inside a loopback page that can (src-tauri/src/media_http.rs).
+ */
+export async function videoEmbedUrl(embedUrl: string): Promise<string> {
+  const videoId = embedUrl.split("/").pop() ?? "";
+  const wrapper = await invoke<string>("media_http_embed", { videoId }).catch(() => "");
+  return wrapper || embedUrl;
+}
+
 /** Kept for callers from when URLs were blobs. A URL now holds nothing that needs releasing. */
 export function clearAssetCache() {}
 

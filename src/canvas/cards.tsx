@@ -7,7 +7,7 @@
 import { memo, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 
 import * as api from "../lib/api";
-import { assetInfo, assetUrlNow, type AssetInfo } from "../lib/assets";
+import { assetInfo, assetUrlNow, videoEmbedUrl, type AssetInfo } from "../lib/assets";
 import { t } from "../lib/i18n";
 import type { PmNode } from "../lib/types";
 import { pmToHtml, renderMarkdownSafe } from "../editor/convert";
@@ -17,6 +17,7 @@ import { useDataVersion } from "../state/events";
 import { useTitles } from "../state/project";
 import { canvases } from "./api";
 import { DocCardEditor } from "./docEditor";
+import { CanvasFrame } from "./frames";
 import { AudioCard } from "./cards/AudioCard";
 import { PdfCard } from "./cards/PdfCard";
 import { colorVar } from "./colors";
@@ -30,6 +31,8 @@ import { parseRef, safeWebUrl, youtubeEmbedUrl, type CanvasNode, type LoreRef } 
 export const WEB_SANDBOX = "allow-scripts allow-forms";
 /** YouTube's player needs its own origin to play. The address is always youtube-nocookie.com. */
 export const VIDEO_SANDBOX = "allow-scripts allow-same-origin";
+/** YouTube refuses to start without a Referer (error 153), and this sends only the app's origin. */
+export const VIDEO_REFERRER_POLICY = "strict-origin-when-cross-origin";
 
 /** Only part of a document: from a heading to the next heading at its level or above. */
 export function sliceToHeading(doc: PmNode, heading: string | undefined): PmNode {
@@ -291,6 +294,21 @@ function LinkCard({ node }: CardProps) {
   const video = youtubeEmbedUrl(node.url);
   const [loaded, setLoaded] = useState(() => loadedWeb.has(node.id));
   const [reloads, setReloads] = useState(0);
+  const [frame, setFrame] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    if (!video) {
+      setFrame(null);
+      return;
+    }
+    videoEmbedUrl(video).then(
+      (src) => !cancelled && setFrame(src),
+      () => !cancelled && setFrame(video),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [video]);
   if (!url)
     return (
       <div className="canvas-placeholder">
@@ -332,15 +350,21 @@ function LinkCard({ node }: CardProps) {
           {t("Reload")}
         </button>
       </div>
-      <iframe
-        key={reloads}
-        className="canvas-frame"
-        title={video ? t("YouTube video") : host}
-        src={video ?? url}
-        sandbox={video ? VIDEO_SANDBOX : WEB_SANDBOX}
-        referrerPolicy="no-referrer"
-        allow={video ? "encrypted-media; picture-in-picture; fullscreen" : ""}
-      />
+      {video && !frame ? (
+        <div className="canvas-placeholder">{t("Loading…")}</div>
+      ) : (
+        <CanvasFrame>
+          <iframe
+            key={reloads}
+            className="canvas-frame"
+            title={video ? t("YouTube video") : host}
+            src={frame ?? url}
+            sandbox={video ? VIDEO_SANDBOX : WEB_SANDBOX}
+            referrerPolicy={video ? VIDEO_REFERRER_POLICY : "no-referrer"}
+            allow={video ? "encrypted-media; picture-in-picture; fullscreen" : ""}
+          />
+        </CanvasFrame>
+      )}
     </div>
   );
 }

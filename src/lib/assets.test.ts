@@ -14,6 +14,7 @@ const {
   readAssetBytes,
   readAssetChunks,
   readAssetRange,
+  videoEmbedUrl,
 } = await import("./assets");
 
 /** Answers `media_read` from these bytes, as the native side does. */
@@ -48,6 +49,27 @@ describe("playbackUrl", () => {
   it("falls back to the asset scheme where that server is not running", async () => {
     invoke.mockRejectedValueOnce(new Error("no server"));
     await expect(playbackUrl("clip")).resolves.toBe("http://lbasset.localhost/clip");
+  });
+});
+
+describe("videoEmbedUrl", () => {
+  beforeEach(() => {
+    invoke.mockReset();
+  });
+
+  it("frames the player in a loopback page when the native side has one", async () => {
+    invoke.mockResolvedValueOnce("http://127.0.0.1:43210/token/embed/dQw4w9WgXcQ");
+    await expect(videoEmbedUrl("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ")).resolves.toBe(
+      "http://127.0.0.1:43210/token/embed/dQw4w9WgXcQ",
+    );
+    expect(invoke).toHaveBeenCalledWith("media_http_embed", { videoId: "dQw4w9WgXcQ" });
+  });
+
+  it("uses the embed itself where the app already has an http origin", async () => {
+    invoke.mockResolvedValueOnce("");
+    await expect(videoEmbedUrl("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ")).resolves.toBe(
+      "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
+    );
   });
 });
 

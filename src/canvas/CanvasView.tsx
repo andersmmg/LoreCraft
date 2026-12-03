@@ -49,6 +49,7 @@ import {
 } from "./arrange";
 import { canvases, type Canvas } from "./api";
 import { NodeView } from "./cards";
+import { FramesProvider } from "./frames";
 import { colorVar, PRESETS, presetName } from "./colors";
 import { CanvasEdges } from "./CanvasEdges";
 import { exportCanvasPng } from "./exportImage";
@@ -114,6 +115,7 @@ const PASTE_STEP = 30;
 const MAX_GROW_HEIGHT = 1200;
 /** Parts of a card that keep their own pointer, keys and wheel. */
 const OWN_INPUT = 'textarea, input, [contenteditable="true"], .canvas-doc-editor';
+const rememberedViews = new Map<string, Viewport>();
 
 type Drag =
   | { kind: "pan"; start: Point; view: Viewport; moved: boolean; button: number }
@@ -167,7 +169,9 @@ function Board({ canvas }: { canvas: Canvas }) {
   const boardRef = useRef<HTMLDivElement>(null);
   const [data, setDataState] = useState<CanvasData>(canvas.data);
   const dataRef = useRef(data);
-  const [view, setViewState] = useState<Viewport>({ x: 80, y: 80, zoom: 1 });
+  const [view, setViewState] = useState<Viewport>(
+    () => rememberedViews.get(canvas.id) ?? { x: 80, y: 80, zoom: 1 },
+  );
   const viewRef = useRef(view);
   const [size, setSize] = useState({ width: 1000, height: 700 });
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -211,10 +215,14 @@ function Board({ canvas }: { canvas: Canvas }) {
     };
   }, [moreOpen]);
 
-  const setView = useCallback((next: Viewport) => {
-    viewRef.current = next;
-    setViewState(next);
-  }, []);
+  const setView = useCallback(
+    (next: Viewport) => {
+      viewRef.current = next;
+      rememberedViews.set(canvas.id, next);
+      setViewState(next);
+    },
+    [canvas.id],
+  );
 
   /** Shows a canvas without recording or saving, for a drag still under way. */
   const preview = useCallback((next: CanvasData) => {
@@ -271,14 +279,18 @@ function Board({ canvas }: { canvas: Canvas }) {
     return () => observer.disconnect();
   }, []);
 
-  // Start with everything in view.
+  // Reads the board itself: `size` is still its first guess on this pass and would fit the
+  // canvas for the wrong screen.
   const fitted = useRef(false);
   useEffect(() => {
-    if (fitted.current || size.width < 50) return;
+    if (fitted.current) return;
+    const board = boardRef.current;
+    if (!board || board.clientWidth < 50 || board.clientHeight < 50) return;
     fitted.current = true;
+    if (rememberedViews.has(canvas.id)) return;
     const box = boundsOf(dataRef.current.nodes);
-    if (box) setView(fitView(box, size.width, size.height));
-  }, [size, setView]);
+    if (box) setView(fitView(box, board.clientWidth, board.clientHeight, 48, 2));
+  }, [canvas.id, size, setView]);
 
   const index = useMemo(() => new SpatialIndex(data.nodes), [data.nodes]);
   const byId = useMemo(() => new Map(data.nodes.map((n) => [n.id, n])), [data.nodes]);
@@ -1703,86 +1715,88 @@ function Board({ canvas }: { canvas: Canvas }) {
         onDragOver={(e) => e.preventDefault()}
         onDrop={onDrop}
       >
-        <div className="canvas-cam" style={{ transform: `translate(${view.x}px, ${view.y}px)` }}>
-          <div className="canvas-world" style={{ zoom: view.zoom }}>
-            <svg className="canvas-edges" aria-hidden="true">
-              <defs>
-                <marker
-                  id="canvas-arrow"
-                  viewBox="0 0 10 10"
-                  refX="9"
-                  refY="5"
-                  markerWidth="7"
-                  markerHeight="7"
-                  orient="auto-start-reverse"
-                >
-                  <path d="M0,0 L10,5 L0,10 z" className="canvas-arrowhead" />
-                </marker>
-                <marker
-                  id="canvas-arrow-start"
-                  viewBox="0 0 10 10"
-                  refX="9"
-                  refY="5"
-                  markerWidth="7"
-                  markerHeight="7"
-                  orient="auto-start-reverse"
-                >
-                  <path d="M0,0 L10,5 L0,10 z" className="canvas-arrowhead" />
-                </marker>
-              </defs>
-              <CanvasEdges
-                edges={data.edges}
-                byId={byId}
-                visibleRect={visibleRect}
-                selectedEdge={selectedEdge}
-                drag={drag?.kind === "connect" || drag?.kind === "reconnect" ? drag : null}
-              />
-              {guides.map((g, i) =>
-                g.axis === "x" ? (
-                  <line
-                    key={i}
-                    className="canvas-guide"
-                    x1={g.at}
-                    x2={g.at}
-                    y1={g.from - 20}
-                    y2={g.to + 20}
-                  />
-                ) : (
-                  <line
-                    key={i}
-                    className="canvas-guide"
-                    y1={g.at}
-                    y2={g.at}
-                    x1={g.from - 20}
-                    x2={g.to + 20}
-                  />
-                ),
+        <FramesProvider view={view}>
+          <div className="canvas-cam" style={{ transform: `translate(${view.x}px, ${view.y}px)` }}>
+            <div className="canvas-world" style={{ zoom: view.zoom }}>
+              <svg className="canvas-edges" aria-hidden="true">
+                <defs>
+                  <marker
+                    id="canvas-arrow"
+                    viewBox="0 0 10 10"
+                    refX="9"
+                    refY="5"
+                    markerWidth="7"
+                    markerHeight="7"
+                    orient="auto-start-reverse"
+                  >
+                    <path d="M0,0 L10,5 L0,10 z" className="canvas-arrowhead" />
+                  </marker>
+                  <marker
+                    id="canvas-arrow-start"
+                    viewBox="0 0 10 10"
+                    refX="9"
+                    refY="5"
+                    markerWidth="7"
+                    markerHeight="7"
+                    orient="auto-start-reverse"
+                  >
+                    <path d="M0,0 L10,5 L0,10 z" className="canvas-arrowhead" />
+                  </marker>
+                </defs>
+                <CanvasEdges
+                  edges={data.edges}
+                  byId={byId}
+                  visibleRect={visibleRect}
+                  selectedEdge={selectedEdge}
+                  drag={drag?.kind === "connect" || drag?.kind === "reconnect" ? drag : null}
+                />
+                {guides.map((g, i) =>
+                  g.axis === "x" ? (
+                    <line
+                      key={i}
+                      className="canvas-guide"
+                      x1={g.at}
+                      x2={g.at}
+                      y1={g.from - 20}
+                      y2={g.to + 20}
+                    />
+                  ) : (
+                    <line
+                      key={i}
+                      className="canvas-guide"
+                      y1={g.at}
+                      y2={g.at}
+                      x1={g.from - 20}
+                      x2={g.to + 20}
+                    />
+                  ),
+                )}
+              </svg>
+              {shown.map((node) => (
+                <NodeView
+                  key={node.id}
+                  node={node}
+                  selected={selected.has(node.id)}
+                  editing={editing === node.id}
+                  onEditText={callbacksFor(node.id).text}
+                  onLabel={callbacksFor(node.id).label}
+                  onStopEditing={stopEditing}
+                  onOpen={open}
+                />
+              ))}
+              {box && (
+                <div
+                  className="canvas-box"
+                  style={{
+                    transform: `translate(${box.x}px, ${box.y}px)`,
+                    width: box.width,
+                    height: box.height,
+                  }}
+                />
               )}
-            </svg>
-            {shown.map((node) => (
-              <NodeView
-                key={node.id}
-                node={node}
-                selected={selected.has(node.id)}
-                editing={editing === node.id}
-                onEditText={callbacksFor(node.id).text}
-                onLabel={callbacksFor(node.id).label}
-                onStopEditing={stopEditing}
-                onOpen={open}
-              />
-            ))}
-            {box && (
-              <div
-                className="canvas-box"
-                style={{
-                  transform: `translate(${box.x}px, ${box.y}px)`,
-                  width: box.width,
-                  height: box.height,
-                }}
-              />
-            )}
+            </div>
           </div>
-        </div>
+        </FramesProvider>
         {data.nodes.length === 0 && (
           <div className="canvas-empty">
             {t("Double-click to add a card, or drag one from the toolbar.")}

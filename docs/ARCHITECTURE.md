@@ -359,7 +359,14 @@ canvas web cards and YouTube embeds can show. Nothing else in the app makes fram
 - is sandboxed: web pages get `allow-scripts allow-forms`, an opaque origin with no popups and
   no top navigation, so it can neither reach the app nor replace it. YouTube gets
   `allow-scripts allow-same-origin`, and its address is always `youtube-nocookie.com/embed/<id>`;
-- sends no referrer (`referrerpolicy="no-referrer"`).
+- sends no referrer for web pages (`referrerpolicy="no-referrer"`). YouTube's player refuses
+  to start without a Referer (error 153), and a `tauri://` page cannot send one, so on Linux
+  the player is framed from the loopback server, which sends only its own origin;
+- is drawn in a layer over the board, outside the camera's `zoom` (`src/canvas/frames.tsx`).
+  WebKit lays an iframe's document out at the unzoomed size, so a frame inside the zoomed world
+  draws larger than its card. The layer sizes each frame from its card and scales it to the
+  camera, and it keeps that size while the zoom changes. Re-laying out a playing video at every
+  zoom step leaves it drawing at the old size for a few frames.
 
 `navigation_guard` still blocks every navigation of the main window. WebView2 reports only
 main-frame navigations to it, so frames do not trip it, and the sandbox keeps them from
@@ -400,6 +407,12 @@ WebKitGTK's media player can't play from a custom scheme, it reports
 `media_http.rs`, a loopback HTTP server the GStreamer source can play from. Everything else 
 keeps using the normal scheme. `playbackUrl(id)` in `src/lib/assets.ts` picks the right 
 one to use.
+
+The same server serves the page a YouTube card loads first (`/<token>/embed/<id>`), since a
+`tauri://` page sends no Referer at all. That page navigates the frame on to the player, so the
+navigation carries the loopback origin and the player becomes the frame's own document.
+`videoEmbedUrl` in `src/lib/assets.ts` uses it where the server runs, and the player's embed
+elsewhere (Windows, or `tauri dev`).
 
 **Linked videos.** `assets.external_path` holds the path, and the file is streamed from disk
 through its asset id. A path must come from a dialog to be linked. A project file can come

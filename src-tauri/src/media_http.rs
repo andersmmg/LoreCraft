@@ -1,6 +1,6 @@
 //! A loopback HTTP endpoint for sounds and videos.
 //!
-//! Mostly for WebKitGTK which didn't support playing from asset urls correctly
+//! Mostly for WebKitGTK which didn't support playing from asset urls correctly, and also fixes playing youtube videos
 
 use std::convert::Infallible;
 use std::net::{Ipv4Addr, TcpListener};
@@ -29,6 +29,13 @@ pub struct Base {
 impl Base {
     pub fn url(&self) -> String {
         format!("http://127.0.0.1:{}/{}/", self.port, self.token)
+    }
+
+    pub fn embed_url(&self, video_id: &str) -> String {
+        format!(
+            "http://127.0.0.1:{}/{}/embed/{video_id}",
+            self.port, self.token
+        )
     }
 
     fn hosts(&self) -> [String; 2] {
@@ -104,14 +111,43 @@ fn status(code: StatusCode) -> Response<Vec<u8>> {
         .unwrap_or_else(|_| Response::new(Vec::new()))
 }
 
-fn asset_id<'a>(path: &'a str, token: &str) -> Option<&'a str> {
-    let (given, id) = path.strip_prefix('/')?.split_once('/')?;
-    if given != token || id.is_empty() || id.len() > 64 {
+fn asset_id(id: &str) -> Option<&str> {
+    if id.is_empty() || id.len() > 64 {
         return None;
     }
     id.chars()
         .all(|c| c.is_ascii_alphanumeric() || c == '-')
         .then_some(id)
+}
+
+/// Sends the frame on to the player
+fn embed_page(video: &str) -> Response<Vec<u8>> {
+    if !(6..=20).contains(&video.len())
+        || !video
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+    {
+        return status(StatusCode::NOT_FOUND);
+    }
+    let html = format!(
+        "<!doctype html><html><head><meta charset=\"utf-8\">\
+         <meta name=\"referrer\" content=\"strict-origin-when-cross-origin\">\
+         <title>YouTube video</title></head><body><script>\
+         location.replace(\"https://www.youtube-nocookie.com/embed/{video}\")</script>\
+         </body></html>"
+    );
+    Response::builder()
+        .status(StatusCode::OK)
+        .header("content-type", "text/html; charset=utf-8")
+        .header("cache-control", "no-store")
+        .header("referrer-policy", "strict-origin-when-cross-origin")
+        .header("x-content-type-options", "nosniff")
+        .header(
+            "content-security-policy",
+            "default-src 'none'; script-src 'unsafe-inline'",
+        )
+        .body(html.into_bytes())
+        .unwrap_or_else(|_| status(StatusCode::INTERNAL_SERVER_ERROR))
 }
 
 /// Doesn't use network
@@ -130,7 +166,24 @@ fn answer(
     }) {
         return status(StatusCode::FORBIDDEN);
     }
-    let Some(id) = asset_id(uri.path(), &base.token) else {
+    let Some((given, rest)) = uri
+        .path()
+        .strip_prefix('/')
+        .and_then(|path| path.split_once('/'))
+    else {
+        return status(StatusCode::NOT_FOUND);
+    };
+    if given != base.token {
+        return status(StatusCode::NOT_FOUND);
+    }
+    if let Some(video) = rest.strip_prefix("embed/") {
+        return if method == Method::GET {
+            embed_page(video)
+        } else {
+            status(StatusCode::METHOD_NOT_ALLOWED)
+        };
+    }
+    let Some(id) = asset_id(rest) else {
         return status(StatusCode::NOT_FOUND);
     };
     let mut request = AssetRequest::builder()
@@ -276,6 +329,70 @@ mod tests {
     #[test]
     fn a_url_appends_the_id_to_the_token() {
         assert_eq!(base().url(), "http://127.0.0.1:43210/0123456789abcdef/");
+        assert_eq!(
+            base().embed_url("dQw4w9WgXcQ"),
+            "http://127.0.0.1:43210/0123456789abcdef/embed/dQw4w9WgXcQ"
+        );
+    }
+
+    #[test]
+    fn serves_the_player_page_from_the_loopback_address() {
+        let (engine, _dir, _id, _bytes) = stored_video();
+        let request = Request::builder()
+            .method(Method::GET)
+            .uri("/0123456789abcdef/embed/dQw4w9WgXcQ")
+            .header(HOST, "127.0.0.1:43210")
+            .body(())
+            .unwrap();
+        let response = answer(
+            &engine,
+            &base(),
+            request.method(),
+            request.uri(),
+            request.headers(),
+        );
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response.headers().get("content-type").unwrap(),
+            "text/html; charset=utf-8"
+        );
+        assert_eq!(
+            response.headers().get("referrer-policy").unwrap(),
+            "strict-origin-when-cross-origin"
+        );
+        let html = String::from_utf8(response.body().clone()).unwrap();
+        assert!(
+            html.contains(
+                "location.replace(\"https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ\")"
+            ),
+            "{html}"
+        );
+    }
+
+    #[test]
+    fn refuses_a_player_page_that_is_not_a_video_id() {
+        let (engine, _dir, _id, _bytes) = stored_video();
+        for path in [
+            "/0123456789abcdef/embed/tiny",
+            "/0123456789abcdef/embed/%22%3E%3Cscript%3E",
+            "/0123456789abcdef/embed/dQw4w9WgXcQ%20extra",
+            "/wrong-token/embed/dQw4w9WgXcQ",
+        ] {
+            let request = Request::builder()
+                .method(Method::GET)
+                .uri(path)
+                .header(HOST, "127.0.0.1:43210")
+                .body(())
+                .unwrap();
+            let response = answer(
+                &engine,
+                &base(),
+                request.method(),
+                request.uri(),
+                request.headers(),
+            );
+            assert_eq!(response.status(), StatusCode::NOT_FOUND, "{path}");
+        }
     }
 
     #[test]

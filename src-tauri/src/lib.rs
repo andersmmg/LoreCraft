@@ -342,6 +342,14 @@ fn media_http_base(base: State<'_, Option<media_http::Base>>) -> String {
     base.as_ref().map(media_http::Base::url).unwrap_or_default()
 }
 
+/// Empty if the app already has an http origin, so the player can be framed directly.
+#[tauri::command]
+fn media_http_embed(base: State<'_, Option<media_http::Base>>, video_id: String) -> String {
+    base.as_ref()
+        .map(|base| base.embed_url(&video_id))
+        .unwrap_or_default()
+}
+
 /// A `.lorecraft` path among the launch arguments, from double-clicking a file.
 fn project_arg(args: impl IntoIterator<Item = String>) -> Option<PathBuf> {
     args.into_iter()
@@ -542,7 +550,8 @@ pub fn run() {
             ai::ai_cancel,
             media_upload_chunk,
             media_read,
-            media_http_base
+            media_http_base,
+            media_http_embed
         ])
         .register_asynchronous_uri_scheme_protocol(
             media_protocol::SCHEME,
