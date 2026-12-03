@@ -370,7 +370,13 @@ canvas web cards and YouTube embeds can show. Nothing else in the app makes fram
 
 `navigation_guard` still blocks every navigation of the main window. WebView2 reports only
 main-frame navigations to it, so frames do not trip it, and the sandbox keeps them from
-navigating the top. Canvases never call the AI.
+navigating the top. WebKitGTK reports loads inside frames too, with no way to tell which
+frame asked, so on Linux a web page passes the policy decision; otherwise canvas cards and
+embeds wouldn't load right. The window's own load is stopped instead. `load-changed` only runs
+for the window, so it marks a main-frame load, but it doesn't report the address being
+loaded. The guard therefore keeps the last web page it let through pending and
+`watch_main_frame` stops a window load that begins within 250 ms of that decision, before
+the app's page is replaced. Canvases never call the AI.
 
 ## Media
 

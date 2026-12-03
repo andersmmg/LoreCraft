@@ -18,8 +18,8 @@ pub mod updates;
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
-use std::sync::Arc;
-use std::time::Duration;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use serde_json::Value;
 use tauri::{AppHandle, Emitter, Manager, State, Theme, WebviewUrl, WebviewWindowBuilder};
@@ -177,8 +177,13 @@ impl Host for TauriHost {
         )
         .title("LoreCraft")
         .visible(false)
-        .skip_taskbar(true)
-        .on_navigation(navigation_guard(PRINT_WINDOW, dev_url(&self.app)));
+        .skip_taskbar(true);
+        let pending: PendingWebPage = PendingWebPage::default();
+        builder = builder.on_navigation(navigation_guard(
+            PRINT_WINDOW,
+            dev_url(&self.app),
+            pending.clone(),
+        ));
         // WebView2 needs every window in one process to share a data folder.
         if let Some(dir) = self
             .app
@@ -187,10 +192,10 @@ impl Host for TauriHost {
         {
             builder = builder.data_directory(dir);
         }
-        builder
+        let window = builder
             .build()
-            .map(|_| ())
-            .map_err(|e| AppError::internal(e.to_string()))
+            .map_err(|e| AppError::internal(e.to_string()))?;
+        watch_window(&window, PRINT_WINDOW, pending).map_err(|e| AppError::internal(e.to_string()))
     }
 
     #[cfg(any(windows, target_os = "linux"))]
@@ -405,32 +410,123 @@ fn dev_url(app: &AppHandle) -> Option<tauri::Url> {
     }
 }
 
+const NAMED_SCHEMES: [&str; 9] = [
+    "http",
+    "https",
+    "file",
+    "data",
+    "blob",
+    "about",
+    "javascript",
+    "mailto",
+    "ftp",
+];
+
+/// A made-up scheme could be a word from the story, so only common ones are named.
+fn page_scheme(url: &tauri::Url) -> &'static str {
+    NAMED_SCHEMES
+        .into_iter()
+        .find(|known| *known == url.scheme())
+        .unwrap_or("other")
+}
+
+fn log_blocked_page(window: &'static str, url: &tauri::Url) {
+    log_blocked_scheme(window, page_scheme(url));
+}
+
+fn log_blocked_scheme(window: &'static str, scheme: &'static str) {
+    logs::warn(
+        "window.navigation_blocked",
+        &[("window", window), ("scheme", scheme)],
+        None,
+    );
+}
+
+#[cfg(target_os = "linux")]
+fn web_pages_load_in_frames(url: &tauri::Url) -> bool {
+    matches!(url.scheme(), "http" | "https")
+}
+
+type PendingWebPage = Arc<Mutex<Option<(Instant, &'static str)>>>;
+
+#[cfg(target_os = "linux")]
+const PENDING_WEB_PAGE: Duration = Duration::from_millis(250);
+
 /// Nothing may take a window away from the app: not a link in model output or lore, a
 /// meta refresh, a form or a dropped file. A page from elsewhere could pose as LoreCraft,
 /// and the screen it replaced can hold typing not yet saved. The UI opens web links in the
 /// browser itself (`app.openExternal`). The log names only the scheme, never the address.
+#[cfg(target_os = "linux")]
 fn navigation_guard(
     window: &'static str,
     dev_url: Option<tauri::Url>,
+    pending: PendingWebPage,
 ) -> impl Fn(&tauri::Url) -> bool + Send + 'static {
     move |url| {
-        let frame = cfg!(target_os = "linux") && matches!(url.scheme(), "http" | "https");
-        let allowed = frame || is_app_page(url, dev_url.as_ref());
+        let app_page = is_app_page(url, dev_url.as_ref());
+        let web_page = !app_page && web_pages_load_in_frames(url);
+        if web_page {
+            if let Ok(mut slot) = pending.lock() {
+                *slot = Some((Instant::now(), page_scheme(url)));
+            }
+        }
+        let allowed = app_page || web_page;
         if !allowed {
-            // A made-up scheme could be a word from the story, so only common ones are named.
-            let scheme = match url.scheme() {
-                known @ ("http" | "https" | "file" | "data" | "blob" | "about" | "javascript"
-                | "mailto" | "ftp") => known,
-                _ => "other",
-            };
-            logs::warn(
-                "window.navigation_blocked",
-                &[("window", window), ("scheme", scheme)],
-                None,
-            );
+            log_blocked_page(window, url);
         }
         allowed
     }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn navigation_guard(
+    window: &'static str,
+    dev_url: Option<tauri::Url>,
+    _pending: PendingWebPage,
+) -> impl Fn(&tauri::Url) -> bool + Send + 'static {
+    move |url| {
+        let allowed = is_app_page(url, dev_url.as_ref());
+        if !allowed {
+            log_blocked_page(window, url);
+        }
+        allowed
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn watch_main_frame(webview: webkit2gtk::WebView, window: &'static str, pending: PendingWebPage) {
+    use webkit2gtk::WebViewExt;
+
+    webview.connect_load_changed(move |webview, event| {
+        if event != webkit2gtk::LoadEvent::Started {
+            return;
+        }
+        let Some((decided, scheme)) = pending.lock().ok().and_then(|mut slot| slot.take()) else {
+            return;
+        };
+        if decided.elapsed() < PENDING_WEB_PAGE {
+            log_blocked_scheme(window, scheme);
+            webview.stop_loading();
+        }
+    });
+}
+
+#[cfg(target_os = "linux")]
+fn watch_window(
+    window: &tauri::WebviewWindow,
+    label: &'static str,
+    pending: PendingWebPage,
+) -> tauri::Result<()> {
+    window.with_webview(move |webview| watch_main_frame(webview.inner(), label, pending))
+}
+
+#[cfg(not(target_os = "linux"))]
+fn watch_window(
+    _window: &tauri::WebviewWindow,
+    _label: &'static str,
+    _pending: PendingWebPage,
+) -> tauri::Result<()> {
+    Ok(())
 }
 
 /// Shows why LoreCraft cannot start, before it has a window of its own.
@@ -453,8 +549,9 @@ fn show_startup_error(message: &str) {
 }
 
 fn build_window(app: &AppHandle, webview_dir: Option<PathBuf>) -> tauri::Result<()> {
+    let pending: PendingWebPage = PendingWebPage::default();
     let mut builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
-        .on_navigation(navigation_guard("main", dev_url(app)))
+        .on_navigation(navigation_guard("main", dev_url(app), pending.clone()))
         .title("LoreCraft")
         .inner_size(1400.0, 900.0)
         .min_inner_size(720.0, 480.0)
@@ -472,7 +569,8 @@ fn build_window(app: &AppHandle, webview_dir: Option<PathBuf>) -> tauri::Result<
         // Keeps test runs from covering the screen or taking focus.
         builder = builder.position(-3000.0, 40.0).focused(false);
     }
-    builder.build()?;
+    let window = builder.build()?;
+    watch_window(&window, "main", pending)?;
     Ok(())
 }
 
@@ -738,8 +836,13 @@ mod navigation_tests {
 
     #[test]
     fn a_refused_page_is_logged_by_scheme_only() {
-        let guard = navigation_guard("main", None);
+        let guard = navigation_guard("main", None, PendingWebPage::default());
         let lines = logs::capture(|| {
+            #[cfg(target_os = "linux")]
+            assert!(guard(&url(
+                "https://evil.example/Vaelthrix?key=sk-ant-secret"
+            )));
+            #[cfg(not(target_os = "linux"))]
             assert!(!guard(&url(
                 "https://evil.example/Vaelthrix?key=sk-ant-secret"
             )));
@@ -747,19 +850,39 @@ mod navigation_tests {
             // A link in the story can make up its own scheme.
             assert!(!guard(&url("ashmoor:burned")));
         });
-        assert_eq!(lines.len(), 2, "{lines:?}");
-        assert!(
-            lines[0].contains("window.navigation_blocked window=main scheme=https"),
-            "{}",
-            lines[0]
-        );
-        assert!(
-            lines[1].contains("window.navigation_blocked window=main scheme=other"),
-            "{}",
-            lines[1]
-        );
+        #[cfg(target_os = "linux")]
+        let expected: &[&str] = &["window.navigation_blocked window=main scheme=other"];
+        #[cfg(not(target_os = "linux"))]
+        let expected: &[&str] = &[
+            "window.navigation_blocked window=main scheme=https",
+            "window.navigation_blocked window=main scheme=other",
+        ];
+        assert_eq!(lines.len(), expected.len(), "{lines:?}");
+        for (line, wanted) in lines.iter().zip(expected) {
+            assert!(line.contains(wanted), "{line}");
+        }
         for word in ["evil", "Vaelthrix", "secret", "ashmoor", "burned"] {
             assert!(!lines.concat().contains(word), "{lines:?}");
         }
+    }
+
+    #[test]
+    fn a_web_page_that_passed_is_remembered_for_the_windows_load() {
+        let pending = PendingWebPage::default();
+        let guard = navigation_guard("main", None, pending.clone());
+
+        let allowed = guard(&url("https://example.com/page"));
+        let remembered = pending.lock().unwrap().take();
+        assert_eq!(allowed, cfg!(target_os = "linux"));
+        assert_eq!(
+            remembered.map(|(_, scheme)| scheme),
+            allowed.then_some("https")
+        );
+
+        assert!(guard(&url("http://tauri.localhost/")));
+        assert!(
+            pending.lock().unwrap().is_none(),
+            "the app's own page needs no stop"
+        );
     }
 }

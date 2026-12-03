@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
 import { afterEach, beforeEach, describe, it } from "node:test";
 
 import { createProject, createWorkspace, launch, waitUntil, xpathLiteral } from "./driver.mjs";
@@ -108,5 +109,52 @@ describe("Linux app", () => {
     await openEdit(page);
     await ensureDetailsOpen(page);
     await page.waitForGone('[aria-label="The AI may know about this page from"]');
+  });
+
+  it("keeps the app's page when a link asks for another site", { timeout: 90_000 }, async () => {
+    const server = createServer((_req, res) => {
+      res.writeHead(200, { "content-type": "text/html" });
+      res.end("<!doctype html><title>Elsewhere</title><p>elsewhere</p>");
+    });
+    await new Promise((done) => server.listen(0, "127.0.0.1", done));
+    const base = `http://127.0.0.1:${server.address().port}`;
+    try {
+      app = await launch(workspace);
+      const { page } = app;
+      await createProject(page, "Guarded World");
+
+      // WebKit reports frame loads to the policy decision, so a page in a frame
+      // should pass it
+      const frame = await page.evaluate((src) => {
+        return new Promise((resolve) => {
+          const iframe = document.createElement("iframe");
+          iframe.src = src;
+          iframe.onload = () => resolve("loaded");
+          setTimeout(() => resolve("timeout"), 5000);
+          document.body.appendChild(iframe);
+        });
+      }, `${base}/card.html`);
+      assert.equal(frame, "loaded", "a page in a frame still loads");
+
+      const before = await page.evaluate(() => ({ href: location.href }));
+      await page
+        .evaluate((href) => {
+          window.__kept = "yes";
+          window.location.href = href;
+        }, `${base}/elsewhere.html`)
+        .catch(() => {});
+      await new Promise((done) => setTimeout(done, 1500));
+
+      const after = await page.evaluate(() => ({
+        href: location.href,
+        kept: window.__kept ?? null,
+        topbar: document.querySelectorAll(".topbar").length,
+      }));
+      assert.equal(after.href, before.href, "the window stays on the app's page");
+      assert.equal(after.kept, "yes", "the app keeps the state it was showing");
+      assert.equal(after.topbar, 1, "the app is still there");
+    } finally {
+      server.close();
+    }
   });
 });
