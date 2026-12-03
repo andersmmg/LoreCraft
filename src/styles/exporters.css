@@ -34,7 +34,6 @@
 }
 .exporters-format input {
   margin-top: 0.1875rem;
-  accent-color: var(--accent);
 }
 .exporters-format:hover {
   background: var(--surface);

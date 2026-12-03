@@ -631,10 +631,6 @@
   font-size: 0.8125rem;
   cursor: pointer;
 }
-.map-toggle input {
-  accent-color: var(--accent);
-}
-
 .map-viewport {
   position: absolute;
   inset: 0;

@@ -456,6 +456,66 @@ select.select:disabled {
 .color-picker .field-error {
   margin: 0;
 }
+/* ---- Checks ---------------------------------------------------------------- */
+input[type="checkbox"],
+input[type="radio"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--text-faint);
+  background-color: var(--bg);
+  background-position: center;
+  background-repeat: no-repeat;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+input[type="checkbox"] {
+  border-radius: 0.25rem;
+}
+input[type="radio"] {
+  border-radius: 50%;
+}
+input[type="checkbox"]:hover:not(:disabled),
+input[type="radio"]:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+input[type="checkbox"]:checked,
+input[type="checkbox"]:indeterminate {
+  border-color: var(--accent);
+  background-color: var(--accent);
+  background-size: 100% 100%;
+  background-image: var(--checkbox-tick);
+}
+input[type="checkbox"]:indeterminate {
+  background-image: linear-gradient(var(--accent-text), var(--accent-text));
+  background-size: 0.4375rem 0.125rem;
+}
+input[type="radio"]:checked {
+  border-color: transparent;
+  background-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-size: 100% 100%;
+  background-image: radial-gradient(
+    circle,
+    transparent 0 0.16rem,
+    var(--accent) 0.20rem,
+    var(--accent) 0.6rem,
+    transparent 0.625rem
+  );
+}
+input[type="checkbox"]:disabled,
+input[type="radio"]:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .checkbox {
   display: flex;
   gap: 0.5rem;
@@ -465,7 +525,13 @@ select.select:disabled {
 }
 .checkbox input {
   margin-top: 0.1875rem;
-  accent-color: var(--accent);
+}
+.checkbox:has(+ .field-hint) {
+  margin-bottom: 0;
+}
+.checkbox + .field-hint {
+  margin-top: 0.25rem;
+  margin-bottom: 0.875rem;
 }
 
 /* ---- Layout --------------------------------------------------------------- */

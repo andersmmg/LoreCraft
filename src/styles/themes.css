@@ -16,6 +16,13 @@
   --font-chrome: "Libertinus Serif", Georgia, "Times New Roman", serif;
 }
 
+:root[data-mode="dark"] {
+  --checkbox-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.6 8.5 6.6 11.4 12.4 4.9' fill='none' stroke='%230d1117' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+:root[data-mode="light"] {
+  --checkbox-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.6 8.5 6.6 11.4 12.4 4.9' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
 /* ---- Encyclopedia --------------------------------------------------------- */
 :root[data-theme="encyclopedia"][data-mode="dark"] {
   --bg: #101418;

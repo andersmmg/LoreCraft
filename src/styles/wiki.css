@@ -859,9 +859,6 @@
 .wiki-history-current td {
   font-weight: 500;
 }
-.wiki-history-table input[type="radio"] {
-  accent-color: var(--accent);
-}
 .wiki-history-empty {
   margin-top: 1rem;
 }
@@ -993,9 +990,6 @@
 .wiki-type-chip.is-selected {
   background: var(--selection);
   border-color: var(--accent);
-}
-.wiki-type-chip input {
-  accent-color: var(--accent);
 }
 
 /* ---- Hover cards --------------------------------------------------------------------- */
@@ -1323,7 +1317,6 @@
 }
 .wiki-replace-match input {
   margin-top: 0.1875rem;
-  accent-color: var(--accent);
   flex-shrink: 0;
 }
 .wiki-replace-context {

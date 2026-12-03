@@ -359,9 +359,6 @@
   border-bottom: 1px solid var(--border);
   cursor: pointer;
 }
-.unused-media-item input {
-  accent-color: var(--accent);
-}
 .unused-media-thumb {
   flex: 0 0 2.5rem;
   width: 2.5rem;
