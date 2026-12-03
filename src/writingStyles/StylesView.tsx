@@ -61,7 +61,7 @@ export function StylesScreen({ tab }: { tab?: string }) {
   }, [tab, stored, aiOn]);
 
   return (
-    <div className="styles-page" data-testid="styles-page">
+    <div className="styles-page page-width" data-testid="styles-page">
       <header className="styles-head">
         <h1 className="view-title styles-title">{t("Writing styles")}</h1>
         <div className="settings-tabs styles-tabs" role="tablist" aria-label={t("Writing styles")}>

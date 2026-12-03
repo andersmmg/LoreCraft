@@ -1228,7 +1228,6 @@ html.write-drag-refused * {
 .trash-view {
   background: var(--bg);
   min-height: 100%;
-  max-width: none;
 }
 .trash-heading {
   font-size: 0.9375rem;
@@ -1270,9 +1269,7 @@ html.write-drag-refused * {
   height: 100%;
   overflow-y: auto;
   max-width: none;
-}
-.stats-view > * {
-  max-width: 68rem;
+  padding: 0;
 }
 .stats-header {
   display: flex;

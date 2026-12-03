@@ -263,119 +263,121 @@ export function StatsView({ bookId: routeBook }: { bookId?: string }) {
   }
 
   return (
-    <div className="view-pad stats-view">
+    <div className="stats-view">
       <WriteDataSync />
-      <header className="stats-header">
-        <h1 className="view-title stats-title">
-          {t("Writing stats: {title}", { title: book.title })}
-        </h1>
-        <button type="button" className="btn btn-sm" onClick={() => void openBookSettings()}>
-          {t("Book settings")}
-        </button>
-      </header>
+      <div className="view-pad">
+        <header className="stats-header">
+          <h1 className="view-title stats-title">
+            {t("Writing stats: {title}", { title: book.title })}
+          </h1>
+          <button type="button" className="btn btn-sm" onClick={() => void openBookSettings()}>
+            {t("Book settings")}
+          </button>
+        </header>
 
-      <div className="stat-row">
-        <Tile label={t("Today")} value={wordsText(writtenToday)}>
-          {goal > 0 ? (
-            <>
-              <Meter value={writtenToday} max={goal} label={t("Daily word goal")} />
-              <span>
-                {writtenToday >= goal
-                  ? t("Goal reached: {goal} a day", { goal: formatNumber(goal) })
-                  : t("Goal: {goal} a day", { goal: formatNumber(goal) })}
-              </span>
-            </>
-          ) : (
-            <span>{t("No daily goal set")}</span>
-          )}
-        </Tile>
-        <Tile
-          label={t("Writing streak")}
-          value={
-            streak.current === 1
-              ? t("{count} day", { count: formatNumber(streak.current) })
-              : t("{count} days", { count: formatNumber(streak.current) })
-          }
-        >
-          <span>
-            {streak.longest === 1
-              ? t("Longest {count} day", { count: formatNumber(streak.longest) })
-              : t("Longest {count} days", { count: formatNumber(streak.longest) })}
-          </span>
-        </Tile>
-        <Tile label={t("Book total")} value={wordsText(words)}>
-          {target > 0 ? (
-            <>
-              <Meter value={words} max={target} label={t("Book word target")} />
-              <span>
-                {words >= target
-                  ? t("Target reached: {target}", { target: formatNumber(target) })
-                  : t("Target: {target} ({percent}%)", {
-                      target: formatNumber(target),
-                      percent: Math.round((words / target) * 100),
-                    })}
-              </span>
-            </>
-          ) : (
-            <button type="button" className="link-button" onClick={() => void openBookSettings()}>
-              {t("Set a target")}
-            </button>
-          )}
-        </Tile>
-      </div>
-
-      <section className="stats-chart" aria-labelledby="stats-chart-title">
-        <div className="stats-chart-head">
-          <div>
-            <h2 id="stats-chart-title" className="stats-chart-title">
-              {t("Last {count} days", { count: CHART_DAYS })}
-            </h2>
-            <p className="muted small">
-              {t("{written} written, {removed} removed", {
-                written: formatNumber(written),
-                removed: formatNumber(removed),
-              })}
-            </p>
-          </div>
-          <div className="chart-legend">
+        <div className="stat-row">
+          <Tile label={t("Today")} value={wordsText(writtenToday)}>
+            {goal > 0 ? (
+              <>
+                <Meter value={writtenToday} max={goal} label={t("Daily word goal")} />
+                <span>
+                  {writtenToday >= goal
+                    ? t("Goal reached: {goal} a day", { goal: formatNumber(goal) })
+                    : t("Goal: {goal} a day", { goal: formatNumber(goal) })}
+                </span>
+              </>
+            ) : (
+              <span>{t("No daily goal set")}</span>
+            )}
+          </Tile>
+          <Tile
+            label={t("Writing streak")}
+            value={
+              streak.current === 1
+                ? t("{count} day", { count: formatNumber(streak.current) })
+                : t("{count} days", { count: formatNumber(streak.current) })
+            }
+          >
             <span>
-              <span className="chart-swatch chart-swatch-up" />
-              {t("Written")}
+              {streak.longest === 1
+                ? t("Longest {count} day", { count: formatNumber(streak.longest) })
+                : t("Longest {count} days", { count: formatNumber(streak.longest) })}
             </span>
-            <span>
-              <span className="chart-swatch chart-swatch-down" />
-              {t("Removed")}
-            </span>
-          </div>
+          </Tile>
+          <Tile label={t("Book total")} value={wordsText(words)}>
+            {target > 0 ? (
+              <>
+                <Meter value={words} max={target} label={t("Book word target")} />
+                <span>
+                  {words >= target
+                    ? t("Target reached: {target}", { target: formatNumber(target) })
+                    : t("Target: {target} ({percent}%)", {
+                        target: formatNumber(target),
+                        percent: Math.round((words / target) * 100),
+                      })}
+                </span>
+              </>
+            ) : (
+              <button type="button" className="link-button" onClick={() => void openBookSettings()}>
+                {t("Set a target")}
+              </button>
+            )}
+          </Tile>
         </div>
-        <DayChart bars={bars} today={today} scale={scale} />
-      </section>
 
-      <details className="stats-table">
-        <summary>{t("Show as a table")}</summary>
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th scope="col">{t("Day")}</th>
-              <th scope="col" className="is-number">
+        <section className="stats-chart" aria-labelledby="stats-chart-title">
+          <div className="stats-chart-head">
+            <div>
+              <h2 id="stats-chart-title" className="stats-chart-title">
+                {t("Last {count} days", { count: CHART_DAYS })}
+              </h2>
+              <p className="muted small">
+                {t("{written} written, {removed} removed", {
+                  written: formatNumber(written),
+                  removed: formatNumber(removed),
+                })}
+              </p>
+            </div>
+            <div className="chart-legend">
+              <span>
+                <span className="chart-swatch chart-swatch-up" />
                 {t("Written")}
-              </th>
-              <th scope="col" className="is-number">
+              </span>
+              <span>
+                <span className="chart-swatch chart-swatch-down" />
                 {t("Removed")}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {[...bars].reverse().map((day) => (
-              <tr key={day.day}>
-                <td>{day.day === today ? t("Today") : shortDate(day.day)}</td>
-                <td className="is-number">{formatNumber(day.added)}</td>
-                <td className="is-number">{formatNumber(day.removed)}</td>
+              </span>
+            </div>
+          </div>
+          <DayChart bars={bars} today={today} scale={scale} />
+        </section>
+
+        <details className="stats-table">
+          <summary>{t("Show as a table")}</summary>
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th scope="col">{t("Day")}</th>
+                <th scope="col" className="is-number">
+                  {t("Written")}
+                </th>
+                <th scope="col" className="is-number">
+                  {t("Removed")}
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
+            </thead>
+            <tbody>
+              {[...bars].reverse().map((day) => (
+                <tr key={day.day}>
+                  <td>{day.day === today ? t("Today") : shortDate(day.day)}</td>
+                  <td className="is-number">{formatNumber(day.added)}</td>
+                  <td className="is-number">{formatNumber(day.removed)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+      </div>
     </div>
   );
 }

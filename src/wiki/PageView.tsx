@@ -970,7 +970,7 @@ function Article(props: {
   const onReadingTabs = tab === "read" || tab === "edit";
 
   return (
-    <article className={`wiki-page wiki-tab-${tab}`} ref={articleRef} tabIndex={-1}>
+    <article className={`wiki-page page-width wiki-tab-${tab}`} ref={articleRef} tabIndex={-1}>
       <header className="wiki-head">
         {editing ? (
           <TitleField id={id} title={title} onDone={() => editor?.commands.focus()} />

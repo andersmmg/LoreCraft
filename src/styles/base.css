@@ -555,9 +555,13 @@ select.select:disabled {
   color: var(--text-muted);
 }
 
+.page-width,
+.view-pad {
+  max-width: 68rem;
+  margin: 0 auto;
+}
 .view-pad {
   padding: 1.5rem 2rem;
-  max-width: 68rem;
 }
 .view-title {
   font-family: var(--font-heading);
@@ -1297,9 +1301,6 @@ select.select:disabled {
 }
 
 /* ---- Settings ------------------------------------------------------------- */
-.settings-view {
-  margin: 0 auto;
-}
 .settings-tabs {
   display: flex;
   gap: 0.25rem;
@@ -1339,9 +1340,6 @@ select.select:disabled {
   margin-top: 0.25rem;
 }
 /* ---- Manage project ------------------------------------------------------- */
-.manage-project {
-  margin: 0 auto;
-}
 .project-panels {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(21rem, 1fr));

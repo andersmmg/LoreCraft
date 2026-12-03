@@ -140,7 +140,7 @@ export function MissingPageView({ title }: { title: string }) {
 
   if (auto && busy) {
     return (
-      <article className="wiki-page wiki-missing" aria-busy="true">
+      <article className="wiki-page page-width wiki-missing" aria-busy="true">
         <header className="wiki-head">
           <h1 className="wiki-title">{title}</h1>
         </header>
@@ -150,7 +150,7 @@ export function MissingPageView({ title }: { title: string }) {
   }
 
   return (
-    <article className="wiki-page wiki-missing">
+    <article className="wiki-page page-width wiki-missing">
       <header className="wiki-head">
         <h1 className="wiki-title">{title}</h1>
       </header>

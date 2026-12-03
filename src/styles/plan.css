@@ -1,8 +1,5 @@
 /* Plan a story. Theme tokens only. */
 
-.plan-view {
-  max-width: 56rem;
-}
 .plan-head {
   display: flex;
   align-items: flex-end;

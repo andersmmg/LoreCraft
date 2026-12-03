@@ -5,8 +5,6 @@
 
 /* ---- Page frame ----------------------------------------------------------- */
 .wiki-page {
-  max-width: 68rem;
-  margin: 0 auto;
   padding: 1.5rem 2rem 3rem;
   outline: none;
   container-type: inline-size;
@@ -1048,10 +1046,6 @@
 }
 
 /* ---- Special pages ------------------------------------------------------------------ */
-.wiki-special {
-  max-width: 68rem;
-  margin: 0 auto;
-}
 .wiki-special-head {
   display: flex;
   align-items: center;

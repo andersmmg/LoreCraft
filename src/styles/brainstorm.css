@@ -1,8 +1,5 @@
 /* The brainstorm board: the form at the top, and the idea cards under it. */
 
-.brainstorm {
-  max-width: 56rem;
-}
 .brainstorm-form {
   display: grid;
   gap: 0.75rem;

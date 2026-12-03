@@ -1,7 +1,6 @@
 /* AI tools outside LoreCraft: the Settings tab and the Outside suggestions screen. */
 
-.mcp-settings,
-.mcp-proposals {
+.mcp-settings {
   max-width: 52rem;
 }
 .mcp-intro {

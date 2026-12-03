@@ -381,9 +381,6 @@
 }
 
 /* ---- The media library ------------------------------------------------------ */
-.media-library {
-  margin: 0 auto;
-}
 .media-library-bar {
   display: flex;
   flex-wrap: wrap;

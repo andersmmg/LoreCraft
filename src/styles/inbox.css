@@ -31,10 +31,6 @@
   margin-top: 0.25rem;
 }
 
-.inbox {
-  max-width: 68rem;
-  margin: 0 auto;
-}
 .inbox-bar {
   display: flex;
   align-items: center;

@@ -1,9 +1,5 @@
 /* The consistency screen. */
 
-.cons-view {
-  max-width: 72rem;
-}
-
 .cons-toolbar {
   display: flex;
   flex-wrap: wrap;
