@@ -186,6 +186,13 @@
 .names-quiet.write-ctrl-held .name-mention {
   text-decoration: underline solid var(--text-faint);
 }
+.hemingway-mode.write-ctrl-held .name-mention {
+  cursor: text;
+  text-decoration-style: dotted;
+}
+.hemingway-mode.names-quiet.write-ctrl-held .name-mention {
+  text-decoration: none;
+}
 
 .scene-nav {
   display: flex;
@@ -239,6 +246,29 @@
 .focus-hud-exit {
   color: var(--text-muted);
   font-size: inherit;
+}
+.focus-hud.is-left {
+  right: auto;
+  left: 1.25rem;
+  padding: 0;
+  border: none;
+  background: none;
+}
+.focus-hud:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+.focus-hud-hemingway {
+  font-size: inherit;
+}
+.focus-hud-hemingway[aria-pressed="true"] {
+  font-weight: 700;
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface-2));
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border-strong));
+}
+.focus-hud-hemingway[aria-pressed="true"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 26%, var(--surface-2));
 }
 
 /* ---- Scene details ------------------------------------------------------- */

@@ -14,7 +14,14 @@ import { TextSelection } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/react";
 
 import { DetailsPanel } from "./DetailsPanel";
-import { sceneKeys, scrollRoom, typewriterScroll } from "./editorExtensions";
+import {
+  caretAtEnd,
+  hemingwayMode,
+  sceneKeys,
+  scrollRoom,
+  setCaretToEnd,
+  typewriterScroll,
+} from "./editorExtensions";
 import { nameHighlightExtension, setNameMatcher } from "./nameHighlight";
 import { matcherFor, type NameMatcher } from "./nameMatcher";
 import { sceneLabel, sceneSaverKey, useNodePatcher } from "./shared";
@@ -60,7 +67,7 @@ import { useLocale } from "../state/language";
 import { isFocusedPane, useIsFocusedPane, usePaneId } from "../state/nav";
 import { useTitles } from "../state/project";
 import { useSettings } from "../state/settings";
-import { useUi } from "../state/ui";
+import { hemingwayModeOn, useUi } from "../state/ui";
 
 /** How long after a change the counts catch up. Short enough to feel live. */
 const COUNT_DELAY_MS = 120;
@@ -169,6 +176,8 @@ function FocusHud({ sceneId }: { sceneId: string }) {
   useLocale();
   const words = useLive((s) => (s.sceneId === sceneId ? s.words : 0));
   const selected = useLive((s) => (s.sceneId === sceneId ? s.selected : 0));
+  const hemingway = useSettings((s) => s.settings.editor.hemingwayMode);
+  const update = useSettings((s) => s.update);
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     let timer = 0;
@@ -184,22 +193,37 @@ function FocusHud({ sceneId }: { sceneId: string }) {
     };
   }, []);
   return (
-    <div className={`focus-hud${visible ? " is-visible" : ""}`} data-testid="focus-hud">
-      <span>
-        {selected === 1
-          ? t("{count} word selected", { count: formatNumber(selected) })
-          : selected > 0
-            ? t("{count} words selected", { count: formatNumber(selected) })
-            : wordsText(words)}
-      </span>
-      <button
-        type="button"
-        className="link-button focus-hud-exit"
-        onClick={() => useUi.getState().setFocusMode(false)}
-      >
-        {t("Esc to exit")}
-      </button>
-    </div>
+    <>
+      <div className={`focus-hud is-left${visible ? " is-visible" : ""}`}>
+        <button
+          type="button"
+          className="btn btn-sm focus-hud-hemingway"
+          aria-pressed={hemingway}
+          title={t(
+            "In focus mode, only type forward: no backspace, no selecting text, and the cursor stays at the end",
+          )}
+          onClick={() => void update({ editor: { hemingwayMode: !hemingway } })}
+        >
+          {t("Hemingway mode")}
+        </button>
+      </div>
+      <div className={`focus-hud${visible ? " is-visible" : ""}`} data-testid="focus-hud">
+        <span>
+          {selected === 1
+            ? t("{count} word selected", { count: formatNumber(selected) })
+            : selected > 0
+              ? t("{count} words selected", { count: formatNumber(selected) })
+              : wordsText(words)}
+        </span>
+        <button
+          type="button"
+          className="link-button focus-hud-exit"
+          onClick={() => useUi.getState().setFocusMode(false)}
+        >
+          {t("Esc to exit")}
+        </button>
+      </div>
+    </>
   );
 }
 
@@ -298,6 +322,7 @@ function LoadedScene(props: { node: Node; onChangedElsewhere: (node: Node) => vo
   const focusMode = useUi((s) => s.focusMode);
   const showBar = useSettings((s) => s.settings.editor.showFormattingBar);
   const typewriter = useSettings((s) => s.settings.editor.typewriterScroll);
+  const hemingway = useSettings((s) => s.settings.editor.hemingwayMode);
   const notesRef = useRef(node.notes);
   const paneId = usePaneId();
   const paneFocused = useIsFocusedPane();
@@ -346,6 +371,7 @@ function LoadedScene(props: { node: Node; onChangedElsewhere: (node: Node) => vo
       }),
       scrollRoom(),
       typewriterScroll(() => useSettings.getState().settings.editor.typewriterScroll),
+      hemingwayMode(hemingwayModeOn),
     ],
     [id],
   );
@@ -401,6 +427,7 @@ function LoadedScene(props: { node: Node; onChangedElsewhere: (node: Node) => vo
         },
       });
       if (!takeLeaveFocusAlone() && inFocusedPane) focusUnlessBusy(editor);
+      if (hemingwayModeOn()) setCaretToEnd(editor.view);
       if (place && place.scrollTop < 0) editor.commands.scrollIntoView();
       else if (place && scrollerRef.current) scrollerRef.current.scrollTop = place.scrollTop;
     },
@@ -458,6 +485,20 @@ function LoadedScene(props: { node: Node; onChangedElsewhere: (node: Node) => vo
     wasFocusMode.current = focusMode;
   }, [focusMode]);
 
+  useEffect(() => {
+    const editor = editorRef.current;
+    if (!editor || !focusMode) return;
+    if (hemingway) caretAtEnd(editor.view);
+    else editor.view.focus();
+  }, [hemingway, focusMode]);
+
+  // Names cannot be followed while Hemingway mode is on, so they stop looking clickable.
+  useEffect(() => {
+    const root = document.documentElement.classList;
+    root.toggle("hemingway-mode", hemingway && focusMode);
+    return () => root.remove("hemingway-mode");
+  }, [hemingway, focusMode]);
+
   const toolbar = showBar && !focusMode;
   const source = useMemo(
     () => ({ kind: "node" as const, id, title: displayTitle(node) }),
@@ -504,7 +545,8 @@ function LoadedScene(props: { node: Node; onChangedElsewhere: (node: Node) => vo
             (target === scroller || target.classList.contains("write-page"))
           ) {
             e.preventDefault();
-            focusNearest(editorRef.current, e.clientX, e.clientY);
+            if (hemingway && focusMode) caretAtEnd(editorRef.current.view);
+            else focusNearest(editorRef.current, e.clientX, e.clientY);
           }
         }}
       >

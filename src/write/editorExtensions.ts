@@ -49,6 +49,70 @@ export function sceneKeys(options: SceneKeyOptions) {
   });
 }
 
+const hemingwayKey = new PluginKey("hemingwayMode");
+
+const CARET_KEYS = new Set([
+  "Backspace",
+  "Delete",
+  "ArrowLeft",
+  "ArrowRight",
+  "ArrowUp",
+  "ArrowDown",
+  "Home",
+  "End",
+  "PageUp",
+  "PageDown",
+]);
+
+export function setCaretToEnd(view: EditorView) {
+  const end = Selection.atEnd(view.state.doc);
+  if (!view.state.selection.eq(end)) view.dispatch(view.state.tr.setSelection(end));
+}
+
+export function caretAtEnd(view: EditorView) {
+  setCaretToEnd(view);
+  view.focus();
+}
+
+export function hemingwayMode(isOn: () => boolean) {
+  return Extension.create({
+    name: "hemingwayMode",
+    priority: 1000,
+    addProseMirrorPlugins() {
+      return [
+        new Plugin({
+          key: hemingwayKey,
+          props: {
+            handleKeyDown(_view, event) {
+              if (!isOn() || event.isComposing) return false;
+              const letter = event.key.toLowerCase();
+              if (
+                (event.ctrlKey || event.metaKey) &&
+                (letter === "a" || letter === "z" || letter === "y")
+              )
+                return true;
+              return CARET_KEYS.has(event.key);
+            },
+            handleDOMEvents: {
+              mousedown(view, event) {
+                if (!isOn() || event.button !== 0) return false;
+                event.preventDefault();
+                caretAtEnd(view);
+                return true;
+              },
+            },
+          },
+          appendTransaction(_transactions, _before, state) {
+            if (!isOn()) return null;
+            const end = Selection.atEnd(state.doc);
+            return state.selection.eq(end) ? null : state.tr.setSelection(end);
+          },
+        }),
+      ];
+    },
+  });
+}
+
 const scrollRoomKey = new PluginKey("scrollRoom");
 
 /**

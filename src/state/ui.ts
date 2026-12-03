@@ -1,5 +1,7 @@
 import { create } from "zustand";
 
+import { useSettings } from "./settings";
+
 interface UiStore {
   paletteOpen: boolean;
   setPaletteOpen: (open: boolean) => void;
@@ -25,3 +27,7 @@ export const useUi = create<UiStore>((set) => ({
       return { statusItems };
     }),
 }));
+
+export function hemingwayModeOn(): boolean {
+  return useSettings.getState().settings.editor.hemingwayMode && useUi.getState().focusMode;
+}

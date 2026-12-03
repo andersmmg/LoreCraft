@@ -4,7 +4,7 @@ import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 
 import { useSettings } from "../../state/settings";
-import { useUi } from "../../state/ui";
+import { hemingwayModeOn, useUi } from "../../state/ui";
 import { blockText, MASK } from "../spellcheck/blockText";
 import { grammarClient, type GrammarLint } from "./client";
 import { closeGrammarMenu, openGrammarMenu, type GrammarTarget } from "./menu";
@@ -66,7 +66,8 @@ class GrammarView {
         const before = previous.settings.editor;
         if (
           editor.grammarCheck !== before.grammarCheck ||
-          editor.grammarCheckInFocus !== before.grammarCheckInFocus
+          editor.grammarCheckInFocus !== before.grammarCheckInFocus ||
+          editor.hemingwayMode !== before.hemingwayMode
         )
           this.refresh();
       }),
@@ -103,7 +104,10 @@ class GrammarView {
     const editor = useSettings.getState().settings.editor;
     const inFocusMode = useUi.getState().focusMode;
     return (
-      this.view.editable && (!inFocusMode || editor.grammarCheckInFocus) && grammarClient.isActive()
+      this.view.editable &&
+      !hemingwayModeOn() &&
+      (!inFocusMode || editor.grammarCheckInFocus) &&
+      grammarClient.isActive()
     );
   }
 

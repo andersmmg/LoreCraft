@@ -12,7 +12,7 @@ import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 
 import { writingLanguage } from "../../state/language";
 import { useSettings } from "../../state/settings";
-import { useUi } from "../../state/ui";
+import { hemingwayModeOn, useUi } from "../../state/ui";
 import "../../styles/extras.css";
 import { blockText } from "./blockText";
 import { spellClient } from "./client";
@@ -34,6 +34,7 @@ const key = new PluginKey<DecorationSet>("spellcheck");
 
 function spellingWanted(): boolean {
   const { editor } = useSettings.getState().settings;
+  if (hemingwayModeOn()) return false;
   return editor.spellcheck && (!useUi.getState().focusMode || editor.spellcheckInFocus);
 }
 
@@ -93,7 +94,8 @@ class SpellView {
         const before = previous.settings.editor;
         if (
           editor.spellcheck !== before.spellcheck ||
-          editor.spellcheckInFocus !== before.spellcheckInFocus
+          editor.spellcheckInFocus !== before.spellcheckInFocus ||
+          editor.hemingwayMode !== before.hemingwayMode
         )
           this.refresh();
       }),

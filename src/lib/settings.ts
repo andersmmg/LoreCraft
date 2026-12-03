@@ -207,6 +207,7 @@ export interface Settings {
     grammarCheck: boolean;
     grammarCheckInFocus: boolean;
     grammarRules: GrammarRuleChoice[];
+    hemingwayMode: boolean;
     typewriterScroll: boolean;
     showFormattingBar: boolean;
     dailyWordGoal: number;
@@ -313,6 +314,7 @@ export const DEFAULT_SETTINGS: Settings = {
     grammarCheck: false,
     grammarCheckInFocus: false,
     grammarRules: [],
+    hemingwayMode: false,
     typewriterScroll: false,
     showFormattingBar: true,
     dailyWordGoal: 1000,

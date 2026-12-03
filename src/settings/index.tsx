@@ -288,6 +288,19 @@ function Writing() {
       <label className="checkbox">
         <input
           type="checkbox"
+          checked={editor.hemingwayMode}
+          onChange={(e) => void update({ editor: { hemingwayMode: e.target.checked } })}
+        />
+        <span>{t("Hemingway mode")}</span>
+      </label>
+      <span className="field-hint">
+        {t(
+          "In focus mode, only type forward: no backspace, no selecting text, and the cursor stays at the end",
+        )}
+      </span>
+      <label className="checkbox">
+        <input
+          type="checkbox"
           checked={editor.typewriterScroll}
           onChange={(e) => void update({ editor: { typewriterScroll: e.target.checked } })}
         />
