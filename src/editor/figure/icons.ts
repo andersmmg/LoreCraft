@@ -54,7 +54,10 @@ export const ICONS = {
   plus: svg('<path d="M12 19V5m7 7H5"/>', "0 0 24 24"),
   minus: svg('<path d="M5 12h14"/>', "0 0 24 24"),
   close: svg('<path d="M18 6 6 18M6 6 18 18"/>', "0 0 24 24"),
-  split: svg('<path d="M8 3H5A2 2 0 003 5V19a2 2 0 002 2H8m8 0h3a2 2 0 002-2V5A2 2 0 0019 3H16M12 22V2"/>', "0 0 24 24"),
+  split: svg(
+    '<path d="M8 3H5A2 2 0 003 5V19a2 2 0 002 2H8m8 0h3a2 2 0 002-2V5A2 2 0 0019 3H16M12 22V2"/>',
+    "0 0 24 24",
+  ),
   popup: svg(
     '<path d="M15 3h6V9M10 14 21 3M18 16v3a2 2 0 01-2 2H5A2 2 0 013 19V8A2 2 0 015 6H8"/>',
     "0 0 24 24",

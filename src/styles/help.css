@@ -134,11 +134,9 @@ kbd {
   margin-top: 0.75rem;
   flex-wrap: wrap;
 }
-.guide-ai-choice {
+.guide-body .toggle-group {
   display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  flex-wrap: wrap;
+  width: fit-content;
   margin: 0.5rem 0 0.375rem;
 }
 .guide-spacer {

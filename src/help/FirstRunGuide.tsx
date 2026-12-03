@@ -11,6 +11,7 @@ import type { Bootstrap } from "../lib/types";
 import { useAiEnabled } from "../ai/enabled";
 import { setAiEnabled } from "../ai/toggle";
 import { getCommand } from "../shell/commands";
+import { ToggleGroup } from "../shell/ToggleGroup";
 import { useLocale } from "../state/language";
 import { useSettings } from "../state/settings";
 import { openSampleWorld } from "./openSample";
@@ -56,6 +57,10 @@ function Shortcut({ command, fallback }: { command: string; fallback: string }) 
 function AiHelpStep() {
   useLocale();
   const aiOn = useAiEnabled();
+  const choices: { value: "on" | "off"; label: string }[] = [
+    { value: "on", label: t("Use AI") },
+    { value: "off", label: t("No AI") },
+  ];
   return (
     <>
       <span>
@@ -70,24 +75,12 @@ function AiHelpStep() {
               "AI is off, so its buttons stay out of the way. Nothing is sent to a model unless you turn it on here.",
             )}
       </span>
-      <span className="segmented guide-ai-choice" role="group" aria-label={t("AI features")}>
-        <button
-          type="button"
-          className={`btn btn-sm${aiOn ? " btn-primary" : ""}`}
-          aria-pressed={aiOn}
-          onClick={() => void setAiEnabled(true)}
-        >
-          {t("Use AI")}
-        </button>
-        <button
-          type="button"
-          className={`btn btn-sm${aiOn ? "" : " btn-primary"}`}
-          aria-pressed={!aiOn}
-          onClick={() => void setAiEnabled(false)}
-        >
-          {t("No AI")}
-        </button>
-      </span>
+      <ToggleGroup
+        label={t("AI features")}
+        value={aiOn ? "on" : "off"}
+        options={choices}
+        onChange={(choice) => void setAiEnabled(choice === "on")}
+      />
       <span className="field-hint">{t("You can change this in Settings, AI at any time.")}</span>
     </>
   );
@@ -188,7 +181,7 @@ export function FirstRunGuide() {
       <h2 id="guide-title" className="guide-title">
         {current!.title}
       </h2>
-      <p className="guide-body">{current!.body}</p>
+      <div className="guide-body">{current!.body}</div>
       <div className="guide-actions">
         {last && (
           <button

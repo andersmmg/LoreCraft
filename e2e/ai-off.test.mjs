@@ -85,7 +85,7 @@ describe("AI off", () => {
     assert.equal((await rpc(page, "mcp.update", { enabled: true })).enabled, true);
 
     await openAiSettings(page);
-    await page.getByRole("checkbox", { name: "Turn off AI features" }).check();
+    await page.getByRole("button", { name: "Disabled" }).click();
     await waitUntil(
       async () => (await rpc(page, "settings.get")).ai.enabled === false,
       5000,
@@ -141,7 +141,7 @@ describe("AI off", () => {
     await make.waitFor({ state: "hidden" });
 
     await openAiSettings(page);
-    await page.getByRole("checkbox", { name: "Turn off AI features" }).uncheck();
+    await page.getByRole("button", { name: "Enabled" }).click();
     await waitUntil(
       async () => (await rpc(page, "settings.get")).ai.enabled === true,
       5000,

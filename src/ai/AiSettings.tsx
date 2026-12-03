@@ -6,6 +6,7 @@ import { t } from "../lib/i18n";
 import { errorMessage } from "../lib/rpc";
 import { LOCAL_PROFILE_ID, type AiProfile, type AiTask, type ProviderKind } from "../lib/settings";
 import { confirm } from "../shell/dialogs";
+import { ToggleGroup } from "../shell/ToggleGroup";
 import { toast } from "../shell/toasts";
 import { useLocale } from "../state/language";
 import { useSettings } from "../state/settings";
@@ -564,16 +565,20 @@ export function AiSettings() {
 
   const open = ai.profiles.find((p) => p.id === openId) ?? ai.profiles[0];
 
+  const aiChoices: { value: "on" | "off"; label: string }[] = [
+    { value: "on", label: t("Enabled") },
+    { value: "off", label: t("Disabled") },
+  ];
+
   const toggle = (
     <div className="ai-settings-plain" data-testid="ai-off-toggle">
-      <label className="checkbox">
-        <input
-          type="checkbox"
-          checked={!ai.enabled}
-          onChange={(e) => void setAiEnabled(!e.target.checked)}
-        />
-        <span>{t("Turn off AI features")}</span>
-      </label>
+      <span className="field-label">{t("AI features")}</span>
+      <ToggleGroup
+        label={t("AI features")}
+        value={ai.enabled ? "on" : "off"}
+        options={aiChoices}
+        onChange={(choice) => void setAiEnabled(choice === "on")}
+      />
       <span className="field-hint">
         {t(
           "Hides the AI pane, the AI menu, and AI help on selected text. Your text and projects are not touched.",

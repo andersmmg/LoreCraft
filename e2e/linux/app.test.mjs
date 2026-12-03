@@ -95,7 +95,7 @@ describe("Linux app", () => {
 
     await openAiSettings(page);
     await page.clickXPath(
-      `//label[.//span[contains(normalize-space(.), 'Turn off AI features')]]//input[@type='checkbox']`,
+      `//*[@role='group' and @aria-label='AI features']//button[normalize-space(.)='Disabled']`,
     );
     await waitUntil(
       async () => (await page.rpc("settings.get")).ai.enabled === false,

@@ -2,7 +2,13 @@ import { useEffect, useState } from "react";
 
 import { useNav } from "../state/nav";
 import { MAX_SCALE, MIN_SCALE, useSettings } from "../state/settings";
-import { LINE_SPACING, PAGE_WIDTH, THEMES, type ParagraphStyle } from "../lib/settings";
+import {
+  LINE_SPACING,
+  PAGE_WIDTH,
+  THEMES,
+  type ParagraphStyle,
+  type ThemeMode,
+} from "../lib/settings";
 import { t } from "../lib/i18n";
 import { useLocale } from "../state/language";
 import { AiSettings } from "../ai";
@@ -13,6 +19,7 @@ import { SupportSettings } from "../support";
 import { LanguageSettings } from "./LanguageSettings";
 import { HistoryRetention } from "./HistoryRetention";
 import { FontSelect } from "./FontSelect";
+import { ToggleGroup } from "../shell/ToggleGroup";
 
 export { ManageProjectView } from "./ManageProject";
 
@@ -87,6 +94,10 @@ function Appearance() {
   useLocale();
   const appearance = useSettings((s) => s.settings.appearance);
   const update = useSettings((s) => s.update);
+  const modes: { value: ThemeMode; label: string }[] = [
+    { value: "dark", label: t("Dark") },
+    { value: "light", label: t("Light") },
+  ];
   return (
     <section>
       <fieldset className="settings-group">
@@ -110,19 +121,12 @@ function Appearance() {
       </fieldset>
       <fieldset className="settings-group">
         <legend className="field-label">{t("Mode")}</legend>
-        <div className="segmented" role="group">
-          {(["dark", "light"] as const).map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              className={`btn${appearance.mode === mode ? " btn-primary" : ""}`}
-              aria-pressed={appearance.mode === mode}
-              onClick={() => void update({ appearance: { mode } })}
-            >
-              {mode === "dark" ? t("Dark") : t("Light")}
-            </button>
-          ))}
-        </div>
+        <ToggleGroup
+          label={t("Mode")}
+          value={appearance.mode}
+          options={modes}
+          onChange={(mode) => void update({ appearance: { mode } })}
+        />
       </fieldset>
       <ScaleRow
         label={t("Writing text size")}
@@ -175,9 +179,9 @@ function RangeRow(props: {
   );
 }
 
-const paragraphStyles = (): { id: ParagraphStyle; label: string }[] => [
-  { id: "spaced", label: t("Spaced paragraphs") },
-  { id: "indented", label: t("First-line indents") },
+const paragraphStyles = (): { value: ParagraphStyle; label: string }[] => [
+  { value: "spaced", label: t("Spaced paragraphs") },
+  { value: "indented", label: t("First-line indents") },
 ];
 
 /** How the manuscript looks while writing. Exports keep their own formatting. */
@@ -223,22 +227,13 @@ function ManuscriptPage() {
         onChange={(pageWidth) => void update({ editor: { pageWidth } })}
       />
       <div className="field">
-        <span className="field-label" id="paragraph-style-label">
-          {t("Paragraphs")}
-        </span>
-        <div className="segmented" role="group" aria-labelledby="paragraph-style-label">
-          {paragraphStyles().map((style) => (
-            <button
-              key={style.id}
-              type="button"
-              className={`btn${editor.paragraphStyle === style.id ? " btn-primary" : ""}`}
-              aria-pressed={editor.paragraphStyle === style.id}
-              onClick={() => void update({ editor: { paragraphStyle: style.id } })}
-            >
-              {style.label}
-            </button>
-          ))}
-        </div>
+        <span className="field-label">{t("Paragraphs")}</span>
+        <ToggleGroup
+          label={t("Paragraphs")}
+          value={editor.paragraphStyle}
+          options={paragraphStyles()}
+          onChange={(paragraphStyle) => void update({ editor: { paragraphStyle } })}
+        />
       </div>
       <div className="writing-preview-label field-label" id="writing-preview-label">
         {t("Preview")}
