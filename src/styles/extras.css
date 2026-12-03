@@ -923,6 +923,13 @@
   text-decoration-skip-ink: none;
   text-underline-offset: 0.16em;
 }
+
+.grammar-error {
+  text-decoration: underline wavy var(--warning);
+  text-decoration-thickness: 0.07em;
+  text-decoration-skip-ink: none;
+  text-underline-offset: 0.16em;
+}
 .spell-menu {
   position: fixed;
   z-index: 150;
@@ -930,6 +937,47 @@
   left: 0;
   min-width: 14rem;
   max-width: 26rem;
+}
+.grammar-menu {
+  position: fixed;
+  z-index: 150;
+  top: 0;
+  left: 0;
+  min-width: 14rem;
+  max-width: 24rem;
+}
+.grammar-message {
+  overflow-wrap: break-word;
+}
+
+.grammar-rule-search {
+  width: 100%;
+  margin-bottom: 0.625rem;
+}
+.grammar-rules {
+  list-style: none;
+  display: grid;
+  gap: 0.125rem;
+  max-height: 24rem;
+  margin: 0.75rem 0;
+  padding-right: 0.25rem;
+  overflow-y: auto;
+}
+.grammar-rule {
+  margin-bottom: 0;
+  padding: 0.25rem 0.375rem;
+  border-radius: 0.25rem;
+}
+.grammar-rule:hover {
+  background: var(--surface-2);
+}
+.grammar-rule-text {
+  display: grid;
+  gap: 0.0625rem;
+  min-width: 0;
+}
+.grammar-rule-name {
+  font-weight: 500;
 }
 .spell-suggestion {
   font-weight: 500;

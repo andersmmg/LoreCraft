@@ -2366,7 +2366,7 @@ describe("extras", () => {
     async function setSpellcheck(page, on) {
       await page.getByRole("menuitem", { name: "Tools" }).click();
       await page.getByRole("menuitem", { name: /^Settings…/ }).click();
-      await page.getByRole("tab", { name: "Writing" }).click();
+      await page.getByRole("tab", { name: "Language" }).click();
       await page.getByRole("checkbox", { name: "Check spelling as I type" }).setChecked(on);
       await page.keyboard.press("Alt+ArrowLeft");
     }
@@ -2888,6 +2888,98 @@ describe("extras", () => {
         `worker took ${initial.stats.workerMs} ms`,
       );
       assert.ok(withChecker.median < slowLimit(16), `a keystroke took ${withChecker.median} ms`);
+    });
+  });
+
+  describe("grammar", () => {
+    const underlined = (page) =>
+      page
+        .locator(".ProseMirror .grammar-error")
+        .evaluateAll((spans) => spans.map((span) => span.textContent));
+
+    async function waitForUnderlined(page, expected, timeoutMs = 20_000) {
+      let seen;
+      await waitUntil(
+        async () => {
+          seen = await underlined(page);
+          return JSON.stringify(seen) === JSON.stringify(expected);
+        },
+        timeoutMs,
+        `underlines on ${JSON.stringify(expected)}, last saw ${JSON.stringify(seen)}`,
+      );
+    }
+
+    it("checks only when asked, fixes from a narrow menu, and can ignore a check", async () => {
+      const page = await start();
+      await rpc(page, "pages.create", { title: "Scratch" });
+      const editor = await editPage(page, "Scratch");
+      await page.keyboard.type("This is an test. ");
+
+      await new Promise((r) => setTimeout(r, 1200));
+      assert.equal(await page.locator(".grammar-error").count(), 0);
+
+      await page.getByRole("menuitem", { name: "Tools" }).click();
+      await page.getByRole("menuitem", { name: /^Settings…/ }).click();
+      await page.getByRole("tab", { name: "Language" }).click();
+      await page.getByRole("checkbox", { name: "Check grammar as I type" }).check();
+      await page.keyboard.press("Alt+ArrowLeft");
+      await page.locator('.ProseMirror[contenteditable="true"]').waitFor();
+      await waitForUnderlined(page, ["an"]);
+
+      await page.locator(".grammar-error", { hasText: "an" }).click({ button: "right" });
+      const menu = page.getByRole("menu", { name: /^Grammar:/ });
+      await menu.waitFor();
+      const box = await menu.boundingBox();
+      assert.ok(box.width < 400, `the menu is ${box.width} px wide`);
+      await app.screenshot("extras-grammar-menu");
+      await menu.getByRole("menuitem", { name: "a", exact: true }).click();
+      await waitForUnderlined(page, []);
+      assert.match(await editor.innerText(), /This is a test/);
+
+      await page.keyboard.press("Control+End");
+      await page.keyboard.type(" This is an test.");
+      await waitForUnderlined(page, ["an"]);
+      await page.locator(".grammar-error", { hasText: "an" }).click({ button: "right" });
+      await menu.waitFor();
+      await menu.getByRole("menuitem", { name: "Disable rule “AnA”" }).click();
+      await waitForUnderlined(page, []);
+      assert.match(await editor.innerText(), /This is an test/);
+
+      await page.keyboard.press("Control+,");
+      await page.getByRole("tab", { name: "Language" }).click();
+      await page.getByRole("button", { name: "Manage grammar rules…" }).click();
+      const rules = page.getByRole("dialog", { name: "Grammar rules" });
+      await rules.waitFor();
+      const ruleRows = rules.locator(".grammar-rule");
+      const everyRule = await ruleRows.count();
+      const search = rules.getByLabel("Find a rule");
+      await search.fill("AnA");
+      const found = await ruleRows.count();
+      assert.ok(found > 0 && found < everyRule, `searching showed ${found} of ${everyRule}`);
+      await search.fill("");
+      const first = rules.getByRole("checkbox").first();
+      assert.ok(
+        (await first.evaluate((el) => el.closest("label")?.textContent ?? "")).startsWith("AnA"),
+        "the rule the writer changed comes first",
+      );
+      assert.equal(await first.isChecked(), false);
+      await first.check();
+      await page.getByRole("button", { name: "Done" }).click();
+      await page.keyboard.press("Alt+ArrowLeft");
+      await page.locator('.ProseMirror[contenteditable="true"]').waitFor();
+      await waitForUnderlined(page, ["an"]);
+      await page.locator(".grammar-error", { hasText: "an" }).click({ button: "right" });
+      await menu.waitFor();
+      await menu.getByRole("menuitem", { name: "a", exact: true }).click();
+      await waitForUnderlined(page, []);
+
+      await page.keyboard.type("That was an test. ");
+      await waitForUnderlined(page, ["an"]);
+      await page.locator(".grammar-error", { hasText: "an" }).click({ button: "right" });
+      await menu.waitFor();
+      await menu.getByRole("menuitem", { name: "Ignore in this session" }).click();
+      await waitForUnderlined(page, []);
+      assert.match(await editor.innerText(), /That was an test/);
     });
   });
 });

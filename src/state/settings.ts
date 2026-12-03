@@ -1,7 +1,13 @@
 import { create } from "zustand";
 
 import * as api from "../lib/api";
-import { DEFAULT_SETTINGS, withDefaults, writingStyle, type Settings } from "../lib/settings";
+import {
+  DEFAULT_SETTINGS,
+  grammarRuleChoices,
+  withDefaults,
+  writingStyle,
+  type Settings,
+} from "../lib/settings";
 
 export const MIN_SCALE = 0.7;
 export const MAX_SCALE = 2;
@@ -70,6 +76,10 @@ export const useSettings = create<SettingsStore>((set, get) => ({
   settings: DEFAULT_SETTINGS,
   hydrate: (stored) => {
     const settings = withDefaults(stored, DEFAULT_SETTINGS);
+    settings.editor = {
+      ...settings.editor,
+      grammarRules: grammarRuleChoices(settings.editor.grammarRules),
+    };
     apply(settings);
     set({ settings });
     void api.app.setTheme(settings.appearance.mode === "dark").catch(() => {});

@@ -37,8 +37,7 @@ async function openWrite(page) {
 }
 
 async function chooseProjectLanguage(page, code) {
-  await page.keyboard.press("Control+,");
-  await page.getByRole("tab", { name: "Language" }).click();
+  await page.keyboard.press("Control+Shift+P");
   await page.getByTestId("project-language").selectOption(code);
   await waitUntil(
     async () => (await rpc(page, "project.getMeta", { key: "language" })) === code,

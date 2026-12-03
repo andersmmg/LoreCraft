@@ -581,11 +581,22 @@ per conversation, and not at all for American English.
   count as a word boundary for a Latin name beside them. `MentionMatcher`, `NameMatcher` in
   `src/write` and whole-word find share this rule.
 - Spellcheck: dictionaries are not in the program. They ship as separate files beside it
-  (`bundle.resources`: `dictionaries/<language>/index.aff`, `index.dic` and `LICENSE.txt`), which
-  matters because the German and Italian ones are GPL. The client reads them on demand through
+  (`bundle.resources`: `dictionaries/<language>/index.aff`, `index.dic` and `LICENSE.txt`),
+  because the German and Italian ones are GPL. The client reads them on demand through
   `files.readResource`, which serves only an allowlist, and passes them to the worker
-  (`src/editor/spellcheck/hunspell.ts`). Debug builds read the same files from `node_modules`.
-  A language without a dictionary turns spelling off.
+  (`src/editor/spellcheck/hunspell.ts`). Debug builds read them from `node_modules`. A
+  language without a dictionary turns spelling off. Focus mode shows no underlines unless
+  `editor.spellcheckInFocus` is on.
+- Grammar: `grammar.check` (`src-tauri/src/rpc/grammar.rs`) runs Harper over the text of one
+  block. Harper's spelling rule stays off so Hunspell is the only judge of spelling and
+  the words the writer adds still count. Checks run only when `editor.grammarCheck` is
+  on, and only for `en-US` and `en-GB` because that's all Harper has now. A lint shows as
+  `.grammar-error`; right-clicking one offers Harper's fixes, the rule that found it, and a
+  way to turn that rule off (`src/editor/grammar/`). Focus mode asks Harper nothing and
+  draws no lints unless `editor.grammarCheckInFocus` is on. `grammar.rules` lists every rule
+  with its description and default state, and the rules dialog in Settings calls it. The
+  writer's changes sit in `editor.grammarRules` and are applied on top of the curated
+  defaults.
 - Licenses: `npm run licenses` writes `THIRD_PARTY_LICENSES.txt` (npm, Rust and dictionaries),
   which the installer carries and About shows. `npm run licenses:check`, run in CI, fails when
   it is out of date.

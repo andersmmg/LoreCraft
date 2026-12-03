@@ -53,6 +53,7 @@ tokio-util = "0.7"
 dirs = "7"
 getrandom = "0.3"
 lorecraft-minilm = { path = "minilm" }
+harper-core = { version = "3.2.0", features = ["concurrent"] }
 # Reading the compressed streams of PDFs from WebKitGTK (src/rpc/print_stamp.rs). Already
 # in the build through other crates.
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
@@ -78,6 +79,9 @@ opt-level = 1
 
 # Search by meaning is only usable optimized, and this crate compiles in seconds.
 [profile.dev.package.lorecraft-minilm]
+opt-level = 3
+
+[profile.dev.package.harper-core]
 opt-level = 3
 
 [profile.release]

@@ -1,0 +1,1 @@
+export { grammarCheck } from "./plugin";

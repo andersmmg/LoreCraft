@@ -1335,6 +1335,9 @@ select.select:disabled {
   font-size: 1rem;
   font-weight: 600;
 }
+.language-rules {
+  margin-top: 0.25rem;
+}
 /* ---- Manage project ------------------------------------------------------- */
 .manage-project {
   margin: 0 auto;

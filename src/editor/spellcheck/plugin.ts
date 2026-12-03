@@ -12,6 +12,7 @@ import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 
 import { writingLanguage } from "../../state/language";
 import { useSettings } from "../../state/settings";
+import { useUi } from "../../state/ui";
 import "../../styles/extras.css";
 import { blockText } from "./blockText";
 import { spellClient } from "./client";
@@ -30,6 +31,15 @@ interface BlockUpdate {
 type SpellMeta = { updates: BlockUpdate[] } | { clear: true } | { refresh: true };
 
 const key = new PluginKey<DecorationSet>("spellcheck");
+
+function spellingWanted(): boolean {
+  const { editor } = useSettings.getState().settings;
+  return editor.spellcheck && (!useUi.getState().focusMode || editor.spellcheckInFocus);
+}
+
+function nativeWanted(): boolean {
+  return spellingWanted() && spellClient.useNativeFallback();
+}
 
 function makeDecoration(from: number, to: number): Decoration {
   return Decoration.inline(
@@ -50,7 +60,6 @@ function applyUpdates(set: DecorationSet, doc: ProseNode, updates: BlockUpdate[]
   return set.remove(stale).add(doc, fresh);
 }
 
-/** Whether a block already shows exactly these underlines. */
 function sameDecorations(set: DecorationSet, update: BlockUpdate): boolean {
   const current = set.find(update.from, update.to);
   if (current.length !== update.ranges.length) return false;
@@ -62,12 +71,7 @@ class SpellView {
   private view: EditorView;
   private timer: number | undefined;
   private refreshTimer: number | undefined;
-  /**
-   * Blocks whose underlines are up to date, against which word list version, and how many
-   * there are. The count matters because a node object can come back without its
-   * underlines: undo restores the very object that was deleted, and a block can be copied
-   * by reusing its object.
-   */
+  /** The count catches a node that comes back without its underlines, through undo or a copy. */
   private done = new WeakMap<ProseNode, { version: number; count: number }>();
   /** The caret is touching a misspelling that is not drawn yet. */
   private holding = false;
@@ -80,16 +84,25 @@ class SpellView {
 
   constructor(view: EditorView) {
     this.view = view;
-    this.nativeShown = spellClient.useNativeFallback();
+    this.nativeShown = nativeWanted();
     this.langShown = writingLanguage();
     this.unsubscribe.push(spellClient.subscribe(() => this.refresh()));
     this.unsubscribe.push(
       useSettings.subscribe((state, previous) => {
-        if (state.settings.editor.spellcheck !== previous.settings.editor.spellcheck)
+        const editor = state.settings.editor;
+        const before = previous.settings.editor;
+        if (
+          editor.spellcheck !== before.spellcheck ||
+          editor.spellcheckInFocus !== before.spellcheckInFocus
+        )
           this.refresh();
       }),
     );
-    // Lets end-to-end tests measure the cost of checking.
+    this.unsubscribe.push(
+      useUi.subscribe((state, previous) => {
+        if (state.focusMode !== previous.focusMode) this.refresh();
+      }),
+    );
     (view.dom as unknown as { spellStats?: () => unknown }).spellStats = () =>
       spellClient.statsSnapshot();
     // The view is still being built, so nothing can be dispatched from here.
@@ -118,7 +131,7 @@ class SpellView {
   }
 
   private isWanted(): boolean {
-    return this.view.editable && spellClient.isActive();
+    return this.view.editable && spellingWanted() && spellClient.isActive();
   }
 
   /** Brings everything in line with the setting, the checker's state and the word list. */
@@ -135,7 +148,7 @@ class SpellView {
       this.done = new WeakMap();
       this.holding = false;
     }
-    const native = spellClient.useNativeFallback();
+    const native = nativeWanted();
     const lang = writingLanguage();
     const hasMarks = key.getState(view.state) !== DecorationSet.empty;
     if (!wanted && hasMarks) this.dispatch({ clear: true });
@@ -198,9 +211,7 @@ class SpellView {
         unknown.add(text);
         return false;
       }
-      // A word being typed is not wrong yet. Its underline waits for the caret to leave.
-      // One that already has an underline keeps it, or clicking into a word could hide
-      // the underline, and with it the menu, that the click was aiming for.
+      // A word still being typed is not wrong yet, and one already underlined keeps its underline.
       let ranges = found;
       let held = false;
       if (selection.empty && view.hasFocus() && selection.$head.parent === node) {
@@ -257,12 +268,9 @@ export const spellcheck = Extension.create({
         view: (view) => new SpellView(view),
         props: {
           decorations: (state) => key.getState(state),
-          // Two sets of underlines would be worse than either. The browser's own checker
-          // is only on as the fallback for when the custom one cannot run.
-          // The language also picks the right forms of Han characters, which differ between
-          // Chinese and Japanese.
+          // The browser's checker is only a fallback, and the language picks the right Han forms.
           attributes: () => ({
-            spellcheck: String(spellClient.useNativeFallback()),
+            spellcheck: String(nativeWanted()),
             lang: writingLanguage(),
           }),
           handleDOMEvents: {

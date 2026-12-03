@@ -9,6 +9,7 @@ pub mod embeddings;
 pub mod extras;
 pub mod family;
 pub mod files;
+pub mod grammar;
 pub mod ideas;
 pub mod import;
 pub mod manuscript;
@@ -81,6 +82,7 @@ pub fn dispatch(engine: &Engine, method: &str, params: Value) -> AppResult<Value
         "project" => project::handle(engine, action, params),
         "settings" => settings::handle(engine, action, params),
         "files" => files::handle(engine, action, params),
+        "grammar" => grammar::handle(engine, action, params),
         "pages" => pages::handle(engine, action, params),
         "books" => manuscript::handle_books(engine, action, params),
         "nodes" => manuscript::handle_nodes(engine, action, params),

@@ -187,6 +187,11 @@ export interface SavedWorkspace {
   places: unknown;
 }
 
+export interface GrammarRuleChoice {
+  rule: string;
+  enabled: boolean;
+}
+
 export interface Settings {
   appearance: {
     theme: ThemeId;
@@ -198,6 +203,10 @@ export interface Settings {
   };
   editor: {
     spellcheck: boolean;
+    spellcheckInFocus: boolean;
+    grammarCheck: boolean;
+    grammarCheckInFocus: boolean;
+    grammarRules: GrammarRuleChoice[];
     typewriterScroll: boolean;
     showFormattingBar: boolean;
     dailyWordGoal: number;
@@ -300,6 +309,10 @@ export const DEFAULT_SETTINGS: Settings = {
   appearance: { theme: "encyclopedia", mode: "dark", uiScale: 1, contentScale: 1 },
   editor: {
     spellcheck: true,
+    spellcheckInFocus: false,
+    grammarCheck: false,
+    grammarCheckInFocus: false,
+    grammarRules: [],
     typewriterScroll: false,
     showFormattingBar: true,
     dailyWordGoal: 1000,
@@ -349,6 +362,24 @@ export const DEFAULT_SETTINGS: Settings = {
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+/** The writer's rule changes. Settings from the first version kept them as a record. */
+export function grammarRuleChoices(value: unknown): GrammarRuleChoice[] {
+  if (Array.isArray(value)) {
+    return value.filter(
+      (choice): choice is GrammarRuleChoice =>
+        isPlainObject(choice) &&
+        typeof choice.rule === "string" &&
+        typeof choice.enabled === "boolean",
+    );
+  }
+  if (isPlainObject(value)) {
+    return Object.entries(value)
+      .filter((entry): entry is [string, boolean] => typeof entry[1] === "boolean")
+      .map(([rule, enabled]) => ({ rule, enabled }));
+  }
+  return [];
 }
 
 /** Fills in anything missing, so settings from older versions still work. */

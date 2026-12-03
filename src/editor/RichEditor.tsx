@@ -11,6 +11,7 @@ import { linkAutocomplete } from "./linkAutocomplete";
 import { pageListViews } from "./pageListView";
 import { canvasEmbedViews } from "../canvas/embedView";
 import { spellcheck } from "./spellcheck";
+import { grammarCheck } from "./grammar";
 import { flushAllEditors } from "./saving";
 import { editorAiExtensions, SelectionMenu } from "./ai";
 import { findInPage, FindBar } from "./find";
@@ -116,6 +117,7 @@ export function RichEditor(props: RichEditorProps) {
       pageListViews,
       canvasEmbedViews,
       spellcheck,
+      grammarCheck,
       findInPage,
       ...editorAiExtensions(source),
       ...(withComments ? [Comments.configure({ canSave: () => !!onChangeRef.current })] : []),

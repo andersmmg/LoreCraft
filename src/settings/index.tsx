@@ -10,7 +10,7 @@ import { useAiEnabled } from "../ai/enabled";
 import { McpSettings } from "../mcp";
 import { openBackups } from "../shell/BackupsDialog";
 import { SupportSettings } from "../support";
-import { LanguageSettings, SpellcheckLanguageNote } from "./LanguageSettings";
+import { LanguageSettings } from "./LanguageSettings";
 import { HistoryRetention } from "./HistoryRetention";
 import { FontSelect } from "./FontSelect";
 
@@ -290,15 +290,6 @@ function Writing() {
   return (
     <section>
       <ManuscriptPage />
-      <label className="checkbox">
-        <input
-          type="checkbox"
-          checked={editor.spellcheck}
-          onChange={(e) => void update({ editor: { spellcheck: e.target.checked } })}
-        />
-        <span>{t("Check spelling as I type")}</span>
-      </label>
-      <SpellcheckLanguageNote />
       <label className="checkbox">
         <input
           type="checkbox"

@@ -14,6 +14,7 @@ import { useProject } from "../state/project";
 import { useSettings } from "../state/settings";
 import { toast } from "../shell/toasts";
 import { errorMessage } from "../lib/rpc";
+import { openGrammarRules } from "./GrammarRules";
 
 function languageOptions() {
   return WRITING_LANGUAGES.map((language) => (
@@ -78,8 +79,8 @@ export function ProjectLanguageField() {
 export function LanguageSettings() {
   useLocale();
   const language = useSettings((s) => s.settings.language);
+  const editor = useSettings((s) => s.settings.editor);
   const update = useSettings((s) => s.update);
-  const projectOpen = useProject((s) => s.status.open);
 
   return (
     <section>
@@ -103,7 +104,6 @@ export function LanguageSettings() {
           )}
         </span>
       </label>
-      <ProjectLanguageField />
       <label className="field language-field">
         <span className="field-label">{t("Default language for projects")}</span>
         <select
@@ -117,8 +117,57 @@ export function LanguageSettings() {
         <span className="field-hint">
           {t("Any project that has not chosen its own language uses this one.")}
         </span>
-        {!projectOpen && <SpellcheckLanguageNote />}
       </label>
+      <fieldset className="settings-group">
+        <legend className="settings-legend">{t("Checking as you type")}</legend>
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            checked={editor.spellcheck}
+            onChange={(e) => void update({ editor: { spellcheck: e.target.checked } })}
+          />
+          <span>{t("Check spelling as I type")}</span>
+        </label>
+        <SpellcheckLanguageNote />
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            checked={editor.grammarCheck}
+            onChange={(e) => void update({ editor: { grammarCheck: e.target.checked } })}
+          />
+          <span>{t("Check grammar as I type")}</span>
+        </label>
+        <span className="field-hint">{t("Grammar checks run in English only for now.")}</span>
+        <button
+          type="button"
+          className="btn language-rules"
+          onClick={() => void openGrammarRules()}
+        >
+          {t("Manage grammar rules…")}
+        </button>
+      </fieldset>
+      <fieldset className="settings-group">
+        <legend className="settings-legend">{t("In focus mode")}</legend>
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            checked={editor.spellcheckInFocus}
+            onChange={(e) => void update({ editor: { spellcheckInFocus: e.target.checked } })}
+          />
+          <span>{t("Check spelling in focus mode")}</span>
+        </label>
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            checked={editor.grammarCheckInFocus}
+            onChange={(e) => void update({ editor: { grammarCheckInFocus: e.target.checked } })}
+          />
+          <span>{t("Check grammar in focus mode")}</span>
+        </label>
+        <span className="field-hint">
+          {t("Left off, focus mode leaves the page without underlines.")}
+        </span>
+      </fieldset>
     </section>
   );
 }

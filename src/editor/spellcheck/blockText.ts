@@ -1,7 +1,7 @@
 import type { Node as ProseNode } from "@tiptap/pm/model";
 
 /** Stands in for anything inside a block that is not text to check. Never part of a word. */
-const MASK = "￼";
+export const MASK = "￼";
 
 /** Marks whose text is not prose: code, and links that already name a page on purpose. */
 const SKIPPED_MARKS = new Set(["code", "wikiLink"]);
