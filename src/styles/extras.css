@@ -564,7 +564,7 @@
 /* Sections other modules can place on a page. */
 .page-relationships,
 .appears-on-maps {
-  margin: 1rem 0;
+  margin: 0 0 1rem;
 }
 .page-extra-head {
   display: flex;
@@ -574,7 +574,8 @@
   margin-bottom: 0.375rem;
 }
 .page-extra-title {
-  font-size: 0.9375rem;
+  font-size: 1em;
+  font-weight: 600;
   margin-bottom: 0.25rem;
 }
 .page-extra-head .page-extra-title {
@@ -599,6 +600,10 @@
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+.wiki-article .page-relationship-text .link-button,
+.wiki-article .appears-on-maps-list .link-button {
+  font-family: inherit;
 }
 
 /* ---- Maps ------------------------------------------------------------------- */

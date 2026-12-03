@@ -578,9 +578,18 @@ function CategoriesFooter({ categories }: { categories: string[] }) {
   );
 }
 
-function LinksHere(props: { id: string; updatedAt: string; wordCount: number; live: boolean }) {
+function LinksHere(props: {
+  id: string;
+  title: string;
+  pageType: string;
+  infobox: Infobox;
+  withExtras: boolean;
+  updatedAt: string;
+  wordCount: number;
+  live: boolean;
+}) {
   useLocale();
-  const { id, live } = props;
+  const { id, title, pageType, infobox, withExtras, live } = props;
   // "Last edited" would otherwise say "just now" for as long as the page stays open.
   const [, setMinute] = useState(0);
   useEffect(() => {
@@ -598,6 +607,12 @@ function LinksHere(props: { id: string; updatedAt: string; wordCount: number; li
   const hidden = pages.length - shownPages.length + scenes.length - shownScenes.length;
   return (
     <footer className="wiki-footer">
+      {withExtras && (
+        <>
+          <PageRelationships pageId={id} title={title} pageType={pageType} infobox={infobox} />
+          <AppearsOnMaps pageId={id} />
+        </>
+      )}
       <section aria-labelledby="wiki-links-here">
         <h2 id="wiki-links-here" className="wiki-footer-title">
           {t("What links here")}
@@ -1168,21 +1183,14 @@ function Article(props: {
         {createPortal(<ContentsBox headings={headings} onJump={jumpToHeading} />, contentsHost)}
 
         {!editing && <LinkedFromInfoboxes id={id} />}
-        {!editing && !isHome && !trashed && (
-          <>
-            <PageRelationships
-              pageId={id}
-              title={title}
-              pageType={fields.pageType}
-              infobox={fields.infobox}
-            />
-            <AppearsOnMaps pageId={id} />
-          </>
-        )}
         <ReferencesSection references={references} editor={editor} editing={editing} />
         <CategoriesFooter categories={fields.categories} />
         <LinksHere
           id={id}
+          title={title}
+          pageType={fields.pageType}
+          infobox={fields.infobox}
+          withExtras={!editing && !isHome && !trashed}
           updatedAt={stamp.updatedAt}
           wordCount={stamp.wordCount}
           live={!editing}

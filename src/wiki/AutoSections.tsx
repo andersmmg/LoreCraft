@@ -24,6 +24,8 @@ export function FirstAppearanceLink({ scene }: { scene: FirstAppearance }) {
   );
 }
 
+const FAMILY_KEYS = new Set(["parents", "spouse", "children"]);
+
 /** "Affiliation of: Characters: Aria, Bram", built from other pages' infobox fields. */
 export function LinkedFromInfoboxes({ id }: { id: string }) {
   useLocale();
@@ -33,6 +35,7 @@ export function LinkedFromInfoboxes({ id }: { id: string }) {
   const byLabel = useMemo(() => {
     const labels = new Map<string, InfoboxLinkGroup[]>();
     for (const group of groups ?? []) {
+      if (FAMILY_KEYS.has(group.key)) continue;
       const list = labels.get(group.label);
       if (list) list.push(group);
       else labels.set(group.label, [group]);
