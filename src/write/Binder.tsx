@@ -1070,6 +1070,7 @@ function BinderLinks() {
   const bookId = useWrite((s) => s.bookId);
   const route = useNav((s) => s.route);
   const onStats = route.view === "stats";
+  const onSettings = route.view === "settings";
   const onTrash = route.view === "write" && route.mode === "trash";
   return (
     <nav className="binder-links" aria-label={t("Book")}>
@@ -1090,6 +1091,13 @@ function BinderLinks() {
         onClick={() => void openBookSettings()}
       >
         {t("Book settings")}
+      </button>
+      <button
+        type="button"
+        className={`nav-link${onSettings ? " is-active" : ""}`}
+        onClick={() => go({ view: "settings" })}
+      >
+        {t("App settings")}
       </button>
       <button
         type="button"
