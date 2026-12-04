@@ -55,6 +55,7 @@ import { docWordCount, rangeWordCount } from "./wordCount";
 import { wordsText } from "./WriteStatus";
 import { RichEditor } from "../editor";
 import { isUnreadableEditor } from "../editor/RichEditor";
+import { ignoreClickAfterTyping } from "../editor/typingClickGuard";
 import { hasUnwritten, unwrittenValue, useDocSaver } from "../editor/saving";
 import { ProsePanelHost, useProse } from "../prose";
 import { t } from "../lib/i18n";
@@ -544,6 +545,7 @@ function LoadedScene(props: { node: Node; onChangedElsewhere: (node: Node) => vo
             editorRef.current &&
             (target === scroller || target.classList.contains("write-page"))
           ) {
+            if (ignoreClickAfterTyping(e.nativeEvent)) return;
             e.preventDefault();
             if (hemingway && focusMode) caretAtEnd(editorRef.current.view);
             else focusNearest(editorRef.current, e.clientX, e.clientY);

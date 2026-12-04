@@ -115,6 +115,8 @@ export type ParagraphStyle = "spaced" | "indented";
 export const LINE_SPACING = { min: 1.2, max: 2.6, step: 0.05, standard: 1.75 };
 /** Page width in em of the manuscript text, so it stays the same line length at any text size. */
 export const PAGE_WIDTH = { min: 28, max: 80, step: 1, standard: 48 };
+/** How long after typing a click is ignored, in milliseconds. 0 to disable */
+export const CLICK_DELAY = { min: 0, max: 500, step: 10 };
 
 function clamp(value: unknown, range: { min: number; max: number; standard: number }): number {
   const number = typeof value === "number" && Number.isFinite(value) ? value : range.standard;
@@ -213,6 +215,7 @@ export interface Settings {
     dailyWordGoal: number;
     /** Underlines known page names in the manuscript. */
     highlightNames: boolean;
+    clickDelay: number;
     /** An id from `WRITING_FONTS`. Empty means the theme's own font. */
     writingFont: string;
     /** Use the writing font for wiki articles too. */
@@ -319,6 +322,7 @@ export const DEFAULT_SETTINGS: Settings = {
     showFormattingBar: true,
     dailyWordGoal: 1000,
     highlightNames: true,
+    clickDelay: 180,
     writingFont: "",
     writingFontInWiki: false,
     lineSpacing: LINE_SPACING.standard,

@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useNav } from "../state/nav";
 import { MAX_SCALE, MIN_SCALE, useSettings } from "../state/settings";
 import {
+  CLICK_DELAY,
   LINE_SPACING,
   PAGE_WIDTH,
   THEMES,
@@ -154,7 +155,7 @@ function Appearance() {
 function RangeRow(props: {
   label: string;
   shown: string;
-  hint: string;
+  hint?: string;
   value: number;
   range: { min: number; max: number; step: number };
   onChange: (v: number) => void;
@@ -175,7 +176,7 @@ function RangeRow(props: {
         style={{ width: "20rem", maxWidth: "100%", accentColor: "var(--accent)" }}
         onChange={(e) => props.onChange(Number(e.target.value))}
       />
-      <span className="field-hint">{props.hint}</span>
+      {props.hint && <span className="field-hint">{props.hint}</span>}
     </label>
   );
 }
@@ -326,6 +327,13 @@ function Writing() {
         />
         <span>{t("Keep the current line in the middle of the screen while writing")}</span>
       </label>
+      <RangeRow
+        label={t("Ignore clicks right after typing")}
+        shown={editor.clickDelay > 0 ? t("{count} ms", { count: editor.clickDelay }) : t("Off")}
+        value={editor.clickDelay}
+        range={CLICK_DELAY}
+        onChange={(clickDelay) => void update({ editor: { clickDelay } })}
+      />
       <label className="checkbox">
         <input
           type="checkbox"

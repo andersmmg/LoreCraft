@@ -16,6 +16,7 @@ import { flushAllEditors } from "./saving";
 import { editorAiExtensions, SelectionMenu } from "./ai";
 import { findInPage, FindBar } from "./find";
 import { figureExtensions } from "./figure";
+import { typingClickGuard } from "./typingClickGuard";
 import { dropBlockSelection, readModeBlocks } from "./readModeBlocks";
 import { Toolbar } from "./Toolbar";
 import { useIsDocClaimed } from "../state/docs";
@@ -112,6 +113,7 @@ export function RichEditor(props: RichEditorProps) {
       Placeholder.configure({ placeholder: () => placeholder ?? t("Start writing…") }),
       CharacterCount,
       Focus.configure({ className: "has-focus", mode: "shallowest" }),
+      typingClickGuard,
       wikiDecorations,
       readModeBlocks,
       ...figureExtensions(source),

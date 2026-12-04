@@ -4,6 +4,7 @@ import type { Editor } from "@tiptap/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { RichEditor, editorName, isUnreadableEditor } from "./RichEditor";
+import { useSettings } from "../state/settings";
 import type { PmNode } from "../lib/types";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -152,6 +153,52 @@ describe("the selection menu", () => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
     expect(menu()).toBeNull();
     view.unmount();
+  });
+});
+
+describe("the typing click guard", () => {
+  it("swallows a plain click right after a keystroke, and lets it through later", async () => {
+    const elementFromPoint = document.elementFromPoint;
+    document.elementFromPoint = () => null;
+    const original = useSettings.getState().settings;
+    useSettings.setState({
+      settings: { ...original, editor: { ...original.editor, clickDelay: 200 } },
+    });
+    const view = await show({
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text: "Hello" }] }],
+    });
+    try {
+      const dom = view.editor.view.dom;
+      const down = (init: MouseEventInit = {}) =>
+        new MouseEvent("mousedown", { button: 0, bubbles: true, cancelable: true, ...init });
+      act(() => {
+        dom.dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true }));
+      });
+      const soon = down();
+      act(() => {
+        dom.dispatchEvent(soon);
+      });
+      expect(soon.defaultPrevented).toBe(true);
+
+      await act(() => new Promise((resolve) => setTimeout(resolve, 250)));
+      const later = down();
+      act(() => {
+        dom.dispatchEvent(later);
+      });
+      expect(later.defaultPrevented).toBe(false);
+
+      const modified = down({ ctrlKey: true });
+      act(() => {
+        dom.dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true }));
+        dom.dispatchEvent(modified);
+      });
+      expect(modified.defaultPrevented).toBe(false);
+    } finally {
+      useSettings.setState({ settings: original });
+      document.elementFromPoint = elementFromPoint;
+      view.unmount();
+    }
   });
 });
 
