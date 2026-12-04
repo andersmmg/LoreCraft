@@ -207,6 +207,7 @@ export async function exportEpub(input: ExportInput): Promise<Uint8Array> {
   }
 
   let fileNumber = 0;
+  let contentsAt: number | null = null;
   const addFile = (prefix: string, title: string, body: string): string => {
     fileNumber += 1;
     const name = `${prefix}${String(fileNumber).padStart(4, "0")}.xhtml`;
@@ -257,7 +258,12 @@ export async function exportEpub(input: ExportInput): Promise<Uint8Array> {
         `<section class="matter matter-${section.key}" epub:type="${MATTER_TYPES[section.key]}">${shown}${html}</section>`,
       );
     };
-    for (const section of matter?.front ?? []) matterFile(section, false);
+    const front = matter?.front ?? [];
+    const epigraphAt = front.findIndex((section) => section.key === "epigraph");
+    for (const section of epigraphAt < 0 ? front : front.slice(0, epigraphAt))
+      matterFile(section, false);
+    if (contentsAt === null && matter?.contents !== false) contentsAt = spine.length;
+    if (epigraphAt >= 0) for (const section of front.slice(epigraphAt)) matterFile(section, false);
 
     const chapterFile = (chapter: ChapterOutline): TocEntry => {
       let notes = "";
@@ -321,6 +327,8 @@ export async function exportEpub(input: ExportInput): Promise<Uint8Array> {
 
   // The navigation document is required, and must not be the only thing in the spine.
   if (spine.length === 0) addFile("title", "Empty", "<p>This book has no chapters yet.</p>");
+  const spineOrder = [...spine];
+  if (contentsAt !== null) spineOrder.splice(contentsAt, 0, "nav.xhtml");
   const single = outlines.length === 1 ? outlines[0]!.book : null;
   const docTitle = label(single?.title ?? "", "") || label(snapshot.meta.name ?? "", "Untitled");
   const nav =
@@ -412,10 +420,11 @@ export async function exportEpub(input: ExportInput): Promise<Uint8Array> {
     metadata +
     `<meta property="dcterms:modified">${modified}</meta>\n</metadata>\n` +
     `<manifest>\n${manifest.join("\n")}\n</manifest>\n<spine toc="ncx">\n` +
-    spine.map((name) => `<itemref idref="${name.replace(".xhtml", "")}"/>`).join("\n") +
+    spineOrder.map((name) => `<itemref idref="${name.replace(".xhtml", "")}"/>`).join("\n") +
     // The landmarks link to the contents, and EPUB 3.3 wants whatever the navigation
-    // document links to in the spine. Out of the reading order, as before.
-    '\n<itemref idref="nav" linear="no"/>\n</spine>\n</package>\n';
+    // document links to in the spine. Without the contents page, it stays out of the reading order.
+    (contentsAt === null ? '\n<itemref idref="nav" linear="no"/>' : "") +
+    "\n</spine>\n</package>\n";
 
   const files: Zippable = {
     // Readers find out what this file is from these exact first bytes.

@@ -402,12 +402,19 @@ export function buildNovelPrintDocument(input: ExportInput): PrintDocument {
           "</section>",
       );
     }
-    out.push(...frontPages);
-    if (toc.length > 0 && !options.manuscriptFormat) {
-      out.push(
-        `<nav class="book-contents new-page${printReady ? " front-matter" : ""}"${rightPage}><h2 class="contents-heading">Contents</h2><ol>${toc.join("")}</ol></nav>`,
-      );
-    }
+    const contents =
+      toc.length > 0 && !options.manuscriptFormat && book.matter?.contents !== false
+        ? `<nav class="book-contents new-page${printReady ? " front-matter" : ""}"${rightPage}><h2 class="contents-heading">Contents</h2><ol>${toc.join("")}</ol></nav>`
+        : "";
+    let contentsShown = !contents;
+    (book.matter?.front ?? []).forEach((section, index) => {
+      if (!contentsShown && section.key === "epigraph") {
+        out.push(contents);
+        contentsShown = true;
+      }
+      out.push(frontPages[index]!);
+    });
+    if (!contentsShown) out.push(contents);
     out.push(...body);
     if (options.manuscriptFormat) out.push('<p class="the-end">THE END</p>');
     input.progress?.(bookIndex + 1, outlines.length);

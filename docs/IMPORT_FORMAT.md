@@ -266,6 +266,7 @@ Word and PDF exports.
   "isbn": "9781234567897",
   "copyrightYear": "2026",
   "titlePage": true,
+  "contents": true,
   "copyright": { "include": true },
   "dedication": "For *everyone* who kept the road.",
   "epigraph": { "include": true, "content": "Not all roads run north." },
@@ -284,6 +285,7 @@ Word and PDF exports.
 | `coverAssetId` | The `id` of a picture in `assets`. |
 | `seriesNumber`, `copyrightYear` | Text or a number. |
 | `titlePage` | `false` leaves out the title page. |
+| `contents` | `false` leaves out the contents page. |
 | `copyright`, `dedication`, `epigraph`, `acknowledgments`, `aboutAuthor` | Markdown text, or an object with `include` (true or false) and `content` (Markdown or ProseMirror). A `copyright` with no `content` gets a standard notice. |
 | `appendices` | Sections at the back of the book, in order. `kind` is `cast`, `glossary` or `maps`. |
 | `appendices[].categories`, `pageTypes` | Pages with any of these go in, listed by title with their summary. Maps ignore both, and use every map. |

@@ -104,6 +104,8 @@ export interface BookPublishing {
   copyrightYear?: string;
   /** On unless turned off. */
   titlePage?: boolean;
+  /** On unless turned off. */
+  contents?: boolean;
   copyright?: MatterPage;
   dedication?: MatterPage;
   epigraph?: MatterPage;

@@ -362,6 +362,9 @@ function readPublishing(
   if (typeof value.titlePage === "boolean") out.titlePage = value.titlePage;
   else if (value.titlePage !== undefined && value.titlePage !== null)
     error(".titlePage", t("must be true or false"));
+  if (typeof value.contents === "boolean") out.contents = value.contents;
+  else if (value.contents !== undefined && value.contents !== null)
+    error(".contents", t("must be true or false"));
   for (const name of MATTER_PAGES) {
     const page = value[name];
     if (page === undefined || page === null) continue;

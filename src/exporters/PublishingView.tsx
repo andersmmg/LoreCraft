@@ -445,6 +445,17 @@ function PublishingForm({ book }: { book: Book }) {
             </span>
           </span>
         </label>
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            checked={details.contents !== false}
+            onChange={(e) => changeDetails({ contents: e.target.checked })}
+          />
+          <span>
+            {t("Table of contents")}
+            <span className="field-hint">{t("A linked list of parts and chapters.")}</span>
+          </span>
+        </label>
         {frontMatter().map((matter) => (
           <MatterEditor
             key={matter.name}

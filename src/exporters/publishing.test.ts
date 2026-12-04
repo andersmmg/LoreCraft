@@ -88,6 +88,7 @@ describe("what surrounds a book", () => {
       "About the Author",
     ]);
     expect(resolved.titlePage).toBe(true);
+    expect(resolved.contents).toBe(true);
     expect(resolved.coverAssetId).toBe("asset-portrait");
   });
 
@@ -105,6 +106,7 @@ describe("what surrounds a book", () => {
   it("leaves out what was turned off or left empty", () => {
     const details: BookPublishing = {
       titlePage: false,
+      contents: false,
       copyright: { include: false, content: null },
       dedication: { include: false, content: doc(para(text("Hidden."))) },
       epigraph: { include: true, content: doc(para()) },
@@ -113,6 +115,7 @@ describe("what surrounds a book", () => {
     expect(resolved.front).toEqual([]);
     expect(resolved.back).toEqual([]);
     expect(resolved.titlePage).toBe(false);
+    expect(resolved.contents).toBe(false);
   });
 
   it("warns about a cover that is gone, and an appendix that came out empty", () => {
@@ -297,7 +300,8 @@ describe("an EPUB with publishing details", () => {
     const spine = [...opf.getElementsByTagName("itemref")].map((r) => r.getAttribute("idref")!);
     const textOf = (id: string) => strFromU8(files[`OEBPS/${id}.xhtml`]!);
     for (const id of spine) parse(textOf(id));
-    const position = (words: string) => spine.findIndex((id) => textOf(id).includes(words));
+    const position = (words: string) =>
+      spine.findIndex((id) => id !== "nav" && textOf(id).includes(words));
     const order = [
       'epub:type="cover"',
       'epub:type="titlepage"',
@@ -313,6 +317,32 @@ describe("an EPUB with publishing details", () => {
     ].map(position);
     expect(order.every((at) => at >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(spine.indexOf("nav")).toBeGreaterThan(position("For the riders."));
+    expect(spine.indexOf("nav")).toBeLessThan(position("Not all roads run north."));
+  });
+
+  it("keeps the contents page after the front matter when there is no epigraph", async () => {
+    const plain = unzipSync(
+      await exportEpub(fixtureInput(OPTIONS, world({ ...FULL, epigraph: undefined }))),
+    );
+    const spine = [
+      ...parse(strFromU8(plain["OEBPS/content.opf"]!)).getElementsByTagName("itemref"),
+    ].map((r) => r.getAttribute("idref")!);
+    const textOf = (id: string) => strFromU8(plain[`OEBPS/${id}.xhtml`]!);
+    const first = (words: string) =>
+      spine.findIndex((id) => id !== "nav" && textOf(id).includes(words));
+    expect(spine.indexOf("nav")).toBeGreaterThan(first("For the riders."));
+    expect(spine.indexOf("nav")).toBeLessThan(first("Arrival"));
+  });
+
+  it("can leave the contents page out of the reading order", async () => {
+    const plain = unzipSync(
+      await exportEpub(fixtureInput(OPTIONS, world({ ...FULL, contents: false }))),
+    );
+    const nav = [
+      ...parse(strFromU8(plain["OEBPS/content.opf"]!)).getElementsByTagName("itemref"),
+    ].find((r) => r.getAttribute("idref") === "nav")!;
+    expect(nav.getAttribute("linear")).toBe("no");
   });
 
   it("lists the back matter in the table of contents", () => {
@@ -398,19 +428,26 @@ describe("a PDF with publishing details", () => {
       "Copyright ©",
       "For the riders.",
       "Not all roads run north.",
-      "Contents",
-      "Who Is Who",
       "My thanks to the Wardens.",
       "She lives by the sea.",
     ].map((w) => words.indexOf(w));
     expect(places.every((at) => at >= 0)).toBe(true);
     expect([...places].sort((a, b) => a - b)).toEqual(places);
+    const parts = [...root.querySelectorAll("main > *")];
+    const at = (selector: string) => parts.findIndex((node) => node.matches(selector));
+    expect(at(".book-contents")).toBeGreaterThan(at(".matter-dedication"));
+    expect(at(".book-contents")).toBeLessThan(at(".matter-epigraph"));
     expect(root.querySelector("main")!.firstElementChild!.className).toBe("cover-page");
     expect(root.querySelector(".cover-page img")!.getAttribute("src")).toBe(
       "#asset/asset-portrait",
     );
     expect(root.querySelector(".book-contents")!.textContent).toContain("Who Is Who");
     expect(root.querySelector(".book-contents")!.textContent).toContain("About the Author");
+  });
+
+  it("leaves out the contents page if asked", () => {
+    const { root } = page({}, world({ ...FULL, contents: false }));
+    expect(root.querySelector(".book-contents")).toBeNull();
   });
 
   it("is a plain reading PDF unless asked", () => {

@@ -32,6 +32,7 @@ export interface BookMatter {
   coverAssetId: string | null;
   coverCrop: CoverCrop | null;
   titlePage: boolean;
+  contents: boolean;
   front: MatterSection[];
   back: MatterSection[];
   /** Things the person should hear about, such as an appendix that came out empty. */
@@ -214,6 +215,7 @@ export function resolveMatter(book: SnapshotBook, all: ExportSnapshot): BookMatt
     coverAssetId: hasCover ? (cover as string) : null,
     coverCrop: hasCover ? (details.coverCrop ?? null) : null,
     titlePage: details.titlePage !== false,
+    contents: details.contents !== false,
     front,
     back,
     warnings,
