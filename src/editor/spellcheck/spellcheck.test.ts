@@ -10,7 +10,7 @@ import { grammarCheck } from "../grammar";
 import { documentExtensions } from "../schema";
 import { SpellEngine, typingDistance } from "./engine";
 import { spellcheck } from "./plugin";
-import { blockText } from "./blockText";
+import { blockText, grammarText, MASK } from "./blockText";
 import { Hunspell } from "./hunspell";
 import { hyphenParts, normalizeWord, tokenize, wordsInName } from "./tokenize";
 
@@ -477,5 +477,39 @@ describe("blockText", () => {
   it("checks ordinary marks like any other text", () => {
     const block = para({ type: "text", text: "recieve", marks: [{ type: "bold" }] });
     expect(flagged(engine(), blockText(block))).toEqual(["recieve"]);
+  });
+
+  it("keeps link words for grammar, so the sentence starts where it does", () => {
+    const block = para(
+      {
+        type: "text",
+        text: "Arwin",
+        marks: [{ type: "wikiLink", attrs: { target: "Arwin" } }],
+      },
+      { type: "text", text: " is a middle-aged ferryman." },
+    );
+    expect(blockText(block)).toBe(`${MASK.repeat(5)} is a middle-aged ferryman.`);
+    expect(grammarText(block)).toBe("Arwin is a middle-aged ferryman.");
+  });
+
+  it("lines grammar text up with document positions", () => {
+    const block = para(
+      { type: "text", text: "near " },
+      {
+        type: "text",
+        text: "Karthhold",
+        marks: [{ type: "wikiLink", attrs: { target: "Karth" } }],
+      },
+      { type: "text", text: "'s gate" },
+      { type: "reference", attrs: { text: "A source" } },
+    );
+    const text = grammarText(block);
+    expect(text).toHaveLength(block.content.size);
+    expect(text.indexOf("Karthhold")).toBe(5);
+  });
+
+  it("leaves code out of grammar text", () => {
+    const block = para({ type: "text", text: "npmx", marks: [{ type: "code" }] });
+    expect(grammarText(block)).toBe(MASK.repeat(4));
   });
 });

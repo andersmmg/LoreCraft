@@ -5,7 +5,7 @@ import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 
 import { useSettings } from "../../state/settings";
 import { hemingwayModeOn, useUi } from "../../state/ui";
-import { blockText, MASK } from "../spellcheck/blockText";
+import { grammarText, MASK } from "../spellcheck/blockText";
 import { grammarClient, type GrammarLint } from "./client";
 import { closeGrammarMenu, openGrammarMenu, type GrammarTarget } from "./menu";
 
@@ -169,7 +169,7 @@ class GrammarView {
         if (!sameDecorations(set, update)) updates.push(update);
         return false;
       }
-      const text = blockText(node);
+      const text = grammarText(node);
       const found = grammarClient.lookup(text);
       if (!found) {
         unknown.add(text);
