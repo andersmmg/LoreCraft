@@ -16,6 +16,7 @@ import { flushAllEditors } from "./saving";
 import { editorAiExtensions, SelectionMenu } from "./ai";
 import { findInPage, FindBar } from "./find";
 import { figureExtensions } from "./figure";
+import { dropBlockSelection, readModeBlocks } from "./readModeBlocks";
 import { Toolbar } from "./Toolbar";
 import { useIsDocClaimed } from "../state/docs";
 import { CommentMargin, Comments } from "./comments";
@@ -112,6 +113,7 @@ export function RichEditor(props: RichEditorProps) {
       CharacterCount,
       Focus.configure({ className: "has-focus", mode: "shallowest" }),
       wikiDecorations,
+      readModeBlocks,
       ...figureExtensions(source),
       linkAutocomplete,
       pageListViews,
@@ -223,6 +225,10 @@ export function RichEditor(props: RichEditorProps) {
     const want = editable && !unreadableRef.current;
     if (editor.isEditable !== want) editor.setEditable(want, false);
   }, [editor, editable]);
+
+  useEffect(() => {
+    if (editor) dropBlockSelection(editor);
+  }, [editor, canEdit]);
 
   // Links turn blue or red as pages come and go.
   const titlesVersion = useTitles((s) => s.entries);
