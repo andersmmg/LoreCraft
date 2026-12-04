@@ -15,6 +15,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { NodeSelection } from "@tiptap/pm/state";
 import {
   autoUpdate,
   computePosition,
@@ -50,6 +51,7 @@ import { recordRecentStyle } from "../../writingStyles/store";
 import { WriteAsSceneItems } from "../../ai/drafting/MenuItems";
 import { LinkButton } from "../makePage/LinkButton";
 import { commentState, startComment } from "../comments/extension";
+import { selectionOnPage } from "../pageSelection";
 import type { EditorSource } from "../RichEditor";
 import {
   canEditRange,
@@ -721,9 +723,11 @@ interface Selected {
 }
 
 export function readSelection(editor: Editor): Selected | null {
-  if (editor.isDestroyed) return null;
-  const { from, to, empty } = editor.state.selection;
-  if (empty) return null;
+  if (editor.isDestroyed || !selectionOnPage(editor)) return null;
+  const selection = editor.state.selection;
+  // A selected figure or page list is one node and its label isnt text
+  if (selection instanceof NodeSelection || selection.empty) return null;
+  const { from, to } = selection;
   const hasAnyText = editor.state.doc.textBetween(from, to, " ").trim().length > 0;
   if (!hasAnyText) return null;
   return { from, to, canEdit: canEditRange(editor, from, to) };
@@ -752,18 +756,30 @@ export function SelectionMenu({ editor, source }: { editor: Editor; source: Edit
   askRef.current = ask;
   const drafting = useDrafting((s) => s.open?.editor === editor);
 
+  const userActed = useRef(false);
+
   const refresh = useCallback(() => {
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
-      if (!pointerDown.current) setSelected(readSelection(editor));
+      if (pointerDown.current || !userActed.current) {
+        setSelected(null);
+        return;
+      }
+      setSelected(readSelection(editor));
     }, 120);
   }, [editor]);
+
+  useEffect(() => setSelected(null), [editor]);
 
   useEffect(() => {
     const dom = editor.view.dom;
     const down = () => {
       pointerDown.current = true;
+      userActed.current = true;
       setSelected(null);
+    };
+    const keyed = () => {
+      userActed.current = true;
     };
     const outsideDown = (event: PointerEvent) => {
       const target = event.target;
@@ -789,12 +805,14 @@ export function SelectionMenu({ editor, source }: { editor: Editor; source: Edit
     editor.on("selectionUpdate", refresh);
     editor.on("transaction", changed);
     dom.addEventListener("pointerdown", down);
+    dom.addEventListener("keydown", keyed);
     window.addEventListener("pointerdown", outsideDown);
     window.addEventListener("pointerup", up);
     return () => {
       editor.off("selectionUpdate", refresh);
       editor.off("transaction", changed);
       dom.removeEventListener("pointerdown", down);
+      dom.removeEventListener("keydown", keyed);
       window.removeEventListener("pointerdown", outsideDown);
       window.removeEventListener("pointerup", up);
       window.clearTimeout(timer.current);

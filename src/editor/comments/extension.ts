@@ -6,9 +6,10 @@
 
 import { Extension, type Editor } from "@tiptap/core";
 import { Fragment, Slice, type Node as ProseNode } from "@tiptap/pm/model";
-import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
+import { NodeSelection, Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
+import { selectionOnPage } from "../pageSelection";
 import {
   addCommentMark,
   commentRanges,
@@ -262,9 +263,10 @@ export function showComment(editor: Editor, id: string) {
  * nothing there to comment on.
  */
 export function startComment(editor: Editor): boolean {
-  if (editor.isDestroyed || !commentState(editor)) return false;
+  if (editor.isDestroyed || !commentState(editor) || !selectionOnPage(editor)) return false;
   const { selection, doc } = editor.state;
   let { from, to } = selection;
+  if (selection instanceof NodeSelection) return false;
   if (selection.empty) {
     const $from = selection.$from;
     if (!$from.parent.isTextblock) return false;

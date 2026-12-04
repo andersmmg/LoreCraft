@@ -95,6 +95,66 @@ describe("RichEditor with text this version cannot read", () => {
   });
 });
 
+describe("the selection menu", () => {
+  it("waits for a selection made by the person, not one made as the page opens", async () => {
+    const view = await show({
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text: "Mira opened the gate." }] }],
+    });
+    const menu = () => document.querySelector(".ai-menu");
+    act(() => {
+      view.editor.commands.setTextSelection({ from: 1, to: 5 });
+    });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+    expect(menu()).toBeNull();
+
+    act(() => {
+      view.editor.view.dom.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+      view.editor.commands.setTextSelection({ from: 1, to: 5 });
+      window.dispatchEvent(new Event("pointerup"));
+    });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+    expect(menu()?.textContent).toContain("Comment");
+    view.unmount();
+  });
+
+  it("hides when a click clears the selection on a Read page", async () => {
+    const view = await show(
+      {
+        type: "doc",
+        content: [
+          { type: "paragraph", content: [{ type: "text", text: "Mira opened the gate." }] },
+        ],
+      },
+      false,
+    );
+    const menu = () => document.querySelector(".ai-menu");
+    act(() => {
+      view.editor.commands.setTextSelection({ from: 1, to: 6 });
+      const text = view.editor.view.dom.querySelector("p")!.firstChild!;
+      const range = document.createRange();
+      range.setStart(text, 0);
+      range.setEnd(text, 5);
+      const selected = document.getSelection()!;
+      selected.removeAllRanges();
+      selected.addRange(range);
+      view.editor.view.dom.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+      window.dispatchEvent(new Event("pointerup"));
+    });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+    expect(menu()?.textContent).toContain("Comment");
+
+    act(() => {
+      document.getSelection()!.removeAllRanges();
+      view.editor.view.dom.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+      window.dispatchEvent(new Event("pointerup"));
+    });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+    expect(menu()).toBeNull();
+    view.unmount();
+  });
+});
+
 describe("editorName", () => {
   it("names an editor by what it holds", () => {
     expect(editorName({ kind: "page", id: "1", title: "Harbor" }, "article")).toBe(
