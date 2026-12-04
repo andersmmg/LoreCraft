@@ -805,7 +805,17 @@ describe("export and import", () => {
 
       const coverPath = workspace.file("cover.png");
       writeFileSync(coverPath, solidPng(400, 640, [180, 40, 120]));
+      await page.getByRole("button", { name: "Set a cover picture" }).click();
       await page.getByTestId("cover-file").setInputFiles(coverPath);
+      await waitUntil(
+        () =>
+          page
+            .getByTestId("cover-picture")
+            .evaluate((img) => img.complete && img.naturalWidth === 400),
+        15_000,
+        "the cover to show while framing it",
+      );
+      await page.getByRole("button", { name: "Done" }).click();
       await page.getByTestId("cover-image").waitFor();
       await waitUntil(
         () =>

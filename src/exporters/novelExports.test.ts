@@ -279,9 +279,19 @@ describe("Word document", () => {
 });
 
 describe("EPUB", () => {
-  const bytes = exportEpub(fixtureInput({ ...oneBook, language: "en-GB" }));
-  const files = unzipSync(bytes);
-  const names = Object.keys(files);
+  let bytes: Uint8Array;
+  let files: Record<string, Uint8Array>;
+  let names: string[];
+  let opf: Document;
+  let nav: Document;
+
+  beforeAll(async () => {
+    bytes = await exportEpub(fixtureInput({ ...oneBook, language: "en-GB" }));
+    files = unzipSync(bytes);
+    names = Object.keys(files);
+    opf = parseStrict(strFromU8(files["OEBPS/content.opf"]!), "application/xml");
+    nav = parseStrict(strFromU8(files["OEBPS/nav.xhtml"]!), "application/xhtml+xml");
+  });
 
   it("starts with an uncompressed mimetype, as readers require", () => {
     expect(names[0]).toBe("mimetype");
@@ -301,8 +311,6 @@ describe("EPUB", () => {
       "OEBPS/content.opf",
     );
   });
-
-  const opf = parseStrict(strFromU8(files["OEBPS/content.opf"]!), "application/xml");
 
   it("has the metadata EPUB 3 requires", () => {
     expect(opf.documentElement.getAttribute("version")).toBe("3.0");
@@ -344,8 +352,6 @@ describe("EPUB", () => {
     }
     parseStrict(strFromU8(files["OEBPS/toc.ncx"]!), "application/xml");
   });
-
-  const nav = parseStrict(strFromU8(files["OEBPS/nav.xhtml"]!), "application/xhtml+xml");
 
   it("has a working table of contents, nested by part", () => {
     const toc = nav.querySelector('nav[*|type="toc"], nav')!;
@@ -405,8 +411,8 @@ describe("EPUB", () => {
     expect(strFromU8(files[names.find((n) => n.includes("part"))!]!)).toContain("Part Two: Night");
   });
 
-  it("holds all books, with each one in the contents", () => {
-    const all = unzipSync(exportEpub(fixtureInput({ scope: "books" })));
+  it("holds all books, with each one in the contents", async () => {
+    const all = unzipSync(await exportEpub(fixtureInput({ scope: "books" })));
     const navText = parseStrict(strFromU8(all["OEBPS/nav.xhtml"]!), "application/xhtml+xml");
     const top = [...navText.querySelector("nav")!.querySelector("ol")!.children].map(
       (li) => li.querySelector("a")!.textContent,
@@ -416,10 +422,10 @@ describe("EPUB", () => {
     expect(package_.getElementsByTagName("dc:title")[0]!.textContent).toBe("The Vale & <Co>");
   });
 
-  it("still makes a valid file from an empty book", () => {
+  it("still makes a valid file from an empty book", async () => {
     const snapshot = fixtureSnapshot();
     snapshot.nodes = [];
-    const empty = unzipSync(exportEpub(fixtureInput({ ...oneBook }, snapshot)));
+    const empty = unzipSync(await exportEpub(fixtureInput({ ...oneBook }, snapshot)));
     parseStrict(strFromU8(empty["OEBPS/nav.xhtml"]!), "application/xhtml+xml");
     expect(
       parseStrict(strFromU8(empty["OEBPS/content.opf"]!), "application/xml").getElementsByTagName(

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 /**
  * The EPUB read back the way a validator reads it: the zip container (OCF 3.3), then the
  * package document, spine, navigation, every content document and the NCX (EPUB 3.3).
@@ -1004,7 +1004,7 @@ const emptyBook = () => {
   return snapshot;
 };
 
-const CASES: [string, () => Uint8Array][] = [
+const CASES: [string, () => Promise<Uint8Array>][] = [
   ["one book", () => exportEpub(fixtureInput(oneBook))],
   [
     "one book with publishing details, cover and book matter",
@@ -1081,7 +1081,10 @@ function controlTitles(): ExportSnapshot {
 }
 
 describe.each(CASES)("EPUB structure: %s", (_name, make) => {
-  const epub = load(make());
+  let epub: ReturnType<typeof load>;
+  beforeAll(async () => {
+    epub = load(await make());
+  });
   it.each(CHECKS)("%s", (_check, check) => {
     expect(check(epub)).toEqual([]);
   });
@@ -1100,12 +1103,12 @@ if (madeElsewhere.length > 0) {
 }
 
 describe("EPUB details a validator would reject", () => {
-  it("turns a language typed by hand into a tag, and says when it cannot", () => {
-    const typed = load(exportEpub(fixtureInput({ ...oneBook, language: " pt_BR " })));
+  it("turns a language typed by hand into a tag, and says when it cannot", async () => {
+    const typed = load(await exportEpub(fixtureInput({ ...oneBook, language: " pt_BR " })));
     expect(all(typed.opf, NS.dc, "language")[0]!.textContent).toBe("pt-BR");
     const warnings: string[] = [];
     const epub = load(
-      exportEpub(fixtureInput({ ...oneBook, language: "Français" }, undefined, warnings)),
+      await exportEpub(fixtureInput({ ...oneBook, language: "Français" }, undefined, warnings)),
     );
     expect(all(epub.opf, NS.dc, "language")[0]!.textContent).toBe("en");
     expect(warnings.join(" ")).toContain("Français");
@@ -1114,8 +1117,8 @@ describe("EPUB details a validator would reject", () => {
     ).toBe(true);
   });
 
-  it("still shows a picture whose id cannot be a file name, as the cover and in the text", () => {
-    const epub = load(exportEpub(awkwardAssetInput()));
+  it("still shows a picture whose id cannot be a file name, as the cover and in the text", async () => {
+    const epub = load(await exportEpub(awkwardAssetInput()));
     const coverItem = epub.items.find((i) => i.properties.includes("cover-image"))!;
     expect(coverItem.path && epub.files[coverItem.path]).toBeTruthy();
     const shown = [...epub.docs].filter(([path, d]) =>
@@ -1123,11 +1126,18 @@ describe("EPUB details a validator would reject", () => {
         (img) => resolve(path, img.getAttribute("src")!) === coverItem.path,
       ),
     );
-    expect(shown.length).toBeGreaterThan(1);
+    expect(shown).toHaveLength(1);
+    const inText = [...epub.docs]
+      .filter(([path]) => path.includes("chapter"))
+      .flatMap(([path, d]) =>
+        [...d.querySelectorAll("img")].map((img) => resolve(path, img.getAttribute("src")!)),
+      );
+    expect(inText.length).toBeGreaterThan(0);
+    expect(inText.every((path) => path && epub.files[path])).toBe(true);
   });
 
-  it("numbers a chapter or part whose title is only characters XML cannot hold, as it does an untitled one", () => {
-    const files = unzipSync(exportEpub(fixtureInput(oneBook, controlTitles())));
+  it("numbers a chapter or part whose title is only characters XML cannot hold, as it does an untitled one", async () => {
+    const files = unzipSync(await exportEpub(fixtureInput(oneBook, controlTitles())));
     const nav = new DOMParser().parseFromString(
       strFromU8(files["OEBPS/nav.xhtml"]!),
       "application/xhtml+xml",
@@ -1136,9 +1146,9 @@ describe("EPUB details a validator would reject", () => {
     expect(links).toEqual(["Chapter 1", "Part 1", "Chapter 2"]);
   });
 
-  it("gives a book entry and its first chapter one play order when they are the same page", () => {
+  it("gives a book entry and its first chapter one play order when they are the same page", async () => {
     const epub = load(
-      exportEpub(fixtureInput({ scope: "books" }, world(undefined, { titlePage: false }))),
+      await exportEpub(fixtureInput({ scope: "books" }, world(undefined, { titlePage: false }))),
     );
     const ncx = parseXml(strFromU8(epub.files["OEBPS/toc.ncx"]!));
     const second = [...all(ncx, NS.ncx, "navMap")[0]!.children][1];

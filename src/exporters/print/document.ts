@@ -9,10 +9,12 @@
 
 import { escapeHtml, pmToHtml } from "../../editor/convert";
 import { titleKey } from "../../lib/text";
+import { coverCropValue } from "../../media/coverCrop";
 import type { Page } from "../../lib/types";
 import type { ExportInput, ExportOptions, PrintDocument } from "../types";
 import {
   ASSET_URL_PREFIX,
+  COVER_CROP_ATTRIBUTE,
   NO_HEAD_STYLE,
   RUNNING_HEAD_ATTRIBUTE,
   headStyles,
@@ -382,8 +384,12 @@ export function buildNovelPrintDocument(input: ExportInput): PrintDocument {
     // A printer takes the cover as a file of its own, and it would throw the page sides out.
     const cover = book.matter?.coverAssetId && !printReady ? book.matter.coverAssetId : null;
     if (cover) {
+      const crop = book.matter?.coverCrop ? coverCropValue(book.matter.coverCrop) : null;
+      const cropAttribute = crop
+        ? ` ${COVER_CROP_ATTRIBUTE}="${crop.zoom},${crop.x},${crop.y}"`
+        : "";
       out.push(
-        `<section class="cover-page"><img src="${assetSrc(cover)}" alt="${escapeHtml(`Cover of ${book.title}`)}"/></section>`,
+        `<section class="cover-page"><img src="${assetSrc(cover)}" alt="${escapeHtml(`Cover of ${book.title}`)}"${cropAttribute}/></section>`,
       );
     }
     if (book.matter?.titlePage !== false) {

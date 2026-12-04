@@ -8,6 +8,7 @@ import { strToU8, zipSync, type Zippable } from "fflate";
 
 import { escapeHtml, pmToHtml } from "../../editor/convert";
 import { t } from "../../lib/i18n";
+import { cropCoverImage } from "../../media/coverCropImage";
 import type { AssetMeta, ExportInput } from "../types";
 import { base64ToBytes, languageTag, onlyOutsideLinks, xmlAttr, xmlSafe, xmlText } from "../util";
 import type { MatterKey, MatterSection } from "./matter";
@@ -86,6 +87,13 @@ interface TocEntry {
   children: TocEntry[];
 }
 
+interface CoverFile {
+  id: string;
+  href: string;
+  mime: string;
+  bytes: Uint8Array;
+}
+
 function navList(entries: TocEntry[]): string {
   return `<ol>${entries
     .map(
@@ -125,7 +133,7 @@ function ncxDepth(entries: TocEntry[]): number {
   return entries.reduce((depth, e) => Math.max(depth, 1 + ncxDepth(e.children)), 0);
 }
 
-export function exportEpub(input: ExportInput): Uint8Array {
+export async function exportEpub(input: ExportInput): Promise<Uint8Array> {
   const { snapshot, options } = input;
   // Readers need a real tag to hyphenate, and EPUB requires one.
   const { tag: language, valid } = languageTag(options.language);
@@ -143,7 +151,11 @@ export function exportEpub(input: ExportInput): Uint8Array {
   const spine: string[] = [];
   const toc: TocEntry[] = [];
 
-  const firstOf: { coverId?: string; coverFile?: string; titleFile?: string } = {};
+  const firstOf: {
+    cover?: CoverFile;
+    coverFile?: string;
+    titleFile?: string;
+  } = {};
 
   const assetOf = new Map(snapshot.assets.map((a) => [a.id, a]));
   const usedImages = new Map<string, AssetMeta>();
@@ -174,6 +186,26 @@ export function exportEpub(input: ExportInput): Uint8Array {
     return imageFile(asset);
   };
 
+  const covers = new Map<string, CoverFile>();
+  for (const [index, { book }] of outlines.entries()) {
+    const id = book.matter?.coverAssetId;
+    const asset = id ? assetOf.get(id) : undefined;
+    const data = asset ? input.assetData.get(asset.id) : undefined;
+    if (!asset || !data || !CORE_IMAGE_TYPES[asset.mime]) continue;
+    const original = base64ToBytes(data);
+    const cropped = await cropCoverImage(
+      new Blob([new Uint8Array(original)], { type: asset.mime }),
+      book.matter?.coverCrop,
+    );
+    const mime = cropped?.blob.type || asset.mime;
+    covers.set(book.id, {
+      id: "cover-image",
+      href: `images/cover-${index + 1}.${CORE_IMAGE_TYPES[mime] ?? CORE_IMAGE_TYPES[asset.mime]}`,
+      mime,
+      bytes: cropped ? new Uint8Array(await cropped.blob.arrayBuffer()) : original,
+    });
+  }
+
   let fileNumber = 0;
   const addFile = (prefix: string, title: string, body: string): string => {
     fileNumber += 1;
@@ -188,18 +220,16 @@ export function exportEpub(input: ExportInput): Uint8Array {
     const { matter } = book;
     const title = label(book.title, "Untitled");
     const firstFile = fileNumber;
-    const coverSrc = matter?.coverAssetId ? assetSrc(matter.coverAssetId) : null;
-    if (coverSrc) {
+    const cover = covers.get(book.id);
+    if (cover) {
       const file = addFile(
         "cover",
         "Cover",
-        `<section class="cover-page" epub:type="cover"><img src="${xmlAttr(coverSrc)}" alt="${xmlAttr(`Cover of ${title}`)}"/></section>`,
+        `<section class="cover-page" epub:type="cover"><img src="${xmlAttr(cover.href)}" alt="${xmlAttr(`Cover of ${title}`)}"/></section>`,
       );
       // A reader's library shows one cover, so with many books it is the first book's.
-      if (!firstOf.coverId) {
-        firstOf.coverId = matter?.coverAssetId ?? undefined;
-        firstOf.coverFile = file;
-      }
+      firstOf.cover ??= cover;
+      firstOf.coverFile ??= file;
     }
     if (matter?.titlePage !== false) {
       const titlePage =
@@ -346,7 +376,7 @@ export function exportEpub(input: ExportInput): Uint8Array {
     series && seriesNumber
       ? `<meta name="calibre:series_index" content="${xmlAttr(seriesNumber)}"/>`
       : "",
-    firstOf.coverId ? `<meta name="cover" content="${imageName(firstOf.coverId)}"/>` : "",
+    firstOf.cover ? `<meta name="cover" content="${firstOf.cover.id}"/>` : "",
   ]
     .filter(Boolean)
     .map((line) => `${line}\n`)
@@ -362,10 +392,15 @@ export function exportEpub(input: ExportInput): Uint8Array {
       (name) =>
         `<item id="${name.replace(".xhtml", "")}" href="${name}" media-type="application/xhtml+xml"/>`,
     ),
-    ...[...usedImages.values()].map((asset) => {
-      const properties = asset.id === firstOf.coverId ? ' properties="cover-image"' : "";
-      return `<item id="${imageName(asset.id)}" href="${imageFile(asset)}" media-type="${asset.mime}"${properties}/>`;
-    }),
+    ...(firstOf.cover
+      ? [
+          `<item id="${firstOf.cover.id}" href="${firstOf.cover.href}" media-type="${firstOf.cover.mime}" properties="cover-image"/>`,
+        ]
+      : []),
+    ...[...usedImages.values()].map(
+      (asset) =>
+        `<item id="${imageName(asset.id)}" href="${imageFile(asset)}" media-type="${asset.mime}"/>`,
+    ),
   ];
   const opf =
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
@@ -393,6 +428,7 @@ export function exportEpub(input: ExportInput): Uint8Array {
     "OEBPS/toc.ncx": strToU8(ncx),
   };
   for (const [name, text] of Object.entries(content)) files[`OEBPS/${name}`] = strToU8(text);
+  for (const cover of covers.values()) files[`OEBPS/${cover.href}`] = [cover.bytes, { level: 0 }];
   for (const asset of usedImages.values()) {
     const data = input.assetData.get(asset.id) as string;
     files[`OEBPS/${imageFile(asset)}`] = [base64ToBytes(data), { level: 0 }];

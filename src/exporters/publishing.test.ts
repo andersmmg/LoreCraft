@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { strFromU8, unzipSync } from "fflate";
 import mammoth from "mammoth";
 
@@ -253,8 +253,13 @@ describe("what surrounds a book", () => {
 });
 
 describe("an EPUB with publishing details", () => {
-  const files = unzipSync(exportEpub(fixtureInput({ ...OPTIONS, language: "fr" }, world())));
-  const opf = parse(strFromU8(files["OEBPS/content.opf"]!));
+  let files: Record<string, Uint8Array>;
+  let opf: Document;
+
+  beforeAll(async () => {
+    files = unzipSync(await exportEpub(fixtureInput({ ...OPTIONS, language: "fr" }, world())));
+    opf = parse(strFromU8(files["OEBPS/content.opf"]!));
+  });
   const metaByProperty = (name: string) =>
     [...opf.getElementsByTagName("meta")].find((m) => m.getAttribute("property") === name);
 
@@ -276,12 +281,12 @@ describe("an EPUB with publishing details", () => {
   it("has a proper cover", () => {
     const items = [...opf.getElementsByTagName("item")];
     const cover = items.find((i) => i.getAttribute("properties") === "cover-image")!;
-    expect(cover.getAttribute("id")).toBe("img-asset-portrait");
+    expect(cover.getAttribute("id")).toBe("cover-image");
     expect(files[`OEBPS/${cover.getAttribute("href")}`]).toBeDefined();
     const legacy = [...opf.getElementsByTagName("meta")].find(
       (m) => m.getAttribute("name") === "cover",
     )!;
-    expect(legacy.getAttribute("content")).toBe("img-asset-portrait");
+    expect(legacy.getAttribute("content")).toBe("cover-image");
     const first = opf.getElementsByTagName("itemref")[0]!.getAttribute("idref")!;
     expect(first).toMatch(/^cover/);
     expect(strFromU8(files[`OEBPS/${first}.xhtml`]!)).toContain('epub:type="cover"');
@@ -319,14 +324,14 @@ describe("an EPUB with publishing details", () => {
     expect(nav).not.toContain("Dedication");
   });
 
-  it("leaves the title page out if asked", () => {
-    const plain = unzipSync(exportEpub(fixtureInput(OPTIONS, world({ titlePage: false }))));
+  it("leaves the title page out if asked", async () => {
+    const plain = unzipSync(await exportEpub(fixtureInput(OPTIONS, world({ titlePage: false }))));
     const names = Object.keys(plain).filter((n) => /OEBPS\/title/.test(n));
     expect(names).toEqual([]);
   });
 
-  it("has no cover or series metadata when a book has none", () => {
-    const plain = unzipSync(exportEpub(fixtureInput(OPTIONS)));
+  it("has no cover or series metadata when a book has none", async () => {
+    const plain = unzipSync(await exportEpub(fixtureInput(OPTIONS)));
     const text_ = strFromU8(plain["OEBPS/content.opf"]!);
     expect(text_).not.toContain("cover-image");
     expect(text_).not.toContain("belongs-to-collection");

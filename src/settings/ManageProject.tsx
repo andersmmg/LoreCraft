@@ -18,6 +18,7 @@ import { SortableContext, arrayMove, rectSortingStrategy, useSortable } from "@d
 import { CSS } from "@dnd-kit/utilities";
 
 import * as api from "../lib/api";
+import { assetUrlNow } from "../lib/assets";
 import { coverColorValue } from "../lib/colors";
 import { errorMessage } from "../lib/rpc";
 import { t } from "../lib/i18n";
@@ -27,6 +28,7 @@ import { startOver } from "../plan/store";
 import { openBackups } from "../shell/BackupsDialog";
 import { saveProject, saveProjectAs } from "../shell/fileActions";
 import { toast } from "../shell/toasts";
+import { coverCropStyle } from "../media/coverCrop";
 import { openBookSettings } from "../write/BookSettings";
 import { promptNewBook } from "../write/NewBookDialog";
 import { useLocale } from "../state/language";
@@ -144,6 +146,10 @@ function BookCard({
   const { book, words } = entry;
   const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: book.id });
   const spine = coverColorValue(book.coverColor);
+  const cover = book.publishing?.coverAssetId;
+  const [coverBroken, setCoverBroken] = useState(false);
+  useEffect(() => setCoverBroken(false), [cover]);
+  const picture = cover && !coverBroken ? cover : null;
   return (
     <article
       ref={setNodeRef}
@@ -154,20 +160,34 @@ function BookCard({
     >
       <button
         type="button"
-        className="book-cover"
+        className={`book-cover${picture ? " has-image" : ""}`}
         style={spine ? ({ "--cover-spine": spine } as CSSProperties) : undefined}
         title={t("Write in “{title}”", { title: book.title })}
+        aria-label={picture ? t("Write in “{title}”", { title: book.title }) : undefined}
         onPointerDown={(event) => listeners?.onPointerDown?.(event)}
         onClick={() => {
           if (dragged.current) return;
           useNav.getState().go({ view: "write", bookId: book.id });
         }}
       >
-        <span className="book-cover-band" aria-hidden="true" />
-        <span className="book-cover-title">{book.title}</span>
-        {book.subtitle && <span className="book-cover-subtitle">{book.subtitle}</span>}
-        <span className="book-cover-rule" aria-hidden="true" />
-        {book.author && <span className="book-cover-author">{book.author}</span>}
+        {picture ? (
+          <img
+            className="book-cover-image"
+            src={assetUrlNow(picture)}
+            alt=""
+            draggable={false}
+            style={coverCropStyle(book.publishing?.coverCrop)}
+            onError={() => setCoverBroken(true)}
+          />
+        ) : (
+          <>
+            <span className="book-cover-band" aria-hidden="true" />
+            <span className="book-cover-title">{book.title}</span>
+            {book.subtitle && <span className="book-cover-subtitle">{book.subtitle}</span>}
+            <span className="book-cover-rule" aria-hidden="true" />
+            {book.author && <span className="book-cover-author">{book.author}</span>}
+          </>
+        )}
       </button>
       <span className="book-ledge" aria-hidden="true" />
       <div className="book-facts">

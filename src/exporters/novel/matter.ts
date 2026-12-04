@@ -9,7 +9,7 @@
 
 import { pmToPlainText } from "../../editor/convert";
 import { t } from "../../lib/i18n";
-import type { AppendixSpec, MatterPage, Page, PmNode } from "../../lib/types";
+import type { AppendixSpec, CoverCrop, MatterPage, Page, PmNode } from "../../lib/types";
 import type { ExportSnapshot, MapInfo, SnapshotBook } from "../types";
 import { isEmptyDoc, walkDoc, withoutWikiLinks, xmlSafe, xmlSafeDoc } from "../util";
 
@@ -30,6 +30,7 @@ export interface MatterSection {
 
 export interface BookMatter {
   coverAssetId: string | null;
+  coverCrop: CoverCrop | null;
   titlePage: boolean;
   front: MatterSection[];
   back: MatterSection[];
@@ -211,6 +212,7 @@ export function resolveMatter(book: SnapshotBook, all: ExportSnapshot): BookMatt
     );
   return {
     coverAssetId: hasCover ? (cover as string) : null,
+    coverCrop: hasCover ? (details.coverCrop ?? null) : null,
     titlePage: details.titlePage !== false,
     front,
     back,

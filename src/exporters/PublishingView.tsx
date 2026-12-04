@@ -3,19 +3,18 @@
  * appendices filled from the wiki. Changes save themselves as they are made.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { RichEditor } from "../editor/RichEditor";
 import { useDocSaver } from "../editor/saving";
 import * as api from "../lib/api";
-import { addAsset, assetUrl } from "../lib/assets";
 import { t } from "../lib/i18n";
-import { errorMessage } from "../lib/rpc";
 import type { AppendixSpec, Book, BookPublishing, MatterPage, PmNode } from "../lib/types";
 import { useDataVersion, useLoad } from "../state/events";
 import { useLocale } from "../state/language";
 import { useNav } from "../state/nav";
 import { usePageTypes } from "../wiki/pageTypes";
+import { CoverPreview, editCover } from "../write/CoverEditor";
 import { isbnLooksRight } from "./util";
 
 type MatterName = "copyright" | "dedication" | "epigraph" | "acknowledgments" | "aboutAuthor";
@@ -285,83 +284,6 @@ function AppendixEditor({
   );
 }
 
-function CoverChooser({
-  assetId,
-  onChange,
-}: {
-  assetId: string | undefined;
-  onChange: (id: string | undefined) => void;
-}) {
-  useLocale();
-  const [url, setUrl] = useState<string | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    setUrl(null);
-    if (!assetId) return undefined;
-    let current = true;
-    assetUrl(assetId).then(
-      (next) => {
-        if (current) setUrl(next);
-      },
-      () => {
-        if (current) setProblem(t("The cover picture could not be read."));
-      },
-    );
-    return () => {
-      current = false;
-    };
-  }, [assetId]);
-
-  return (
-    <div className="publishing-cover">
-      {url ? (
-        <img
-          className="publishing-cover-image"
-          src={url}
-          alt={t("The book's cover")}
-          data-testid="cover-image"
-        />
-      ) : (
-        <div className="publishing-cover-image publishing-cover-empty">{t("No cover")}</div>
-      )}
-      <div>
-        <div className="publishing-buttons">
-          <button type="button" className="btn" onClick={() => fileRef.current?.click()}>
-            {t("Choose picture…")}
-          </button>
-          {assetId && (
-            <button type="button" className="btn" onClick={() => onChange(undefined)}>
-              {t("Remove")}
-            </button>
-          )}
-        </div>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/png,image/jpeg,image/gif,image/webp"
-          hidden
-          data-testid="cover-file"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = "";
-            if (!file) return;
-            setProblem(null);
-            addAsset(file).then(onChange, (error: unknown) => setProblem(errorMessage(error)));
-          }}
-        />
-        <p className="field-hint">
-          {t(
-            "Shown first in EPUB, Word and PDF. Ebook stores want a tall picture, about 1600 by 2560 pixels. A print-ready PDF leaves it out, because printers take the cover as a file of its own.",
-          )}
-        </p>
-        {problem && <p className="field-error">{problem}</p>}
-      </div>
-    </div>
-  );
-}
-
 interface Names {
   title: string;
   subtitle: string;
@@ -421,6 +343,13 @@ function PublishingForm({ book }: { book: Book }) {
     </label>
   );
 
+  const openCover = () => {
+    const current = latest.current.details;
+    void editCover({ assetId: current.coverAssetId, crop: current.coverCrop }).then((choice) => {
+      if (choice) changeDetails({ coverAssetId: choice.assetId, coverCrop: choice.crop });
+    });
+  };
+
   const appendices = details.appendices ?? [];
   const setAppendices = (next: AppendixSpec[]) => changeDetails({ appendices: next });
   const addAppendix = () => {
@@ -443,10 +372,7 @@ function PublishingForm({ book }: { book: Book }) {
     <div className="publishing-form">
       <section className="publishing-section">
         <h2 className="exporters-heading">{t("Cover")}</h2>
-        <CoverChooser
-          assetId={details.coverAssetId}
-          onChange={(id) => changeDetails({ coverAssetId: id })}
-        />
+        <CoverPreview assetId={details.coverAssetId} crop={details.coverCrop} onClick={openCover} />
       </section>
 
       <section className="publishing-section">

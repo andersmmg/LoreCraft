@@ -23,9 +23,13 @@ import "@fontsource/inter/600.css";
 import "../../styles/print.css";
 import printCss from "../../styles/print.css?raw";
 
+import type { CoverCrop } from "../../lib/types";
+import { coverCropValue } from "../../media/coverCrop";
+import { cropCoverImage } from "../../media/coverCropImage";
 import { readAssetBase64 } from "../assets";
 import {
   ASSET_URL_PREFIX,
+  COVER_CROP_ATTRIBUTE,
   NO_HEAD_STYLE,
   RUNNING_HEAD_ATTRIBUTE,
   headStyles,
@@ -172,11 +176,23 @@ function call<T>(method: string, params?: unknown): Promise<T> {
   return invoke<T>("rpc", { method, params: params ?? null });
 }
 
-function blobUrl(base64: string, mime: string): string {
+function bytesOf(base64: string) {
   const binary = atob(base64);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-  return URL.createObjectURL(new Blob([bytes], { type: mime }));
+  return bytes;
+}
+
+function blobUrl(bytes: Blob | Uint8Array): string {
+  if (bytes instanceof Blob) return URL.createObjectURL(bytes);
+  return URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: ANY_IMAGE }));
+}
+
+function coverCropOf(value: string | null): CoverCrop | null {
+  if (!value) return null;
+  const [zoom = 0, x = 0, y = 0] = value.split(",").map(Number);
+  if (![zoom, x, y].every(Number.isFinite)) return null;
+  return coverCropValue({ zoom, x, y });
 }
 
 /** A browser works out the real type of an image from its bytes, so this need not be exact. */
@@ -190,11 +206,20 @@ async function loadPictures(root: DocumentFragment) {
   const urls = new Map<string, string | null>();
   for (const img of pictures) {
     const id = (img.getAttribute("src") ?? "").slice(ASSET_URL_PREFIX.length);
-    if (!urls.has(id)) {
+    const crop = coverCropOf(img.getAttribute(COVER_CROP_ATTRIBUTE));
+    const key = crop ? `${id}#${crop.zoom},${crop.x},${crop.y}` : id;
+    if (!urls.has(key)) {
       const base64 = await readAssetBase64(id);
-      urls.set(id, base64 === null ? null : blobUrl(base64, ANY_IMAGE));
+      if (base64 === null) urls.set(key, null);
+      else {
+        const bytes = bytesOf(base64);
+        const cropped = crop
+          ? await cropCoverImage(new Blob([bytes], { type: ANY_IMAGE }), crop)
+          : null;
+        urls.set(key, blobUrl(cropped?.blob ?? bytes));
+      }
     }
-    const url = urls.get(id);
+    const url = urls.get(key);
     if (url) {
       img.setAttribute("src", url);
     } else {

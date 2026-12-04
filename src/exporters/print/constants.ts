@@ -9,6 +9,9 @@ export const ASSET_URL_PREFIX = "#asset/";
  */
 export const RUNNING_HEAD_ATTRIBUTE = "data-running-head";
 
+/** The framing of a cover picture, as `zoom,x,y` */
+export const COVER_CROP_ATTRIBUTE = "data-cover-crop";
+
 /** The counter style a head falls back to on a chapter's first page. It writes nothing. */
 export const NO_HEAD_STYLE = "lorecraft-no-head";
 

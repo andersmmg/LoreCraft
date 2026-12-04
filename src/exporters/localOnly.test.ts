@@ -217,8 +217,8 @@ describe("formats for other AI tools leave marked things out unless asked", () =
 describe("formats for people keep everything", () => {
   const book2 = { scope: "book", bookId: "book-2" } as const;
 
-  it("EPUB", () => {
-    const files = unzipSync(exportEpub(input(book2)));
+  it("EPUB", async () => {
+    const files = unzipSync(await exportEpub(input(book2)));
     const text = Object.keys(files)
       .filter((n) => n.endsWith(".xhtml"))
       .map((n) => strFromU8(files[n]!))

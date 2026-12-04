@@ -85,9 +85,16 @@ export interface AppendixSpec {
   hideSpoilers: boolean;
 }
 
+export interface CoverCrop {
+  zoom: number;
+  x: number;
+  y: number;
+}
+
 /** What a book needs to be published. Everything is optional. */
 export interface BookPublishing {
-  coverAssetId?: string;
+  coverAssetId?: string | null;
+  coverCrop?: CoverCrop | null;
   series?: string;
   seriesNumber?: string;
   description?: string;

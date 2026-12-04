@@ -6,6 +6,7 @@ import * as api from "./api";
 import { deleteBook, useWrite } from "./store";
 import { coverColorValue, coverPalette } from "../lib/colors";
 import { t } from "../lib/i18n";
+import { coverCropValue } from "../media/coverCrop";
 import { errorMessage } from "../lib/rpc";
 import type { Book } from "../lib/types";
 import { ColorPicker } from "../shell/ColorPicker";
@@ -15,6 +16,7 @@ import { useNav } from "../state/nav";
 import { toast } from "../shell/toasts";
 import { BookStyleField } from "../writingStyles/BookStyleField";
 import { BookVoiceField } from "./BookVoiceField";
+import { CoverPreview, editCover } from "./CoverEditor";
 
 function BookForm({
   book,
@@ -32,7 +34,19 @@ function BookForm({
   const [target, setTarget] = useState(String(book.targetWords || ""));
   const palette = useMemo(() => coverPalette(), []);
   const [color, setColor] = useState(() => coverColorValue(book.coverColor) ?? palette[0]!);
+  const [coverAssetId, setCoverAssetId] = useState<string | null>(
+    book.publishing?.coverAssetId ?? null,
+  );
+  const [coverCrop, setCoverCrop] = useState(book.publishing?.coverCrop ?? null);
   const clean = title.trim();
+
+  const openCover = () => {
+    void editCover({ assetId: coverAssetId, crop: coverCrop }).then((choice) => {
+      if (!choice) return;
+      setCoverAssetId(choice.assetId);
+      setCoverCrop(choice.crop);
+    });
+  };
 
   return (
     <form
@@ -48,6 +62,11 @@ function BookForm({
             author: author.trim(),
             targetWords: Math.max(0, Math.round(Number(target) || 0)),
             coverColor: color,
+            publishing: {
+              ...book.publishing,
+              coverAssetId,
+              coverCrop: coverAssetId ? coverCropValue(coverCrop) : null,
+            },
           })
           .then(
             () => close(true),
@@ -92,6 +111,15 @@ function BookForm({
           onChange={(e) => setTarget(e.target.value)}
         />
       </label>
+      <fieldset className="settings-group">
+        <legend className="field-label">{t("Cover picture")}</legend>
+        <CoverPreview
+          assetId={coverAssetId}
+          crop={coverCrop}
+          testId="book-cover-preview"
+          onClick={openCover}
+        />
+      </fieldset>
       <fieldset className="settings-group">
         <legend className="field-label">{t("Cover color")}</legend>
         <ColorPicker

@@ -224,29 +224,6 @@
   flex-wrap: wrap;
   gap: 0.5rem;
 }
-.publishing-cover {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  align-items: flex-start;
-}
-.publishing-cover > div {
-  flex: 1 1 16rem;
-}
-.publishing-cover-image {
-  width: 8rem;
-  height: auto;
-  display: block;
-  border: 1px solid var(--border);
-}
-.publishing-cover-empty {
-  height: 12rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-muted);
-  background: var(--surface);
-}
 .publishing-matter {
   margin-bottom: 0.75rem;
 }
