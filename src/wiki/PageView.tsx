@@ -58,7 +58,7 @@ import { Toolbar } from "../editor/Toolbar";
 import { docPlace, rememberCursorAt, useDocClaim } from "../state/docs";
 import { useDataVersion, useLoad } from "../state/events";
 import { isFocusedPane, useIsFocusedPane, useNav, usePaneId } from "../state/nav";
-import { useProject, useTitles } from "../state/project";
+import { useTitles } from "../state/project";
 import { useSettings } from "../state/settings";
 import { useUi } from "../state/ui";
 import * as api from "../lib/api";
@@ -720,7 +720,6 @@ function Article(props: {
   const editing = tab === "edit";
   const isHome = page.isHome;
 
-  const projectName = useProject((s) => s.status.name);
   const showToolbar = useSettings((s) => s.settings.editor.showFormattingBar);
   const live = useTitles((s) => s.byId.get(id));
   const title = live?.title ?? page.title;
@@ -1003,7 +1002,10 @@ function Article(props: {
         {editing ? (
           <TitleField id={id} title={title} onDone={() => editor?.commands.focus()} />
         ) : (
-          <h1 className="wiki-title">{title}</h1>
+          <div className="wiki-title-row">
+            <h1 className="wiki-title">{title}</h1>
+            {!isHome && <span className="badge wiki-type-badge">{typeLabel(fields.pageType)}</span>}
+          </div>
         )}
         <div className="wiki-tabs">
           <nav className="wiki-tabs-group" aria-label={t("Page and talk")}>
@@ -1106,22 +1108,16 @@ function Article(props: {
         )}
         {!trashed && !isHome && <StatusBanner status={fields.status} onMakeCanon={makeCanon} />}
 
-        {!editing && (
-          <div className="wiki-subtitle">
-            <span>{t("From {project}", { project: projectName })}</span>
-            {!isHome && (
-              <>
-                <span className="badge">{typeLabel(fields.pageType)}</span>
-                {fields.status === "canon" && (
-                  <span className="badge badge-canon">{t("Canon")}</span>
-                )}
-                {fields.pageType === "character" && !trashed && (
-                  <TalkToCharacterButton pageId={id} title={title} />
-                )}
-              </>
-            )}
-          </div>
-        )}
+        {!editing &&
+          !isHome &&
+          (fields.status === "canon" || (fields.pageType === "character" && !trashed)) && (
+            <div className="wiki-subtitle">
+              {fields.status === "canon" && <span className="badge badge-canon">{t("Canon")}</span>}
+              {fields.pageType === "character" && !trashed && (
+                <TalkToCharacterButton pageId={id} title={title} />
+              )}
+            </div>
+          )}
         {!editing && fields.summary && <p className="wiki-summary">{fields.summary}</p>}
         {!editing && fields.aliases.length > 0 && (
           <p className="wiki-aka">
