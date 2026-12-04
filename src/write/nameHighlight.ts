@@ -134,7 +134,7 @@ let trackingCtrl = false;
 /**
  * While Alt or Ctrl is held the names look clickable, because they are.
  */
-function trackCtrlKey() {
+export function trackModifierKeys() {
   if (trackingCtrl) return;
   trackingCtrl = true;
   const root = document.documentElement;
@@ -171,7 +171,7 @@ export function nameHighlightPlugin(getMatcher: () => NameMatcher | null): Plugi
   return new Plugin<HighlightState>({
     key: nameHighlightKey,
     view: () => {
-      trackCtrlKey();
+      trackModifierKeys();
       return {};
     },
     state: {

@@ -193,6 +193,9 @@
 .hemingway-mode.names-quiet.write-ctrl-held .name-mention {
   text-decoration: none;
 }
+.writing-preview .name-mention {
+  cursor: text;
+}
 
 .scene-nav {
   display: flex;

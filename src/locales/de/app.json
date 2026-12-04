@@ -8,6 +8,7 @@
   "\"{name}\" needs a length from 1 to {max} days.": "„{name}“ braucht eine Länge von 1 bis {max} Tagen.",
   "\"{name}\" needs a letter in it, so it cannot be mistaken for a number.": "„{name}“ braucht einen Buchstaben, damit es nicht mit einer Zahl verwechselt wird.",
   "\"{value}\" is not one of {allowed}": "„{value}“ ist keiner dieser Werte: {allowed}",
+  "Charles was already waiting at the water.": "Charles wartete bereits am Wasser.",
   "\"Leave it,\" said the ferryman. She went on walking.": "„Lass es“, sagte der Fährmann. Sie ging weiter.",
   "({kind} this page)": "({kind} diese Seite)",
   "{born} to {died}": "{born} bis {died}",

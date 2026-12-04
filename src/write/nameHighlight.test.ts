@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { documentExtensions } from "../editor/schema";
 import type { PmNode, TitleEntry } from "../lib/types";
 import { NameMatcher } from "./nameMatcher";
-import { nameHighlightKey, nameHighlightPlugin } from "./nameHighlight";
+import { nameHighlightKey, nameHighlightPlugin, trackModifierKeys } from "./nameHighlight";
 
 // The plugin only needs this to follow a link, which these tests do not do.
 vi.mock("../editor/RichEditor", () => ({ followWikiLink: vi.fn() }));
@@ -285,5 +285,28 @@ describe("incremental updates", () => {
     const elapsed = performance.now() - start;
     expect(marks(next).length).toBe(2400);
     expect(elapsed).toBeLessThan(250);
+  });
+
+  it("marks the page while Alt or Ctrl is held", () => {
+    trackModifierKeys();
+    const root = document.documentElement;
+    const hold = (key: string, down: boolean) =>
+      window.dispatchEvent(
+        new KeyboardEvent(down ? "keydown" : "keyup", {
+          key,
+          ctrlKey: key === "Control",
+          altKey: key === "Alt",
+        }),
+      );
+
+    expect(root.classList.contains("write-ctrl-held")).toBe(false);
+    hold("Control", true);
+    expect(root.classList.contains("write-ctrl-held")).toBe(true);
+    hold("Control", false);
+    expect(root.classList.contains("write-ctrl-held")).toBe(false);
+    hold("Alt", true);
+    expect(root.classList.contains("write-ctrl-held")).toBe(true);
+    window.dispatchEvent(new Event("blur"));
+    expect(root.classList.contains("write-ctrl-held")).toBe(false);
   });
 });

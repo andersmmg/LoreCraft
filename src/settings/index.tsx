@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { useNav } from "../state/nav";
 import { MAX_SCALE, MIN_SCALE, useSettings } from "../state/settings";
@@ -20,6 +20,7 @@ import { LanguageSettings } from "./LanguageSettings";
 import { HistoryRetention } from "./HistoryRetention";
 import { FontSelect } from "./FontSelect";
 import { ToggleGroup } from "../shell/ToggleGroup";
+import { trackModifierKeys } from "../write/nameHighlight";
 
 export { ManageProjectView } from "./ManageProject";
 
@@ -184,11 +185,29 @@ const paragraphStyles = (): { value: ParagraphStyle; label: string }[] => [
   { value: "indented", label: t("First-line indents") },
 ];
 
+const SAMPLE_NAME = "Charles";
+
+function markedName(sentence: string): ReactNode {
+  const at = sentence.indexOf(SAMPLE_NAME);
+  if (at < 0) return sentence;
+  return (
+    <>
+      {sentence.slice(0, at)}
+      <span className="name-mention">{SAMPLE_NAME}</span>
+      {sentence.slice(at + SAMPLE_NAME.length)}
+    </>
+  );
+}
+
 /** How the manuscript looks while writing. Exports keep their own formatting. */
 function ManuscriptPage() {
   useLocale();
   const editor = useSettings((s) => s.settings.editor);
   const update = useSettings((s) => s.update);
+  useEffect(() => {
+    trackModifierKeys();
+    document.documentElement.classList.toggle("names-quiet", !editor.highlightNames);
+  }, [editor.highlightNames]);
   return (
     <fieldset className="settings-group">
       <legend className="settings-legend">{t("The manuscript page")}</legend>
@@ -256,6 +275,7 @@ function ManuscriptPage() {
           )}
         </p>
         <p>{t('"Leave it," said the ferryman. She went on walking.')}</p>
+        <p>{markedName(t("Charles was already waiting at the water."))}</p>
       </div>
       <button
         type="button"
