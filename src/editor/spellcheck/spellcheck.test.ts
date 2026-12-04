@@ -2,11 +2,14 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { getSchema } from "@tiptap/core";
+import { Editor, getSchema } from "@tiptap/core";
 import { Node as ProseNode } from "@tiptap/pm/model";
 
+import { ProseHighlights } from "../../prose/highlights";
+import { grammarCheck } from "../grammar";
 import { documentExtensions } from "../schema";
 import { SpellEngine, typingDistance } from "./engine";
+import { spellcheck } from "./plugin";
 import { blockText } from "./blockText";
 import { Hunspell } from "./hunspell";
 import { hyphenParts, normalizeWord, tokenize, wordsInName } from "./tokenize";
@@ -415,6 +418,22 @@ describe("normalizeWord", () => {
   it("straightens apostrophes and composes accents", () => {
     expect(normalizeWord("don’t")).toBe("don't");
     expect(normalizeWord("café")).toBe("café");
+  });
+});
+
+describe("the spelling menu", () => {
+  it("answers for a word before the prose and grammar menus", () => {
+    const editor = new Editor({
+      extensions: [...documentExtensions(), spellcheck, grammarCheck, ProseHighlights],
+      content: "<p>reallyy</p>",
+    });
+    const keys = editor.state.plugins.map((plugin) =>
+      String((plugin as unknown as { key: string }).key),
+    );
+    const at = (name: string) => keys.findIndex((key) => key.startsWith(name));
+    expect(at("spellcheck")).toBeLessThan(at("proseHighlights"));
+    expect(at("spellcheck")).toBeLessThan(at("grammar"));
+    editor.destroy();
   });
 });
 

@@ -21,6 +21,8 @@ fn curated_config() -> FlatConfig {
     let mut config = FlatConfig::new_curated();
     // Handled by hunspell (for now?)
     config.set_rule_enabled("SpellCheck", false);
+    // The prose checks' "Repeated close together" is the same thing
+    config.set_rule_enabled("RepeatedWords", false);
     config
 }
 
@@ -167,6 +169,7 @@ pub fn handle(_engine: &Engine, action: &str, params: Value) -> AppResult<Value>
 
 #[cfg(test)]
 mod tests {
+    use super::curated_config;
     use crate::engine::Engine;
     use crate::rpc::{call, dispatch};
     use serde_json::json;
@@ -236,6 +239,28 @@ mod tests {
         assert!(rules.iter().all(|rule| rule["default"].is_boolean()));
         assert!(rules.iter().any(|rule| rule["default"] == false));
         assert!(!rules.iter().any(|rule| rule["name"] == "SpellCheck"));
+    }
+
+    #[test]
+    fn a_run_of_spaces_is_fixed_with_a_single_one() {
+        let (engine, _host, _dir) = Engine::for_test();
+        let found = lints(&engine, "Hello  world.");
+        let spaces = found
+            .iter()
+            .find(|lint| lint["rule"] == "Spaces")
+            .expect("the spaces rule");
+        assert_eq!(spaces["replacements"], json!([" "]));
+    }
+
+    #[test]
+    fn repeated_words_are_left_to_the_prose_checks() {
+        let (engine, _host, _dir) = Engine::for_test();
+        assert!(curated_config().has_rule("RepeatedWords"));
+        let found = lints(&engine, "He went to the the door.");
+        assert!(
+            !found.iter().any(|lint| lint["rule"] == "RepeatedWords"),
+            "the prose checks report this instead: {found:?}"
+        );
     }
 
     #[test]

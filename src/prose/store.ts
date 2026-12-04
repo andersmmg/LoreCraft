@@ -9,6 +9,7 @@ import { create } from "zustand";
 import { CHECKS, type CheckId, type ProseMatch, type ProseReport } from "./analyze";
 import { proseClient } from "./client";
 import { clearProseHighlights, setCurrentMatch, setProseHighlights } from "./highlights";
+import { clearIgnored, matchKey, useIgnored } from "./ignored";
 import { stopReading } from "./readAloud";
 import { waitForEditor } from "../editor/ai/registry";
 import { scrollToPos } from "../editor/comments/extension";
@@ -106,6 +107,7 @@ export function enabledSet(enabled: Record<CheckId, boolean>): ReadonlySet<Check
 /** Everything to do with the current project goes when another one opens. */
 export function resetProse() {
   proseClient.reset();
+  clearIgnored();
   useProse.setState({ report: null, reportScope: null, busy: false, problem: null, steps: {} });
 }
 
@@ -174,15 +176,25 @@ export async function runChecks(sceneId: string, editor: Editor): Promise<void> 
   }
 }
 
+/** The matches on a check that the writer hasn't ignored this session. */
+export function shownMatches(
+  report: ProseReport,
+  check: CheckId,
+  ignored: readonly string[],
+): ProseMatch[] {
+  return report.matches[check].filter((match) => !ignored.includes(matchKey(match)));
+}
+
 /** Draws the current report's matches for this scene, for the checks that are on. */
 export function showHighlights(sceneId: string, editor: Editor) {
   const { report, enabled } = useProse.getState();
   if (!report) return;
+  const ignored = useIgnored.getState().keys;
   const here: ProseMatch[] = [];
   for (const check of CHECKS) {
     if (!enabled[check]) continue;
     for (const match of report.matches[check]) {
-      if (match.scene === sceneId) here.push(match);
+      if (match.scene === sceneId && !ignored.includes(matchKey(match))) here.push(match);
     }
   }
   setProseHighlights(editor, here, enabledSet(enabled));
@@ -193,8 +205,8 @@ export function hideHighlights(editor: Editor) {
 }
 
 function matchesFor(report: ProseReport, check: CheckId, term?: string): ProseMatch[] {
-  const list = report.matches[check];
-  return term ? list.filter((match) => match.term === term) : list;
+  const shown = shownMatches(report, check, useIgnored.getState().keys);
+  return term ? shown.filter((match) => match.term === term) : shown;
 }
 
 /** The place stepping is at, as a person counts it, with the total. */

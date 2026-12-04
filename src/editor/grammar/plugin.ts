@@ -25,7 +25,7 @@ function makeDecoration(from: number, lint: GrammarLint): Decoration {
   return Decoration.inline(
     from + lint.from,
     from + lint.to,
-    { class: "grammar-error", title: lint.message },
+    { class: "grammar-error" },
     { grammar: true, lint, inclusiveStart: false, inclusiveEnd: false },
   );
 }

@@ -6,9 +6,12 @@
 import { Extension, type Editor } from "@tiptap/core";
 import type { Node as ProseNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
-import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 
 import type { CheckId, ProseMatch } from "./analyze";
+import { byPriority } from "./checks";
+import { matchKey } from "./ignored";
+import { openProseMenu, type ProseTarget } from "./menu";
 
 export interface ProseRange {
   from: number;
@@ -35,18 +38,17 @@ function build(doc: ProseNode, state: Omit<HighlightState, "decorations">): Deco
   const { matches, enabled, current, reading } = state;
   const size = doc.content.size;
   const fits = (range: ProseRange) => range.from < range.to && range.to <= size;
+  const shown = matches.filter((match) => enabled.has(match.check) && fits(match));
   const decorations: Decoration[] = [];
-  for (const match of matches) {
-    if (enabled.has(match.check) && fits(match)) {
-      decorations.push(
-        Decoration.inline(
-          match.from,
-          match.to,
-          { class: `prose-hit prose-hit-${match.check}` },
-          { inclusiveStart: false, inclusiveEnd: false },
-        ),
-      );
-    }
+  for (const match of shown) {
+    decorations.push(
+      Decoration.inline(
+        match.from,
+        match.to,
+        { class: `prose-hit prose-hit-${match.check}` },
+        { match, inclusiveStart: false, inclusiveEnd: false },
+      ),
+    );
   }
   if (current && fits(current))
     decorations.push(Decoration.inline(current.from, current.to, { class: "prose-current" }));
@@ -57,6 +59,19 @@ function build(doc: ProseNode, state: Omit<HighlightState, "decorations">): Deco
 
 function mapRange<T extends ProseRange>(range: T, tr: Transaction): T {
   return { ...range, from: tr.mapping.map(range.from, 1), to: tr.mapping.map(range.to, -1) };
+}
+
+function targetAt(view: EditorView, pos: number): ProseTarget | null {
+  const decorations = proseKey.getState(view.state)?.decorations.find(pos, pos) ?? [];
+  const matches = decorations
+    .map((decoration) => decoration.spec.match as ProseMatch | undefined)
+    .filter((match): match is ProseMatch => match !== undefined);
+  if (matches.length === 0) return null;
+  const ordered = byPriority(matches);
+  return {
+    text: ordered[0]!.text,
+    matches: [...new Map(ordered.map((match) => [matchKey(match), match])).values()],
+  };
 }
 
 export const ProseHighlights = Extension.create({
@@ -93,6 +108,18 @@ export const ProseHighlights = Extension.create({
         },
         props: {
           decorations: (state) => proseKey.getState(state)?.decorations,
+          handleDOMEvents: {
+            contextmenu: (view, event) => {
+              if (!view.editable) return false;
+              const element = (event.target as HTMLElement | null)?.closest?.(".prose-hit");
+              if (!element) return false;
+              const target = targetAt(view, view.posAtDOM(element, 0));
+              if (!target) return false;
+              event.preventDefault();
+              openProseMenu(view, target, event.clientX, event.clientY);
+              return true;
+            },
+          },
         },
       }),
     ];

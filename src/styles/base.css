@@ -505,7 +505,7 @@ input[type="radio"]:checked {
   background-image: radial-gradient(
     circle,
     transparent 0 0.16rem,
-    var(--accent) 0.20rem,
+    var(--accent) 0.2rem,
     var(--accent) 0.6rem,
     transparent 0.625rem
   );

@@ -253,6 +253,7 @@ function misspellingAt(view: EditorView, pos: number): MisspelledWord | null {
 /** Underlines misspellings, with a menu of fixes on right-click. */
 export const spellcheck = Extension.create({
   name: "spellcheck",
+  priority: 110,
   addProseMirrorPlugins() {
     return [
       new Plugin<DecorationSet>({

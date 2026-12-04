@@ -11,6 +11,8 @@ import {
   type ReadingLevel,
 } from "./analyze";
 import { clearProseHighlights, setCurrentMatch } from "./highlights";
+import { checkInfo } from "./checks";
+import { isIgnored, useIgnored } from "./ignored";
 import { checksProblem, readAloudProblem } from "./messages";
 import {
   pauseReading,
@@ -26,6 +28,7 @@ import {
 import {
   runChecks,
   setCheckEnabled,
+  shownMatches,
   setProseOpen,
   setProseScope,
   showHighlights,
@@ -41,65 +44,6 @@ import { useDataVersion } from "../state/events";
 import { useLocale } from "../state/language";
 import { useTitles } from "../state/project";
 import { useUi } from "../state/ui";
-
-interface CheckInfo {
-  label: string;
-  hint: string;
-  /** The checkbox, for a screen reader. */
-  highlight: string;
-  /** The count button, for a screen reader. */
-  count: (count: number) => string;
-}
-
-/** Built when shown, so it is in the current interface language. Each sentence is whole. */
-function checkInfo(): Record<CheckId, CheckInfo> {
-  return {
-    overused: {
-      label: t("Overused words and phrases"),
-      hint: t("Said more often here than in the rest of the text. Names do not count."),
-      highlight: t("Highlight overused words and phrases"),
-      count: (count) => t("{count} overused words and phrases. Show the next one", { count }),
-    },
-    repeated: {
-      label: t("Repeated close together"),
-      hint: t("The same word again within a few words."),
-      highlight: t("Highlight repeated close together"),
-      count: (count) => t("{count} repeated close together. Show the next one", { count }),
-    },
-    doubled: {
-      label: t("Doubled words"),
-      hint: t('The same word twice in a row, as in "the the".'),
-      highlight: t("Highlight doubled words"),
-      count: (count) => t("{count} doubled words. Show the next one", { count }),
-    },
-    longSentence: {
-      label: t("Very long sentences"),
-      hint: t("Sentences over 35 words."),
-      highlight: t("Highlight very long sentences"),
-      count: (count) => t("{count} very long sentences. Show the next one", { count }),
-    },
-    adverb: {
-      label: t("Adverbs"),
-      hint: t("Words ending in -ly that may be doing a stronger verb's job."),
-      highlight: t("Highlight adverbs"),
-      count: (count) => t("{count} adverbs. Show the next one", { count }),
-    },
-    filter: {
-      label: t("Filter words"),
-      hint: t(
-        "Words like felt, saw and seemed, which put distance between the reader and the event.",
-      ),
-      highlight: t("Highlight filter words"),
-      count: (count) => t("{count} filter words. Show the next one", { count }),
-    },
-    passive: {
-      label: t("Passive-looking phrases"),
-      hint: t('Phrases like "was opened". Some are fine, so this is only a prompt to look.'),
-      highlight: t("Highlight passive-looking phrases"),
-      count: (count) => t("{count} passive-looking phrases. Show the next one", { count }),
-    },
-  };
-}
 
 function scopes(): { scope: ProseScope; label: string }[] {
   return [
@@ -156,11 +100,12 @@ function CheckRow({
   useLocale();
   const on = useProse((s) => s.enabled[check]);
   const step = useProse((s) => s.steps[check]);
+  const ignored = useIgnored((s) => s.keys);
   const info = checkInfo()[check];
-  const count = report.matches[check].length;
+  const count = shownMatches(report, check, ignored).length;
   return (
     <li className="prose-check">
-      <label className="prose-check-label" title={info.hint}>
+      <label className="prose-check-label" title={info.labelHint}>
         <input
           type="checkbox"
           checked={on}
@@ -195,12 +140,14 @@ function CheckRow({
 function OverusedList({ report, sceneId }: { report: ProseReport; sceneId: string }) {
   useLocale();
   const steps = useProse((s) => s.steps);
-  if (report.overused.length === 0) return null;
+  const ignored = useIgnored((s) => s.keys);
+  const terms = report.overused.filter((term) => !isIgnored("overused", term.text, ignored));
+  if (terms.length === 0) return null;
   return (
     <details className="prose-terms">
       <summary>{t("Which words and phrases")}</summary>
       <ul className="prose-term-list">
-        {report.overused.map((term) => {
+        {terms.map((term) => {
           const step = steps[stepKey("overused", term.text)];
           return (
             <li key={term.text}>
@@ -375,11 +322,12 @@ function ReadAloud({ editor }: { editor: Editor | null }) {
 }
 
 function ProsePanel({ sceneId }: { sceneId: string }) {
-  useLocale();
+  const locale = useLocale();
   const scope = useProse((s) => s.scope);
   const report = useProse((s) => s.report);
   const reportScope = useProse((s) => s.reportScope);
   const enabled = useProse((s) => s.enabled);
+  const ignored = useIgnored((s) => s.keys);
   const busy = useProse((s) => s.busy);
   const problem = useProse((s) => s.problem);
   const titles = useTitles((s) => s.entries);
@@ -421,7 +369,7 @@ function ProsePanel({ sceneId }: { sceneId: string }) {
 
   useEffect(() => {
     if (editor) showHighlights(sceneId, editor);
-  }, [editor, sceneId, enabled]);
+  }, [editor, sceneId, enabled, ignored, locale]);
 
   useEffect(
     () => () => {

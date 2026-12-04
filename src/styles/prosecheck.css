@@ -45,6 +45,33 @@
   background: none;
 }
 
+/* ---- The menu on a mark --------------------------------------------------- */
+.prose-menu {
+  position: fixed;
+  z-index: 150;
+  top: 0;
+  left: 0;
+  min-width: 16rem;
+  max-width: 24rem;
+}
+.prose-menu-text {
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.prose-menu-check {
+  padding-bottom: 0;
+  color: var(--text);
+  font-weight: 600;
+}
+.prose-menu-hint {
+  padding: 0 0.625rem 0.25rem;
+  color: var(--text);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
 /* ---- The panel ------------------------------------------------------------ */
 .prose-panel {
   flex: 0 0 19rem;

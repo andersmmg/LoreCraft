@@ -101,7 +101,8 @@ export function openGrammarMenu(view: EditorView, target: GrammarTarget, x: numb
     menu.append(none);
   }
   for (const replacement of replacements) {
-    menu.append(item(replacement, () => replaceWith(replacement), "grammar-suggestion"));
+    const label = target.lint.rule === "Spaces" ? t("Use one space") : replacement;
+    menu.append(item(label, () => replaceWith(replacement), "grammar-suggestion"));
   }
   for (const insertion of insertions) {
     menu.append(
