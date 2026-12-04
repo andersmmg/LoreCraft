@@ -5,10 +5,12 @@ import { describe, expect, it, vi } from "vitest";
 
 import { documentExtensions } from "../editor/schema";
 import type { PmNode, TitleEntry } from "../lib/types";
+import { isPrimaryClick } from "../editor/primaryClick";
+import { followWikiLink } from "../editor/RichEditor";
 import { NameMatcher } from "./nameMatcher";
 import { nameHighlightKey, nameHighlightPlugin, trackModifierKeys } from "./nameHighlight";
 
-// The plugin only needs this to follow a link, which these tests do not do.
+// Following a link is mocked: these tests only check if it's asked to.
 vi.mock("../editor/RichEditor", () => ({ followWikiLink: vi.fn() }));
 
 const schema = getSchema(documentExtensions());
@@ -285,6 +287,32 @@ describe("incremental updates", () => {
     const elapsed = performance.now() - start;
     expect(marks(next).length).toBe(2400);
     expect(elapsed).toBeLessThan(250);
+  });
+
+  it("follows a name on a left click with a modifier, not on a right press", () => {
+    isPrimaryClick({ button: 0 });
+    window.dispatchEvent(new MouseEvent("click"));
+    const plugin = nameHighlightPlugin(() => NAMES);
+    const mention = document.createElement("span");
+    mention.className = "name-mention";
+    mention.setAttribute("data-wiki-target", "Aria Vale");
+    const click = (init: MouseEventInit) => {
+      const event = new MouseEvent("click", { cancelable: true, button: 0, ...init });
+      Object.defineProperty(event, "target", { value: mention });
+      return event;
+    };
+
+    window.dispatchEvent(new MouseEvent("mousedown", { button: 2 }));
+    const afterRightPress = click({ ctrlKey: true });
+    expect(plugin.props.handleClick!.call(plugin, null as never, 0, afterRightPress)).toBe(false);
+    expect(afterRightPress.defaultPrevented).toBe(false);
+    expect(followWikiLink).not.toHaveBeenCalled();
+
+    window.dispatchEvent(new MouseEvent("click"));
+    window.dispatchEvent(new MouseEvent("mousedown", { button: 0 }));
+    const afterLeftPress = click({ ctrlKey: true });
+    expect(plugin.props.handleClick!.call(plugin, null as never, 0, afterLeftPress)).toBe(true);
+    expect(followWikiLink).toHaveBeenCalledWith("Aria Vale", afterLeftPress);
   });
 
   it("marks the page while Alt or Ctrl is held", () => {

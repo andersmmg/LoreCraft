@@ -14,6 +14,7 @@ import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
 import { AddMarkStep, RemoveMarkStep } from "@tiptap/pm/transform";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 
+import { isPrimaryClick } from "../editor/primaryClick";
 import { followWikiLink } from "../editor/RichEditor";
 import type { NameMatcher } from "./nameMatcher";
 
@@ -193,6 +194,7 @@ export function nameHighlightPlugin(getMatcher: () => NameMatcher | null): Plugi
     props: {
       decorations: (state) => nameHighlightKey.getState(state)?.decorations,
       handleClick: (_view, _pos, event) => {
+        if (!isPrimaryClick(event)) return false;
         if (!event.altKey && !event.ctrlKey && !event.metaKey) return false;
         const target = (event.target as HTMLElement).closest?.(".name-mention");
         const title = target?.getAttribute("data-wiki-target");

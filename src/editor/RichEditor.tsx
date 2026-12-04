@@ -17,6 +17,7 @@ import { editorAiExtensions, SelectionMenu } from "./ai";
 import { findInPage, FindBar } from "./find";
 import { figureExtensions } from "./figure";
 import { typingClickGuard } from "./typingClickGuard";
+import { isPrimaryClick } from "./primaryClick";
 import { dropBlockSelection, readModeBlocks } from "./readModeBlocks";
 import { Toolbar } from "./Toolbar";
 import { useIsDocClaimed } from "../state/docs";
@@ -175,7 +176,7 @@ export function RichEditor(props: RichEditorProps) {
         },
         handleClick: (_view, _pos, event) => {
           // Other buttons on a link are dealt with by `startLinkActions`.
-          if (event.button !== 0) return false;
+          if (!isPrimaryClick(event)) return false;
           const el = (event.target as HTMLElement).closest("a");
           if (!el) return false;
           const target = el.getAttribute("data-wiki-target");
