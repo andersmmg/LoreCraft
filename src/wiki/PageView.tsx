@@ -15,16 +15,15 @@ import { Selection, TextSelection } from "@tiptap/pm/state";
 
 import {
   STATUSES,
-  primePage,
   renameCurrentPage,
   renamePage,
   requestBodyFocus,
   restoreFromTrash,
   takeBodyFocus,
-  takePrimedPage,
   trashPage,
   REFUSED_TITLE,
 } from "./actions";
+import { cachedPage, primePage, rememberPage, takePrimedPage } from "./pageCache";
 import { wikiPages, type FirstAppearance } from "./api";
 import { articleExtensions } from "./articleExtensions";
 import { ContentsBox } from "./Contents";
@@ -117,6 +116,15 @@ function withUnwritten(page: Page): Page {
   if (revealNodeId !== undefined) shown.revealNodeId = revealNodeId || null;
   if (notes) shown.notes = notes;
   return shown;
+}
+
+function sameContent(a: PmNode, b: PmNode): boolean {
+  if (a === b) return true;
+  try {
+    return JSON.stringify(a) === JSON.stringify(b);
+  } catch {
+    return false;
+  }
 }
 
 const OUTLINE_DELAY_MS = 250;
@@ -782,6 +790,8 @@ function Article(props: {
   }, [live, id]);
 
   // ---- The document
+  const pageNow = useRef(page);
+  pageNow.current = page;
   const latestDoc = useRef(page.content);
   const outlineTimer = useRef<number | undefined>(undefined);
   const onDocChange = useCallback(
@@ -789,7 +799,10 @@ function Article(props: {
       savePatch({ content: next });
       latestDoc.current = next;
       window.clearTimeout(outlineTimer.current);
-      outlineTimer.current = window.setTimeout(() => setDoc(latestDoc.current), OUTLINE_DELAY_MS);
+      outlineTimer.current = window.setTimeout(() => {
+        setDoc(latestDoc.current);
+        rememberPage({ ...pageNow.current, content: latestDoc.current });
+      }, OUTLINE_DELAY_MS);
     },
     [savePatch],
   );
@@ -1227,6 +1240,7 @@ export function PageView({
   onHome?: boolean;
 }) {
   useLocale();
+  const primedOnOpen = useRef(false);
   const [loaded, setLoaded] = useState<{
     page: Page;
     epoch: number;
@@ -1234,11 +1248,16 @@ export function PageView({
     turn: number;
   } | null>(() => {
     const primed = takePrimedPage(id);
-    return primed ? { page: withUnwritten(primed), epoch: 0, cursor: null, turn: 0 } : null;
+    if (primed) {
+      primedOnOpen.current = true;
+      return { page: withUnwritten(primed), epoch: 0, cursor: null, turn: 0 };
+    }
+    const cached = cachedPage(id);
+    return cached ? { page: withUnwritten(cached), epoch: 0, cursor: null, turn: 0 } : null;
   });
   const [problem, setProblem] = useState<string | null>(null);
   const replaced = useDataVersion(`doc:page:${id}`);
-  const skipFirstLoad = useRef(loaded !== null);
+  const skipFirstLoad = useRef(primedOnOpen.current);
 
   // Only one pane edits a page at a time. A pane showing it while another edits is a read-only
   // copy that follows what is saved, and whenever it gets its turn it starts from a fresh load.
@@ -1269,10 +1288,20 @@ export function PageView({
         (stored) => {
           if (cancelled) return;
           const page = withUnwritten(stored);
+          rememberPage(page);
           // If the writer was typing, the new copy of the text opens where they were.
           const { editor, pageId } = useWikiSession.getState();
           const cursor = pageId === id && editor?.isFocused ? editor.state.selection.from : null;
-          setLoaded((previous) => ({ page, epoch: (previous?.epoch ?? 0) + 1, cursor, turn }));
+          setLoaded((previous) => {
+            const same = previous ? sameContent(previous.page.content, page.content) : false;
+            const kept = previous && same && previous.turn === turn;
+            return {
+              page,
+              epoch: kept ? previous.epoch : (previous?.epoch ?? 0) + 1,
+              cursor,
+              turn,
+            };
+          });
           setProblem(null);
         },
         (e) => {
@@ -1299,7 +1328,9 @@ export function PageView({
       () => {
         api.pages.get(id).then(
           (page) => {
-            if (!cancelled) setLiveCopy(page);
+            if (cancelled) return;
+            rememberPage(page);
+            setLiveCopy(page);
           },
           () => {
             // The page was deleted or the project closed, and whoever did that also moves on.
@@ -1342,5 +1373,6 @@ export function HomeView() {
   const version = useDataVersion("all");
   const { data: home } = useLoad(() => api.pages.home(), [version]);
   if (!home) return null;
+  primePage(home);
   return <PageView key={home.id} id={home.id} tab="read" onHome />;
 }

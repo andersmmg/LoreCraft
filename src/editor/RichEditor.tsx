@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import { Placeholder, CharacterCount, Focus } from "@tiptap/extensions";
 import Typography from "@tiptap/extension-typography";
@@ -236,6 +236,13 @@ export function RichEditor(props: RichEditorProps) {
   );
   const isUnreadable = unreadable || contentFailed.current !== null;
 
+  const [barReady, setBarReady] = useState(false);
+  useEffect(() => {
+    if (!editor || barReady) return;
+    const frame = requestAnimationFrame(() => setBarReady(true));
+    return () => cancelAnimationFrame(frame);
+  }, [editor, barReady]);
+
   return (
     <div className={`editor editor-${variant}${canEdit ? " is-editing" : ""}`}>
       {isUnreadable && (
@@ -251,7 +258,14 @@ export function RichEditor(props: RichEditorProps) {
           </span>
         </div>
       )}
-      {toolbar && canEdit && editor && <Toolbar editor={editor} variant={variant} />}
+      {toolbar &&
+        canEdit &&
+        editor &&
+        (barReady ? (
+          <Toolbar editor={editor} variant={variant} />
+        ) : (
+          <div className="toolbar-placeholder" aria-hidden="true" />
+        ))}
       <EditorContent editor={editor} />
       {!isCopy && !isUnreadable && editor && <SelectionMenu editor={editor} source={source} />}
       {editor && <FindBar editor={editor} editable={canEdit} kind={source.kind} />}

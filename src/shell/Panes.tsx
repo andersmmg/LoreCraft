@@ -519,7 +519,7 @@ function PaneView({
   const tabIdRef = useRef(tab.id);
   tabIdRef.current = tab.id;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = scrollerRef.current;
     if (!el) return undefined;
     const previous = shown.current;

@@ -987,6 +987,10 @@ input[type="radio"]:disabled {
   border-radius: 0.375rem;
   margin-bottom: 0.75rem;
 }
+.toolbar-placeholder {
+  min-height: 2.375rem;
+  margin-bottom: 0.75rem;
+}
 .tool-btn {
   display: inline-flex;
   align-items: center;

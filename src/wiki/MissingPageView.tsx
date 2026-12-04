@@ -6,7 +6,8 @@
 
 import { useEffect, useState } from "react";
 
-import { createFromTemplate, primePage, requestBodyFocus, restoreFromTrash } from "./actions";
+import { createFromTemplate, requestBodyFocus, restoreFromTrash } from "./actions";
+import { primePage } from "./pageCache";
 import { wikiPages } from "./api";
 import { PageLink, RouteLink } from "./links";
 import { usePageTypes } from "./pageTypes";

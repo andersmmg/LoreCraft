@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { wikiPages, type RenamePreview } from "./api";
+import { primePage } from "./pageCache";
 import { templateBody, templateFor, templateInfobox } from "./templates";
 import { useWikiSession } from "./session";
 import { flushOrStop } from "../editor/saving";
@@ -52,19 +53,7 @@ export function plural(count: number, one: string, many = `${one}s`): string {
 
 // ---- Opening a page -----------------------------------------------------------
 
-const primedPages = new Map<string, Page>();
 const bodyFocusWanted = new Set<string>();
-
-/** A page the caller already holds, so opening it needs no second trip to the disk. */
-export function primePage(page: Page) {
-  primedPages.set(page.id, page);
-}
-
-export function takePrimedPage(id: string): Page | null {
-  const page = primedPages.get(id) ?? null;
-  primedPages.delete(id);
-  return page;
-}
 
 export function takeBodyFocus(id: string): boolean {
   return bodyFocusWanted.delete(id);

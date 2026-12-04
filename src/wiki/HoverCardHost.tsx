@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { computePosition, flip, offset, shift } from "@floating-ui/dom";
 
 import { STATUSES } from "./actions";
+import { prefetchPage } from "./pageCache";
 import { useSyncPageTypes } from "./pageTypes";
 import { typeLabel } from "./templates";
 import { HoverFacts } from "../facts";
@@ -16,6 +17,7 @@ import { useTitles } from "../state/project";
 import { t } from "../lib/i18n";
 
 const SHOW_DELAY_MS = 350;
+const PREFETCH_DELAY_MS = 120;
 
 interface Shown {
   target: string;
@@ -45,11 +47,25 @@ export function HoverCardHost() {
   useEffect(() => {
     let timer: number | undefined;
     let pending: Element | null = null;
+    let prefetchTimer: number | undefined;
+    let prefetchAnchor: Element | null = null;
 
     const hide = () => {
       window.clearTimeout(timer);
+      window.clearTimeout(prefetchTimer);
       pending = null;
+      prefetchAnchor = null;
       setShown(null);
+    };
+    const prefetchSoon = (anchor: Element) => {
+      if (prefetchAnchor === anchor) return;
+      window.clearTimeout(prefetchTimer);
+      prefetchAnchor = anchor;
+      prefetchTimer = window.setTimeout(() => {
+        const target = anchor.getAttribute("data-wiki-target");
+        const page = target ? useTitles.getState().resolve(target) : undefined;
+        if (page) void prefetchPage(page.id);
+      }, PREFETCH_DELAY_MS);
     };
     const showSoon = (anchor: Element) => {
       if (pending === anchor) return;
@@ -68,8 +84,10 @@ export function HoverCardHost() {
       // Not while dragging out a selection.
       if (e.buttons !== 0) return;
       const anchor = targetOf(e.target);
-      if (anchor) showSoon(anchor);
-      else if (pending) hide();
+      if (anchor) {
+        prefetchSoon(anchor);
+        showSoon(anchor);
+      } else if (pending) hide();
     };
     const onOut = (e: MouseEvent) => {
       const from = targetOf(e.target);
@@ -78,7 +96,10 @@ export function HoverCardHost() {
     const onFocusIn = (e: FocusEvent) => {
       const anchor = targetOf(e.target);
       // Keyboard focus only. A mouse click has already shown the card by hovering.
-      if (anchor && (e.target as Element).matches(":focus-visible")) showSoon(anchor);
+      if (anchor && (e.target as Element).matches(":focus-visible")) {
+        prefetchSoon(anchor);
+        showSoon(anchor);
+      }
     };
     const onFocusOut = (e: FocusEvent) => {
       if (targetOf(e.target)) hide();
@@ -96,6 +117,7 @@ export function HoverCardHost() {
     window.addEventListener("scroll", hide, true);
     return () => {
       window.clearTimeout(timer);
+      window.clearTimeout(prefetchTimer);
       document.removeEventListener("mouseover", onOver);
       document.removeEventListener("mouseout", onOut);
       document.removeEventListener("focusin", onFocusIn);

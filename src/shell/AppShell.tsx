@@ -11,8 +11,8 @@ import { useProject, useTitles } from "../state/project";
 import { useSettings } from "../state/settings";
 import { useUi } from "../state/ui";
 import { titleKey } from "../lib/text";
-import { WikiSidebar } from "../wiki";
-import { WriteSidebar } from "../write";
+import { WikiSidebar, clearPages, prefetchPage } from "../wiki";
+import { WriteDataSync, WriteSidebar } from "../write";
 import { AtlasSidebar } from "../extras";
 import { AiPane, AiStatus } from "../ai";
 import { ProposalsBadge } from "../mcp";
@@ -47,6 +47,11 @@ function TopSearch() {
   const searchIndex = suggestions.length;
   const showing = open && key !== "";
   const searchAll = () => go({ view: "search", q: q.trim() });
+  useEffect(() => {
+    if (!key) return;
+    const exact = useTitles.getState().resolve(q);
+    if (exact) void prefetchPage(exact.id);
+  }, [key, q]);
   return (
     <form
       className="top-search"
@@ -116,6 +121,7 @@ function TopSearch() {
               tabIndex={-1}
               className={`menu-item${i === active ? " is-active" : ""}`}
               onMouseDown={(e) => e.preventDefault()}
+              onMouseEnter={() => void prefetchPage(t.id)}
               onClick={() => {
                 go({ view: "page", id: t.id });
                 setOpen(false);
@@ -249,6 +255,7 @@ export function AppShell() {
   useMouseNavigation();
 
   useEffect(() => setPaneWidth(savedWidth), [savedWidth]);
+  useEffect(() => () => clearPages(), []);
 
   const finishResize = useCallback(() => {
     void update({ ai: { paneWidth: widthRef.current } });
@@ -256,6 +263,7 @@ export function AppShell() {
 
   return (
     <div className={`app${focusMode ? " is-focus-mode" : ""}`}>
+      <WriteDataSync />
       {!focusMode && (
         <header className="topbar">
           <MenuBar />

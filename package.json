@@ -32,6 +32,7 @@
     "portable": "node scripts/portable.mjs",
     "e2e": "node --test --test-concurrency=1 --test-reporter=spec \"e2e/*.test.mjs\"",
     "e2e:linux": "node e2e/linux/run.mjs",
+    "e2e:bench": "node e2e/linux/benchmark.mjs",
     "trailer": "node e2e/trailer.mjs && node scripts/make-apng.mjs"
   },
   "dependencies": {

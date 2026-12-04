@@ -727,6 +727,11 @@ its tab goes to the back, as it does when a route changes.
   the mouse's side buttons. A link, search result, palette entry or sidebar link uses `go`, so it adds
   history. `replace` is for a screen that corrects its own route, such as a red link becoming its page.
 
+The wiki keeps the pages its tabs showed and reads one whose link the pointer reached, so a tab
+or a followed link paints its page in the first frame; `src/wiki/pageCache.ts` holds them and is
+cleared when another project opens. The Write area keeps its book's tree loaded from the moment a
+project opens, so its first visit does not start empty.
+
 `src/shell/workspace.ts` saves the layout and places in the app settings, per project id and never
 in the project file, because that would mark it dirty. `Settings.save.reopenLast` turns this off.
 At startup, recovery comes first. If a recovery offer is put off, the app stays on the start screen.
@@ -740,6 +745,7 @@ At startup, recovery comes first. If a recovery offer is put off, the app stays 
 | Rust | `npm run test:rust` |
 | Real app, end to end | `npm run app:debug`, then `npm run e2e` |
 | Real app, Linux e2e | `npm run app:debug`, then `npm run e2e:linux` |
+| Real app, Linux benchmark | `npm run app:debug`, then `npm run e2e:bench`; prefix with `LORECRAFT_EXE=src-tauri/target/release/lorecraft` after `npx tauri build --no-bundle` to compare a release build |
 
 `cargo test` embeds `dist/`, so run `npm run build` once in a fresh checkout first.
 
