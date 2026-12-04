@@ -20,12 +20,16 @@ export function withContents(data: CanvasData, ids: Iterable<string>): Set<strin
 
 export function moveNodes(data: CanvasData, ids: Set<string>, dx: number, dy: number): CanvasData {
   if (!dx && !dy) return data;
-  return {
-    ...data,
-    nodes: data.nodes.map((n) =>
-      ids.has(n.id) ? { ...n, x: Math.round(n.x + dx), y: Math.round(n.y + dy) } : n,
-    ),
-  };
+  let moved = false;
+  const nodes = data.nodes.map((n) => {
+    if (!ids.has(n.id)) return n;
+    const x = Math.round(n.x + dx);
+    const y = Math.round(n.y + dy);
+    if (x === n.x && y === n.y) return n;
+    moved = true;
+    return { ...n, x, y };
+  });
+  return moved ? { ...data, nodes } : data;
 }
 
 export function setPositions(

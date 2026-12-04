@@ -320,6 +320,12 @@ describe("changes", () => {
     expect(data.nodes[0]!.x).toBe(0);
   });
 
+  it("changes nothing when a drag ends where it started", () => {
+    expect(moveNodes(data, new Set(["a"]), 0, 0)).toBe(data);
+    expect(moveNodes(data, new Set(["a"]), 0.4, -0.4)).toBe(data);
+    expect(moveNodes(data, new Set(["a"]), 1, 0)).not.toBe(data);
+  });
+
   it("removes edges with their nodes", () => {
     expect(removeItems(data, new Set(["b"])).edges).toEqual([]);
   });
