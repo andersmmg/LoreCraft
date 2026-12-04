@@ -6,7 +6,7 @@
  */
 
 import type { Node as ProseNode } from "@tiptap/pm/model";
-import { NodeSelection, Selection } from "@tiptap/pm/state";
+import { NodeSelection, Selection, TextSelection } from "@tiptap/pm/state";
 import type { EditorView, NodeView, ViewMutationRecord } from "@tiptap/pm/view";
 import { addColumnAfter, addRowAfter, deleteColumn, deleteRow } from "@tiptap/pm/tables";
 
@@ -19,6 +19,7 @@ import {
   setFigureAttrs,
 } from "./commands";
 import { aiEnabled } from "../../ai/enabled";
+import { beginFigureDrag } from "./drop";
 import { openDescribePopover } from "./describe";
 import { ICONS, type IconName } from "./icons";
 import { editorAt } from "./registry";
@@ -44,6 +45,11 @@ function kindLabels(): Record<string, string> {
 }
 
 const KEY_RESIZE_STEP = 5;
+
+function elementOf(target: EventTarget | null): Element | null {
+  if (!(target instanceof Node)) return null;
+  return target.nodeType === Node.ELEMENT_NODE ? (target as Element) : target.parentElement;
+}
 
 function iconButton(icon: IconName, title: string): HTMLButtonElement {
   const button = document.createElement("button");
@@ -155,6 +161,7 @@ export class FigureView implements NodeView {
     this.resizeHandle.addEventListener("keydown", this.onResizeKey);
 
     this.dom.append(this.contentDOM, toolbar, this.resizeHandle);
+    this.dom.addEventListener("mousedown", this.onMouseDown);
     this.dom.addEventListener("dragstart", this.onDragStart);
     this.sync();
   }
@@ -313,20 +320,61 @@ export class FigureView implements NodeView {
     });
   }
 
+  private readonly onMouseDown = (event: MouseEvent) => {
+    if (!this.view.editable || event.button !== 0) return;
+    const element = elementOf(event.target);
+    if (element?.closest("figcaption, td, th, .figure-resize")) return;
+    this.selectFigure();
+  };
+
   private readonly onDragStart = (event: DragEvent) => {
     if (!this.view.editable) {
       event.preventDefault();
       return;
     }
-    // Text dragged out of the label or a table cell stays an ordinary text drag.
-    const raw = event.target as Node;
-    const element = raw.nodeType === Node.ELEMENT_NODE ? (raw as Element) : raw.parentElement;
-    if (element?.closest("figcaption, td, th")) return;
-    this.selectFigure();
-    if (event.dataTransfer && element?.closest(".figure-grip")) {
-      event.dataTransfer.setDragImage(this.dom, 16, 16);
-    }
+    const element = elementOf(event.target);
+    if (element?.closest("td, th")) return;
+    if (this.dragsSelectedLabel(element)) return;
+    this.beginDrag(event);
   };
+
+  private dragsSelectedLabel(element: Element | null): boolean {
+    if (!element?.closest("figcaption")) return false;
+    const { selection } = this.view.state;
+    return selection instanceof TextSelection && !selection.empty;
+  }
+
+  private beginDrag(event: DragEvent) {
+    const data = event.dataTransfer;
+    if (!data) return;
+    const rect = this.dom.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    beginFigureDrag(this.view, this.getPos());
+
+    const holder = document.createElement("div");
+    holder.className = "figure-drag-image prose";
+    holder.setAttribute("aria-hidden", "true");
+    holder.style.width = `${rect.width}px`;
+    holder.style.left = `${-(rect.width - 1)}px`;
+    const card = this.dom.cloneNode(true) as HTMLElement;
+    card.classList.remove("ProseMirror-selectednode", "is-active");
+    card.style.width = "100%";
+    card.querySelectorAll(".figure-chrome").forEach((element) => element.remove());
+    card.querySelectorAll("img").forEach((image) => (image.loading = "eager"));
+    holder.append(card);
+    document.body.append(holder);
+
+    const within = (value: number, limit: number) =>
+      Math.round(Math.min(Math.max(value, 0), limit));
+    data.setDragImage(
+      holder,
+      within(event.clientX - rect.left, rect.width),
+      within(event.clientY - rect.top, rect.height),
+    );
+    const forget = () => holder.remove();
+    window.addEventListener("dragend", forget, { once: true });
+    setTimeout(forget, 2000);
+  }
 
   private readonly onResizeStart = (event: PointerEvent) => {
     if (event.button !== 0) return;

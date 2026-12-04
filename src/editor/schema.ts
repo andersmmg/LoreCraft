@@ -296,6 +296,7 @@ export function documentExtensions(): Extensions {
   return [
     StarterKit.configure({
       dropcursor: { color: "var(--accent)", width: 2 },
+      trailingNode: { notAfter: ["figure"] },
       paragraph: { HTMLAttributes: AUTO_DIRECTION },
       heading: { levels: [1, 2, 3, 4], HTMLAttributes: AUTO_DIRECTION },
       link: {

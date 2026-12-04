@@ -8,8 +8,25 @@ import type { PluginView } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 
 import { recognizeVideoUrl, singleUrlFrom } from "../../media/urls";
-import { nearestFigurePos } from "./commands";
+import { moveFigure, nearestFigurePos } from "./commands";
 import { addFiles, addVideoLink } from "./uploads";
+
+let figureDrag: { view: EditorView; pos: number } | null = null;
+let listening = false;
+
+export function beginFigureDrag(view: EditorView, pos: number | undefined) {
+  if (pos === undefined) return;
+  figureDrag = { view, pos };
+  if (listening) return;
+  listening = true;
+  window.addEventListener("dragstart", endFigureDrag, true);
+  window.addEventListener("dragend", endFigureDrag, true);
+  window.addEventListener("drop", endFigureDrag);
+}
+
+function endFigureDrag() {
+  figureDrag = null;
+}
 
 /** Whether a drag from outside the app carries something that could become a figure. */
 export function carriesMedia(data: DataTransfer | null): boolean {
@@ -100,6 +117,18 @@ export function dropIndicatorView(view: EditorView): PluginView {
 }
 
 export function handleDrop(view: EditorView, event: DragEvent): boolean {
+  if (figureDrag?.view === view) {
+    const { pos: from } = figureDrag;
+    figureDrag = null;
+    if ((event.dataTransfer?.files.length ?? 0) > 0) view.dragging = null;
+    else {
+      event.preventDefault();
+      const to = positionAtPoint(view, event.clientX, event.clientY);
+      const tr = moveFigure(view.state, from, to);
+      if (tr) view.dispatch(tr.setMeta("uiEvent", "drop").scrollIntoView());
+      return true;
+    }
+  }
   // A figure or text being moved within the editor is ProseMirror's own business.
   if (view.dragging) return false;
   const data = event.dataTransfer;

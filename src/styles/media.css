@@ -14,6 +14,11 @@
 .media-frame img {
   cursor: default;
 }
+.prose .figure:not(.has-table),
+.prose .figure figcaption,
+.prose .figure .media-frame img {
+  -webkit-user-drag: element;
+}
 .ProseMirror[contenteditable="false"] .media-frame img {
   cursor: zoom-in;
 }
@@ -120,6 +125,10 @@
 }
 .ProseMirror[contenteditable="true"] .figure.is-active {
   border-color: var(--border-strong);
+}
+.ProseMirror[contenteditable="true"]:has(.figure.ProseMirror-selectednode)::selection,
+.ProseMirror[contenteditable="true"]:has(.figure.ProseMirror-selectednode) ::selection {
+  background: transparent;
 }
 
 .figure-toolbar {
@@ -290,6 +299,22 @@
 }
 .figure-upload-cancel {
   font-size: inherit;
+}
+
+/* ---- What the cursor carries while a figure is dragged --------------------- */
+.figure-drag-image {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2147483647;
+  min-height: 0;
+  pointer-events: none;
+}
+.figure-drag-image.prose > .figure,
+.figure-drag-image.prose > .figure[data-align] {
+  float: none;
+  width: 100%;
+  margin: 0;
 }
 
 /* ---- Where a drop will land ------------------------------------------------ */

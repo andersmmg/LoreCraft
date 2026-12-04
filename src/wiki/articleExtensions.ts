@@ -32,7 +32,7 @@ function buildDecorations(doc: ProseNode, host: HTMLElement, editing: boolean): 
     decorations.push(
       Decoration.widget(heading, host, {
         key: "wiki-contents",
-        side: -1,
+        side: 1,
         ignoreSelection: true,
         stopEvent: () => true,
       }),

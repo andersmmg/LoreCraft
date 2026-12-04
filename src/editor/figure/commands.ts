@@ -191,6 +191,18 @@ export function deleteFigureTr(tr: Transaction, pos: number): Transaction {
   return node ? tr.delete(pos, pos + node.nodeSize) : tr;
 }
 
+export function moveFigure(state: EditorState, from: number, to: number): Transaction | null {
+  const node = state.doc.nodeAt(from);
+  if (node?.type.name !== "figure") return null;
+  const target = nearestFigurePos(state.doc, to);
+  if (target >= from && target <= from + node.nodeSize) return null;
+  const tr = state.tr.delete(from, from + node.nodeSize);
+  const at = tr.mapping.map(target);
+  tr.insert(at, node);
+  tr.setSelection(NodeSelection.create(tr.doc, at));
+  return tr;
+}
+
 function inCaption(state: EditorState): boolean {
   return state.selection.$from.parent.type.name === "figcaption";
 }

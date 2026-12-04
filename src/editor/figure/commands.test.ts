@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getSchema } from "@tiptap/core";
+import { history, undo } from "@tiptap/pm/history";
 import { DOMParser as PmDOMParser, DOMSerializer, type Node as ProseNode } from "@tiptap/pm/model";
 import {
   EditorState,
@@ -29,6 +30,7 @@ import {
   labelHint,
   leaveCaption,
   MIN_FIGURE_WIDTH,
+  moveFigure,
   nearestFigurePos,
   removeHollowFiguresTr,
   removeLabel,
@@ -254,6 +256,55 @@ describe("createFigure and insertFigureTr", () => {
     expect(JSON.stringify(json)).not.toMatch(/number|Picture 1/);
     expect(describeFigures(json).map((f) => f.name)).toEqual(["Picture 1", "Picture 2"]);
     expect(pmToPlainText(json)).toContain("[Picture 2: Two]");
+  });
+});
+
+describe("moveFigure", () => {
+  const moveTo = (doc: ProseNode, from: number, to: number) => {
+    const state = EditorState.create({ schema, doc });
+    const tr = moveFigure(state, from, to);
+    return tr ? state.apply(tr) : null;
+  };
+
+  it("moves a figure down as one step, keeping it whole", () => {
+    const doc = docOf(para("a"), picture("L"), para("b"));
+    const from = doc.child(0).nodeSize;
+    const after = moveTo(doc, from, doc.content.size)!;
+    expect(types(after.doc)).toEqual(["paragraph", "paragraph", "figure"]);
+    expect(after.doc.lastChild?.eq(doc.child(1))).toBe(true);
+    expect((after.selection as NodeSelection).node.type.name).toBe("figure");
+  });
+
+  it("moves a figure up", () => {
+    const doc = docOf(para("a"), para("b"), picture("L"));
+    const from = doc.child(0).nodeSize + doc.child(1).nodeSize;
+    const after = moveTo(doc, from, 0)!;
+    expect(types(after.doc)).toEqual(["figure", "paragraph", "paragraph"]);
+  });
+
+  it("leaves a figure dropped where it already is alone", () => {
+    const doc = docOf(para("a"), picture("L"), para("b"));
+    const from = doc.child(0).nodeSize;
+    const state = EditorState.create({ schema, doc });
+    expect(moveFigure(state, from, from)).toBeNull();
+    expect(moveFigure(state, from, from + doc.child(1).nodeSize)).toBeNull();
+  });
+
+  it("ignores a position that does not hold a figure", () => {
+    const doc = docOf(para("a"), picture("L"));
+    expect(moveTo(doc, 0, doc.content.size)).toBeNull();
+  });
+
+  it("undoes in one step, back to exactly what was there", () => {
+    const doc = docOf(para("a"), picture("L"), para("b"));
+    const from = doc.child(0).nodeSize;
+    const state = EditorState.create({ schema, doc, plugins: [history()] });
+    const moved = state.apply(moveFigure(state, from, doc.content.size)!);
+    expect(types(moved.doc)).toEqual(["paragraph", "paragraph", "figure"]);
+
+    let undone: Transaction | null = null;
+    expect(undo(moved, (tr) => (undone = tr))).toBe(true);
+    expect(moved.apply(undone!).doc.toJSON()).toEqual(doc.toJSON());
   });
 });
 
