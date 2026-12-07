@@ -8,6 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { Editor } from "@tiptap/react";
 
 import { loadScene, newScene, openScene, openSceneAt, useWrite } from "./store";
+import { useNodePatcher } from "./shared";
 import { nameHighlightForScene, useNameHighlightSync } from "./SceneEditor";
 import { chapterOf, childrenOf, displayTitle, type TreeIndex } from "./tree";
 import { wordsText } from "./WriteStatus";
@@ -51,6 +52,29 @@ function ReadScene({ node, active }: { node: Node; active: boolean }) {
         }}
       />
     </div>
+  );
+}
+
+function ChapterTitle({ id }: { id: string }) {
+  useLocale();
+  const title = useWrite((s) => s.index.byId.get(id)?.title ?? "");
+  const { patch } = useNodePatcher(id);
+  return (
+    <textarea
+      className="read-chapter-title"
+      aria-label={t("Chapter title")}
+      placeholder={t("Untitled chapter")}
+      rows={1}
+      spellCheck
+      value={title}
+      onChange={(e) => patch({ title: e.target.value.replace(/\s*\n\s*/g, " ") })}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          e.currentTarget.blur();
+        }
+      }}
+    />
   );
 }
 
@@ -169,7 +193,7 @@ export function ReadThrough({ nodeId }: { nodeId?: string }) {
   return (
     <div className="write-scroll" ref={scrollerRef}>
       <article className="write-page read-page">
-        <h1 className="read-chapter-title">{displayTitle(chapter)}</h1>
+        <ChapterTitle id={chapter.id} />
         {scenes.length === 0 && (
           <div className="write-empty">
             <p className="muted">{t("This chapter has no scenes yet.")}</p>

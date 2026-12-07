@@ -911,7 +911,18 @@ describe("write", () => {
 
     // Clicking a chapter in the sidebar reads it.
     await row(page, "Chapter 1").click();
-    await page.locator(".read-chapter-title", { hasText: "Chapter 1" }).waitFor();
+    const chapterTitle = page.getByLabel("Chapter title");
+    await waitUntil(
+      async () => (await chapterTitle.inputValue()) === "Chapter 1",
+      5000,
+      "the chapter title",
+    );
+    await chapterTitle.fill("Chapter One");
+    await waitUntil(
+      async () => (await rpc(page, "nodes.get", { id: chapter.id })).title === "Chapter One",
+      5000,
+      "the chapter title to be stored",
+    );
     await page.locator(".read-page").getByText("XSecond scene words.").waitFor();
 
     // A long chapter loads its scenes as they come near, holding space for the rest.
@@ -933,7 +944,11 @@ describe("write", () => {
       );
     }
     await row(page, "Long chapter").click();
-    await page.locator(".read-chapter-title", { hasText: "Long chapter" }).waitFor();
+    await waitUntil(
+      async () => (await page.getByLabel("Chapter title").inputValue()) === "Long chapter",
+      5000,
+      "the next chapter's title",
+    );
     await page.getByText("Start of long scene 1.").waitFor();
     const loadedAtFirst = await page.locator(".read-scene-text").count();
     assert.ok(loadedAtFirst < 12, `only ${loadedAtFirst} of 12 loaded at first`);

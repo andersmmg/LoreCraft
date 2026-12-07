@@ -768,12 +768,25 @@ html.write-drag-refused * {
   padding-bottom: 8em;
 }
 .read-chapter-title {
+  display: block;
+  width: 100%;
+  padding: 0;
+  margin: 0 0 1.25em;
+  border: none;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+  background: transparent;
+  color: var(--text);
   font-family: var(--font-heading);
   font-size: 1.9em;
   font-weight: 400;
   line-height: 1.25;
-  margin-bottom: 1.25em;
   overflow-wrap: anywhere;
+}
+.read-chapter-title::placeholder {
+  color: var(--text-faint);
 }
 .read-scene + .read-scene {
   margin-top: 2.5em;
