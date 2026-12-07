@@ -59,6 +59,8 @@ export const messages = {
     /** What this follows: null starts the chat, and leaving it out follows the version on screen. */
     parentId?: string | null;
   }) => rpc<StoredMessage>("ai.addMessage", input),
+  update: (id: string, content: ContentBlock[]) =>
+    rpc<StoredMessage>("ai.updateMessage", { id, content }),
   /** Removes this message and everything that follows it, for retrying. Other versions stay. */
   removeFrom: (id: string) => rpc<number>("ai.deleteMessagesFrom", { id }),
 };

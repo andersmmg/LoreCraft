@@ -28,6 +28,8 @@ Writing:
 - When you draft text for the book, match the author's voice, tense and point of view.
 - A line like {{KEEP 1: [Figure 2: label]}} in a <selection> marks a picture, video or table sitting in that passage. You cannot edit it. If you rewrite the passage, copy that line exactly, on a line of its own, between the same paragraphs.`;
 
+export const CONTINUE_MESSAGE = `Carry on from where you stopped, as if nothing had interrupted you. Write only the continuation: do not repeat or summarize what you already wrote, and add no preamble.`;
+
 export const REWRITE_SYSTEM = `You edit passages for a novelist in LoreCraft, where they keep a wiki of their invented world beside their manuscript. You are given a passage in a <selection> block and a request. Reply with only the new text of the passage, in Markdown, ready to replace the original. Add no preamble, commentary or quotation marks around it.
 
 ${READING_THE_MATERIAL}

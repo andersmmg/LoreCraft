@@ -17,8 +17,9 @@ use super::types::*;
 pub const PROVIDER: &str = "compat";
 
 /// Messages for a Chat Completions server. Thinking is sent back only inside an active
-/// tool loop, which is where templates use it, and old turns stay small.
-pub fn wire_messages(system: Option<&str>, messages: &[Message]) -> Vec<Value> {
+/// tool loop, which is where templates use it, and old turns stay small. A system message
+/// keeps that role only where the server is known to take one partway through.
+pub fn wire_messages(system: Option<&str>, messages: &[Message], system_role: bool) -> Vec<Value> {
     let mut out = Vec::new();
     if let Some(system) = system.filter(|s| !s.is_empty()) {
         out.push(json!({ "role": "system", "content": system }));
@@ -87,6 +88,16 @@ pub fn wire_messages(system: Option<&str>, messages: &[Message]) -> Vec<Value> {
                     _ => {}
                 }
             }
+            if message.content.iter().any(is_system_text) {
+                if text.is_empty() {
+                    continue;
+                }
+                if system_role && !out.is_empty() {
+                    out.push(json!({ "role": "system", "content": text }));
+                    continue;
+                }
+                text = framed_instruction(&text);
+            }
             if !images.is_empty() {
                 let mut parts = Vec::new();
                 if !text.is_empty() {
@@ -136,7 +147,11 @@ pub fn build(
     body.insert("max_tokens".into(), json!(max_tokens));
     body.insert(
         "messages".into(),
-        Value::Array(wire_messages(request.system.as_deref(), &request.messages)),
+        Value::Array(wire_messages(
+            request.system.as_deref(),
+            &request.messages,
+            profile.is_cloud,
+        )),
     );
     if !request.tools.is_empty() {
         let mut tools = request.tools.clone();
@@ -889,7 +904,7 @@ mod tests {
                 { "type": "text", "text": "from claude", "provider": "anthropic", "raw": { "type": "text", "text": "from claude" } },
             ]},
         ])).unwrap();
-        let wire = wire_messages(Some("sys"), &messages);
+        let wire = wire_messages(Some("sys"), &messages, false);
         assert_eq!(wire[0], json!({ "role": "system", "content": "sys" }));
         assert_eq!(wire[1], json!({ "role": "user", "content": "lore\n\nq1" }));
         assert_eq!(
@@ -925,11 +940,31 @@ mod tests {
         ]))
         .unwrap();
         assert_eq!(
-            wire_messages(None, &messages)[0],
+            wire_messages(None, &messages, false)[0],
             json!({ "role": "user", "content": [
                 { "type": "text", "text": "What is this?" },
                 { "type": "image_url", "image_url": { "url": "data:image/png;base64,AAAA" } },
             ]})
+        );
+    }
+
+    #[test]
+    fn a_cloud_system_message_keeps_its_role_and_a_local_one_stays_a_turn() {
+        let messages: Vec<Message> = serde_json::from_value(json!([
+            { "role": "user", "content": [{ "type": "text", "text": "Hi" }] },
+            { "role": "assistant", "content": [{ "type": "text", "text": "Hello" }] },
+            { "role": "user", "content": [{ "type": "text", "text": "Use short sentences.", "system": true }] },
+        ]))
+        .unwrap();
+        let cloud = wire_messages(None, &messages, true);
+        assert_eq!(
+            cloud[2],
+            json!({ "role": "system", "content": "Use short sentences." })
+        );
+        let local = wire_messages(None, &messages, false);
+        assert_eq!(
+            local[2],
+            json!({ "role": "user", "content": framed_instruction("Use short sentences.") })
         );
     }
 

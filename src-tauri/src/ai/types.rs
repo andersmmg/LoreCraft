@@ -104,6 +104,16 @@ pub fn image_data_url(block: &Value) -> String {
     )
 }
 
+/// A text block the writer sent as a system message: sent where it stands.
+pub fn is_system_text(block: &Value) -> bool {
+    block_type(block) == "text" && block.get("system").and_then(Value::as_bool) == Some(true)
+}
+
+/// The same words for a provider that cannot take a system message at that point.
+pub fn framed_instruction(text: &str) -> String {
+    format!("System instruction from the author, in effect from here on:\n\n{text}")
+}
+
 pub fn has_images(messages: &[Message]) -> bool {
     messages
         .iter()

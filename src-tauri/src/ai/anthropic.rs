@@ -82,8 +82,29 @@ fn effort_for(model: &str, effort: &str) -> Option<String> {
     Some(effort.to_string())
 }
 
-/// Normalized messages to the wire format. `raw` blocks replay byte for byte.
-pub fn wire_messages(messages: &[Message]) -> Vec<Value> {
+/// True if this message puts anything in the request.
+fn delivers(message: &Message) -> bool {
+    message.content.iter().any(|b| match block_type(b) {
+        "text" => !block_str(b, "text").is_empty(),
+        "thinking" | "opaque" => raw_for(b, PROVIDER).is_some(),
+        _ => true,
+    })
+}
+
+/// The API takes a system message after a user turn, and last or before the model's turn.
+fn system_placement(messages: &[Message], index: usize, before: Option<&str>) -> bool {
+    if before != Some("user") {
+        return false;
+    }
+    match messages[index + 1..].iter().find(|m| delivers(m)) {
+        Some(next) => next.role == "assistant",
+        None => true,
+    }
+}
+
+/// Normalized messages to the wire format. `raw` blocks replay byte for byte. A system
+/// message is its own turn where placement allows, and a framed user turn otherwise.
+pub fn wire_messages(messages: &[Message], system_role: bool) -> Vec<Value> {
     // At most four cache breakpoints are allowed per request, so only the newest marked
     // block keeps its marker. Moving a marker does not invalidate thinking blocks.
     let last_marked = messages
@@ -99,8 +120,31 @@ pub fn wire_messages(messages: &[Message]) -> Vec<Value> {
         })
         .last();
 
-    let mut out = Vec::new();
+    let mut out: Vec<Value> = Vec::new();
     for (m, message) in messages.iter().enumerate() {
+        let before = out.last().and_then(|m| m["role"].as_str());
+        if system_role
+            && message.role == "user"
+            && message.content.iter().any(is_system_text)
+            && system_placement(messages, m, before)
+        {
+            let mut content = Vec::new();
+            for (b, block) in message.content.iter().enumerate() {
+                let text = block_str(block, "text");
+                if !is_system_text(block) || text.is_empty() {
+                    continue;
+                }
+                let mut wire = json!({ "type": "text", "text": text });
+                if last_marked == Some((m, b)) {
+                    wire["cache_control"] = json!({ "type": "ephemeral" });
+                }
+                content.push(wire);
+            }
+            if !content.is_empty() {
+                out.push(json!({ "role": "system", "content": content }));
+            }
+            continue;
+        }
         let mut content = Vec::new();
         for (b, block) in message.content.iter().enumerate() {
             let mut wire = match block_type(block) {
@@ -109,9 +153,13 @@ pub fn wire_messages(messages: &[Message]) -> Vec<Value> {
                     if text.is_empty() {
                         continue; // The API refuses empty text blocks.
                     }
-                    match raw_for(block, PROVIDER) {
-                        Some(raw) => raw.clone(),
-                        None => json!({ "type": "text", "text": text }),
+                    if is_system_text(block) {
+                        json!({ "type": "text", "text": framed_instruction(text) })
+                    } else {
+                        match raw_for(block, PROVIDER) {
+                            Some(raw) => raw.clone(),
+                            None => json!({ "type": "text", "text": text }),
+                        }
                     }
                 }
                 // Another provider's thinking cannot be read here, so it is not sent.
@@ -236,7 +284,7 @@ pub fn build(
     }
     body.insert(
         "messages".into(),
-        Value::Array(wire_messages(&request.messages)),
+        Value::Array(wire_messages(&request.messages, profile.is_cloud)),
     );
     if request.auto_cache && first_party {
         body.insert("cache_control".into(), json!({ "type": "ephemeral" }));
@@ -255,6 +303,39 @@ pub fn build(
         headers,
         body: Value::Object(body),
     })
+}
+
+/// Rewrites system turns as framed user turns. True if there were any.
+fn reframe_system_messages(body: &mut Map<String, Value>) -> bool {
+    let Some(messages) = body.get_mut("messages").and_then(Value::as_array_mut) else {
+        return false;
+    };
+    let mut changed = false;
+    for message in messages.iter_mut() {
+        if message["role"] != "system" {
+            continue;
+        }
+        let text = message["content"]
+            .as_array()
+            .map(|blocks| {
+                blocks
+                    .iter()
+                    .filter(|b| block_type(b) == "text")
+                    .map(|b| block_str(b, "text"))
+                    .collect::<Vec<_>>()
+                    .join("\n\n")
+            })
+            .unwrap_or_default();
+        if text.is_empty() {
+            continue;
+        }
+        *message = json!({
+            "role": "user",
+            "content": [{ "type": "text", "text": framed_instruction(&text) }],
+        });
+        changed = true;
+    }
+    changed
 }
 
 /// Removes every thinking block from a request's history. True if there were any.
@@ -280,6 +361,10 @@ pub fn relax(prepared: &mut Prepared, rejection: &Rejection) -> bool {
     let Some(body) = prepared.body.as_object_mut() else {
         return false;
     };
+    // Some models do not take a system message partway through.
+    if rejection.status == 400 && reframe_system_messages(body) {
+        return true;
+    }
     // Thinking is tied to the exact conversation that produced it. If that no longer holds,
     // as when an older chat outlives a change to the app's instructions, the documented
     // recovery is to send the history without thinking. Everything else in it stays.
@@ -1194,7 +1279,7 @@ mod tests {
                 { "type": "toolCall", "id": "call:1/x", "name": "get_page", "input": "not an object", "provider": "openai", "raw": { "type": "function_call" } },
             ]},
             { "role": "user", "content": [{ "type": "toolResult", "toolCallId": "call:1/x", "content": "ok" }] },
-        ])).unwrap());
+        ])).unwrap(), false);
         assert_eq!(
             wire[0]["content"][0]["cache_control"],
             json!({ "type": "ephemeral" })
@@ -1220,6 +1305,85 @@ mod tests {
     }
 
     #[test]
+    fn a_system_message_is_its_own_turn_only_where_the_api_takes_it() {
+        let messages: Vec<Message> = serde_json::from_value(json!([
+            { "role": "user", "content": [{ "type": "text", "text": "Am I clear?" }] },
+            { "role": "user", "content": [{ "type": "text", "text": "Use short sentences.", "system": true }] },
+        ]))
+        .unwrap();
+        let wire = wire_messages(&messages, true);
+        assert_eq!(
+            wire[1],
+            json!({ "role": "system", "content": [{ "type": "text", "text": "Use short sentences." }] })
+        );
+
+        for (wire, role) in [
+            (wire_messages(&messages, false), "user"),
+            (
+                wire_messages(
+                    &serde_json::from_value::<Vec<Message>>(json!([
+                        { "role": "user", "content": [{ "type": "text", "text": "Hi" }] },
+                        { "role": "assistant", "content": [{ "type": "text", "text": "Hello" }] },
+                        { "role": "user", "content": [{ "type": "text", "text": "Use short sentences.", "system": true }] },
+                    ]))
+                    .unwrap(),
+                    true,
+                ),
+                "user",
+            ),
+        ] {
+            let last = wire.last().unwrap();
+            assert_eq!(last["role"], role);
+            assert_eq!(
+                last["content"][0]["text"],
+                framed_instruction("Use short sentences.")
+            );
+        }
+
+        // The first message of a chat cannot be a system one either.
+        let first = wire_messages(
+            &serde_json::from_value::<Vec<Message>>(json!([
+                { "role": "user", "content": [{ "type": "text", "text": "Use short sentences.", "system": true }] },
+            ]))
+            .unwrap(),
+            true,
+        );
+        assert_eq!(first[0]["role"], "user");
+        assert_eq!(
+            first[0]["content"][0]["text"],
+            framed_instruction("Use short sentences.")
+        );
+    }
+
+    #[test]
+    fn a_refused_system_turn_is_sent_as_an_instruction_in_a_user_turn() {
+        let req = request(json!([
+            { "role": "user", "content": [{ "type": "text", "text": "Am I clear?" }] },
+            { "role": "user", "content": [{ "type": "text", "text": "Use short sentences.", "system": true }] },
+        ]));
+        let mut prepared = build(
+            &req,
+            &profile(),
+            "claude-3-5-sonnet-latest",
+            Some("k"),
+            true,
+        )
+        .unwrap();
+        assert_eq!(prepared.body["messages"][1]["role"], "system");
+        let rejection = Rejection {
+            status: 400,
+            message: "messages.1.role: unexpected value".into(),
+            ..Default::default()
+        };
+        assert!(relax(&mut prepared, &rejection));
+        assert_eq!(prepared.body["messages"][1]["role"], "user");
+        assert_eq!(
+            prepared.body["messages"][1]["content"][0]["text"],
+            framed_instruction("Use short sentences.")
+        );
+    }
+
+    #[test]
     fn image_blocks_become_base64_sources() {
         let wire = wire_messages(
             &serde_json::from_value::<Vec<Message>>(json!([
@@ -1229,6 +1393,7 @@ mod tests {
                 ]},
             ]))
             .unwrap(),
+            false,
         );
         assert_eq!(
             wire[0]["content"][0],
@@ -1245,7 +1410,7 @@ mod tests {
             { "role": "user", "content": [{ "type": "text", "text": "old lore", "cache": true }] },
             { "role": "assistant", "content": [{ "type": "text", "text": "a" }] },
             { "role": "user", "content": [{ "type": "text", "text": "new lore", "cache": true }, { "type": "text", "text": "q" }] },
-        ])).unwrap());
+        ])).unwrap(), false);
         assert!(wire[0]["content"][0].get("cache_control").is_none());
         assert!(wire[2]["content"][0].get("cache_control").is_some());
         assert!(wire[2]["content"][1].get("cache_control").is_none());
@@ -1260,6 +1425,7 @@ mod tests {
                 { "role": "user", "content": [{ "type": "text", "text": "again" }] },
             ]))
             .unwrap(),
+            false,
         );
         assert_eq!(wire.len(), 2);
     }

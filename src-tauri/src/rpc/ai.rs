@@ -437,6 +437,34 @@ pub fn handle(engine: &Engine, action: &str, params: Value) -> AppResult<Value> 
             engine.notify("ai");
             ok(message)
         }
+        // Rewrites what one message says, as when the person corrects a reply and the chat
+        // carries on from it. Its place in the conversation doesn't change.
+        "updateMessage" => {
+            #[derive(Deserialize)]
+            #[serde(rename_all = "camelCase")]
+            struct P {
+                id: String,
+                content: Value,
+            }
+            let p: P = parse(params)?;
+            if !p.content.is_array() {
+                return Err(AppError::invalid("Message content must be a list of blocks."));
+            }
+            let message = engine.write(|tx| {
+                let message = get_message(tx, &p.id)?;
+                tx.execute(
+                    "UPDATE ai_messages SET content = ?1 WHERE id = ?2",
+                    params![p.content.to_string(), message.id],
+                )?;
+                tx.execute(
+                    "UPDATE ai_conversations SET updated_at = ?1 WHERE id = ?2",
+                    params![db::now(), message.conversation_id],
+                )?;
+                get_message(tx, &message.id)
+            })?;
+            engine.notify("ai");
+            ok(message)
+        }
         "listMessages" => {
             #[derive(Deserialize)]
             #[serde(rename_all = "camelCase")]
@@ -736,6 +764,47 @@ mod tests {
                 .unwrap()
                 .len(),
             1
+        );
+    }
+
+    #[test]
+    fn a_reply_can_be_rewritten_where_it_stands() {
+        let (engine, _dir) = project();
+        let conv = call(&engine, "ai.createConversation", json!({}));
+        let id = conv["id"].as_str().unwrap();
+        let add = |role: &str, text: &str| {
+            call(
+                &engine,
+                "ai.addMessage",
+                json!({ "conversationId": id, "role": role, "content": [{ "type": "text", "text": text }] }),
+            )
+        };
+        add("user", "one");
+        let reply = add("assistant", "two");
+        let after = add("user", "three");
+        let edited = call(
+            &engine,
+            "ai.updateMessage",
+            json!({ "id": reply["id"], "content": [{ "type": "text", "text": "two, corrected" }] }),
+        );
+        assert_eq!(edited["content"][0]["text"], "two, corrected");
+        assert_eq!(edited["parentId"], reply["parentId"], "its place stays");
+        let left = call(&engine, "ai.listMessages", json!({ "conversationId": id }));
+        assert_eq!(left.as_array().unwrap().len(), 3);
+        assert_eq!(left[1]["content"][0]["text"], "two, corrected");
+        assert_eq!(
+            left[2]["id"], after["id"],
+            "what followed it still follows it"
+        );
+        assert_eq!(
+            dispatch(
+                &engine,
+                "ai.updateMessage",
+                json!({ "id": reply["id"], "content": {} })
+            )
+            .unwrap_err()
+            .code,
+            "INVALID"
         );
     }
 

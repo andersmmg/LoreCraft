@@ -163,6 +163,7 @@ export function StoryLimit({
 export function ContextView() {
   useLocale();
   const draft = usePane((s) => s.draft);
+  const asSystem = usePane((s) => s.asSystem);
   const chips = usePane((s) => s.chips);
   const messages = usePane((s) => s.messages);
   const conversation = usePane((s) => s.conversation);
@@ -191,7 +192,7 @@ export function ContextView() {
   useEffect(() => {
     const timer = window.setTimeout(load, 200);
     return () => window.clearTimeout(timer);
-  }, [load, draft, chips, messages, settings]);
+  }, [load, draft, asSystem, chips, messages, settings]);
 
   if (problem)
     return (
@@ -222,6 +223,10 @@ export function ContextView() {
     (block): block is TextBlock => block.type === "text" && isCharacterReminder(block),
   );
   const openSource = activeEditor()?.source;
+  const compacted = turn.historyCompacted;
+  const covered = compacted
+    ? messages.findIndex((message) => message.id === compacted.throughId) + 1
+    : 0;
 
   return (
     <div className="ai-context" data-testid="ai-context" aria-busy={loading}>
@@ -287,6 +292,33 @@ export function ContextView() {
           {warning}
         </div>
       ))}
+      {turn.historyCompacted && (
+        <div className="ai-context-item" data-testid="ai-history-compacted">
+          <div className="ai-context-line">
+            <span className="ai-context-title truncate">
+              {t("The earlier part of this chat, summarized")}
+            </span>
+            <span className="faint small ai-context-tokens">
+              {tokenCount(turn.historyCompacted.tokens)}
+            </span>
+          </div>
+          <div className="faint small">
+            {t("The oldest messages are sent as this summary, to make sure longer chats fit.")}
+          </div>
+          {covered > 0 && (
+            <div className="faint small" data-testid="ai-history-compacted-reach">
+              {t("It covers the first {count} of {total} messages.", {
+                count: formatNumber(covered),
+                total: formatNumber(messages.length),
+              })}
+            </div>
+          )}
+          <details className="ai-context-text">
+            <summary>{t("Show the text")}</summary>
+            <pre>{turn.historyCompacted.text}</pre>
+          </details>
+        </div>
+      )}
       {turn.historyTrimmed && (
         <div className="ai-note">
           {t("The oldest parts of this chat no longer fit, so they are left out.")}

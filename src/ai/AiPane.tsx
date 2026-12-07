@@ -354,6 +354,10 @@ function AssistantMessage({
 }) {
   useLocale();
   const regenerate = usePane((s) => s.regenerate);
+  const continueTurn = usePane((s) => s.continueTurn);
+  const isLast = usePane((s) => s.messages[s.messages.length - 1]?.id === message.id);
+  const startEditReply = usePane((s) => s.startEditReply);
+  const editingThis = usePane((s) => s.editing?.id === message.id);
   const busy = usePane((s) => s.busy);
   const blocks = useMemo(() => mergeAdjacentText(message.content), [message.content]);
   const text = blocks.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("\n\n");
@@ -363,6 +367,7 @@ function AssistantMessage({
   const note = status ? statusNote(status.stopReason, status) : null;
   const usage = usageLine(message);
   const character = useChatCharacter();
+  if (editingThis) return <MessageEditor />;
   return (
     <div className="ai-message ai-message-assistant" data-testid="ai-assistant">
       {character && text && <CharacterSpeaker character={character} />}
@@ -398,9 +403,31 @@ function AssistantMessage({
             {usage}
           </span>
         )}
+        {text && (
+          <button
+            type="button"
+            className="link-button small"
+            disabled={busy}
+            title={t("Change this reply.")}
+            onClick={() => startEditReply(message.id)}
+          >
+            {t("Edit")}
+          </button>
+        )}
         {turnEnd && (
           <>
             <VersionArrows message={turnEnd.head} label={t("Versions of this reply")} />
+            {isLast && text && (
+              <button
+                type="button"
+                className="link-button small"
+                disabled={busy}
+                title={t("Tell the model to carry on.")}
+                onClick={() => void continueTurn(message.id)}
+              >
+                {t("Continue")}
+              </button>
+            )}
             <button
               type="button"
               className="link-button small"
@@ -417,29 +444,39 @@ function AssistantMessage({
   );
 }
 
-/** Changes a message of the writer's in place. Ctrl+Enter saves and runs it, Escape cancels. */
+/**
+ * Changes a message in place: one of the writer's, which then runs again, or a reply, which
+ * the chat will continue from on the next message.
+ * Ctrl+Enter saves, Escape cancels.
+ */
 function MessageEditor() {
   useLocale();
   const editing = usePane((s) => s.editing);
   const setEditText = usePane((s) => s.setEditText);
   const saveEdit = usePane((s) => s.saveEdit);
+  const saveReplyEdit = usePane((s) => s.saveReplyEdit);
   const cancelEdit = usePane((s) => s.cancelEdit);
   const busy = usePane((s) => s.busy);
   if (!editing) return null;
+  const reply = !!editing.reply;
   const canSave = !busy && editing.text.trim().length > 0;
+  const save = () => (reply ? saveReplyEdit() : saveEdit());
   return (
-    <div className="ai-message ai-message-user is-editing" data-testid="ai-user-editing">
+    <div
+      className={`ai-message ${reply ? "ai-message-assistant" : "ai-message-user"} is-editing`}
+      data-testid={reply ? "ai-reply-editing" : "ai-user-editing"}
+    >
       <textarea
         className="textarea ai-edit-input"
         rows={3}
-        aria-label={t("Edit your message")}
+        aria-label={reply ? t("Edit this reply") : t("Edit your message")}
         autoFocus
         value={editing.text}
         onChange={(e) => setEditText(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
             e.preventDefault();
-            if (canSave) void saveEdit();
+            if (canSave) void save();
           } else if (e.key === "Escape") {
             e.preventDefault();
             e.stopPropagation();
@@ -448,7 +485,11 @@ function MessageEditor() {
         }}
       />
       <div className="ai-edit-actions">
-        <span className="faint small">{t("Later replies are kept as an earlier version.")}</span>
+        <span className="faint small">
+          {reply
+            ? t("The chat carries on as if this is what the model sent.")
+            : t("Later replies are kept as an earlier version.")}
+        </span>
         <button type="button" className="btn btn-sm" onClick={cancelEdit}>
           {t("Cancel")}
         </button>
@@ -457,9 +498,9 @@ function MessageEditor() {
           className="btn btn-sm btn-primary"
           disabled={!canSave}
           title="Ctrl+Enter"
-          onClick={() => void saveEdit()}
+          onClick={() => void save()}
         >
-          {t("Save & run")}
+          {reply ? t("Save") : t("Save & run")}
         </button>
       </div>
     </div>
@@ -485,11 +526,20 @@ function UserMessage({ message, editable }: { message: StoredMessage; editable: 
   const labels = message.content.flatMap((b) =>
     b.type === "text" && b.hidden && b.label ? [b.label] : [],
   );
+  const system = message.content.some((b) => b.type === "text" && b.system);
   if (shown.length === 0 && labels.length === 0) return null;
   return (
-    <div className="ai-message ai-message-user" data-testid="ai-user">
-      {labels.length > 0 && (
+    <div
+      className={`ai-message ai-message-user${system ? " is-system" : ""}`}
+      data-testid="ai-user"
+    >
+      {(system || labels.length > 0) && (
         <div className="ai-sent-chips">
+          {system && (
+            <span className="ai-sent-chip" data-testid="ai-system-message">
+              {t("System message")}
+            </span>
+          )}
           {labels.map((label, index) => (
             <span key={index} className="ai-sent-chip">
               {label}
@@ -836,6 +886,8 @@ function Composer() {
   const stop = usePane((s) => s.stop);
   const busy = usePane((s) => s.busy);
   const startEdit = usePane((s) => s.startEdit);
+  const asSystem = usePane((s) => s.asSystem);
+  const setAsSystem = usePane((s) => s.setAsSystem);
   const profile = usePaneProfile();
   const character = useChatCharacter();
   const canSend = !busy && (draft.trim().length > 0 || chips.length > 0);
@@ -899,6 +951,23 @@ function Composer() {
             ? t("Sent to {provider}", { provider: providerLabel(profile) })
             : t("Stays on this computer")}
         </span>
+        <label
+          className="ai-system-toggle faint small"
+          title={
+            chips.length > 0
+              ? t("Remove the selections to send a system message.")
+              : t("Sent here as an instruction.")
+          }
+        >
+          <input
+            type="checkbox"
+            checked={asSystem}
+            disabled={busy || chips.length > 0}
+            onChange={(e) => setAsSystem(e.target.checked)}
+            data-testid="ai-send-system"
+          />
+          {t("System message")}
+        </label>
         <span className="ai-ask-spacer" />
         {busy ? (
           <button type="button" className="btn btn-sm" onClick={stop}>

@@ -19,8 +19,9 @@ use super::types::*;
 pub const PROVIDER: &str = "openai";
 
 /// Normalized messages to Responses input items. `model` decides whether stored items
-/// can replay: reasoning belongs to the model that wrote it.
-pub fn wire_input(messages: &[Message], model: &str) -> Vec<Value> {
+/// can replay: reasoning belongs to the model that wrote it. A system message keeps that
+/// role where it's asked for, and is framed as a user turn otherwise.
+pub fn wire_input(messages: &[Message], model: &str, system_role: bool) -> Vec<Value> {
     let mut out = Vec::new();
     for message in messages {
         let mut user_parts: Vec<Value> = Vec::new();
@@ -44,8 +45,17 @@ pub fn wire_input(messages: &[Message], model: &str) -> Vec<Value> {
                             Some(raw) => raw.clone(),
                             None => json!({ "role": "assistant", "content": text }),
                         });
+                    } else if is_system_text(block) && system_role && !out.is_empty() {
+                        flush_user(&mut user_parts, &mut out);
+                        out.push(json!({
+                            "role": "system",
+                            "content": [{ "type": "input_text", "text": text }],
+                        }));
                     } else {
-                        user_parts.push(json!({ "type": "input_text", "text": text }));
+                        user_parts.push(json!({
+                            "type": "input_text",
+                            "text": if is_system_text(block) { framed_instruction(text) } else { text.to_string() },
+                        }));
                     }
                 }
                 "thinking" | "opaque" => {
@@ -103,7 +113,7 @@ pub fn build(
     }
     body.insert(
         "input".into(),
-        Value::Array(wire_input(&request.messages, model)),
+        Value::Array(wire_input(&request.messages, model, profile.is_cloud)),
     );
     body.insert("max_output_tokens".into(), json!(max_tokens));
 
@@ -165,12 +175,50 @@ pub fn build(
     })
 }
 
+/// Rewrites system items as framed user items. True if there were any.
+fn reframe_system_input(body: &mut Map<String, Value>) -> bool {
+    let Some(input) = body.get_mut("input").and_then(Value::as_array_mut) else {
+        return false;
+    };
+    let mut changed = false;
+    for item in input.iter_mut() {
+        if item["role"] != "system" {
+            continue;
+        }
+        let text = item["content"]
+            .as_array()
+            .map(|parts| {
+                parts
+                    .iter()
+                    .filter(|p| block_str(p, "type") == "input_text")
+                    .map(|p| block_str(p, "text"))
+                    .collect::<Vec<_>>()
+                    .join("\n\n")
+            })
+            .unwrap_or_default();
+        if text.is_empty() {
+            continue;
+        }
+        *item = json!({
+            "role": "user",
+            "content": [{ "type": "input_text", "text": framed_instruction(&text) }],
+        });
+        changed = true;
+    }
+    changed
+}
+
 /// Not every model takes every field. For example, summaries can require a verified
 /// organization, and models without reasoning refuse the `reasoning` object.
 pub fn relax(prepared: &mut Prepared, rejection: &Rejection) -> bool {
     let Some(body) = prepared.body.as_object_mut() else {
         return false;
     };
+    // Some models do not take a system message partway through. The same words in a user
+    // turn read as an instruction everywhere.
+    if rejection.status == 400 && reframe_system_input(body) {
+        return true;
+    }
     let message = rejection.message.to_ascii_lowercase();
     let param = rejection.param.as_str();
     let mentions = |name: &str| param == name || message.contains(name);
@@ -824,7 +872,7 @@ mod tests {
             ]},
         ])).unwrap();
 
-        let same = wire_input(&messages, "gpt-6-astra");
+        let same = wire_input(&messages, "gpt-6-astra", true);
         assert_eq!(same[1], reasoning);
         assert_eq!(same[2], message);
         assert_eq!(same[3], call);
@@ -838,7 +886,7 @@ mod tests {
         );
 
         // A different model cannot read the reasoning, and the ids tie items to it.
-        let other = wire_input(&messages, "gpt-6.1-sol");
+        let other = wire_input(&messages, "gpt-6.1-sol", true);
         assert_eq!(other[1], json!({ "role": "assistant", "content": "Hi" }));
         assert_eq!(
             other[2],
@@ -857,13 +905,41 @@ mod tests {
                 { "type": "toolCall", "id": "toolu_1", "name": "get_page", "input": { "title": "A" }, "provider": "anthropic", "raw": { "type": "tool_use" } },
             ]},
         ])).unwrap();
-        let wire = wire_input(&messages, "gpt-6-astra");
+        let wire = wire_input(&messages, "gpt-6-astra", true);
         assert_eq!(
             wire,
             vec![
                 json!({ "role": "assistant", "content": "Hello" }),
                 json!({ "type": "function_call", "call_id": "toolu_1", "name": "get_page", "arguments": "{\"title\":\"A\"}" }),
             ]
+        );
+    }
+
+    #[test]
+    fn a_system_message_keeps_its_role_before_more_input() {
+        let messages: Vec<Message> = serde_json::from_value(json!([
+            { "role": "user", "content": [{ "type": "text", "text": "Hi" }] },
+            { "role": "assistant", "content": [{ "type": "text", "text": "Hello" }] },
+            { "role": "user", "content": [{ "type": "text", "text": "Use short sentences.", "system": true }] },
+        ]))
+        .unwrap();
+        assert_eq!(
+            wire_input(&messages, "gpt-6-astra", true)[2],
+            json!({ "role": "system", "content": [{ "type": "input_text", "text": "Use short sentences." }] })
+        );
+        assert_eq!(
+            wire_input(&messages, "gpt-6-astra", false)[2],
+            json!({ "role": "user", "content": [{ "type": "input_text", "text": framed_instruction("Use short sentences.") }] })
+        );
+
+        // The first thing sent cannot be a system item.
+        let first: Vec<Message> = serde_json::from_value(json!([
+            { "role": "user", "content": [{ "type": "text", "text": "Use short sentences.", "system": true }] },
+        ]))
+        .unwrap();
+        assert_eq!(
+            wire_input(&first, "gpt-6-astra", true)[0],
+            json!({ "role": "user", "content": [{ "type": "input_text", "text": framed_instruction("Use short sentences.") }] })
         );
     }
 
@@ -877,7 +953,7 @@ mod tests {
         ]))
         .unwrap();
         assert_eq!(
-            wire_input(&messages, "gpt-6-astra")[0],
+            wire_input(&messages, "gpt-6-astra", true)[0],
             json!({ "role": "user", "content": [
                 { "type": "input_text", "text": "What is this?" },
                 { "type": "input_image", "image_url": "data:image/png;base64,AAAA", "detail": "auto" },

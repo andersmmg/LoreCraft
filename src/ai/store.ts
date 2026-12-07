@@ -47,11 +47,11 @@ import {
   spoilerLimit,
   type AssembledContext,
 } from "./context";
-import { prepareHistory } from "./history";
+import { composeHistory, type ComposedHistory } from "./compaction";
 import { canSendTo, historyForProfile, isSourceLocalOnly } from "./limits/localOnly";
 import { nextMaxTokens } from "./limits";
 import { runToolLoop } from "./loop";
-import { CHAT_SYSTEM, expandTemplate, usesVariable } from "./prompts";
+import { CHAT_SYSTEM, CONTINUE_MESSAGE, expandTemplate, usesVariable } from "./prompts";
 import { LORE_TOOLS } from "./tools";
 import { activePath, stepVersion } from "./versions";
 import {
@@ -63,6 +63,7 @@ import {
 } from "./companions/persona";
 import type {
   AiMessage,
+  Compaction,
   ContentBlock,
   ConversationSettings,
   StoredConversation,
@@ -128,11 +129,13 @@ interface PaneStore {
   messages: StoredMessage[];
   /** Every message of the open chat, in all its versions, oldest first. */
   tree: StoredMessage[];
-  /** A message of the writer's being changed in place. */
-  editing: { id: string; text: string } | null;
+  /** A message being changed in place: one of the writer's, or a reply. */
+  editing: { id: string; text: string; reply?: boolean } | null;
   live: LiveTurn | null;
   /** What is being typed. Never lost to a failed request. */
   draft: string;
+  /** The next message is instructions for the model. */
+  asSystem: boolean;
   chips: SelectionChip[];
   /** Selections the last message was about, for "Replace selection". */
   lastChips: SelectionChip[];
@@ -145,6 +148,7 @@ interface PaneStore {
   settings: () => ConversationSettings;
   setView: (view: PaneView) => void;
   setDraft: (draft: string) => void;
+  setAsSystem: (asSystem: boolean) => void;
   refreshList: () => Promise<void>;
   newChat: () => void;
   openConversation: (id: string) => Promise<void>;
@@ -161,8 +165,14 @@ interface PaneStore {
   cancelEdit: () => void;
   /** Replaces the message being edited and runs the chat again from there. What followed it stays, as an earlier version. */
   saveEdit: () => Promise<void>;
+  /** Starts changing a reply's words. The chat then carries on from them. */
+  startEditReply: (messageId: string) => void;
+  /** Replaces a reply's words. */
+  saveReplyEdit: () => Promise<void>;
   /** Asks again for the reply to this message of the writer's. The old reply stays, as an earlier version. */
   regenerate: (userMessageId: string) => Promise<void>;
+  /** Has the newest reply carry on from where it stopped. */
+  continueTurn: (assistantMessageId: string) => Promise<void>;
   /** Shows the version `delta` steps from this message's. */
   showVersion: (messageId: string, delta: number) => Promise<void>;
   clearError: () => void;
@@ -231,6 +241,24 @@ export function shownText(message: Pick<StoredMessage, "content">): string {
     .join("\n\n");
 }
 
+/** A reply's words replaced, with its thinking, tool calls and cost left where they were. */
+function withReplyText(content: ContentBlock[], text: string): ContentBlock[] {
+  const out: ContentBlock[] = [];
+  let placed = false;
+  for (const block of content) {
+    if (block.type !== "text" || block.hidden) {
+      out.push(block);
+      continue;
+    }
+    if (!placed) {
+      out.push({ type: "text", text });
+      placed = true;
+    }
+  }
+  if (!placed) out.push({ type: "text", text });
+  return out;
+}
+
 export function paneProfile(settings: ConversationSettings): AiProfile {
   return profileForTask("chat", settings.profileId);
 }
@@ -274,6 +302,8 @@ export interface PreparedTurn {
   history: AiMessage[];
   historyTokens: number;
   historyTrimmed: boolean;
+  /** A summary of the oldest turns, sent in their place. Null for a chat that still fits. */
+  historyCompacted: Compaction | null;
   /** Messages kept back, because they held local-only material. */
   historyWithheld: number;
   context: AssembledContext;
@@ -300,15 +330,54 @@ async function prepareTurn(
   chips: SelectionChip[],
   settings: ConversationSettings,
   stored: StoredMessage[],
+  options: { compact?: boolean; asSystem?: boolean } = {},
 ): Promise<PreparedTurn> {
   const profile = paneProfile(settings);
   const budget = contextBudget(profile);
   const { system, tools } = roleOf(settings);
   const systemTokens = estimateTokens(system);
   const toolTokens = estimateTokens(JSON.stringify(tools));
-  // History gets at most six tenths, so a long chat still leaves room for lore.
+  // History gets at most six tenths, so a long chat still leaves room for lore. Past that,
+  // its oldest turns become one summary instead of being lost.
   const allowed = historyForProfile(stored, profile, allProfiles());
-  const history = prepareHistory(allowed.messages, Math.floor(budget * 0.6));
+  const history = await composeHistory(allowed.messages, Math.floor(budget * 0.6), {
+    profile,
+    previous: settings.compacted,
+    compact: options.compact ?? false,
+  });
+
+  // A system message is instructions, sent as a system message where possible.
+  if (options.asSystem) {
+    const reserved = systemTokens + toolTokens + history.tokens + estimateTokens(text);
+    return {
+      profile,
+      history: history.messages,
+      historyTokens: history.tokens,
+      historyTrimmed: history.trimmed,
+      historyCompacted: history.compaction,
+      historyWithheld: allowed.withheld,
+      context: {
+        items: [],
+        languageBlock: "",
+        styleBlock: "",
+        loreBlock: "",
+        documentBlock: "",
+        selectionBlocks: [],
+        addedTokens: 0,
+        budgetTokens: budget,
+        reservedTokens: reserved,
+        warnings: [],
+        limit: null,
+      },
+      text,
+      blocks: [{ type: "text", text, system: true }],
+      system,
+      tools,
+      systemTokens,
+      toolTokens,
+      totalTokens: reserved,
+    };
+  }
 
   // A character chat is about the character, whatever happens to be open. Their page takes
   // the place of the open document, so the lore gathered is what is around them.
@@ -370,6 +439,7 @@ async function prepareTurn(
     history: history.messages,
     historyTokens: history.tokens,
     historyTrimmed: history.trimmed,
+    historyCompacted: history.compaction,
     historyWithheld: allowed.withheld,
     context,
     text,
@@ -408,7 +478,10 @@ export const usePane = create<PaneStore>((set, get) => {
    * profile may not see it. The profile may have changed since, and what it must not see
    * cannot be asked again here.
    */
-  const rerunHistory = (kept: StoredMessage[], profile: AiProfile): AiMessage[] | null => {
+  const rerunHistory = async (
+    kept: StoredMessage[],
+    profile: AiProfile,
+  ): Promise<ComposedHistory | null> => {
     const allowed = historyForProfile(kept, profile, allProfiles());
     if (allowed.withheld >= kept.length) {
       set({
@@ -425,7 +498,25 @@ export const usePane = create<PaneStore>((set, get) => {
       return null;
     }
     const budget = contextBudget(profile);
-    return prepareHistory(allowed.messages, Math.floor(budget * 0.8)).messages;
+    return composeHistory(allowed.messages, Math.floor(budget * 0.8), {
+      profile,
+      previous: get().settings().compacted,
+      compact: true,
+    });
+  };
+
+  /** Keeps a summary of the chat's oldest turns with the conversation, once it's been made. */
+  const keepCompaction = async (
+    conversation: StoredConversation,
+    compaction: Compaction | null,
+  ) => {
+    if (!compaction) return;
+    const open = get().conversation;
+    const latest = open?.id === conversation.id ? open : conversation;
+    if (latest.context.compacted?.throughId === compaction.throughId) return;
+    const context = { ...latest.context, compacted: compaction };
+    if (open?.id === conversation.id) set({ conversation: { ...open, context } });
+    await api.conversations.update(conversation.id, { context }).catch(() => {});
   };
 
   /** Shows the version that ends at `leafId` again, and remembers that. */
@@ -705,6 +796,7 @@ export const usePane = create<PaneStore>((set, get) => {
     editing: null,
     live: null,
     draft: "",
+    asSystem: false,
     chips: [],
     lastChips: [],
     busy: false,
@@ -715,6 +807,7 @@ export const usePane = create<PaneStore>((set, get) => {
     settings: () => get().conversation?.context ?? get().pendingSettings,
     setView: (view) => set({ view }),
     setDraft: (draft) => set({ draft }),
+    setAsSystem: (asSystem) => set({ asSystem }),
     clearError: () => set({ error: null }),
 
     refreshList: async () => {
@@ -732,6 +825,7 @@ export const usePane = create<PaneStore>((set, get) => {
         error: null,
         view: "chat",
         pendingSettings: {},
+        asSystem: false,
         lastChips: [],
       });
     },
@@ -807,19 +901,27 @@ export const usePane = create<PaneStore>((set, get) => {
     },
 
     previewContext: () => {
-      const { draft, chips, messages } = get();
-      return prepareTurn(draft.trim(), chips, get().settings(), messages);
+      const { draft, chips, messages, asSystem } = get();
+      return prepareTurn(draft.trim(), chips, get().settings(), messages, { asSystem });
     },
 
     send: async () => {
-      const { draft, chips, busy, messages } = get();
+      const { draft, chips, busy, messages, asSystem } = get();
       if (busy) return;
       const text = draft.trim();
       if (!text && chips.length === 0) return;
       rerun = null;
-      set({ busy: true, draft: "", chips: [], lastChips: chips, error: null, editing: null });
+      set({
+        busy: true,
+        draft: "",
+        chips: [],
+        lastChips: chips,
+        error: null,
+        editing: null,
+        asSystem: false,
+      });
 
-      const restoreDraft = () => set({ draft, chips, lastChips: [] });
+      const restoreDraft = () => set({ draft, chips, lastChips: [], asSystem });
       try {
         let conversation = get().conversation;
         if (!conversation) {
@@ -830,7 +932,11 @@ export const usePane = create<PaneStore>((set, get) => {
           conversation = await api.conversations.create(title, pending);
           set({ conversation, messages: [], tree: [], pendingSettings: {} });
         }
-        const turn = await prepareTurn(text, chips, conversation.context, messages);
+        const turn = await prepareTurn(text, chips, conversation.context, messages, {
+          compact: true,
+          asSystem,
+        });
+        await keepCompaction(conversation, turn.historyCompacted);
         const parentId = messages.length > 0 ? messages[messages.length - 1]!.id : null;
         const stored = await remember(conversation.id, parentId, {
           role: "user",
@@ -908,8 +1014,9 @@ export const usePane = create<PaneStore>((set, get) => {
       const after = messages[last + 1];
       const kept = messages.slice(0, last + 1);
       const profile = paneProfile(conversation.context);
-      const history = rerunHistory(kept, profile);
+      const history = await rerunHistory(kept, profile);
       if (!history) return;
+      await keepCompaction(conversation, history.compaction);
       if (after) {
         await api.messages.removeFrom(after.id);
         const { tree } = await api.conversations
@@ -918,7 +1025,7 @@ export const usePane = create<PaneStore>((set, get) => {
         set({ tree });
       }
       set({ messages: kept });
-      await runTurn(conversation, profile, history, {
+      await runTurn(conversation, profile, history.messages, {
         parentId: kept[last]!.id,
         maxTokens: options.maxTokens,
       });
@@ -927,8 +1034,17 @@ export const usePane = create<PaneStore>((set, get) => {
     startEdit: (messageId) => {
       if (get().busy) return;
       const message = get().messages.find((m) => m.id === messageId);
-      if (!message || !isWithWords(message)) return;
+      if (!message || !isWithWords(message) || !shownText(message).trim()) return;
       set({ editing: { id: messageId, text: shownText(message) } });
+    },
+
+    startEditReply: (messageId) => {
+      if (get().busy) return;
+      const message = get().messages.find((m) => m.id === messageId);
+      if (message?.role !== "assistant") return;
+      const text = shownText(message);
+      if (!text.trim()) return;
+      set({ editing: { id: messageId, text, reply: true } });
     },
 
     setEditText: (text) => set((s) => (s.editing ? { editing: { ...s.editing, text } } : {})),
@@ -955,7 +1071,12 @@ export const usePane = create<PaneStore>((set, get) => {
       };
       try {
         // Asked like a new message: lore and the open document are gathered again for it.
-        const turn = await prepareTurn(text, [], conversation.context, before);
+        const asSystem = messages[index]!.content.some((b) => b.type === "text" && b.system);
+        const turn = await prepareTurn(text, [], conversation.context, before, {
+          compact: true,
+          asSystem,
+        });
+        await keepCompaction(conversation, turn.historyCompacted);
         const stored = await remember(conversation.id, parentId, {
           role: "user",
           content: turn.blocks,
@@ -988,6 +1109,23 @@ export const usePane = create<PaneStore>((set, get) => {
       }
     },
 
+    saveReplyEdit: async () => {
+      const { editing, busy } = get();
+      if (!editing?.reply || busy) return;
+      const text = editing.text.trim();
+      const message = get().messages.find((m) => m.id === editing.id);
+      if (message?.role !== "assistant" || !text) return;
+      set({ editing: null, error: null });
+      try {
+        const updated = await api.messages.update(message.id, withReplyText(message.content, text));
+        const swap = (m: StoredMessage) => (m.id === updated.id ? updated : m);
+        set((s) => ({ tree: s.tree.map(swap), messages: s.messages.map(swap) }));
+      } catch (e) {
+        toast(errorMessage(e), "error");
+        set({ editing });
+      }
+    },
+
     regenerate: async (userMessageId) => {
       const { busy, conversation, messages } = get();
       if (busy || !conversation) return;
@@ -998,10 +1136,11 @@ export const usePane = create<PaneStore>((set, get) => {
       const kept = messages.slice(0, index + 1);
       const oldLeaf = messages[messages.length - 1]!.id;
       const profile = paneProfile(conversation.context);
-      const history = rerunHistory(kept, profile);
+      const history = await rerunHistory(kept, profile);
       if (!history) return;
+      await keepCompaction(conversation, history.compaction);
       set({ messages: kept });
-      await runTurn(conversation, profile, history, {
+      await runTurn(conversation, profile, history.messages, {
         parentId: userMessageId,
         onFailureBeforeOutput: async () => {
           await showLeaf(conversation.id, oldLeaf);
@@ -1012,6 +1151,36 @@ export const usePane = create<PaneStore>((set, get) => {
       const end = get().messages[get().messages.length - 1];
       if (get().conversation?.id === conversation.id && end?.id === userMessageId)
         await showLeaf(conversation.id, oldLeaf);
+    },
+
+    continueTurn: async (assistantMessageId) => {
+      const { busy, conversation, messages } = get();
+      if (busy || !conversation) return;
+      const index = messages.findIndex((m) => m.id === assistantMessageId);
+      const reply = messages[index];
+      if (reply?.role !== "assistant" || index !== messages.length - 1) return;
+      if (!shownText(reply).trim()) return;
+      rerun = null;
+      set({ error: null, editing: null });
+      const profile = paneProfile(conversation.context);
+      const history = await rerunHistory(messages, profile);
+      if (!history) return;
+      await keepCompaction(conversation, history.compaction);
+      const content: ContentBlock[] = [
+        { type: "text", text: CONTINUE_MESSAGE, hidden: true, system: true },
+      ];
+      const stored = await remember(conversation.id, reply.id, { role: "user", content });
+      await runTurn(conversation, profile, [...history.messages, { role: "user", content }], {
+        parentId: stored.id,
+        onFailureBeforeOutput: async () => {
+          await api.messages.removeFrom(stored.id).catch(() => {});
+          set((s) => ({
+            messages: s.messages.filter((m) => m.id !== stored.id),
+            tree: s.tree.filter((m) => m.id !== stored.id),
+          }));
+          rerun = () => get().continueTurn(assistantMessageId);
+        },
+      });
     },
 
     showVersion: async (messageId, delta) => {
@@ -1035,6 +1204,7 @@ export const usePane = create<PaneStore>((set, get) => {
         editing: null,
         live: null,
         draft: "",
+        asSystem: false,
         chips: [],
         lastChips: [],
         busy: false,

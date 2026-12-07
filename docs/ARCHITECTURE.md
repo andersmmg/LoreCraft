@@ -473,11 +473,29 @@ under `src/ai/`.
 - Conversation history is append-only. Thinking blocks are tied to everything before them,
   so `system`, tools and earlier messages stay byte-identical: lore goes in user messages,
   never in `system`. Each block keeps its provider's `raw` form for replay to that provider,
-  and another provider gets the normalized fields instead.
+  and another provider gets the normalized fields instead. A message the writer sends as a
+  system message is not added to `system`, which would restart the cached prefix on every
+  one. It is sent where it stands with the `system` role, so the provider gives it that
+  authority without moving anything. Every provider has a fallback for where that is not
+  allowed: a local server, the first message of a chat, or (on Anthropic) anything but a
+  system message straight after a user turn is sent as a user turn that says it is a system
+  instruction. That keeps it where the chat had got to, though a later compaction can fold
+  it into the summary like any other turn.
+- A chat that outgrows its budget is compacted rather than cut: `src/ai/compaction.ts`
+  replaces the oldest whole turns with one summary of them, made by the chat's own model and
+  kept in `context.compacted` on the conversation, so it is made once and reused. A drop too
+  long for one request is summarized in stages, each folding more into the same note, and a
+  stage that fails keeps the notes made before it. It is made only when a message is about to
+  be sent, never for the context preview, and falls back to leaving the oldest turns out when
+  it cannot be made. A summary made from local-only material carries `localOnly`, so it stays
+  here like the messages it came from.
 - Editing a message or asking for a reply again never rewrites history: it adds a new
   version. Each message has a `parent_id`, so a chat is a tree, and `leaf_id` on the
   conversation names the version on screen. `src/ai/versions.ts` turns these into the line
-  that shows and the "‹ 1 of 2 ›" steps. Every version is append-only on its own.
+  that shows and the "‹ 1 of 2 ›" steps. Every version is append-only on its own. Editing a
+  reply is the exception: `ai.updateMessage` rewrites its words where it stands, so the chat
+  carries on from them and what follows keeps its place. "Continue" sends the newest reply on
+  with a hidden user turn holding one instruction, so nothing is put in the writer's mouth.
 - The AI edits through suggestions in `src/editor/ai/`: decorations that do not touch the
   document until accepted. Figures, tables and images are never part of a change. A model
   sees each as a `{{KEEP n: ...}}` line and its reply is split around them, so they keep

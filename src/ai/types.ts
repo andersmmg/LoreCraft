@@ -23,6 +23,10 @@ export interface TextBlock {
   contextItems?: { id: string; hash: string }[];
   /** Holds local-only material, so this message never goes to a cloud profile. */
   localOnly?: boolean;
+  /**
+   * Said as a system message.
+   */
+  system?: boolean;
 }
 
 export interface ThinkingBlock {
@@ -169,6 +173,16 @@ export interface CharacterRef {
   title: string;
 }
 
+/** A summary of a chat's oldest turns, kept so that a long chat can carry on. */
+export interface Compaction {
+  text: string;
+  /** The last message this covers. */
+  throughId: string;
+  tokens: number;
+  /** Made from local-only material, so it never goes to a cloud profile. */
+  localOnly?: boolean;
+}
+
 /** Choices that belong to one conversation. */
 export interface ConversationSettings {
   pinned?: string[];
@@ -181,6 +195,8 @@ export interface ConversationSettings {
   character?: CharacterRef;
   /** A writing style for this chat alone, over the scene's, book's and project's. */
   styleId?: string | null;
+  /** The oldest turns of this chat, summarized when they no longer fit. */
+  compacted?: Compaction;
 }
 
 export interface StoredMessage {

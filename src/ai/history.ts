@@ -16,7 +16,7 @@ function hasWords(content: ContentBlock[]): boolean {
 }
 
 /** True for a message that begins a new turn, rather than continuing a tool loop. */
-function startsTurn(message: { role: string; content: ContentBlock[] }): boolean {
+export function startsTurn(message: { role: string; content: ContentBlock[] }): boolean {
   return message.role === "user" && hasWords(message.content);
 }
 
