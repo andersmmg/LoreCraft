@@ -206,7 +206,9 @@ describe("canvas", () => {
     assert.equal(exported.nodes.length, 4);
     assert.equal(exported.edges.length, 2);
 
-    const words = await page.locator(".canvas-card .canvas-md h1").first().boundingBox();
+    const held = page.locator(".canvas-card .canvas-md h1").first();
+    const heldId = await held.evaluate((el) => el.closest("[data-node-id]").dataset.nodeId);
+    const words = await held.boundingBox();
     await page.mouse.move(words.x + 4, words.y + 3);
     await page.mouse.down();
     await page.mouse.move(words.x + 120, words.y + 60, { steps: 6 });
@@ -216,6 +218,13 @@ describe("canvas", () => {
       "dragging a card selects no words",
     );
     await page.mouse.up();
+    assert.equal(
+      await page.evaluate(
+        () => [...document.querySelectorAll(".canvas-card")].at(-1)?.dataset.nodeId,
+      ),
+      heldId,
+      "the dragged card draws over the others",
+    );
     await app.screenshot("canvas-board");
     assert.deepEqual(app.problems, []);
   });

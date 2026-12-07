@@ -135,13 +135,11 @@ export function groupAround(nodes: Rect[], label = ""): CanvasNode | null {
 
 /** Moves a node to the end, so it draws over the others. */
 export function bringToFront(data: CanvasData, ids: Set<string>): CanvasData {
-  return {
-    ...data,
-    nodes: [
-      ...data.nodes.filter((n) => !ids.has(n.id)),
-      ...data.nodes.filter((n) => ids.has(n.id)),
-    ],
-  };
+  const nodes = [
+    ...data.nodes.filter((n) => !ids.has(n.id)),
+    ...data.nodes.filter((n) => ids.has(n.id)),
+  ];
+  return nodes.every((n, i) => n === data.nodes[i]) ? data : { ...data, nodes };
 }
 
 // ---- Copy and paste -----------------------------------------------------------------------

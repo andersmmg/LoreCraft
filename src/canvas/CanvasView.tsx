@@ -877,7 +877,14 @@ function Board({ canvas }: { canvas: Canvas }) {
       ids = copy.ids;
       select(ids);
     }
-    startDrag({ kind: "move", start: w, ids: withContents(base, ids), base, moved: false }, e);
+    const moving = withContents(base, ids);
+    const front = bringToFront(base, moving);
+    if (front !== base) {
+      preview(front);
+      saver.schedule(front);
+      base = front;
+    }
+    startDrag({ kind: "move", start: w, ids: moving, base, moved: false }, e);
   };
 
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
