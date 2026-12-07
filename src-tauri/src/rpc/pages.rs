@@ -485,7 +485,7 @@ pub(crate) fn seed_home_doc(project_name: &str) -> Value {
                     { "type": "text", "text": "Open Write to draft your novel in books, chapters and scenes." }
                 ]}]},
                 { "type": "listItem", "content": [{ "type": "paragraph", "content": [
-                    { "type": "text", "text": "Select any text and choose Ask AI, or press Ctrl+Shift+A to open the AI pane." }
+                    { "type": "text", "text": "AI help is optional: select any text, then press Ctrl+Shift+A to open the pane. AI can be disabled entirely in settings." }
                 ]}]}
             ]}
         ]
