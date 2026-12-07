@@ -23,9 +23,9 @@ import "@fontsource/atkinson-hyperlegible/400.css";
 import "@fontsource/atkinson-hyperlegible/400-italic.css";
 import "@fontsource/atkinson-hyperlegible/700.css";
 
-import "./styles/themes.css";
-import "./styles/base.css";
-import "./styles/prose.css";
+import "./styles/themes.scss";
+import "./styles/base.scss";
+import "./styles/prose.scss";
 import { App } from "./App";
 import { ErrorBoundary } from "./shell/ErrorBoundary";
 import { startErrorReporting } from "./support/errorReporting";

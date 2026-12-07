@@ -1,6 +1,6 @@
 /** The AI pane, settings, and the commands that reach them. */
 
-import "../styles/ai.css";
+import "../styles/ai.scss";
 
 import { lazy, Suspense } from "react";
 import { listen } from "@tauri-apps/api/event";

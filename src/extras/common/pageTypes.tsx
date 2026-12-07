@@ -6,7 +6,7 @@ export type TypeShape = "circle" | "square" | "diamond" | "hexagon" | "triangle"
 
 export interface TypeStyle {
   label: string;
-  /** A CSS token defined in src/styles/extras.css. */
+  /** A CSS token defined in src/styles/extras.scss. */
   token: string;
   shape: TypeShape;
 }

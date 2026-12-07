@@ -1,4 +1,4 @@
-import "../styles/brainstorm.css";
+import "../styles/brainstorm.scss";
 
 import { listen } from "@tauri-apps/api/event";
 

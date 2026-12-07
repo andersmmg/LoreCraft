@@ -39,7 +39,7 @@ import { useLocale } from "../state/language";
 import { useCanvasList } from "../canvas/api";
 import { ICONS } from "../editor/figure/icons";
 
-import "../styles/tabs.css";
+import "../styles/tabs.scss";
 
 function useTabTitle(route: Route): string {
   useLocale();

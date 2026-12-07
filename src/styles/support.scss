@@ -1,5 +1,7 @@
 /* Update notes, diagnostics and the "Updates and logs" settings tab. */
 
+@use "mixins" as *;
+
 .support-notes {
   max-height: 22rem;
   overflow-y: auto;
@@ -8,28 +10,33 @@
   border-radius: 0.375rem;
   background: var(--surface);
   overflow-wrap: anywhere;
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  & > :first-child {
+    margin-top: 0;
+  }
+
+  & > :last-child {
+    margin-bottom: 0;
+  }
 }
-.support-notes:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-.support-notes > :first-child {
-  margin-top: 0;
-}
-.support-notes > :last-child {
-  margin-bottom: 0;
-}
+
 .support-notes h1,
 .support-notes h2,
 .support-notes h3 {
   font-size: 1rem;
   margin: 0.75rem 0 0.375rem;
 }
+
 .support-notes p,
 .support-notes ul,
 .support-notes ol {
   margin: 0 0 0.5rem;
 }
+
 .support-notes ul,
 .support-notes ol {
   padding-left: 1.25rem;
@@ -43,16 +50,20 @@
 
 .support-settings {
   max-width: 40rem;
+
+  & h2 {
+    margin: 1.25rem 0 0.5rem;
+  }
+
+  & h2:first-child {
+    margin-top: 0;
+  }
 }
-.support-settings h2 {
-  margin: 1.25rem 0 0.5rem;
-}
-.support-settings h2:first-child {
-  margin-top: 0;
-}
+
 .support-hint {
   margin-bottom: 0.75rem;
 }
+
 .support-actions {
   display: flex;
   flex-wrap: wrap;

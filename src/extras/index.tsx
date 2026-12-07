@@ -6,7 +6,7 @@
  * - `{ view: 'familyTree', pageId }` to show one person's family.
  */
 
-import "../styles/extras.css";
+import "../styles/extras.scss";
 
 import { lazy, Suspense } from "react";
 import { listen } from "@tauri-apps/api/event";

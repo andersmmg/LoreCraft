@@ -1,6 +1,6 @@
 /** Pictures, videos and tables in documents. See docs/ARCHITECTURE.md, "Media". */
 
-import "../styles/media.css";
+import "../styles/media.scss";
 
 import { errorMessage } from "../lib/rpc";
 import { toast } from "../shell/toasts";

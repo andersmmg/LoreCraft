@@ -1,6 +1,6 @@
 /** Search by meaning: indexing in the background, its settings and its results. */
 
-import "../styles/meaning.css";
+import "../styles/meaning.scss";
 
 import { subscribeLocale, t } from "../lib/i18n";
 import { registerCommands } from "../shell/commands";

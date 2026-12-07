@@ -5,7 +5,7 @@
  * - `ageAt`, `fieldValueAt` and friends from `src/lib/facts.ts`, which hold the rules.
  */
 
-import "../styles/facts.css";
+import "../styles/facts.scss";
 
 export { FieldChangesEditor } from "./FieldChangesEditor";
 export { HoverFacts } from "./HoverFacts";

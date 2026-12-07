@@ -5,32 +5,42 @@
  */
 
 /* ---- Media inside a figure ------------------------------------------------- */
+
+@use "mixins" as *;
+
 .media-frame {
   position: relative;
 }
+
 .prose .media-frame.ProseMirror-selectednode {
   outline: 2px solid var(--accent);
 }
+
 .media-frame img {
   cursor: default;
 }
+
 .prose .figure:not(.has-table),
 .prose .figure figcaption,
 .prose .figure .media-frame img {
   -webkit-user-drag: element;
 }
+
 .ProseMirror[contenteditable="false"] .media-frame img {
   cursor: zoom-in;
 }
+
 .ProseMirror[contenteditable="false"] .media-frame img:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  @include focus-ring(2px);
 }
+
 /* Something to see while a lazy picture waits its turn, whatever its size is known to be. */
+
 .media-frame[data-media="image"]:not(.is-loaded) img {
   background: var(--surface-2);
   min-height: 3em;
 }
+
 .media-frame video {
   background: var(--bg-sunken);
   border-radius: 0.2em;
@@ -46,9 +56,11 @@
   border-radius: 0.2em;
   overflow-wrap: anywhere;
 }
+
 .media-notice p {
   margin: 0;
 }
+
 .media-relink {
   margin-top: 0.5rem;
 }
@@ -67,6 +79,7 @@
 }
 
 /* A link to a video elsewhere. No player and no thumbnail, by design. */
+
 .video-card {
   display: grid;
   gap: 0.3em;
@@ -76,42 +89,49 @@
   border: 1px solid var(--border);
   border-radius: 0.2em;
 }
+
 .video-card-site {
   font-weight: 600;
   color: var(--text);
 }
+
 .video-card-address {
   max-width: 100%;
   font-size: 0.85em;
   color: var(--text-muted);
   overflow-wrap: anywhere;
 }
+
 .video-card-open {
   margin-top: 0.25rem;
 }
 
 /* ---- The label's hint ------------------------------------------------------ */
+
 .figure-hint {
   color: var(--text-faint);
   pointer-events: none;
-  user-select: none;
-  -webkit-user-select: none;
+  @include no-select;
 }
+
 .ProseMirror[contenteditable="false"] .figure-hint {
   display: none;
 }
 
 /* ---- Chrome: only while editing, and only on the figure in question -------- */
+
 .figure-toolbar,
 .figure-resize {
   display: none;
 }
+
 .ProseMirror[contenteditable="true"] .figure:hover > .figure-toolbar,
 .ProseMirror[contenteditable="true"] .figure:focus-within > .figure-toolbar,
 .ProseMirror[contenteditable="true"] .figure.is-active > .figure-toolbar,
 .ProseMirror[contenteditable="true"] .figure.ProseMirror-selectednode > .figure-toolbar {
   display: flex;
 }
+
 .ProseMirror[contenteditable="true"] .figure:hover > .figure-resize:not([hidden]),
 .ProseMirror[contenteditable="true"] .figure:focus-within > .figure-resize:not([hidden]),
 .ProseMirror[contenteditable="true"] .figure.is-active > .figure-resize:not([hidden]),
@@ -120,12 +140,15 @@
   > .figure-resize:not([hidden]) {
   display: block;
 }
+
 .ProseMirror[contenteditable="false"] .figure.ProseMirror-selectednode {
   outline: none;
 }
+
 .ProseMirror[contenteditable="true"] .figure.is-active {
   border-color: var(--border-strong);
 }
+
 .ProseMirror[contenteditable="true"]:has(.figure.ProseMirror-selectednode)::selection,
 .ProseMirror[contenteditable="true"]:has(.figure.ProseMirror-selectednode) ::selection {
   background: transparent;
@@ -149,16 +172,19 @@
   border: 1px solid var(--border-strong);
   border-radius: 0.3125rem;
   box-shadow: var(--shadow);
-  user-select: none;
-  -webkit-user-select: none;
+  @include no-select;
 }
+
 .figure[data-align="right"] > .figure-toolbar {
   right: 0.25rem;
 }
+
 .figure:not([data-align="right"]) > .figure-toolbar {
   left: 0.25rem;
 }
+
 /* Over a picture it can sit on top. Over a table it would cover the cells being edited. */
+
 .figure.has-table > .figure-toolbar {
   top: auto;
   bottom: calc(100% + 0.125rem);
@@ -176,24 +202,30 @@
   border: none;
   border-radius: 0.1875rem;
   cursor: pointer;
+
+  & svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  &:hover {
+    background: var(--surface-3);
+  }
+
+  &.is-active {
+    background: var(--selection);
+  }
+
+  &.has-value {
+    color: var(--accent);
+  }
 }
-.figure-tool svg {
-  width: 1rem;
-  height: 1rem;
-}
-.figure-tool:hover {
-  background: var(--surface-3);
-}
-.figure-tool.is-active {
-  background: var(--selection);
-}
-.figure-tool.has-value {
-  color: var(--accent);
-}
+
 .figure-grip {
   cursor: grab;
   color: var(--text-faint);
 }
+
 .figure-grip:active {
   cursor: grabbing;
 }
@@ -221,23 +253,27 @@
   border-radius: 50%;
   touch-action: none;
 }
+
 .figure[data-align="right"] > .figure-resize {
   left: -0.3125rem;
   cursor: nesw-resize;
 }
+
 .figure:not([data-align="right"]) > .figure-resize {
   right: -0.3125rem;
   cursor: nwse-resize;
 }
+
 .figure-resize[hidden] {
   display: none;
 }
+
 .figure.is-resizing {
-  user-select: none;
-  -webkit-user-select: none;
+  @include no-select;
 }
 
 /* ---- The description popover ----------------------------------------------- */
+
 .figure-describe {
   position: fixed;
   top: 0;
@@ -250,9 +286,11 @@
   border-radius: 0.375rem;
   box-shadow: var(--shadow);
 }
+
 .figure-describe .field {
   margin-bottom: 0.5rem;
 }
+
 .figure-describe-actions {
   display: flex;
   justify-content: flex-end;
@@ -260,6 +298,7 @@
 }
 
 /* ---- An upload in progress, in the place the figure will go ---------------- */
+
 .prose .figure-upload {
   display: grid;
   gap: 0.375rem;
@@ -268,21 +307,21 @@
   font-size: 0.8125rem;
   line-height: 1.3;
   color: var(--text);
-  user-select: none;
-  -webkit-user-select: none;
+  @include no-select;
 }
+
 .figure-upload-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include truncate;
   font-weight: 500;
 }
+
 .figure-upload-bar {
   height: 0.375rem;
   overflow: hidden;
   background: var(--surface-3);
   border-radius: 0.1875rem;
 }
+
 .figure-upload-bar span {
   display: block;
   width: 0;
@@ -291,17 +330,20 @@
   border-radius: inherit;
   transition: width 120ms linear;
 }
+
 .figure-upload-row {
   display: flex;
   justify-content: space-between;
   gap: 0.5rem;
   color: var(--text-muted);
 }
+
 .figure-upload-cancel {
   font-size: inherit;
 }
 
 /* ---- What the cursor carries while a figure is dragged --------------------- */
+
 .figure-drag-image {
   position: fixed;
   top: 0;
@@ -310,6 +352,7 @@
   min-height: 0;
   pointer-events: none;
 }
+
 .figure-drag-image.prose > .figure,
 .figure-drag-image.prose > .figure[data-align] {
   float: none;
@@ -318,6 +361,7 @@
 }
 
 /* ---- Where a drop will land ------------------------------------------------ */
+
 .figure-drop-line {
   position: fixed;
   z-index: 60;
@@ -329,6 +373,7 @@
 }
 
 /* ---- The full-size picture viewer ------------------------------------------ */
+
 .media-viewer {
   position: fixed;
   inset: 0;
@@ -342,15 +387,18 @@
   background: var(--bg-sunken);
   cursor: zoom-out;
 }
+
 .media-viewer img {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
 }
+
 .media-viewer-label {
   max-width: 60rem;
   text-align: center;
 }
+
 .media-viewer-close {
   position: absolute;
   top: 0.75rem;
@@ -358,11 +406,13 @@
 }
 
 /* ---- The editor toolbar's icons -------------------------------------------- */
+
 .tool-icon {
   display: inline-flex;
   align-items: center;
   line-height: 0;
 }
+
 .tool-icon svg {
   display: block;
   width: 1rem;
@@ -370,12 +420,14 @@
 }
 
 /* ---- Remove unused media --------------------------------------------------- */
+
 .unused-media-list {
   max-height: 22rem;
   overflow-y: auto;
   list-style: none;
   border-top: 1px solid var(--border);
 }
+
 .unused-media-item {
   display: flex;
   align-items: center;
@@ -384,6 +436,7 @@
   border-bottom: 1px solid var(--border);
   cursor: pointer;
 }
+
 .unused-media-thumb {
   flex: 0 0 2.5rem;
   width: 2.5rem;
@@ -392,10 +445,12 @@
   background: var(--surface-3);
   border-radius: 0.1875rem;
 }
+
 .unused-media-name {
   flex: 1;
   min-width: 0;
 }
+
 .unused-media-size {
   flex-shrink: 0;
   color: var(--text-muted);
@@ -403,6 +458,7 @@
 }
 
 /* ---- The media library ------------------------------------------------------ */
+
 .media-library-bar {
   display: flex;
   flex-wrap: wrap;
@@ -410,15 +466,18 @@
   gap: 0.5rem;
   margin-bottom: 0.75rem;
 }
+
 .media-library-search {
   width: min(22rem, 100%);
 }
+
 .media-library-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   align-items: start;
 }
+
 .media-library-body.has-detail {
   grid-template-columns: minmax(0, 1fr) 22rem;
 }
@@ -429,11 +488,14 @@
   gap: 0.5rem;
   list-style: none;
 }
+
 /* Tiles off screen take no layout or paint, which is what keeps hundreds of them quick. */
+
 .media-tile-cell {
   content-visibility: auto;
   contain-intrinsic-size: auto 10.5rem;
 }
+
 .media-tile {
   display: grid;
   gap: 0.125rem;
@@ -446,14 +508,17 @@
   border: 1px solid var(--border);
   border-radius: 0.3125rem;
   cursor: pointer;
+
+  &:hover {
+    background: var(--surface-2);
+  }
+
+  &.is-selected {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
 }
-.media-tile:hover {
-  background: var(--surface-2);
-}
-.media-tile.is-selected {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
-}
+
 .media-tile-thumb {
   display: grid;
   place-items: center;
@@ -463,20 +528,24 @@
   background: var(--surface-3);
   border-radius: 0.1875rem;
 }
+
 .media-tile-thumb img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
+
 .media-tile-icon svg {
   display: block;
   width: 2rem;
   height: 2rem;
 }
+
 .media-tile-label {
   font-weight: 500;
 }
+
 .media-tile-facts {
   font-size: 0.75rem;
   color: var(--text-muted);
@@ -492,6 +561,7 @@
   border: 1px solid var(--border);
   border-radius: 0.375rem;
 }
+
 .media-detail-preview {
   display: block;
   width: 100%;
@@ -501,42 +571,52 @@
   background: var(--bg-sunken);
   border-radius: 0.1875rem;
 }
+
 .media-detail-name {
   font-size: 0.9375rem;
   overflow-wrap: anywhere;
 }
+
 .media-detail-path {
   overflow-wrap: anywhere;
 }
+
 .media-detail .field:first-of-type {
   margin-top: 0.625rem;
 }
+
 .media-detail-actions {
   margin: 0.25rem 0 0.75rem;
 }
+
 .media-detail-actions .btn {
   white-space: normal;
   text-align: left;
 }
+
 .media-detail-heading {
   font-size: 0.8125rem;
   margin-bottom: 0.25rem;
   color: var(--text-muted);
 }
+
 .media-use-list {
   display: grid;
   gap: 0.375rem;
   list-style: none;
 }
+
 .media-use-badge {
   margin-left: 0.375rem;
 }
+
 .media-use-detail {
   display: block;
   font-size: 0.75rem;
   color: var(--text-muted);
   overflow-wrap: anywhere;
 }
+
 .media-picker-grid {
   max-height: 50vh;
   margin-top: 0.5rem;
@@ -556,6 +636,7 @@
 
 /* A figure that opens the document leaves room above it for its toolbar, which would
    otherwise sit under the sticky formatting bar. */
+
 .ProseMirror[contenteditable="true"] > .figure:first-child {
   margin-top: 2.75rem;
 }
@@ -567,10 +648,12 @@
   gap: 0.5rem;
   margin-bottom: 0.5rem;
 }
+
 .media-detail-pdf .media-detail-preview {
   width: auto;
   max-width: 100%;
 }
+
 .media-detail-audio {
   display: block;
   width: 100%;

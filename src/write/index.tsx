@@ -1,6 +1,6 @@
 /** The novel-writing area. */
 
-import "../styles/write.css";
+import "../styles/write.scss";
 
 export { WriteSidebar } from "./Binder";
 export { WriteDataSync } from "./shared";

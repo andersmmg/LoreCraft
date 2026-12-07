@@ -1,4 +1,4 @@
-import "../../styles/find.css";
+import "../../styles/find.scss";
 
 export { findInPage } from "./extension";
 export { FindBar } from "./FindBar";

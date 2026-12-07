@@ -1,0 +1,18 @@
+// The theme's focus color ring
+@mixin focus-ring($offset: 1px, $style: solid) {
+  outline: 2px $style var(--accent);
+  outline-offset: $offset;
+}
+
+// One line of text, cut if needed
+@mixin truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// No text selection
+@mixin no-select {
+  user-select: none;
+  -webkit-user-select: none;
+}

@@ -6,14 +6,14 @@ import { describe, expect, it } from "vitest";
 import { THEMES, type ThemeId, type ThemeMode } from "../lib/settings";
 
 /** Read as text, because CSS imports are empty under Vitest. */
-const source = readFileSync(resolve(process.cwd(), "src/styles/themes.css"), "utf8");
+const source = readFileSync(resolve(process.cwd(), "src/styles/themes.scss"), "utf8");
 const css = source.replace(/\/\*[\s\S]*?\*\//g, "");
 
 function tokensOf(theme: string, mode: string): Record<string, string> {
   const block = new RegExp(
     `:root\\[data-theme=["']${theme}["']\\]\\[data-mode=["']${mode}["']\\]\\s*\\{([^}]*)\\}`,
   ).exec(css);
-  if (!block) throw new Error(`themes.css has no block for ${theme} in ${mode}`);
+  if (!block) throw new Error(`themes.scss has no block for ${theme} in ${mode}`);
   const tokens: Record<string, string> = {};
   for (const [, name, value] of block[1]!.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g))
     tokens[name!] = value!.trim();

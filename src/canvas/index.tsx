@@ -4,7 +4,7 @@
  * `REF_MIME` to make something draggable onto a board.
  */
 
-import "../styles/canvas.css";
+import "../styles/canvas.scss";
 
 import { lazy, Suspense } from "react";
 

@@ -1,4 +1,4 @@
-import "../styles/inbox.css";
+import "../styles/inbox.scss";
 
 import { subscribeLocale, t } from "../lib/i18n";
 import { registerCommands } from "../shell/commands";

@@ -1,4 +1,4 @@
-import "../styles/mcp.css";
+import "../styles/mcp.scss";
 
 import { subscribeLocale, t } from "../lib/i18n";
 import { registerCommands } from "../shell/commands";

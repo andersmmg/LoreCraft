@@ -13,7 +13,7 @@ import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import { writingLanguage } from "../../state/language";
 import { useSettings } from "../../state/settings";
 import { hemingwayModeOn, useUi } from "../../state/ui";
-import "../../styles/extras.css";
+import "../../styles/extras.scss";
 import { blockText } from "./blockText";
 import { spellClient } from "./client";
 import type { SpellRange } from "./engine";

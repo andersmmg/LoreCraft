@@ -8,7 +8,7 @@
  * DOM, because the popover is.
  */
 
-import "./describeAi.css";
+import "./describeAi.scss";
 
 import { AiError } from "../../ai/client";
 import { isSourceLocalOnly } from "../../ai/limits/localOnly";

@@ -1,4 +1,4 @@
-import "../styles/wiki.css";
+import "../styles/wiki.scss";
 
 export * from "./views";
 export { registerWiki } from "./register";

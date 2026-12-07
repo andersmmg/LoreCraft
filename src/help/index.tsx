@@ -2,7 +2,7 @@
 
 import { subscribeLocale, t } from "../lib/i18n";
 import { registerCommands } from "../shell/commands";
-import "../styles/help.css";
+import "../styles/help.scss";
 import { openAbout, openGettingStarted, openShortcuts } from "./dialogs";
 import { reopenGuide } from "./FirstRunGuide";
 import { openSampleWorld } from "./openSample";

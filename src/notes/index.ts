@@ -1,6 +1,6 @@
 /** Comments and to-dos attached to text. */
 
-import "../styles/notes.css";
+import "../styles/notes.scss";
 
 export { NotesView } from "./NotesView";
 export { registerNotes } from "./register";

@@ -1,4 +1,7 @@
 /* The canvas board. Theme tokens only; the six presets are mixed from them. */
+
+@use "mixins" as *;
+
 :root {
   --canvas-color-1: var(--danger);
   --canvas-color-2: color-mix(in srgb, var(--warning) 70%, var(--danger));
@@ -7,12 +10,14 @@
   --canvas-color-5: color-mix(in srgb, var(--link) 50%, var(--success));
   --canvas-color-6: color-mix(in srgb, var(--accent) 55%, var(--danger));
 }
+
 .canvas-view {
   display: flex;
   flex-direction: column;
   height: 100%;
   min-height: 0;
 }
+
 .canvas-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -22,47 +27,57 @@
   border-bottom: 1px solid var(--border);
   background: var(--surface);
 }
+
 .canvas-title {
   font-size: 1rem;
   margin: 0 0.5rem 0 0;
   font-family: var(--font-heading);
   cursor: text;
 }
+
 .canvas-toolbar-gap {
   flex: 1;
 }
+
 .canvas-more-menu {
   position: relative;
   flex: none;
 }
+
 .canvas-more-popup {
   right: 0;
   left: auto;
   min-width: 16rem;
 }
+
 .canvas-more.is-open {
   background: var(--surface-3);
 }
+
 .canvas-more {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
 }
+
 .canvas-more-caret {
   display: inline-flex;
   width: 0.7rem;
   height: 0.7rem;
   color: var(--text-muted);
 }
+
 .canvas-more-caret svg {
   width: 100%;
   height: 100%;
 }
+
 .canvas-zoom-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
+
 .canvas-zoom {
   min-width: 3.5em;
   padding-inline: 0.25rem;
@@ -70,9 +85,11 @@
   color: var(--text-muted);
   font-size: 0.8125rem;
 }
+
 .canvas-zoom:hover:not(:disabled) {
   color: var(--text);
 }
+
 .canvas-board {
   position: relative;
   flex: 1;
@@ -80,41 +97,46 @@
   overflow: hidden;
   outline: none;
   touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
+  @include no-select;
   background-color: var(--bg-sunken);
   background-image: radial-gradient(circle, var(--border) 1px, transparent 1.2px);
   cursor: default;
+
+  &:focus-visible::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+
+  &.is-panning {
+    cursor: grabbing;
+  }
+
+  &.is-dragging .canvas-card-body {
+    @include no-select;
+  }
 }
-.canvas-board:focus-visible::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
-.canvas-board.is-panning {
-  cursor: grabbing;
-}
-.canvas-board.is-dragging .canvas-card-body {
-  user-select: none;
-  -webkit-user-select: none;
-}
+
 .canvas-cam {
   position: absolute;
   left: 0;
   top: 0;
   transform-origin: 0 0;
 }
+
 .canvas-board.is-panning .canvas-cam {
   will-change: transform;
 }
+
 .canvas-world {
   position: absolute;
   left: 0;
   top: 0;
 }
+
 .canvas-edges {
   position: absolute;
   left: 0;
@@ -123,6 +145,7 @@
   height: 1px;
   overflow: visible;
 }
+
 .canvas-node {
   position: absolute;
   left: 0;
@@ -130,6 +153,7 @@
   box-sizing: border-box;
   contain: layout style;
 }
+
 .canvas-card {
   --card-color: var(--border-strong);
   background: var(--surface);
@@ -138,18 +162,20 @@
   border-radius: 8px;
   box-shadow: 0 1px 3px color-mix(in srgb, var(--text) 12%, transparent);
 }
+
 .canvas-card.has-color {
   background: color-mix(in srgb, var(--card-color) 10%, var(--surface));
 }
+
 .canvas-card:focus-visible,
 .canvas-group:focus-visible {
-  outline: 2px dashed var(--accent);
-  outline-offset: 3px;
+  @include focus-ring(3px, dashed);
 }
+
 .canvas-node.is-selected {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  @include focus-ring(2px);
 }
+
 .canvas-card-body {
   width: 100%;
   height: 100%;
@@ -159,15 +185,18 @@
   user-select: text;
   -webkit-user-select: text;
 }
+
 .canvas-card-file .canvas-card-body,
 .canvas-card-link .canvas-card-body {
   padding: 0;
 }
+
 .canvas-card-file .canvas-doc,
 .canvas-card-file .canvas-card-head,
 .canvas-card-link .canvas-card-head {
   padding: 0.375rem 0.75rem;
 }
+
 .canvas-card-head {
   display: flex;
   gap: 0.5rem;
@@ -177,6 +206,7 @@
   top: 0;
   background: inherit;
 }
+
 .canvas-card-title {
   text-align: left;
   background: none;
@@ -187,32 +217,39 @@
   font: inherit;
   font-weight: 600;
 }
+
 .canvas-kind {
   font-size: 0.6875rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-faint);
 }
+
 .canvas-faint {
   color: var(--text-faint);
   font-size: 0.8125rem;
 }
+
 .canvas-md {
   font-family: var(--font-body);
   font-size: 0.9375rem;
   line-height: 1.45;
+
+  & > :first-child {
+    margin-top: 0;
+  }
+
+  & img {
+    max-width: 100%;
+  }
 }
-.canvas-md > :first-child {
-  margin-top: 0;
-}
-.canvas-md img {
-  max-width: 100%;
-}
+
 .canvas-placeholder {
   color: var(--text-faint);
   font-style: italic;
   padding: 0.5rem;
 }
+
 .canvas-text-editor {
   display: block;
   width: 100%;
@@ -226,27 +263,32 @@
   color: var(--text);
   font: 0.9375rem/1.45 var(--font-mono);
 }
+
 .canvas-card-text.is-editing .canvas-card-body {
   overflow: hidden;
 }
+
 .canvas-media-card {
   display: flex;
   flex-direction: column;
   height: 100%;
 }
+
 .canvas-media-card .canvas-card-head {
   flex-shrink: 0;
 }
+
 .canvas-media-card .canvas-card-head,
 .canvas-media-card .canvas-card-head .canvas-card-title {
-  user-select: none;
-  -webkit-user-select: none;
+  @include no-select;
 }
+
 .canvas-media-card .canvas-media {
   flex: 1;
   min-height: 0;
   border-radius: 0 0 6px 6px;
 }
+
 .canvas-media {
   width: 100%;
   height: 100%;
@@ -255,6 +297,7 @@
   border-radius: 6px;
   background: var(--bg);
 }
+
 .canvas-frame {
   width: 100%;
   height: 100%;
@@ -263,21 +306,25 @@
   border-radius: 6px;
   background: var(--bg);
 }
+
 .canvas-web {
   display: flex;
   flex-direction: column;
   height: 100%;
 }
+
 .canvas-frame-slot {
   flex: 1;
   min-height: 0;
 }
+
 .canvas-frames {
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
 }
+
 .canvas-frame-live {
   position: absolute;
   transform-origin: 0 0;
@@ -286,16 +333,19 @@
   background: var(--bg);
   pointer-events: auto;
 }
+
 .canvas-frame-live .canvas-frame {
   width: 100%;
   height: 100%;
   border-radius: 0;
 }
+
 .canvas-web .canvas-card-title {
   flex: 1;
   min-width: 0;
   cursor: default;
 }
+
 .canvas-web-gate,
 .canvas-nested {
   display: flex;
@@ -304,15 +354,18 @@
   align-items: flex-start;
   padding: 0.75rem;
 }
+
 .canvas-url {
   word-break: break-all;
 }
+
 .canvas-group {
   --card-color: var(--border-strong);
   border: 2px dashed var(--card-color);
   border-radius: 12px;
   background: color-mix(in srgb, var(--card-color) 6%, transparent);
 }
+
 .canvas-group-label,
 .canvas-group-label-edit {
   position: absolute;
@@ -327,9 +380,11 @@
   padding: 0.125rem 0.5rem;
   border-radius: 6px;
 }
+
 .canvas-group-label-edit {
   border: 1px solid var(--accent);
 }
+
 .canvas-handle {
   position: absolute;
   width: 12px;
@@ -341,26 +396,32 @@
   cursor: crosshair;
   transition: opacity 0.1s;
 }
+
 .canvas-node:hover > .canvas-handle,
 .canvas-node.is-selected > .canvas-handle {
   opacity: 1;
 }
+
 .canvas-handle-top {
   left: calc(50% - 6px);
   top: -7px;
 }
+
 .canvas-handle-bottom {
   left: calc(50% - 6px);
   bottom: -7px;
 }
+
 .canvas-handle-left {
   top: calc(50% - 6px);
   left: -7px;
 }
+
 .canvas-handle-right {
   top: calc(50% - 6px);
   right: -7px;
 }
+
 .canvas-resize {
   position: absolute;
   right: -4px;
@@ -369,19 +430,23 @@
   height: 12px;
   cursor: nwse-resize;
 }
+
 .canvas-edge {
   --edge-color: var(--text-muted);
 }
+
 .canvas-edge-line {
   fill: none;
   stroke: var(--edge-color);
   stroke-width: 2.5;
   pointer-events: none;
 }
+
 .canvas-edge-line.is-draft {
   stroke: var(--accent);
   stroke-dasharray: 6 4;
 }
+
 .canvas-edge-hit {
   fill: none;
   stroke: transparent;
@@ -389,10 +454,12 @@
   pointer-events: stroke;
   cursor: pointer;
 }
+
 .canvas-edge.is-selected .canvas-edge-line {
   stroke: var(--accent);
   stroke-width: 3.5;
 }
+
 .canvas-edge-text {
   fill: var(--text);
   font: 600 14px var(--font-ui);
@@ -401,24 +468,29 @@
   stroke-width: 5px;
   cursor: pointer;
 }
+
 .canvas-edge-end {
   fill: var(--accent);
   stroke: var(--surface);
   stroke-width: 2;
   cursor: move;
 }
+
 .canvas-arrowhead {
   fill: context-stroke;
 }
+
 #canvas-arrow path,
 #canvas-arrow-start path {
   fill: var(--text-muted);
 }
+
 .canvas-guide {
   stroke: var(--accent);
   stroke-width: 1;
   stroke-dasharray: 4 3;
 }
+
 .canvas-box {
   position: absolute;
   left: 0;
@@ -427,6 +499,7 @@
   background: color-mix(in srgb, var(--accent) 12%, transparent);
   pointer-events: none;
 }
+
 .canvas-empty {
   position: absolute;
   inset: 40% 0 auto;
@@ -434,9 +507,11 @@
   color: var(--text-faint);
   pointer-events: none;
 }
+
 .canvas-links {
   margin-top: 0.5rem;
 }
+
 .canvas-links .nav-subtitle {
   display: flex;
   align-items: center;
@@ -446,22 +521,26 @@
   color: var(--text-faint);
   padding: 0.25rem 0.75rem;
 }
+
 .canvas-trash {
   padding: 0 0.75rem;
   font-size: 0.8125rem;
   color: var(--text-muted);
 }
+
 .canvas-trash-row {
   display: flex;
   gap: 0.25rem;
   align-items: center;
   padding: 0.125rem 0;
 }
+
 .canvas-trash-row span {
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .canvas-embed {
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -469,6 +548,7 @@
   background: var(--surface);
   margin: 1em 0;
 }
+
 .canvas-embed-head {
   display: flex;
   justify-content: space-between;
@@ -476,6 +556,7 @@
   gap: 0.5rem;
   margin-bottom: 0.5rem;
 }
+
 .canvas-embed-preview {
   width: 100%;
   height: 220px;
@@ -483,12 +564,14 @@
   background: var(--bg-sunken);
   border-radius: 6px;
 }
+
 .canvas-embed-card {
   fill: var(--surface-2);
   stroke: var(--border-strong);
   stroke-width: 3;
   vector-effect: non-scaling-stroke;
 }
+
 .canvas-embed-group {
   fill: none;
   stroke: var(--border-strong);
@@ -496,6 +579,7 @@
   stroke-width: 1.5;
   vector-effect: non-scaling-stroke;
 }
+
 .canvas-embed-edge {
   stroke: var(--text-faint);
   stroke-width: 1.5;
@@ -503,6 +587,7 @@
 }
 
 /* A page or scene edited on its card. */
+
 .canvas-doc-editor {
   height: 100%;
   overflow: auto;
@@ -511,17 +596,20 @@
   cursor: text;
   font-size: 0.9375rem;
 }
+
 .canvas-doc-editor .ProseMirror {
   min-height: 100%;
   outline: none;
 }
+
 .canvas-card-file.is-editing {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  @include focus-ring(2px);
 }
+
 .canvas-scene-picker {
   width: 100%;
 }
+
 .canvas-scene-picker .visually-hidden {
   position: absolute;
   width: 1px;
@@ -530,7 +618,9 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
 /* PDF and sound cards (src/canvas/cards/). */
+
 .canvas-pdf,
 .canvas-audio {
   display: flex;
@@ -538,14 +628,17 @@
   height: 100%;
   gap: 0.375rem;
 }
+
 .canvas-pdf .canvas-card-head .btn,
 .canvas-pdf .canvas-card-head .canvas-card-title {
   margin-left: 0;
 }
+
 .canvas-pdf .canvas-card-head .canvas-card-title {
   flex: 1;
   min-width: 0;
 }
+
 .canvas-pdf-page {
   flex: 1;
   min-height: 0;
@@ -555,6 +648,7 @@
   align-items: flex-start;
   padding: 0 0.5rem;
 }
+
 .canvas-pdf-page canvas {
   max-width: 100%;
   max-height: 100%;
@@ -562,10 +656,12 @@
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--border);
 }
+
 .canvas-pdf > .canvas-faint,
 .canvas-audio > .canvas-faint {
   padding: 0 0.75rem 0.375rem;
 }
+
 .canvas-audio-player {
   width: calc(100% - 1.5rem);
   margin: 0 0.75rem;

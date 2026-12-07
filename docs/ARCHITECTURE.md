@@ -320,7 +320,7 @@ reading order does. `src/facts/` puts this on screen, and exports what other mod
 `003_canvases.sql`) whose `data` is a JSON Canvas 1.0 object (https://jsoncanvas.org/spec/1.0/).
 `src/canvas/model.ts` is the only reader and writer: it drops nodes it cannot draw and edges to
 missing nodes, and keeps any other field, so a file from another app round-trips. Presets
-`"1"`–`"6"` map to `--canvas-color-N`, mixed from theme tokens in `src/styles/canvas.css`.
+`"1"`–`"6"` map to `--canvas-color-N`, mixed from theme tokens in `src/styles/canvas.scss`.
 
 - **References.** A `file` node naming something in the project uses `lorecraft:page/<id>`,
   `lorecraft:scene/<id>`, `lorecraft:asset/<id>` or `lorecraft:canvas/<id>`, with an optional
@@ -693,9 +693,11 @@ moment. A manuscript leaves all of it out, and a print-ready PDF leaves out the 
 
 ## UI conventions
 
-- Styling: only the CSS tokens in `src/styles/themes.css`, never hard-coded colors.
+- Styling: only the CSS tokens in `src/styles/themes.scss`, never hard-coded colors.
   All themes must work in light and dark. UI sizes in `rem`, article and manuscript
-  sizes in `em`, so the two text-size settings keep working.
+  sizes in `em`, so the two text-size settings keep working. Stylesheets are SCSS;
+  a rule that repeats a base class nests it (`&:hover`), and repeated patterns such as
+  the focus ring come from `src/styles/_mixins.scss`.
 - Dialogs: `confirm`, `promptText` and `choose` from `src/shell/dialogs.tsx`, never
   `window.confirm`. Notifications: `toast` from `src/shell/toasts.tsx`.
 - Navigation: `useNav((s) => s.go)(route)`, with routes defined in `src/state/nav.ts`. See
@@ -704,8 +706,9 @@ moment. A manuscript leaves all of it out, and a print-ready PDF leaves out the 
   and palette.
 - Editors: use `RichEditor` from `src/editor/`. Do not create another TipTap instance.
 - Modules keep their own API wrappers (`src/<module>/api.ts`, calling `rpc()`) and CSS
-  (`src/styles/<module>.css`, imported by the module's index). This keeps shared files
-  stable. `src/lib/api.ts` and `src/styles/base.css` hold only what several modules use.
+  (`src/styles/<module>.scss`, imported by the module's index). This keeps shared files
+  stable. `src/lib/api.ts`, `src/styles/base.scss` and `src/styles/_mixins.scss` hold only
+  what several modules use.
 - Hover cards: any element with `data-wiki-target` shows the page's summary card.
 - Page types: read them with `usePageTypes` or `allPageTypes` from `src/wiki`. The writer's
   own are stored in project meta under `pageTypes`.

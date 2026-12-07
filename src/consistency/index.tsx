@@ -5,7 +5,7 @@
  * - `RPC consistency.list` for the findings, through `findings.list` in `./api`.
  */
 
-import "../styles/consistency.css";
+import "../styles/consistency.scss";
 
 import { listen } from "@tauri-apps/api/event";
 

@@ -1,6 +1,6 @@
 /** Prose checks with no AI, and reading aloud. */
 
-import "../styles/prosecheck.css";
+import "../styles/prosecheck.scss";
 
 export { ProsePanelHost } from "./ProsePanel";
 export { registerProse } from "./register";

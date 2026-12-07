@@ -20,8 +20,8 @@ import "@fontsource/courier-prime/700-italic.css";
 import "@fontsource/inter/400.css";
 import "@fontsource/inter/600.css";
 
-import "../../styles/print.css";
-import printCss from "../../styles/print.css?raw";
+import "../../styles/print.scss";
+import printCss from "../../styles/print.scss?raw";
 
 import type { CoverCrop } from "../../lib/types";
 import { coverCropValue } from "../../media/coverCrop";

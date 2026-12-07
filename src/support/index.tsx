@@ -3,7 +3,7 @@
 import { subscribeLocale, t } from "../lib/i18n";
 import { registerCommands } from "../shell/commands";
 import { useSettings } from "../state/settings";
-import "../styles/support.css";
+import "../styles/support.scss";
 import { copyDiagnostics, openLogFolder } from "./actions";
 import { checkForUpdatesQuietly, registerUpdateCommand } from "./updates";
 

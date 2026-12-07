@@ -22,7 +22,7 @@
  *       The last five styles used to rewrite, per project.
  */
 
-import "../styles/writingStyles.css";
+import "../styles/writingStyles.scss";
 
 export {
   getActiveStyle,

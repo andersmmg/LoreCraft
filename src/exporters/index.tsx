@@ -8,7 +8,7 @@ import { subscribeLocale, t } from "../lib/i18n";
 import { platform } from "../lib/platform";
 import { useNav } from "../state/nav";
 import { useProject } from "../state/project";
-import "../styles/exporters.css";
+import "../styles/exporters.scss";
 
 const ExportScreen = lazy(() => import("./ExportView"));
 const ImportScreen = lazy(() => import("./ImportView"));
