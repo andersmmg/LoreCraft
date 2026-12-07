@@ -7,6 +7,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { create } from "zustand";
 
+import { noteMiddleClick, watchMiddleClickPastes } from "./middleClickPaste";
 import { useNav, type Route } from "../state/nav";
 import { useTitles } from "../state/project";
 import { t } from "../lib/i18n";
@@ -305,11 +306,12 @@ function targetOf(link: HTMLElement | null): string | null {
 
 /** Puts middle-click and right-click on every page link. Call once at startup. */
 export function startLinkActions() {
+  watchMiddleClickPastes();
   // A middle-click would otherwise start the browser's scrolling mode first.
   window.addEventListener(
     "mousedown",
     (e) => {
-      if (e.button === 1 && linkAt(e.target)) e.preventDefault();
+      if (linkAt(e.target)) noteMiddleClick(e);
     },
     true,
   );

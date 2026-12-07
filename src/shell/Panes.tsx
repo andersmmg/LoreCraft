@@ -18,6 +18,7 @@ import { openContextMenu } from "./ContextMenu";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { RouteView } from "./routes";
 import { lastNodeTitle, routeTitle } from "./routeTitles";
+import { noteMiddleClick } from "./middleClickPaste";
 import { rememberTabScroll, tabScrollOf } from "../state/docs";
 import { PaneContext, useNav, type Route } from "../state/nav";
 import { useTitles } from "../state/project";
@@ -311,10 +312,7 @@ const DocTab = memo(function DocTab(props: {
         nav().activateTab(tab.id);
       }}
       onPointerDown={(e) => startTabDrag(e, tab.id, paneId)}
-      onMouseDown={(e) => {
-        // A middle-click would otherwise start the browser's scrolling mode first.
-        if (e.button === 1) e.preventDefault();
-      }}
+      onMouseDown={noteMiddleClick}
       onAuxClick={(e) => {
         if (e.button === 1) nav().closeTab(tab.id);
       }}

@@ -5,6 +5,7 @@ import type { MouseEvent, ReactNode } from "react";
 import { followWikiLink } from "../editor/RichEditor";
 import { flushAllEditors } from "../editor/saving";
 import { showRouteMenu } from "../shell/ContextMenu";
+import { noteMiddleClick } from "../shell/middleClickPaste";
 import { followRoute, useNav, type Route } from "../state/nav";
 import { useTitles } from "../state/project";
 import { t } from "../lib/i18n";
@@ -51,10 +52,7 @@ export function RouteLink({ route, children }: { route: Route; children: ReactNo
     <a
       href="#"
       onClick={(e) => follow(e, () => followRoute(route, e))}
-      onMouseDown={(e) => {
-        // A middle-click would otherwise start the browser's scrolling mode first.
-        if (e.button === 1) e.preventDefault();
-      }}
+      onMouseDown={noteMiddleClick}
       onAuxClick={(e) => {
         if (e.button === 1) follow(e, () => useNav.getState().openTab(route));
       }}
