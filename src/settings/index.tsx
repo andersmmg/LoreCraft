@@ -47,6 +47,10 @@ function themeText(id: string): { name: string; description: string } | null {
     typewriter: { name: t("Typewriter"), description: t("Stark contrast and monospaced type") },
     midnight: { name: t("Midnight Ink"), description: t("Deep blue tones and a modern serif") },
     lorekeeper: { name: t("Lorekeeper"), description: t("Sepia ink, parchment and terracotta") },
+    verdant: {
+      name: t("Verdant"),
+      description: t("Fresh greens and clean, modern type"),
+    },
     contrast: {
       name: t("High contrast"),
       description: t("The strongest text contrast, and clear borders"),

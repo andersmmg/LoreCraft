@@ -8,6 +8,7 @@ export type ThemeId =
   | "typewriter"
   | "midnight"
   | "lorekeeper"
+  | "verdant"
   | "contrast";
 export type ThemeMode = "dark" | "light";
 
@@ -21,6 +22,7 @@ export const THEMES: { id: ThemeId; name: string; description: string }[] = [
   { id: "typewriter", name: "Typewriter", description: "Stark contrast and monospaced type" },
   { id: "midnight", name: "Midnight Ink", description: "Deep blue tones and a modern serif" },
   { id: "lorekeeper", name: "Lorekeeper", description: "Sepia ink, parchment and terracotta" },
+  { id: "verdant", name: "Verdant", description: "Fresh greens and clean, modern type" },
   {
     id: "contrast",
     name: "High contrast",

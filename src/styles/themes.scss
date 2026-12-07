@@ -356,6 +356,69 @@
   --color-scheme: light;
 }
 
+/* ---- Verdant -------------------------------------------------------------- */
+:root[data-theme="verdant"] {
+  --font-heading: "Inter", "Segoe UI", system-ui, sans-serif;
+}
+:root[data-theme="verdant"][data-mode="dark"] {
+  --bg: #0c1712;
+  --bg-sunken: #071009;
+  --surface: #122019;
+  --surface-2: #182b22;
+  --surface-3: #1f362b;
+  --border: #2a4436;
+  --border-strong: #466350;
+  --text: #e8f3e9;
+  --text-muted: #b0c9b4;
+  --text-faint: #9bb39f;
+  --link: #82d9a0;
+  --link-hover: #a8e8be;
+  --link-red: #ff9382;
+  --accent: #5ecf8c;
+  --accent-hover: #82dda6;
+  --accent-text: #0c1712;
+  --danger: #ff9382;
+  --success: #5fd8c0;
+  --warning: #e3cc74;
+  --ins-bg: #123a22;
+  --ins-text: #a8e8b8;
+  --del-bg: #43201b;
+  --del-text: #ffb6a6;
+  --selection: #1f4a33;
+  --shadow: 0 8px 28px rgb(0 0 0 / 60%);
+  --infobox-bg: #122019;
+  --color-scheme: dark;
+}
+:root[data-theme="verdant"][data-mode="light"] {
+  --bg: #eef7ed;
+  --bg-sunken: #e2eedf;
+  --surface: #eaf4e8;
+  --surface-2: #dcebd9;
+  --surface-3: #cce0c9;
+  --border: #b8d0b6;
+  --border-strong: #86a584;
+  --text: #14261a;
+  --text-muted: #3d5540;
+  --text-faint: #4d664f;
+  --link: #1a6b3c;
+  --link-hover: #13562f;
+  --link-red: #a8301f;
+  --accent: #1e7a45;
+  --accent-hover: #175f37;
+  --accent-text: #ffffff;
+  --danger: #a8301f;
+  --success: #106b52;
+  --warning: #7a5600;
+  --ins-bg: #d3efd7;
+  --ins-text: #17522c;
+  --del-bg: #f8dbd4;
+  --del-text: #7c2216;
+  --selection: #bfe4c6;
+  --shadow: 0 8px 28px rgb(20 40 25 / 18%);
+  --infobox-bg: #e6f2e4;
+  --color-scheme: light;
+}
+
 /* ---- High contrast -------------------------------------------------------- */
 /* All text reaches 7:1 on every surface it appears on. See themes.test.ts. */
 :root[data-theme="contrast"] {
