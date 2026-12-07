@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
 import * as api from "../lib/api";
+import { setMiddleClickPaste } from "../shell/middleClickPaste";
 import {
   DEFAULT_SETTINGS,
   grammarRuleChoices,
@@ -36,6 +37,8 @@ function apply(settings: Settings) {
   root.style.setProperty("--writing-line-height", writing.lineHeight);
   root.style.setProperty("--writing-page-width", writing.pageWidth);
   root.dataset.paragraphs = writing.paragraphs;
+
+  setMiddleClickPaste(settings.editor.middleClickPaste);
 }
 
 interface SettingsStore {

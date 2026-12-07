@@ -216,6 +216,7 @@ export interface Settings {
     /** Underlines known page names in the manuscript. */
     highlightNames: boolean;
     clickDelay: number;
+    middleClickPaste: boolean;
     /** An id from `WRITING_FONTS`. Empty means the theme's own font. */
     writingFont: string;
     /** Use the writing font for wiki articles too. */
@@ -323,6 +324,7 @@ export const DEFAULT_SETTINGS: Settings = {
     dailyWordGoal: 1000,
     highlightNames: true,
     clickDelay: 180,
+    middleClickPaste: true,
     writingFont: "",
     writingFontInWiki: false,
     lineSpacing: LINE_SPACING.standard,

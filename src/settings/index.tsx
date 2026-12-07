@@ -11,6 +11,7 @@ import {
   type ThemeMode,
 } from "../lib/settings";
 import { t } from "../lib/i18n";
+import { platform } from "../lib/platform";
 import { useLocale } from "../state/language";
 import { AiSettings } from "../ai";
 import { useAiEnabled } from "../ai/enabled";
@@ -334,6 +335,16 @@ function Writing() {
         range={CLICK_DELAY}
         onChange={(clickDelay) => void update({ editor: { clickDelay } })}
       />
+      {platform().os === "linux" && (
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            checked={editor.middleClickPaste}
+            onChange={(e) => void update({ editor: { middleClickPaste: e.target.checked } })}
+          />
+          <span>{t("Middle-click pastes text")}</span>
+        </label>
+      )}
       <label className="checkbox">
         <input
           type="checkbox"

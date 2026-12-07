@@ -4,6 +4,7 @@ import {
   isMiddleClickable,
   noteMiddleClick,
   notePasteKey,
+  setMiddleClickPaste,
   shouldDropPaste,
   watchMiddleClickPastes,
 } from "./middleClickPaste";
@@ -48,6 +49,24 @@ describe("noteMiddleClick", () => {
     });
     window.dispatchEvent(withText);
     expect(withText.defaultPrevented).toBe(true);
+  });
+
+  it("stops every paste the keyboard did not make when the setting is off", () => {
+    watchMiddleClickPastes();
+    setMiddleClickPaste(false);
+    expect(paste().defaultPrevented).toBe(true);
+    const copied = new Event("paste", { cancelable: true });
+    Object.defineProperty(copied, "clipboardData", {
+      value: { types: ["text/plain"], getData: () => "Elara" },
+    });
+    window.dispatchEvent(copied);
+    expect(copied.defaultPrevented).toBe(true);
+    notePasteKey({ key: "v", ctrlKey: true, metaKey: false });
+    const typed = new Event("paste", { cancelable: true });
+    window.dispatchEvent(typed);
+    expect(typed.defaultPrevented).toBe(false);
+    setMiddleClickPaste(true);
+    expect(paste().defaultPrevented).toBe(false);
   });
 
   it("keeps a paste far after a click", () => {
