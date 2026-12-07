@@ -1691,7 +1691,7 @@ function Board({ canvas }: { canvas: Canvas }) {
       </div>
       <div
         ref={boardRef}
-        className={`canvas-board${drag?.kind === "pan" ? " is-panning" : ""}`}
+        className={`canvas-board${drag ? " is-dragging" : ""}${drag?.kind === "pan" ? " is-panning" : ""}`}
         tabIndex={0}
         role="application"
         aria-label={t(
@@ -1704,6 +1704,9 @@ function Board({ canvas }: { canvas: Canvas }) {
           backgroundPosition: `${view.x}px ${view.y}px`,
         }}
         onPointerDown={onPointerDown}
+        onMouseDown={(e) => {
+          if (dragRef.current) e.preventDefault();
+        }}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}

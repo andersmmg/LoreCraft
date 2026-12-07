@@ -205,6 +205,17 @@ describe("canvas", () => {
     const exported = JSON.parse(readFileSync(file, "utf8"));
     assert.equal(exported.nodes.length, 4);
     assert.equal(exported.edges.length, 2);
+
+    const words = await page.locator(".canvas-card .canvas-md h1").first().boundingBox();
+    await page.mouse.move(words.x + 4, words.y + 3);
+    await page.mouse.down();
+    await page.mouse.move(words.x + 120, words.y + 60, { steps: 6 });
+    assert.equal(
+      await page.evaluate(() => window.getSelection()?.isCollapsed ?? true),
+      true,
+      "dragging a card selects no words",
+    );
+    await page.mouse.up();
     await app.screenshot("canvas-board");
     assert.deepEqual(app.problems, []);
   });

@@ -97,6 +97,10 @@
 .canvas-board.is-panning {
   cursor: grabbing;
 }
+.canvas-board.is-dragging .canvas-card-body {
+  user-select: none;
+  -webkit-user-select: none;
+}
 .canvas-cam {
   position: absolute;
   left: 0;
