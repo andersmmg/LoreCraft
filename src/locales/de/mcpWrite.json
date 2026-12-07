@@ -13,7 +13,7 @@
   "Adds text before “{quote}”.": "Fügt Text vor „{quote}“ ein.",
   "Rewrites the whole text.": "Schreibt den ganzen Text neu.",
   "Rewrites a passage.": "Schreibt eine Passage neu.",
-  "Point of view: {name}": "Perspektive: {name}",
+  "Point of view: {name}": "Erzählperspektive: {name}",
   "Location: {name}": "Ort: {name}",
   "Cast: {names}": "Figuren: {names}",
   "After the chapter {name}, in {book}.": "Nach dem Kapitel {name}, in {book}.",
