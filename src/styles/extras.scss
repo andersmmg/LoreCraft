@@ -1066,6 +1066,15 @@
   text-underline-offset: 0.16em;
 }
 
+/* The suggestion drawn after the caret, until Tab accepts it. */
+.autocomplete-ghost {
+  color: var(--text-faint);
+  opacity: 0.75;
+  pointer-events: none;
+  user-select: none;
+  white-space: pre-wrap;
+}
+
 .grammar-error {
   text-decoration: underline wavy var(--warning);
   text-decoration-thickness: 0.07em;

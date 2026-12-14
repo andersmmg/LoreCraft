@@ -4,6 +4,7 @@ What changed in each release. Versions follow [semantic versioning](https://semv
 
 ## Next
 
+- **Ask for a suggestion.** Next-word suggestions now have a command, **Suggest the next words** (Ctrl+.), in the Edit menu, or the command palette. Press it again to make a new one. At the very end of **Suggest after a pause of**, no suggestion comes by itself any more, so only this command shows one.
 - **The font menu shows each font.** In Settings › Writing, every choice in the **Writing font** menu is set in the font it names, and so is the chosen one on the closed menu.
 - **A new page from a type's list.** A page type's list, such as Places, has **New page** beside its title, and the button in the empty list does the same, with that type already chosen in the new page dialog.
 - **Page lists can show summaries.** The page list dialog has **Show summaries**, which puts each page's summary beside its title after an em dash, muted and in italics, and in exports too.

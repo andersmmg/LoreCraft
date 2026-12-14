@@ -4317,6 +4317,7 @@ dependencies = [
  "hyper-util",
  "keyring",
  "lorecraft-minilm",
+ "lorecraft-smol",
  "os_info",
  "regex",
  "reqwest 0.13.5",
@@ -4343,6 +4344,10 @@ dependencies = [
 
 [[package]]
 name = "lorecraft-minilm"
+version = "0.1.0"
+
+[[package]]
+name = "lorecraft-smol"
 version = "0.1.0"
 
 [[package]]

@@ -119,6 +119,7 @@ export const LINE_SPACING = { min: 1.2, max: 2.6, step: 0.05, standard: 1.75 };
 export const PAGE_WIDTH = { min: 28, max: 80, step: 1, standard: 48 };
 /** How long after typing a click is ignored, in milliseconds. 0 to disable */
 export const CLICK_DELAY = { min: 0, max: 500, step: 10 };
+export const AUTOCOMPLETE_DELAY = { min: 100, max: 1500, step: 50, standard: 1000 };
 
 function clamp(value: unknown, range: { min: number; max: number; standard: number }): number {
   const number = typeof value === "number" && Number.isFinite(value) ? value : range.standard;
@@ -131,6 +132,15 @@ export interface WritingStyle {
   lineHeight: string;
   pageWidth: string;
   paragraphs: ParagraphStyle;
+}
+
+export function autocompleteDelay(value: unknown): number {
+  return clamp(value, AUTOCOMPLETE_DELAY);
+}
+
+/** False at the slider's end, for manual trigger. */
+export function automaticSuggestions(value: unknown): boolean {
+  return autocompleteDelay(value) < AUTOCOMPLETE_DELAY.max;
 }
 
 /** Turns the stored settings into CSS values. Anything out of range falls back to something usable. */
@@ -217,6 +227,9 @@ export interface Settings {
     dailyWordGoal: number;
     /** Underlines known page names in the manuscript. */
     highlightNames: boolean;
+    autocomplete: boolean;
+    autocompleteDelay: number;
+    autocompletePrefill: boolean;
     clickDelay: number;
     middleClickPaste: boolean;
     /** An id from `WRITING_FONTS`. Empty means the theme's own font. */
@@ -325,6 +338,9 @@ export const DEFAULT_SETTINGS: Settings = {
     showFormattingBar: true,
     dailyWordGoal: 1000,
     highlightNames: true,
+    autocomplete: false,
+    autocompleteDelay: AUTOCOMPLETE_DELAY.standard,
+    autocompletePrefill: false,
     clickDelay: 180,
     middleClickPaste: true,
     writingFont: "",

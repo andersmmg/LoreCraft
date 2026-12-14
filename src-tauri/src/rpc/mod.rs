@@ -97,6 +97,7 @@ pub fn dispatch(engine: &Engine, method: &str, params: Value) -> AppResult<Value
         "comments" => comments::handle(engine, action, params),
         "consistency" => consistency::handle(engine, action, params),
         "embeddings" => embeddings::handle(engine, action, params),
+        "autocomplete" => crate::autocomplete::handle(engine, action, params),
         "extras" => extras::handle(engine, action, params),
         "mcp" => mcp::handle(engine, action, params),
         "ideas" => ideas::handle(engine, action, params),

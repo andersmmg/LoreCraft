@@ -42,6 +42,7 @@ React UI (WebView2)                    Rust engine (src-tauri)
 | `src-tauri/src/rpc/comments.rs` | notes | Comments and to-dos attached to text |
 | `src-tauri/src/mcp/`, `src-tauri/src/rpc/mcp.rs`, `src/mcp/` | mcp | Server for AI tools outside the app, and the Outside suggestions screen. See `docs/MCP.md` |
 | `src-tauri/src/embeddings/`, `src-tauri/src/rpc/embeddings.rs`, `src-tauri/minilm/`, `src/meaning/` | meaning | Search by meaning |
+| `src-tauri/src/autocomplete.rs`, `src-tauri/smol/`, `src/editor/autocomplete/` | ai | Next-word suggestions in the editor |
 | `src-tauri/migrations/001_init.sql` | shared | Schema, sectioned by module |
 | `src/lib/`, `src/state/`, `src/shell/`, `src/styles/` | foundation | Shared UI core |
 | `src/editor/` | foundation | `RichEditor`, schema, conversions |
@@ -587,6 +588,48 @@ It reaches the file with the next real save, and is kept there, including throug
 project closed with nothing to save loses those rows with its working copy, so every vector is also
 kept in `<data>/embeddings/vectors.db`, keyed by model and text hash, which holds no text. Any step
 that finds a hash there uses it rather than embedding again, so re-indexing after a restart is free.
+
+## Next-word suggestions
+
+`src-tauri/src/autocomplete.rs` runs SmolLM2-360M, quantized, from a GGUF file, through the
+`src-tauri/smol` crate. The file is downloaded once after the writer agrees, from a pinned
+revision with a known checksum, into `<data>/models/SmolLM2-360M`. After that it never uses the
+network, and its text never leaves the computer.
+
+- `editor.autocomplete` turns it on. `src/editor/autocomplete/` waits until typing pauses for
+  `editor.autocompleteDelay` (100 ms to 1.5 s, one second unless changed) and the caret is in the
+  middle of a sentence, then sends up to 400 characters of text before it and draws the answer as
+  a widget decoration. The wait is shortened by how long the last answer took, so the ghost
+  appears about a delay after the last keystroke rather than a pause plus a model run. Pieces
+  come back as `autocomplete://token` events under the call's id, and the first word is drawn
+  before the rest is decided (streaming). 
+  Tab inserts the answer, Escape drops it, and so does any edit or
+  move of the caret. The link list keeps its own Tab, because it is asked first. A phrase is
+  drawn from the model's preference (temperature 0.5, top-p 0.9) rather than taken from its
+  single most likely token, so a pause can be answered differently and a dull but likely word
+  such as a number does not always win. A half-typed word is still completed greedily, so its
+  spelling does not wobble.
+- At the top of the delay's range (1.5 s) no suggestion comes by itself: the writer asks for one
+  with `editor.suggestWords` (Ctrl+.). It asks at once, dropping a suggestion that is showing or
+  streaming and leaving one alone that is on its way but not showing yet, since that one will
+  say the same thing. The command works at any delay, so F1 lists it either way.
+- `editor.autocompletePrefill` reads the paragraph into the model's cache a quarter second after
+  typing stops, so the answer itself costs little. It reads in short chunks and stops as soon as
+  a suggestion is asked for, so it never keeps one waiting. The cache keeps the prompt's start
+  while the text only grows, and only starts again at a boundary after 128 tokens, so a pause
+  usually pays for what was typed since the last one.
+- It is the non-instruct build, so it is asked to continue the text rather than to answer a
+  prompt. A suggestion stops at a sentence end and is trimmed to four words.
+- When most of the model's next-token probability carries on with the word at the caret, the
+  writer is taken to be inside it: the prompt then ends before that word and the next token
+  has to start with what was typed, so the word is finished rather than continued from half a
+  token. Otherwise the word is taken as finished, and the suggestion is the text after it.
+- A prompt starts at the paragraph, or at the most recent sentence or clause that fits the
+  token budget, so typing inside it never moves the start. The crate keeps its keys and values
+  between calls and reuses the prompt it has already seen, so typing one more word costs one
+  token rather than the whole window; only a new sentence pays for the prompt again.
+- The weights stay quantized and one block is turned into numbers as it is used. Matrices are
+  worked through in rows on a few threads, not on every core, so typing stays smooth.
 
 ## Languages
 

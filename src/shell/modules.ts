@@ -7,6 +7,7 @@ import { registerExporters } from "../exporters";
 import { registerMcp } from "../mcp";
 import { registerHelp } from "../help";
 import { registerFind } from "../editor/find";
+import { registerAutocomplete } from "../editor/autocomplete";
 import { registerMakePage } from "../editor/makePage";
 import { registerInbox } from "../inbox";
 import { registerSupport } from "../support";
@@ -34,6 +35,7 @@ export function registerModules() {
   registerMcp();
   registerWritingStyles();
   registerFind();
+  registerAutocomplete();
   registerMakePage();
   registerInbox();
   registerSupport();

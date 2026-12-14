@@ -1,6 +1,7 @@
 //! LoreCraft's native side. See docs/ARCHITECTURE.md.
 
 pub mod ai;
+pub mod autocomplete;
 pub mod content;
 pub mod db;
 pub mod embeddings;

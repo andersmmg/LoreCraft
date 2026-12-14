@@ -30,3 +30,5 @@ All bundled fonts are under the SIL Open Font License 1.1: Inter, Libertinus Ser
 `jszip` is offered under MIT or GPL-3.0-or-later. LoreCraft uses it under MIT.
 
 The optional search-by-meaning model, all-MiniLM-L6-v2, is downloaded only when the writer asks for it, and is under the Apache-2.0 license.
+
+The optional next-word suggestion model, SmolLM2-360M, is downloaded only when the writer asks for it, and is under the Apache-2.0 license.

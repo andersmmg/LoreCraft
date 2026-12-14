@@ -139,6 +139,7 @@ npm run app:dev
 | Ctrl+/ or Ctrl+L | Search the whole project |
 | Ctrl+Shift+F | Replace across the whole project |
 | Ctrl+Alt+N | Capture an idea in the inbox |
+| Ctrl+. | Ask for a next-word suggestion |
 | Ctrl+Alt+P | Prose checks |
 | Ctrl+Alt+R | Read the scene aloud |
 | F11 | Focus mode |
