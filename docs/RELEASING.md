@@ -15,12 +15,12 @@
    git push origin v1.2.3
    ```
 
-6. The `Release` workflow first checks that the tag names the version in `package.json` and `Cargo.toml`, and stops before building anything if not. Then it creates a **draft** GitHub release named after the tag, attaches the installers, and adds `SHA256SUMS.txt`, the SHA-256 of every file as GitHub serves it. A draft is only visible to people with write access.
-7. Download and try each installer, paste the notes from `CHANGELOG.md` into the draft, and press **Publish**. The notes are what the app shows under "Check for updates", as Markdown.
+6. The `Release` workflow first checks that the tag names the version in `package.json` and `Cargo.toml`, and stops before building anything if not. Then it creates a **draft** GitHub release named after the tag, fills its body from that version's `CHANGELOG.md` section under `## Changes` followed by the install and code-signing notes, attaches the installers, and adds `SHA256SUMS.txt`, the SHA-256 of every file as GitHub serves it. The AppImage also gets its update information and a matching `.zsync` file. A draft is only visible to people with write access.
+7. Download and try each installer, edit the draft's notes if needed, and press **Publish**. The notes are what the app shows under "Check for updates", as Markdown.
 
 Publishing is what makes a release visible to the update check. The check asks GitHub for the latest published release, which leaves out drafts and pre-releases, and compares its tag with the running version. Tags are read as `v1.2.3` or `1.2.3`.
 
-If a tag was wrong, delete the tag and the draft, fix the version, and tag again. Running the workflow again for the same tag reuses its draft and replaces `SHA256SUMS.txt`.
+If a tag was wrong, delete the tag and the draft, fix the version, and tag again. Running the workflow again for the same tag reuses its draft, refreshes the draft body from `CHANGELOG.md`, and replaces `SHA256SUMS.txt` and the `.zsync` file.
 
 ### Dry run
 
@@ -71,7 +71,7 @@ Most of a full run is the Windows end-to-end tests, at twice their time, and mac
 | Windows x64 | `windows-latest` | NSIS `.exe` installer | `tauri.conf.json` |
 | macOS Apple Silicon | `macos-latest` | `.dmg`, compressed `.app` | `tauri.macos.conf.json` |
 | macOS Intel | `macos-latest` | `.dmg`, compressed `.app` | `tauri.macos.conf.json` |
-| Linux x64 | `ubuntu-22.04` | `.deb`, `.AppImage` | `tauri.linux.conf.json` |
+| Linux x64 | `ubuntu-22.04` | `.deb`, `.AppImage`, `.AppImage.zsync` | `tauri.linux.conf.json` |
 
 `bundle.targets` is a single list in Tauri's config, so each platform has a small override file beside `tauri.conf.json`, which Tauri merges on top of it. The AppImage and the `.deb` need at least the glibc of the machine that built them, so Linux is built on Ubuntu 22.04, the oldest that has `libwebkit2gtk-4.1-dev`. They run on Ubuntu 22.04, Debian 12 and other distributions from 2022 on.
 
@@ -103,6 +103,10 @@ What signing would need:
 The app does not install anything by itself. Help > "Check for updates" and the setting "Check for updates at startup" (off by default) call `src-tauri/src/updates.rs`, which makes one plain GET to `https://api.github.com/repos/andersmmg/Yunus/releases/latest` with the User-Agent `Yunus`. A person reads the notes and downloads the new version from the release page.
 
 GitHub answers 404 while no release has been published, and also while the repository is private. The app reports that calmly when someone asked, and says nothing at startup.
+
+### AppImage updates
+
+Each AppImage built by the release workflow embeds `gh-releases-zsync|andersmmg|Yunus|latest|Yunus_*_amd64.AppImage.zsync` in its `.upd_info` section. The release also gets the matching `.zsync` file, made from the patched AppImage. AppImageUpdate, AppImageLauncher and similar tools read the embedded value and download only the changed blocks from the newest published release. The workflow patches the AppImage with `scripts/appimage-update.mjs`.
 
 ### Adding Tauri's signed auto-updater later
 
