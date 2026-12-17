@@ -22,14 +22,22 @@ export interface NavPane {
   activeTabId: string;
 }
 
+export interface ClosedTab {
+  tab: NavTab;
+  paneId: PaneId;
+  index: number;
+}
+
 export interface Layout {
   panes: NavPane[];
   focusedPaneId: PaneId;
   /** The share of the width the first pane takes. */
   splitRatio: number;
+  closed: ClosedTab[];
 }
 
 const MAX_HISTORY = 100;
+const MAX_CLOSED = 25;
 export const MIN_SPLIT = 0.2;
 export const MAX_SPLIT = 0.8;
 const HOME: Route = { view: "home" };
@@ -47,6 +55,7 @@ export function freshLayout(route: Route = HOME): Layout {
     panes: [{ id: "main", tabs: [tab], activeTabId: tab.id }],
     focusedPaneId: "main",
     splitRatio: 0.5,
+    closed: [],
   };
 }
 
@@ -204,19 +213,60 @@ export function closeTab(layout: Layout, tabId: string): Layout {
   const only = layout.panes.length === 1 && pane.tabs.length === 1;
   if (only && pane.tabs[0]!.route.view === "home" && pane.tabs[0]!.back.length === 0) return layout;
   const at = pane.tabs.findIndex((t) => t.id === tabId);
+  const tab = pane.tabs[at]!;
   const tabs = pane.tabs.filter((t) => t.id !== tabId);
   const heir = pane.activeTabId === tabId ? (tabs[at] ?? tabs[at - 1])?.id : pane.activeTabId;
-  return settle(withPane(layout, pane.id, (p) => ({ ...p, tabs, activeTabId: heir ?? "" })));
+  const next = settle(withPane(layout, pane.id, (p) => ({ ...p, tabs, activeTabId: heir ?? "" })));
+  return withClosed(next, [...next.closed, { tab, paneId: pane.id, index: at }]);
 }
 
+function withClosed(layout: Layout, closed: ClosedTab[]): Layout {
+  return { ...layout, closed: closed.slice(-MAX_CLOSED) };
+}
+
+/**
+ * Closes every tab but one.
+ */
 export function closeOtherTabs(layout: Layout, tabId: string): Layout {
   const pane = paneOfTab(layout, tabId);
   if (!pane) return layout;
-  return withPane(layout, pane.id, (p) => ({
+  if (pane.tabs.every((t) => t.id === tabId)) return layout;
+  const removed = pane.tabs
+    .map((tab, index) => ({ tab, paneId: pane.id, index }))
+    .filter(({ tab }) => tab.id !== tabId)
+    .reverse();
+  const next = withPane(layout, pane.id, (p) => ({
     ...p,
     tabs: p.tabs.filter((t) => t.id === tabId),
     activeTabId: tabId,
   }));
+  return withClosed(next, [...next.closed, ...removed]);
+}
+
+/**
+ * Reopens the most recently closed tab with history.
+ */
+export function reopenTab(layout: Layout): Layout {
+  const record = layout.closed[layout.closed.length - 1];
+  if (!record) return layout;
+  const closed = layout.closed.slice(0, -1);
+  const { tab, paneId, index } = record;
+  const existing = paneById(layout, paneId);
+  if (existing) {
+    const at = Math.max(0, Math.min(existing.tabs.length, index));
+    const tabs = [...existing.tabs.slice(0, at), tab, ...existing.tabs.slice(at)];
+    const next = withPane(layout, paneId, (p) => ({ ...p, tabs, activeTabId: tab.id }));
+    return { ...next, focusedPaneId: paneId, closed };
+  }
+  if (paneId === "side") {
+    const side: NavPane = { id: "side", tabs: [tab], activeTabId: tab.id };
+    return { ...layout, panes: [...layout.panes, side], focusedPaneId: "side", closed };
+  }
+  const main = paneById(layout, "main")!;
+  const at = Math.max(0, Math.min(main.tabs.length, index));
+  const tabs = [...main.tabs.slice(0, at), tab, ...main.tabs.slice(at)];
+  const next = withPane(layout, "main", (p) => ({ ...p, tabs, activeTabId: tab.id }));
+  return { ...next, focusedPaneId: "main", closed };
 }
 
 export function cycleTab(layout: Layout, paneId: PaneId, direction: 1 | -1): Layout {
@@ -433,5 +483,5 @@ export function restoreLayout(
   });
   if (panes.length === 0) return null;
   const ratio = typeof source.splitRatio === "number" ? source.splitRatio : 0.5;
-  return setRatio({ panes, focusedPaneId: focused ?? "main", splitRatio: 0.5 }, ratio);
+  return setRatio({ panes, focusedPaneId: focused ?? "main", splitRatio: 0.5, closed: [] }, ratio);
 }

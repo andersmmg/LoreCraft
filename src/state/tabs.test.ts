@@ -18,6 +18,7 @@ import {
   openBeside,
   openTab,
   paneById,
+  reopenTab,
   replaceRoute,
   restoreLayout,
   saveLayout,
@@ -152,6 +153,92 @@ describe("tabs", () => {
     const layout = openTab(openTab(freshLayout(), "main", page("a")), "main", page("b"));
     const keep = paneById(layout, "main")!.tabs[1];
     expect(routes(closeOtherTabs(layout, keep!.id))).toEqual(["a"]);
+  });
+});
+
+describe("reopening closed tabs", () => {
+  it("does nothing when no tab was closed", () => {
+    const layout = freshLayout();
+    expect(reopenTab(layout)).toBe(layout);
+  });
+
+  it("does not remember closing the bare main page", () => {
+    const layout = freshLayout();
+    const closed = closeTab(layout, focusedTab(layout).id);
+    expect(closed).toBe(layout);
+    expect(reopenTab(closed)).toBe(closed);
+  });
+
+  it("reopens the last closed tab with its route, history and tab place", () => {
+    let layout = openTab(freshLayout(), "main", page("a"));
+    layout = openTab(layout, "main", page("b"));
+    const tabs = paneById(layout, "main")!.tabs;
+    const target = tabs[1]!;
+    layout = goTo(layout, "main", page("c"));
+    layout = activateTab(layout, target.id);
+    layout = goTo(layout, "main", page("d"));
+    layout = activateTab(layout, tabs[2]!.id);
+    layout = closeTab(layout, target.id);
+    expect(routes(layout)).toEqual(["home", "c"]);
+    layout = reopenTab(layout);
+    expect(routes(layout)).toEqual(["home", "d", "c"]);
+    expect(focusedTab(layout).id).toBe(target.id);
+    expect(focusedTab(layout).route).toEqual(page("d"));
+    expect(focusedTab(layout).back).toEqual([page("a")]);
+  });
+
+  it("reopens several closed tabs newest first, then stops", () => {
+    let layout = openTab(freshLayout(), "main", page("a"));
+    layout = openTab(layout, "main", page("b"));
+    const [, a, b] = paneById(layout, "main")!.tabs;
+    layout = closeTab(layout, a!.id);
+    layout = closeTab(layout, b!.id);
+    expect(routes(layout)).toEqual(["home"]);
+    layout = reopenTab(layout);
+    expect(routes(layout)).toEqual(["home", "b"]);
+    expect(focusedTab(layout).route).toEqual(page("b"));
+    layout = reopenTab(layout);
+    expect(routes(layout)).toEqual(["home", "a", "b"]);
+    expect(focusedTab(layout).route).toEqual(page("a"));
+    expect(reopenTab(layout)).toBe(layout);
+  });
+
+  it("puts back a tab among the others in the second pane", () => {
+    let layout = openTab(freshLayout(), "main", page("a"));
+    layout = openBeside(layout, page("b"));
+    layout = openTab(layout, "side", page("c"));
+    const [b] = paneById(layout, "side")!.tabs;
+    layout = closeTab(layout, b!.id);
+    expect(routes(layout, "side")).toEqual(["c"]);
+    layout = reopenTab(layout);
+    expect(routes(layout, "side")).toEqual(["b", "c"]);
+    expect(layout.focusedPaneId).toBe("side");
+    expect(focusedTab(layout).route).toEqual(page("b"));
+  });
+
+  it("brings back the second pane when its last tab was closed", () => {
+    let layout = openBeside(freshLayout(), page("a"));
+    layout = closeTab(layout, focusedTab(layout).id);
+    expect(layout.panes).toHaveLength(1);
+    layout = reopenTab(layout);
+    expect(routes(layout, "side")).toEqual(["a"]);
+    expect(layout.focusedPaneId).toBe("side");
+    expect(focusedTab(layout).route).toEqual(page("a"));
+  });
+
+  it("brings back the tabs closed by closing the others, left to right", () => {
+    let layout = openTab(freshLayout(), "main", page("a"));
+    layout = openTab(layout, "main", page("b"));
+    layout = openTab(layout, "main", page("c"));
+    const keep = paneById(layout, "main")!.tabs[2]!;
+    layout = closeOtherTabs(layout, keep.id);
+    expect(routes(layout)).toEqual(["b"]);
+    layout = reopenTab(layout);
+    expect(routes(layout)).toEqual(["home", "b"]);
+    layout = reopenTab(layout);
+    expect(routes(layout)).toEqual(["home", "a", "b"]);
+    layout = reopenTab(layout);
+    expect(routes(layout)).toEqual(["home", "a", "b", "c"]);
   });
 });
 

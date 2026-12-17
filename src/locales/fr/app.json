@@ -805,6 +805,7 @@
   "Rename {name}": "Renommer {name}",
   "Rename map": "Renommer la carte",
   "Reopen": "Rouvrir",
+  "Reopen closed tab": "Rouvrir l’onglet fermé",
   "Reopen the last project at startup, with its tabs and your place in each document": "Rouvrir le dernier projet au démarrage, avec ses onglets et votre position dans chaque document",
   "Replace what is here, saving its current text in History first.": "Remplacer ce qui est déjà là, en enregistrant d’abord son texte actuel dans l’Historique.",
   "Resize AI pane": "Redimensionner le panneau d’IA",

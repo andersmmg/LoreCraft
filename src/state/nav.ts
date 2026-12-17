@@ -17,6 +17,7 @@ import {
   openBeside,
   openTab,
   paneById,
+  reopenTab,
   replaceRoute,
   setRatio,
   stepBack,
@@ -89,6 +90,7 @@ export interface NavStore extends Layout {
   /** Closes a tab, or the focused pane's current one. */
   closeTab: (tabId?: string) => void;
   closeOtherTabs: (tabId: string) => void;
+  reopenTab: () => void;
   activateTab: (tabId: string) => void;
   cycleTab: (direction: 1 | -1) => void;
   moveTab: (tabId: string, paneId: PaneId, index: number) => void;
@@ -123,6 +125,7 @@ const store = create<NavStore>((set) => {
     openTab: (route) => apply((s) => openTab(s, s.focusedPaneId, route)),
     closeTab: (tabId) => apply((s) => closeTab(s, tabId ?? focusedTab(s).id)),
     closeOtherTabs: (tabId) => apply((s) => closeOtherTabs(s, tabId)),
+    reopenTab: () => apply((s) => reopenTab(s)),
     activateTab: (tabId) => apply((s) => activateTab(s, tabId)),
     cycleTab: (direction) => apply((s) => cycleTab(s, s.focusedPaneId, direction)),
     moveTab: (tabId, paneId, index) => apply((s) => moveTab(s, tabId, paneId, index)),
@@ -133,7 +136,7 @@ const store = create<NavStore>((set) => {
     setSplitRatio: (ratio) => apply((s) => setRatio(s, ratio)),
     resetLayout: (layout) => {
       const { panes, focusedPaneId, splitRatio } = layout ?? freshLayout();
-      set(withCurrent({ panes, focusedPaneId, splitRatio }));
+      set(withCurrent({ panes, focusedPaneId, splitRatio, closed: [] }));
     },
   };
 });

@@ -4,6 +4,7 @@ What changed in each release. Versions follow [semantic versioning](https://semv
 
 ## Next
 
+- **Reopen a closed tab.** Press `Ctrl+Shift+T` to bring back the last tab you closed with history.
 - **AppImageUpdate** metadata with zsync files are now included.
 
 ## 0.5.0

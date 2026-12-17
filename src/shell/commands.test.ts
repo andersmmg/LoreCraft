@@ -15,11 +15,15 @@ vi.mock("@tauri-apps/api/event", () => ({
 import {
   allCommands,
   commandForShortcut,
+  getCommand,
+  isEnabled,
   normalizeShortcut,
   shortcutRunsCommand,
   type Command,
 } from "./commands";
 import { registerCoreCommands } from "./coreCommands";
+import { useNav } from "../state/nav";
+import { useUi } from "../state/ui";
 import { registerModules } from "./modules";
 import { registerEditor, unregisterEditor } from "../editor/ai/registry";
 import { useReadAloud } from "../prose/readAloud";
@@ -127,6 +131,22 @@ describe("shortcuts", () => {
     }
   });
 
+  it("offers Reopen closed tab on Ctrl+Shift+T only when a tab is closed", () => {
+    useProject.setState({ status: { open: true, name: "World", path: null, dirty: false } });
+    useUi.setState({ focusMode: false });
+    useNav.getState().resetLayout();
+    const command = getCommand("view.reopenTab")!;
+    expect(command.shortcut).toBe("Ctrl+Shift+T");
+    expect(command.palette).not.toBe(false);
+    expect(isEnabled(command)).toBe(false);
+    expect(commandForShortcut("Ctrl+Shift+T")).toBeUndefined();
+    useNav.getState().openTab({ view: "page", id: "p1" });
+    useNav.getState().closeTab();
+    expect(isEnabled(command)).toBe(true);
+    expect(commandForShortcut("Ctrl+Shift+T")?.id).toBe("view.reopenTab");
+    useNav.getState().resetLayout();
+  });
+
   it("read aloud and stop reading are never available together", () => {
     useProject.setState({ status: { open: true, name: "World", path: null, dirty: false } });
     useReadAloud.setState({ status: "idle" });
@@ -143,6 +163,7 @@ describe("shortcuts in text fields", () => {
   it("lets global shortcuts with modifiers run from a text field", () => {
     for (const key of [
       "Ctrl+Shift+Delete",
+      "Ctrl+Shift+T",
       "Ctrl+K",
       "Ctrl+Alt+K",
       "Alt+ArrowLeft",

@@ -135,6 +135,7 @@ npm run app:dev
 | Ctrl+K | Find any page, scene or command |
 | Ctrl+N | New page (selected text becomes its title) |
 | Ctrl+T | New tab |
+| Ctrl+Shift+T | Reopen the last closed tab |
 | Ctrl+F / Ctrl+H | Find / replace in the page |
 | Ctrl+/ or Ctrl+L | Search the whole project |
 | Ctrl+Shift+F | Replace across the whole project |
