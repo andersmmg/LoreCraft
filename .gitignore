@@ -27,6 +27,7 @@ coverage/
 *.yunus
 *.yunus-wal
 *.yunus-shm
+!src-tauri/testdata/projects/sample-*.yunus
 *.lorebook
 *.lorebook-wal
 *.lorebook-shm
