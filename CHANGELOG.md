@@ -2,7 +2,7 @@
 
 What changed in each release. Versions follow [semantic versioning](https://semver.org/), and the newest is at the top. The notes for a release are also what the app shows under Help > "Check for updates".
 
-## Next
+## 0.5.0
 
 - **Ask for a suggestion.** Next-word suggestions now have a command, **Suggest the next words** (Ctrl+.), in the Edit menu, or the command palette. Press it again to make a new one. At the very end of **Suggest after a pause of**, no suggestion comes by itself any more, so only this command shows one.
 - **The font menu shows each font.** In Settings › Writing, every choice in the **Writing font** menu is set in the font it names, and so is the chosen one on the closed menu.
