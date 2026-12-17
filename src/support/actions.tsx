@@ -15,7 +15,7 @@ function DiagnosticsBody({ text, close }: { text: string; close: () => void }) {
         {t("Diagnostics")}
       </h2>
       <p className="dialog-message">
-        {t("LoreCraft could not reach the clipboard. Select this text and copy it.")}
+        {t("Yunus could not reach the clipboard. Select this text and copy it.")}
       </p>
       <label className="field">
         <span className="field-label">{t("Version and platform")}</span>

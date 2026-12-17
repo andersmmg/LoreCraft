@@ -1,5 +1,5 @@
 {
-  "name": "lorecraft",
+  "name": "yunus",
   "license": "AGPL-3.0-only",
   "private": true,
   "version": "0.4.2",
@@ -20,7 +20,7 @@
     "format:check": "oxfmt --check src e2e scripts vite.config.ts \"src/**/*.{css,scss}\" && npm run format:rust:check",
     "format:rust:check": "cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check && cargo fmt --manifest-path src-tauri/minilm/Cargo.toml --all -- --check",
     "test": "vitest run",
-    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml -p lorecraft -p lorecraft-minilm",
+    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml -p yunus -p yunus-minilm",
     "i18n": "node scripts/i18n-extract.mjs",
     "licenses": "node scripts/licenses.mjs",
     "licenses:check": "node scripts/licenses.mjs --check",

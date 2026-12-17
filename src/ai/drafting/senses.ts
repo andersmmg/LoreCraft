@@ -281,7 +281,7 @@ export function sensesInsertion(doc: ProseNode, position: number, text: string):
 // Asking
 // ---------------------------------------------------------------------------
 
-export const SENSES_SYSTEM = `You suggest sensory details for a moment in a novel, in LoreCraft, where the novelist keeps a wiki of their invented world beside their manuscript. The moment is in a <selection> block.
+export const SENSES_SYSTEM = `You suggest sensory details for a moment in a novel, in Yunus, where the novelist keeps a wiki of their invented world beside their manuscript. The moment is in a <selection> block.
 
 ${READING_THE_MATERIAL}
 

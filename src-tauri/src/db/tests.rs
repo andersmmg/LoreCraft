@@ -295,7 +295,7 @@ fn every_project_records_the_versions_that_can_read_it() {
     assert_eq!(written.as_deref(), Some(APP_VERSION));
     assert!(!engine.status().dirty, "recording them is not an edit");
 
-    let file = dir.0.join("world.lorecraft");
+    let file = dir.0.join("world.yunus");
     engine.allow_path(&file);
     call(&engine, "project.saveAs", json!({ "path": file }));
     let saved = Connection::open(&file).unwrap();
@@ -365,18 +365,18 @@ fn refused(file: &Path, code: &str) -> String {
 }
 
 #[test]
-fn a_file_that_needs_a_newer_lorecraft_is_refused_naming_the_version() {
+fn a_file_that_needs_a_newer_yunus_is_refused_naming_the_version() {
     let dir = TestDir::new();
     let file = saved_project(
         &dir,
-        "future.lorecraft",
+        "future.yunus",
         "UPDATE meta SET value = '99.0.0' WHERE key = 'min_reader_version';
          UPDATE meta SET value = '99.0.2' WHERE key = 'written_by_version';",
     );
     let message = refused(&file, "TOO_NEW");
     assert_eq!(
         message,
-        "This project was saved by LoreCraft 99.0.2, which added things this version can't read. Update LoreCraft to 99.0 or later to open it."
+        "This project was saved by Yunus 99.0.2, which added things this version can't read. Update Yunus to 99.0 or later to open it."
     );
     assert_eq!(validate_project_file(&file).unwrap_err().code, "TOO_NEW");
 
@@ -393,18 +393,18 @@ fn a_file_with_a_newer_schema_is_refused() {
     let newer = format!("PRAGMA user_version = {};", schema_version() + 1);
     let file = saved_project(
         &dir,
-        "schema.lorecraft",
+        "schema.yunus",
         &format!("{newer} UPDATE meta SET value = '99.0.0' WHERE key = 'written_by_version';"),
     );
     assert_eq!(
         refused(&file, "TOO_NEW"),
-        "This project was saved by LoreCraft 99.0, a newer version than this one. Update LoreCraft to open it."
+        "This project was saved by Yunus 99.0, a newer version than this one. Update Yunus to open it."
     );
     // A build of this same version can have a newer schema. It is not named as newer.
-    let same = saved_project(&dir, "same.lorecraft", &newer);
+    let same = saved_project(&dir, "same.yunus", &newer);
     assert_eq!(
         refused(&same, "TOO_NEW"),
-        "This project was saved by a newer version of LoreCraft. Update LoreCraft to open it."
+        "This project was saved by a newer version of Yunus. Update Yunus to open it."
     );
 
     let copy = dir.0.join("copy.db");
@@ -418,12 +418,12 @@ fn a_minimum_that_is_not_a_version_is_refused() {
     let dir = TestDir::new();
     let file = saved_project(
         &dir,
-        "odd.lorecraft",
+        "odd.yunus",
         "UPDATE meta SET value = 'next' WHERE key = 'min_reader_version';",
     );
     assert_eq!(
         refused(&file, "TOO_NEW"),
-        "This project was saved by a newer version of LoreCraft. Update LoreCraft to open it."
+        "This project was saved by a newer version of Yunus. Update Yunus to open it."
     );
 }
 
@@ -432,7 +432,7 @@ fn a_file_from_before_versions_were_recorded_opens_and_gets_them_at_the_next_sav
     let dir = TestDir::new();
     let file = saved_project(
         &dir,
-        "older.lorecraft",
+        "older.yunus",
         "DELETE FROM meta WHERE key IN ('min_reader_version', 'written_by_version');",
     );
     let bytes = std::fs::read(&file).unwrap();
@@ -457,20 +457,20 @@ fn a_file_from_before_versions_were_recorded_opens_and_gets_them_at_the_next_sav
 // ---------------------------------------------------------------------------
 
 fn plain_project(dir: &TestDir) -> PathBuf {
-    saved_project(dir, "plain.lorecraft", "")
+    saved_project(dir, "plain.yunus", "")
 }
 
 #[test]
 fn another_programs_database_is_not_a_project() {
     let dir = TestDir::new();
-    let file = dir.0.join("other.lorecraft");
+    let file = dir.0.join("other.yunus");
     Connection::open(&file)
         .unwrap()
         .execute_batch("CREATE TABLE t (x); INSERT INTO t VALUES (1);")
         .unwrap();
     let message = refused(&file, "NOT_A_PROJECT");
-    assert_eq!(message, "other.lorecraft is not a LoreCraft project.");
-    let text = dir.0.join("notes.lorecraft");
+    assert_eq!(message, "other.yunus is not a Yunus project.");
+    let text = dir.0.join("notes.yunus");
     std::fs::write(&text, "Chapter one, in plain text.").unwrap();
     refused(&text, "NOT_A_PROJECT");
 }
@@ -482,13 +482,13 @@ fn a_damaged_project_says_it_is_damaged() {
     assert!(good.len() > 8192);
 
     // Cut off part way, as an interrupted copy or sync leaves it.
-    let cut = dir.0.join("cut.lorecraft");
+    let cut = dir.0.join("cut.yunus");
     std::fs::write(&cut, &good[..good.len() / 2]).unwrap();
     // Wiped to zeros, as a crash during a sync can leave it.
-    let zeros = dir.0.join("zeros.lorecraft");
+    let zeros = dir.0.join("zeros.yunus");
     std::fs::write(&zeros, vec![0u8; good.len()]).unwrap();
     // A sound header in front of a schema that is not.
-    let scrambled = dir.0.join("scrambled.lorecraft");
+    let scrambled = dir.0.join("scrambled.yunus");
     let mut bytes = good.clone();
     let page_size = usize::from(u16::from_be_bytes([bytes[16], bytes[17]]));
     for (i, b) in bytes[100..page_size].iter_mut().enumerate() {
@@ -500,7 +500,7 @@ fn a_damaged_project_says_it_is_damaged() {
         let message = refused(file, "CORRUPT");
         assert!(
             message.ends_with(
-                "is damaged, so LoreCraft can't open it. An earlier save may be in Backups."
+                "is damaged, so Yunus can't open it. An earlier save may be in Backups."
             ),
             "{message}"
         );
@@ -533,7 +533,7 @@ fn a_project_another_program_holds_open_says_so() {
         assert_eq!(error.code, "FILE_LOCKED");
         assert_eq!(
             error.message,
-            "plain.lorecraft is in use by another program, such as antivirus or OneDrive. Wait a moment, then try again."
+            "plain.yunus is in use by another program, such as antivirus or OneDrive. Wait a moment, then try again."
         );
         assert!(!engine.status().open);
     }
@@ -547,7 +547,7 @@ fn a_project_another_program_holds_open_says_so() {
 fn read_errors_say_what_to_do() {
     use std::io::{Error, ErrorKind};
     let code = |error: Error, online_only: bool| {
-        describe_read_error("world.lorecraft", &error, online_only).code
+        describe_read_error("world.yunus", &error, online_only).code
     };
     if cfg!(windows) {
         // ERROR_CLOUD_FILE_PROVIDER_NOT_RUNNING, ERROR_CLOUD_FILE_NETWORK_UNAVAILABLE and
@@ -568,10 +568,9 @@ fn read_errors_say_what_to_do() {
     );
     assert_eq!(code(Error::from(ErrorKind::NotFound), false), "NOT_FOUND");
     assert_eq!(code(Error::other("disk on fire"), false), "CANNOT_READ");
-    let message =
-        describe_read_error("world.lorecraft", &Error::from_raw_os_error(362), true).message;
+    let message = describe_read_error("world.yunus", &Error::from_raw_os_error(362), true).message;
     assert!(
-        message.starts_with("world.lorecraft is stored online only"),
+        message.starts_with("world.yunus is stored online only"),
         "{message}"
     );
 }
@@ -588,23 +587,20 @@ fn long_folder(dir: &TestDir) -> PathBuf {
 
 #[test]
 fn short_paths_go_to_sqlite_as_they_are() {
-    let short = Path::new(r"C:\Users\someone\world.lorecraft");
+    let short = Path::new(r"C:\Users\someone\world.yunus");
     assert_eq!(sqlite_path(short), short);
     if cfg!(windows) {
-        let long = PathBuf::from(format!(r"C:\{}\world.lorecraft", "x".repeat(300)));
+        let long = PathBuf::from(format!(r"C:\{}\world.yunus", "x".repeat(300)));
         assert_eq!(
             sqlite_path(&long),
-            PathBuf::from(format!(r"\\?\C:\{}\world.lorecraft", "x".repeat(300)))
+            PathBuf::from(format!(r"\\?\C:\{}\world.yunus", "x".repeat(300)))
         );
-        let shared = PathBuf::from(format!(r"\\server\share\{}\w.lorecraft", "x".repeat(300)));
+        let shared = PathBuf::from(format!(r"\\server\share\{}\w.yunus", "x".repeat(300)));
         assert_eq!(
             sqlite_path(&shared),
-            PathBuf::from(format!(
-                r"\\?\UNC\server\share\{}\w.lorecraft",
-                "x".repeat(300)
-            ))
+            PathBuf::from(format!(r"\\?\UNC\server\share\{}\w.yunus", "x".repeat(300)))
         );
-        let already = PathBuf::from(format!(r"\\?\C:\{}\w.lorecraft", "x".repeat(300)));
+        let already = PathBuf::from(format!(r"\\?\C:\{}\w.yunus", "x".repeat(300)));
         assert_eq!(sqlite_path(&already), already);
     }
 }
@@ -612,7 +608,7 @@ fn short_paths_go_to_sqlite_as_they_are() {
 #[test]
 fn a_project_deep_in_folders_opens_and_saves() {
     let dir = TestDir::new();
-    let file = long_folder(&dir).join("deep.lorecraft");
+    let file = long_folder(&dir).join("deep.yunus");
     std::fs::copy(plain_project(&dir), &file).unwrap();
     assert!(file.as_os_str().len() > 300);
     validate_project_file(&file).unwrap();
@@ -639,9 +635,9 @@ fn a_project_deep_in_folders_opens_and_saves() {
 // Sample projects
 // ---------------------------------------------------------------------------
 
-/// Made by `make_sample_project` with LoreCraft 0.1.0. Never made again: it stands for the files
+/// Made by `make_sample_project` with Yunus 0.1.0. Never made again: it stands for the files
 /// people already have. A release that changes the format adds its own sample beside it.
-const SAMPLES: &[&str] = &["sample-0.1.0.lorecraft"];
+const SAMPLES: &[&str] = &["sample-0.1.0.yunus"];
 
 fn sample_path(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -722,17 +718,17 @@ fn person(fields: &[(&str, &str, &str, &str)]) -> Value {
     json!({ "fields": fields })
 }
 
-/// Writes `testdata/projects/sample-<this version>.lorecraft` through the same calls the UI
-/// makes, when `LORECRAFT_MAKE_SAMPLE` is set. It never replaces a sample, because each must stay
+/// Writes `testdata/projects/sample-<this version>.yunus` through the same calls the UI
+/// makes, when `YUNUS_MAKE_SAMPLE` is set. It never replaces a sample, because each must stay
 /// as the version it is named for wrote it. Add the new file to `SAMPLES`, and commit it with
-/// `git add -f`, because `*.lorecraft` is ignored.
+/// `git add -f`, because `*.yunus` is ignored.
 #[test]
 #[ignore = "writes a sample project into the source tree"]
 fn make_sample_project() {
-    let target = sample_path(&format!("sample-{APP_VERSION}.lorecraft"));
-    if std::env::var_os("LORECRAFT_MAKE_SAMPLE").is_none() || target.exists() {
+    let target = sample_path(&format!("sample-{APP_VERSION}.yunus"));
+    if std::env::var_os("YUNUS_MAKE_SAMPLE").is_none() || target.exists() {
         eprintln!(
-            "Set LORECRAFT_MAKE_SAMPLE to make {}, which must not exist yet.",
+            "Set YUNUS_MAKE_SAMPLE to make {}, which must not exist yet.",
             target.display()
         );
         return;

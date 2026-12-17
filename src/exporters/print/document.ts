@@ -80,7 +80,7 @@ function articleHtml(
 
 export function buildWikiPrintDocument(input: ExportInput): PrintDocument {
   const { snapshot, options } = input;
-  const project = snapshot.meta.name || "LoreCraft";
+  const project = snapshot.meta.name || "Yunus";
   const single = options.scope === "page" || snapshot.pages.length === 1;
   const indexOf = new Map(snapshot.pages.map((p, i) => [p.id, i]));
   const links: ArticleLinks = {
@@ -422,7 +422,7 @@ export function buildNovelPrintDocument(input: ExportInput): PrintDocument {
 
   const single = outlines.length === 1 ? outlines[0]!.book : null;
   return {
-    title: single?.title || snapshot.meta.name || "LoreCraft",
+    title: single?.title || snapshot.meta.name || "Yunus",
     author: outlines
       .map((o) => o.book.author.trim())
       .filter((a, i, all) => a && all.indexOf(a) === i)

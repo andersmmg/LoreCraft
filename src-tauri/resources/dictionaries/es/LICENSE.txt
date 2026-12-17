@@ -1,10 +1,10 @@
 Spelling dictionary: Spanish (es)
 
 index.aff and index.dic come from the npm package dictionary-es 4.0.0.
-LoreCraft reads them as data. They are not part of its program.
+Yunus reads them as data. They are not part of its program.
 
 License: (GPL-3.0 OR LGPL-3.0 OR MPL-1.1)
-LoreCraft distributes them under MPL-1.1, one of the licenses offered.
+Yunus distributes them under MPL-1.1, one of the licenses offered.
 Source: https://github.com/wooorm/dictionaries/tree/main/dictionaries/es
 Original source: https://github.com/sbosio/rla-es
 Package: https://www.npmjs.com/package/dictionary-es/v/4.0.0

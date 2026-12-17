@@ -30,7 +30,7 @@ pub fn tools() -> Vec<Tool> {
     vec![
         write(
             "run_consistency_check",
-            "Run LoreCraft's rule checks: dates in the wrong order, characters after their death, look-alike names, broken links and the like. It updates the findings list and returns a summary; read the findings with list_findings. AI checks are not run: they use the writer's AI, so the writer starts them in the app. Needs LoreCraft to be open with this project.",
+            "Run Yunus's rule checks: dates in the wrong order, characters after their death, look-alike names, broken links and the like. It updates the findings list and returns a summary; read the findings with list_findings. AI checks are not run: they use the writer's AI, so the writer starts them in the app. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "ai": { "type": "boolean", "description": "Ask for the AI checks too. They are not run from here; the answer says how the writer can run them." },
                 "reason": { "type": "string", "description": "A short note to the writer saying why." },
@@ -39,13 +39,13 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "dismiss_finding",
-            "Dismiss an open consistency finding, as ignored or intentional. It changes only the finding's status, and a later run keeps the decision. Needs LoreCraft to be open with this project.",
+            "Dismiss an open consistency finding, as ignored or intentional. It changes only the finding's status, and a later run keeps the decision. Needs Yunus to be open with this project.",
             dismiss,
             dismiss_finding,
         ),
         write(
             "resolve_finding",
-            "Mark a consistency finding as fixed. It changes only the finding's status; fix the text itself with the propose_ tools. Needs LoreCraft to be open with this project.",
+            "Mark a consistency finding as fixed. It changes only the finding's status; fix the text itself with the propose_ tools. Needs Yunus to be open with this project.",
             finding("mark as fixed"),
             resolve_finding,
         ),
@@ -55,12 +55,12 @@ pub fn tools() -> Vec<Tool> {
 fn run_consistency_check(_cx: &WriteCx, args: &Value) -> AppResult<Draft> {
     if args.get("ai").and_then(Value::as_bool) == Some(true) {
         return Err(AppError::invalid(
-            "AI checks use the writer's own AI and may cost them money, so only the writer can start them, in LoreCraft under Consistency. Run this without ai for the rule checks.",
+            "AI checks use the writer's own AI and may cost them money, so only the writer can start them, in Yunus under Consistency. Run this without ai for the rule checks.",
         ));
     }
     let payload = json!({ "checks": "rules", "reason": reason(args) });
     Ok(Draft::new("consistencyRun", "Rule checks", payload)
-        .suggested("Suggested running the rule checks (suggestion {id}). Nothing has run yet: the writer reviews it in LoreCraft under Outside suggestions.")
+        .suggested("Suggested running the rule checks (suggestion {id}). Nothing has run yet: the writer reviews it in Yunus under Outside suggestions.")
         .done("ran the rule checks."))
 }
 
@@ -131,7 +131,7 @@ fn set_status(cx: &WriteCx, args: &Value, status: &str) -> AppResult<Draft> {
     };
     Ok(Draft::new("findingStatus", title.clone(), payload)
         .suggested(format!(
-            "Suggested that the finding \"{title}\" be {what} (suggestion {{id}}). Nothing has changed yet: the writer reviews it in LoreCraft under Outside suggestions."
+            "Suggested that the finding \"{title}\" be {what} (suggestion {{id}}). Nothing has changed yet: the writer reviews it in Yunus under Outside suggestions."
         ))
         .done(format!("{what} the finding \"{title}\".")))
 }

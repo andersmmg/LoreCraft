@@ -4299,58 +4299,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
-name = "lorecraft"
-version = "0.4.2"
-dependencies = [
- "aho-corasick",
- "base64 0.22.1",
- "bytes",
- "chrono",
- "dirs 7.0.0",
- "flate2",
- "futures-util",
- "getrandom 0.3.4",
- "gtk",
- "harper-core",
- "http-body-util",
- "hyper",
- "hyper-util",
- "keyring",
- "lorecraft-minilm",
- "lorecraft-smol",
- "os_info",
- "regex",
- "reqwest 0.13.5",
- "rmcp",
- "rusqlite",
- "semver",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
- "tauri-plugin-opener",
- "tauri-plugin-single-instance",
- "tauri-plugin-window-state",
- "thiserror 2.0.21",
- "tokio",
- "tokio-util",
- "uuid",
- "webkit2gtk",
- "webview2-com",
- "windows 0.62.2",
-]
-
-[[package]]
-name = "lorecraft-minilm"
-version = "0.1.0"
-
-[[package]]
-name = "lorecraft-smol"
-version = "0.1.0"
-
-[[package]]
 name = "louds-rs"
 version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -9295,6 +9243,58 @@ dependencies = [
  "syn 3.0.9",
  "synstructure",
 ]
+
+[[package]]
+name = "yunus"
+version = "0.4.2"
+dependencies = [
+ "aho-corasick",
+ "base64 0.22.1",
+ "bytes",
+ "chrono",
+ "dirs 7.0.0",
+ "flate2",
+ "futures-util",
+ "getrandom 0.3.4",
+ "gtk",
+ "harper-core",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "keyring",
+ "os_info",
+ "regex",
+ "reqwest 0.13.5",
+ "rmcp",
+ "rusqlite",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tauri-plugin-opener",
+ "tauri-plugin-single-instance",
+ "tauri-plugin-window-state",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-util",
+ "uuid",
+ "webkit2gtk",
+ "webview2-com",
+ "windows 0.62.2",
+ "yunus-minilm",
+ "yunus-smol",
+]
+
+[[package]]
+name = "yunus-minilm"
+version = "0.1.0"
+
+[[package]]
+name = "yunus-smol"
+version = "0.1.0"
 
 [[package]]
 name = "zbus"

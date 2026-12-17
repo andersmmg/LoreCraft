@@ -1,6 +1,6 @@
-# LoreCraft: product plan
+# Yunus: product plan
 
-LoreCraft is a desktop app for writers: a Wikipedia-style lorebook and a novel
+Yunus is a desktop app for writers: a Wikipedia-style lorebook and a novel
 manuscript in one project file, with AI help from local or frontier models and
 checks that keep the two consistent.
 
@@ -9,7 +9,7 @@ checks that keep the two consistent.
 | Question | Decision |
 |---|---|
 | Stack | Tauri 2 (Rust + WebView2), React + TypeScript, TipTap, SQLite |
-| Storage | One `.lorecraft` file per project, with Markdown export |
+| Storage | One `.yunus` file per project, with Markdown export |
 | Project scope | One world with multiple books, so a series shares one wiki |
 | Audience | Personal first, then open source: installer polish is in scope |
 | AI providers | Anthropic, OpenAI and local (OpenAI-compatible servers) |

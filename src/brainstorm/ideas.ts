@@ -102,7 +102,7 @@ const MAX_IDEAS = 16;
 const MAX_TITLE = 160;
 const MAX_DETAIL = 400;
 
-export const BRAINSTORM_SYSTEM = `You help a novelist brainstorm in LoreCraft, where they keep a wiki of their invented world beside their manuscript. Give short, varied, specific ideas that fit their world and story. Never repeat an idea you are told is already on the board.
+export const BRAINSTORM_SYSTEM = `You help a novelist brainstorm in Yunus, where they keep a wiki of their invented world beside their manuscript. Give short, varied, specific ideas that fit their world and story. Never repeat an idea you are told is already on the board.
 
 ${READING_THE_MATERIAL}
 

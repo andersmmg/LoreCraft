@@ -59,7 +59,7 @@ export function refusalFor(bytes: Uint8Array): string | null {
       type: TYPE_NAMES[type] ?? type,
     });
   }
-  return t("That file is not an image LoreCraft can use. Use PNG, JPEG, GIF, WebP or AVIF.");
+  return t("That file is not an image Yunus can use. Use PNG, JPEG, GIF, WebP or AVIF.");
 }
 
 /** A name for a new map, from its file name. */

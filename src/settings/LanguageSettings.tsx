@@ -32,7 +32,7 @@ export function SpellcheckLanguageNote() {
   if (!spellcheck || hasDictionary(language)) return null;
   return (
     <span className="field-hint language-note" data-testid="spellcheck-off-note">
-      {t("Spellcheck is off, because LoreCraft has no dictionary for {language} yet.", {
+      {t("Spellcheck is off, because Yunus has no dictionary for {language} yet.", {
         language: languageInfo(language)?.nativeName ?? language,
       })}
     </span>

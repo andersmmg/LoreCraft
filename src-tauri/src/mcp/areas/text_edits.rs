@@ -16,7 +16,7 @@ pub fn tools() -> Vec<Tool> {
     vec![
         write(
             "propose_edit",
-            "Suggest replacing a short part of a wiki page or scene. Depending on the writer's setting, it waits for them under Outside suggestions, or is made at once and can be undone, so ask for what you think is right. Quote the existing text as get_page or get_scene shows it, with enough words to be unique. Curly quotes, dashes and line breaks need not match. The replacement can use Markdown such as *italic* and [[Page title]] links. Figures cannot be changed. For many paragraphs, use propose_rewrite. Needs LoreCraft to be open with this project.",
+            "Suggest replacing a short part of a wiki page or scene. Depending on the writer's setting, it waits for them under Outside suggestions, or is made at once and can be undone, so ask for what you think is right. Quote the existing text as get_page or get_scene shows it, with enough words to be unique. Curly quotes, dashes and line breaks need not match. The replacement can use Markdown such as *italic* and [[Page title]] links. Figures cannot be changed. For many paragraphs, use propose_rewrite. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "target": { "type": "string", "enum": ["page", "scene"], "description": "What to change." },
                 "id": { "type": "string", "description": "The page or scene id. Used instead of the title." },
@@ -29,7 +29,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "propose_rewrite",
-            "Suggest rewriting a long stretch of a scene, or the whole scene. Give from_quote and to_quote: a few unique words where the stretch starts and where it ends, both included. Or give whole: true to replace the entire scene. The replacement is Markdown; a blank line starts a new paragraph. The writer can review it paragraph by paragraph. Figures stay where they are. Needs LoreCraft to be open with this project.",
+            "Suggest rewriting a long stretch of a scene, or the whole scene. Give from_quote and to_quote: a few unique words where the stretch starts and where it ends, both included. Or give whole: true to replace the entire scene. The replacement is Markdown; a blank line starts a new paragraph. The writer can review it paragraph by paragraph. Figures stay where they are. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "id": { "type": "string", "description": "The scene id, from get_outline. Used instead of the title." },
                 "title": { "type": "string", "description": "The scene title." },
@@ -44,7 +44,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "propose_insert",
-            "Suggest adding new text to a scene: at the start or end, or right after or before a quote. Works on an empty scene. The text is Markdown; a blank line starts a new paragraph. If the quote ends a paragraph, the text comes as new paragraphs after it. Needs LoreCraft to be open with this project.",
+            "Suggest adding new text to a scene: at the start or end, or right after or before a quote. Works on an empty scene. The text is Markdown; a blank line starts a new paragraph. If the quote ends a paragraph, the text comes as new paragraphs after it. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "id": { "type": "string", "description": "The scene id, from get_outline. Used instead of the title." },
                 "title": { "type": "string", "description": "The scene title." },

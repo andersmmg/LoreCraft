@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "LoreCraft",
+  "productName": "Yunus",
   "version": "../package.json",
-  "identifier": "com.codecat04.lorecraft",
+  "identifier": "com.andersmmg.yunus",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:1420",
@@ -46,17 +46,18 @@
     "fileAssociations": [
       {
         "ext": [
+          "yunus",
           "lorecraft",
           "lorebook"
         ],
-        "name": "LoreCraft Project",
-        "description": "LoreCraft project file",
+        "name": "Yunus Project",
+        "description": "Yunus project file",
         "role": "Editor",
-        "mimeType": "application/x-lorecraft"
+        "mimeType": "application/x-yunus"
       }
     ],
     "publisher": "CodeCat04",
-    "homepage": "https://github.com/CodeCat04/LoreCraft",
+    "homepage": "https://github.com/andersmmg/Yunus",
     "copyright": "Copyright (c) 2026 CodeCat04",
     "license": "AGPL-3.0-only",
     "licenseFile": "../LICENSE",
@@ -93,7 +94,7 @@
         "sidebarImage": "icons/installer/sidebar.bmp",
         "compression": "lzma",
         "displayLanguageSelector": false,
-        "startMenuFolder": "LoreCraft"
+        "startMenuFolder": "Yunus"
       }
     }
   }

@@ -1083,7 +1083,7 @@ describe("wiki", () => {
 
   it("never changes a page just by opening it, reading it or entering Edit", async () => {
     await start();
-    const path = workspace.file("quiet.lorecraft");
+    const path = workspace.file("quiet.yunus");
     await allowPath(page, path);
     // The main page ends in a list, which the editor tidies with a trailing paragraph.
     await rpc(page, "project.saveAs", { path });

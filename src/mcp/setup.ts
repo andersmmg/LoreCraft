@@ -15,7 +15,7 @@ export interface SetupSnippets {
   generic: string;
 }
 
-const NAME = "lorecraft";
+const NAME = "yunus";
 
 /** Double quotes work the same in PowerShell, cmd and POSIX shells for these paths. */
 function quoted(path: string): string {

@@ -82,13 +82,13 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "create_book",
-            "Create a new book, with a first chapter and scene, and its settings. Depending on the writer's setting, it waits for them to accept it, or is created at once and can be undone. Needs LoreCraft to be open with this project.",
+            "Create a new book, with a first chapter and scene, and its settings. Depending on the writer's setting, it waits for them to accept it, or is created at once and can be undone. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": with(json!({ "title": { "type": "string", "description": "The new book's title." } }), book_fields()), "required": ["title"] }),
             create_book,
         ),
         write(
             "update_book",
-            "Change a book's settings: title, subtitle, author, word goal, point of view, tense or default writing style. Give only the fields to change. Needs LoreCraft to be open with this project.",
+            "Change a book's settings: title, subtitle, author, word goal, point of view, tense or default writing style. Give only the fields to change. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": with(json!({
                 "book": { "type": "string", "description": "A book's title or id. Default the only book." },
                 "new_title": { "type": "string", "description": "A new title for the book." },
@@ -97,7 +97,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "move_node",
-            "Move a scene, chapter or part: before or after another one, or into a chapter or part at a position. Scenes go in chapters, chapters in parts or at the top, parts at the top. Needs LoreCraft to be open with this project.",
+            "Move a scene, chapter or part: before or after another one, or into a chapter or part at a position. Scenes go in chapters, chapters in parts or at the top, parts at the top. Needs Yunus to be open with this project.",
             schema("scene, chapter or part", json!({
                 "before": { "type": "string", "description": "Put it just before this node (id or title)." },
                 "after": { "type": "string", "description": "Put it just after this node (id or title)." },
@@ -108,19 +108,19 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "rename_node",
-            "Rename a scene, chapter or part. Needs LoreCraft to be open with this project.",
+            "Rename a scene, chapter or part. Needs Yunus to be open with this project.",
             schema("scene, chapter or part", json!({ "new_title": { "type": "string" } }), &["new_title"]),
             rename_node,
         ),
         write(
             "set_node_status",
-            "Set the status of a scene, chapter or part. Needs LoreCraft to be open with this project.",
+            "Set the status of a scene, chapter or part. Needs Yunus to be open with this project.",
             schema("scene, chapter or part", json!({ "status": { "type": "string", "enum": NODE_STATUSES } }), &["status"]),
             set_node_status,
         ),
         write(
             "set_chapter_details",
-            "Change a chapter's or part's details: synopsis, notes or word goal. Give only the fields to change. For scenes, use propose_scene_details. Needs LoreCraft to be open with this project.",
+            "Change a chapter's or part's details: synopsis, notes or word goal. Give only the fields to change. For scenes, use propose_scene_details. Needs Yunus to be open with this project.",
             schema("chapter or part", json!({
                 "synopsis": { "type": "string" },
                 "notes": { "type": "string", "description": "Replaces the notes." },
@@ -130,19 +130,19 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "trash_node",
-            "Move a scene, chapter or part to the manuscript's trash, with what is inside it. The writer can restore it from there. Needs LoreCraft to be open with this project.",
+            "Move a scene, chapter or part to the manuscript's trash, with what is inside it. The writer can restore it from there. Needs Yunus to be open with this project.",
             schema("scene, chapter or part", json!({}), &[]),
             trash_node,
         ),
         write(
             "restore_node",
-            "Bring a scene, chapter or part back from the manuscript's trash. Give its id or title. Needs LoreCraft to be open with this project.",
+            "Bring a scene, chapter or part back from the manuscript's trash. Give its id or title. Needs Yunus to be open with this project.",
             schema("trashed scene, chapter or part", json!({}), &[]),
             restore_node,
         ),
         write(
             "split_scene",
-            "Cut a scene in two. The new scene starts at the quoted words, or just after them with position after. It keeps the scene's details. Needs LoreCraft to be open with this project.",
+            "Cut a scene in two. The new scene starts at the quoted words, or just after them with position after. It keeps the scene's details. Needs Yunus to be open with this project.",
             schema("scene", json!({
                 "quote": { "type": "string", "description": "A few exact words of the scene, unique in it." },
                 "position": { "type": "string", "enum": ["before", "after"], "description": "Cut before the quote (default) or after it." },
@@ -152,7 +152,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "merge_scenes",
-            "Join two neighbouring scenes: the second scene's text goes onto the end of the first, and the second goes to the trash. Needs LoreCraft to be open with this project.",
+            "Join two neighbouring scenes: the second scene's text goes onto the end of the first, and the second goes to the trash. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "first": { "type": "string", "description": "The first scene's id or title." },
                 "second": { "type": "string", "description": "The scene straight after it, by id or title." },
@@ -162,7 +162,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "create_thread",
-            "Create a plot thread. Needs LoreCraft to be open with this project.",
+            "Create a plot thread. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "name": { "type": "string" },
                 "description": { "type": "string" },
@@ -172,7 +172,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "rename_thread",
-            "Rename a plot thread, or change its description. Needs LoreCraft to be open with this project.",
+            "Rename a plot thread, or change its description. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "thread": { "type": "string", "description": "The thread's id or name." },
                 "new_name": { "type": "string" },
@@ -183,7 +183,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "delete_thread",
-            "Delete a plot thread. Its scenes stay as they are; they just leave the thread. Needs LoreCraft to be open with this project.",
+            "Delete a plot thread. Its scenes stay as they are; they just leave the thread. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "thread": { "type": "string", "description": "The thread's id or name." },
                 "reason": { "type": "string", "description": "A short note to the writer saying why." },
@@ -192,13 +192,13 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "add_scene_to_thread",
-            "Add a scene to a plot thread. Needs LoreCraft to be open with this project.",
+            "Add a scene to a plot thread. Needs Yunus to be open with this project.",
             thread_link_schema(),
             |cx, args| link_scene(cx, args, true),
         ),
         write(
             "remove_scene_from_thread",
-            "Take a scene out of a plot thread. The scene itself is not changed. Needs LoreCraft to be open with this project.",
+            "Take a scene out of a plot thread. The scene itself is not changed. Needs Yunus to be open with this project.",
             thread_link_schema(),
             |cx, args| link_scene(cx, args, false),
         ),
@@ -499,7 +499,7 @@ fn create_book(_cx: &WriteCx, args: &Value) -> AppResult<Draft> {
     let payload = json!({ "title": title, "changes": changes, "reason": reason(args) });
     Ok(Draft::new("bookCreate", title.clone(), payload)
         .suggested(format!(
-            "Suggested a new book \"{title}\" (suggestion {{id}}). It does not exist yet: the writer reviews it in LoreCraft under Outside suggestions."
+            "Suggested a new book \"{title}\" (suggestion {{id}}). It does not exist yet: the writer reviews it in Yunus under Outside suggestions."
         ))
         .done(format!("created the book \"{title}\".")))
 }

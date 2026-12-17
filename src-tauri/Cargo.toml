@@ -1,18 +1,18 @@
 [package]
-name = "lorecraft"
+name = "yunus"
 version = "0.4.2"
 description = "A Wikipedia-style lorebook and novel writer with local or frontier AI."
 edition = "2021"
 rust-version = "1.89"
 license = "AGPL-3.0-only"
-repository = "https://github.com/CodeCat04/LoreCraft"
+repository = "https://github.com/andersmmg/Yunus"
 
 [lib]
-name = "lorecraft_lib"
+name = "yunus_lib"
 path = "src/lib.rs"
 
 [[bin]]
-name = "lorecraft"
+name = "yunus"
 path = "src/main.rs"
 
 [build-dependencies]
@@ -52,8 +52,8 @@ bytes = "1"
 tokio-util = "0.7"
 dirs = "7"
 getrandom = "0.3"
-lorecraft-minilm = { path = "minilm" }
-lorecraft-smol = { path = "smol" }
+yunus-minilm = { path = "minilm" }
+yunus-smol = { path = "smol" }
 harper-core = { version = "3.2.0", features = ["concurrent"] }
 # Reading the compressed streams of PDFs from WebKitGTK (src/rpc/print_stamp.rs). Already
 # in the build through other crates.
@@ -79,10 +79,10 @@ debug = 1
 opt-level = 1
 
 # Search by meaning is only usable optimized, and this crate compiles in seconds.
-[profile.dev.package.lorecraft-minilm]
+[profile.dev.package.yunus-minilm]
 opt-level = 3
 
-[profile.dev.package.lorecraft-smol]
+[profile.dev.package.yunus-smol]
 opt-level = 3
 
 [profile.dev.package.harper-core]

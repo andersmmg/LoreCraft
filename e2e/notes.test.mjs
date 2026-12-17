@@ -601,7 +601,7 @@ describe("prose checks", () => {
       "She felt the the cold. Slowly the door was opened by someone unseen.",
       "The lantern swung and the lantern fell. He saw it happen.",
     );
-    const path = workspace.file("prose.lorecraft");
+    const path = workspace.file("prose.yunus");
     await allowPath(page, path);
     await rpc(page, "project.saveAs", { path });
     await waitUntil(
@@ -791,7 +791,7 @@ describe("prose checks", () => {
         return -1;
       }
     });
-    if (speakers === 0 || process.env.LORECRAFT_E2E_NO_AUDIO) {
+    if (speakers === 0 || process.env.YUNUS_E2E_NO_AUDIO) {
       t.skip("no audio output device");
       return;
     }

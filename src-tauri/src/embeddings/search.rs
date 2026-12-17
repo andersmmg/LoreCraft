@@ -8,10 +8,10 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::atomic::Ordering;
 
-use lorecraft_minilm::score_all;
 use rusqlite::params;
 use serde::Deserialize;
 use serde_json::{json, Value};
+use yunus_minilm::score_all;
 
 use super::{from_blob, provider_for, shared, Config, Provider, Shared};
 use crate::engine::Engine;

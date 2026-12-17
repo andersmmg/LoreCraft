@@ -37,7 +37,7 @@ describe("discard", () => {
   it("keeps the changes after Don't save, and Restore brings them back", async () => {
     app = await launch(workspace);
     const { page } = app;
-    const path = workspace.file("world.lorecraft");
+    const path = workspace.file("world.yunus");
     await createProject(page, "Discard World");
     await allowPath(page, path);
     await rpc(page, "project.saveAs", { path });
@@ -49,7 +49,7 @@ describe("discard", () => {
     await openMenuItem(page, "File", /^Close project/);
     await page.getByRole("heading", { name: /Save changes/ }).waitFor();
     await page.getByRole("button", { name: "Don't save" }).click();
-    await page.getByRole("heading", { name: "LoreCraft" }).waitFor();
+    await page.getByRole("heading", { name: "Yunus" }).waitFor();
     assert.deepEqual(readFileSync(path), saved, "the file did not change");
 
     await page
@@ -97,7 +97,7 @@ describe("discard", () => {
     const sure = page.getByRole("alertdialog");
     await sure.getByText(/where you can get it back for 14 days/).waitFor();
     await sure.getByRole("button", { name: "Discard", exact: true }).click();
-    await page.getByRole("heading", { name: "LoreCraft" }).waitFor();
+    await page.getByRole("heading", { name: "Yunus" }).waitFor();
     assert.deepEqual(await rpc(page, "project.listRecoverable"), []);
 
     await page.getByRole("button", { name: "Backups", exact: true }).click();
@@ -124,7 +124,7 @@ describe("discard", () => {
     app = await launch(workspace);
     const { page } = app;
     await page
-      .getByText(/Your settings file could not be read, so LoreCraft went back to its backup copy/)
+      .getByText(/Your settings file could not be read, so Yunus went back to its backup copy/)
       .waitFor();
     const settings = await rpc(page, "settings.get");
     assert.equal(settings.save.backupsToKeep, 7, "the backup, not the defaults");

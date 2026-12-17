@@ -8,13 +8,13 @@ import { createWorkspace, launch } from "./driver.mjs";
 const SELF = fileURLToPath(import.meta.url);
 const ROOT = resolve(dirname(SELF), "..", "..");
 const OUT = join(ROOT, "docs", "screenshots");
-const ERR = "/tmp/lorecraft-shots.err";
+const ERR = "/tmp/yunus-shots.err";
 
-if (!process.env.LORECRAFT_E2E_XWFB) {
+if (!process.env.YUNUS_E2E_XWFB) {
   const run = spawnSync(
     "xwfb-run",
     ["-e", ERR, "--", process.execPath, SELF, ...process.argv.slice(2)],
-    { stdio: "inherit", env: { ...process.env, LORECRAFT_E2E_XWFB: "1" } },
+    { stdio: "inherit", env: { ...process.env, YUNUS_E2E_XWFB: "1" } },
   );
   if (run.error) console.error(`Could not start xwfb-run: ${run.error.message}`);
   else if (run.status !== 0 && existsSync(ERR))
@@ -67,7 +67,7 @@ async function main() {
     app = await launch(workspace);
     const { page } = app;
 
-    await page.waitForHeading("LoreCraft", 60_000);
+    await page.waitForHeading("Yunus", 60_000);
     await page.clickButton("Open sample world");
     await page.waitForHeading("The Saltmarch", 120_000);
     await clearToasts(page);

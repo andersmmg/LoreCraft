@@ -16,9 +16,9 @@ mod tests {
     use super::*;
 
     #[test]
-    #[ignore = "needs the downloaded model, in LORECRAFT_SMOLLM_MODEL"]
+    #[ignore = "needs the downloaded model, in YUNUS_SMOLLM_MODEL"]
     fn real_model_continues_a_sentence() {
-        let path = std::env::var("LORECRAFT_SMOLLM_MODEL").expect("LORECRAFT_SMOLLM_MODEL");
+        let path = std::env::var("YUNUS_SMOLLM_MODEL").expect("YUNUS_SMOLLM_MODEL");
         let start = std::time::Instant::now();
         let mut model = Model::load(std::path::Path::new(&path)).unwrap();
         println!("loaded in {:?}", start.elapsed());

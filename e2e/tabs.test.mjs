@@ -761,7 +761,7 @@ describe("tabs", () => {
 
   it("reopens the last project with its tabs, panes and places", async () => {
     let page = await start("Reopen World");
-    const path = workspace.file("reopen.lorecraft");
+    const path = workspace.file("reopen.yunus");
     await allowPath(page, path);
     await rpc(page, "project.saveAs", { path });
     const atlas = await rpc(page, "pages.create", {
@@ -931,7 +931,7 @@ describe("tabs", () => {
 
   it("leaves the project closed if it was closed on purpose, and can be turned off", async () => {
     let page = await start("Closed World");
-    const path = workspace.file("closed.lorecraft");
+    const path = workspace.file("closed.yunus");
     await allowPath(page, path);
     await rpc(page, "project.saveAs", { path });
     await waitForSaveState(page, /All changes saved/);
@@ -973,7 +973,7 @@ describe("tabs", () => {
 
   it("still offers recovery after a force-kill, and brings the tabs back with it", async () => {
     let page = await start("Crash World");
-    const path = workspace.file("crash.lorecraft");
+    const path = workspace.file("crash.yunus");
     await allowPath(page, path);
     await rpc(page, "project.saveAs", { path });
     await rpc(page, "pages.create", {

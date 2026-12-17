@@ -4,7 +4,7 @@
 //! `areas` declares every tool. `tools` and `text` read a project through any
 //! `&Connection`, `write` is the one path a change takes, `suggest` stores it, `limits` holds
 //! what no tool may do, `server` speaks the protocol, `http` listens inside the app, and `cli`
-//! is `lorecraft.exe --mcp` over stdio.
+//! is `yunus.exe --mcp` over stdio.
 
 pub mod areas;
 pub mod cli;
@@ -297,7 +297,7 @@ pub fn read_live<T>(engine: &Engine, f: impl FnOnce(&tools::Ctx) -> AppResult<T>
             if e.code == "NO_PROJECT" {
                 AppError::new(
                     "NO_PROJECT",
-                    "LoreCraft is running but has no project open. Open one there and try again.",
+                    "Yunus is running but has no project open. Open one there and try again.",
                 )
             } else {
                 e
@@ -321,11 +321,12 @@ pub fn call_live(engine: &Engine, client: &str, name: &str, args: &Value) -> App
                 settings.share_local_only,
                 &settings.permission,
                 write::Waits::default(),
-            ).map_err(|e| {
+            )
+            .map_err(|e| {
                 if e.code == "NO_PROJECT" {
                     AppError::new(
                         "NO_PROJECT",
-                        "LoreCraft is running but has no project open. Open one there and try again.",
+                        "Yunus is running but has no project open. Open one there and try again.",
                     )
                 } else {
                     e

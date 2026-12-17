@@ -35,7 +35,7 @@ describe("foundation", () => {
 
   it("opens in the default dark theme with the start screen", async () => {
     app = await launch(workspace);
-    await app.page.getByRole("heading", { name: "LoreCraft" }).waitFor();
+    await app.page.getByRole("heading", { name: "Yunus" }).waitFor();
     const theme = await app.page.evaluate(() => ({
       theme: document.documentElement.dataset.theme,
       mode: document.documentElement.dataset.mode,
@@ -71,7 +71,7 @@ describe("foundation", () => {
     const line = "Saved words stay saved";
     await typeInHome(app.page, line);
 
-    const path = workspace.file("saved.lorecraft");
+    const path = workspace.file("saved.yunus");
     await allowPath(app.page, path);
     await rpc(app.page, "project.saveAs", { path });
     await waitUntil(
@@ -97,7 +97,7 @@ describe("foundation", () => {
     );
 
     await rpc(app.page, "project.close");
-    await app.page.getByRole("heading", { name: "LoreCraft" }).waitFor();
+    await app.page.getByRole("heading", { name: "Yunus" }).waitFor();
     await app.page
       .getByRole("button", { name: /^saved/ })
       .first()
@@ -123,7 +123,7 @@ describe("foundation", () => {
 
     // A deliberate discard must not come back as a recovery offer.
     app = await launch(workspace);
-    await app.page.getByRole("heading", { name: "LoreCraft" }).waitFor();
+    await app.page.getByRole("heading", { name: "Yunus" }).waitFor();
     assert.equal(await app.page.getByRole("heading", { name: "Recover your work?" }).count(), 0);
   });
 
@@ -174,7 +174,7 @@ describe("foundation", () => {
     });
     await app.kill();
     app = await launch(workspace);
-    await app.page.getByRole("heading", { name: "LoreCraft" }).waitFor();
+    await app.page.getByRole("heading", { name: "Yunus" }).waitFor();
     const root = await app.page.evaluate(() => ({ ...document.documentElement.dataset }));
     assert.equal(root.theme, "parchment");
     assert.equal(root.mode, "light");

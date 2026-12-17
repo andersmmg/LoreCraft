@@ -1,6 +1,6 @@
 // Builds the portable zip from a release build: `npm run app:release`, then `npm run portable`.
 //
-// The zip holds lorecraft.exe, the bundle resources at the paths the installer gives them,
+// The zip holds yunus.exe, the bundle resources at the paths the installer gives them,
 // LICENSE, a README.txt, and the `portable` marker that keeps all data in a `data` folder
 // beside the program (src-tauri/src/paths.rs). Written with plain Node, no packages.
 //
@@ -24,9 +24,8 @@ function findExe() {
   const candidates = given
     ? [resolve(given)]
     : [
-        process.env.CARGO_TARGET_DIR &&
-          join(process.env.CARGO_TARGET_DIR, "release", "lorecraft.exe"),
-        join(TAURI, "target", "release", "lorecraft.exe"),
+        process.env.CARGO_TARGET_DIR && join(process.env.CARGO_TARGET_DIR, "release", "yunus.exe"),
+        join(TAURI, "target", "release", "yunus.exe"),
       ].filter(Boolean);
   const found = candidates.find((p) => existsSync(p));
   if (!found) {
@@ -38,26 +37,26 @@ function findExe() {
   return found;
 }
 
-const README = (version) => `LoreCraft ${version}, portable
+const README = (version) => `Yunus ${version}, portable
 
-Run lorecraft.exe. Nothing is installed.
+Run yunus.exe. Nothing is installed.
 
-Everything LoreCraft keeps for itself (settings, recovery copies, backups, logs and
-downloaded models) stays in the "data" folder next to lorecraft.exe. Your projects are
-saved wherever you choose. To move LoreCraft to another computer or a USB drive, copy
+Everything Yunus keeps for itself (settings, recovery copies, backups, logs and
+downloaded models) stays in the "data" folder next to yunus.exe. Your projects are
+saved wherever you choose. To move Yunus to another computer or a USB drive, copy
 this whole folder.
 
-The folder must be somewhere you can write to. On a locked drive LoreCraft says so and
+The folder must be somewhere you can write to. On a locked drive Yunus says so and
 does not start.
 
 The file named "portable" turns this on. Delete it to keep the data in your user profile,
 as the installed version does.
 
-LoreCraft needs Microsoft Edge WebView2, which comes with Windows 11. On Windows 10, get
-it from https://developer.microsoft.com/microsoft-edge/webview2/ if LoreCraft does not open.
+Yunus needs Microsoft Edge WebView2, which comes with Windows 11. On Windows 10, get
+it from https://developer.microsoft.com/microsoft-edge/webview2/ if Yunus does not open.
 
 License: AGPL-3.0-only, see LICENSE. Third-party licenses: THIRD_PARTY_LICENSES.txt.
-Source code: https://github.com/CodeCat04/LoreCraft
+Source code: https://github.com/andersmmg/Yunus
 `;
 
 /** Every file in the zip, as [path in the zip, contents]. */
@@ -71,7 +70,7 @@ function collect(exe, version) {
       files.set(zipPath.replace(/^\/+/, "").replace(/\/+/g, "/"), readFileSync(diskPath));
     }
   };
-  addFrom("lorecraft.exe", exe);
+  addFrom("yunus.exe", exe);
   const config = JSON.parse(readFileSync(join(TAURI, "tauri.conf.json"), "utf8"));
   const resources = config.bundle?.resources ?? {};
   const entries = Array.isArray(resources)
@@ -148,14 +147,7 @@ if (isMain) {
   const exe = findExe();
   const out = resolve(
     option("--out") ??
-      join(
-        TAURI,
-        "target",
-        "release",
-        "bundle",
-        "portable",
-        `LoreCraft_${version}_x64-portable.zip`,
-      ),
+      join(TAURI, "target", "release", "bundle", "portable", `Yunus_${version}_x64-portable.zip`),
   );
   const files = collect(exe, version);
   mkdirSync(dirname(out), { recursive: true });

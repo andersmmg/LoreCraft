@@ -29,7 +29,7 @@ pub fn tools() -> Vec<Tool> {
     vec![
         write(
             "create_canvas",
-            "Make a new, empty canvas with this title. Add cards to it with edit_canvas. Depending on the writer's setting, it waits for them to accept it, or is made at once. Needs LoreCraft to be open with this project.",
+            "Make a new, empty canvas with this title. Add cards to it with edit_canvas. Depending on the writer's setting, it waits for them to accept it, or is made at once. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "title": { "type": "string", "description": "The new canvas's title." },
                 "reason": { "type": "string", "description": "A short note to the writer saying why." },
@@ -38,7 +38,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "rename_canvas",
-            "Rename a canvas. Changes only its title. Needs LoreCraft to be open with this project.",
+            "Rename a canvas. Changes only its title. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "canvas": canvas,
                 "new_title": { "type": "string", "description": "The new title." },
@@ -48,7 +48,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "trash_canvas",
-            "Move a canvas to the trash. The writer can restore it from there, and Undo brings it back. Needs LoreCraft to be open with this project.",
+            "Move a canvas to the trash. The writer can restore it from there, and Undo brings it back. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "canvas": canvas,
                 "reason": { "type": "string", "description": "A short note to the writer saying why." },
@@ -57,7 +57,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "edit_canvas",
-            "Change a canvas's cards and arrows, in order, as one change. Each operation has an op: add_text (a Markdown card), add_page, add_scene, add_group, move, resize, edit_text, remove, connect (an arrow, with an optional label), disconnect, color. Name cards by id or by the text, page title, scene title or group label they show; a new card's \"as\" name works in later operations. Without x and y, a new card goes beside the card in \"near\" or the one it is connected to, without overlapping others. Needs LoreCraft to be open with this project.",
+            "Change a canvas's cards and arrows, in order, as one change. Each operation has an op: add_text (a Markdown card), add_page, add_scene, add_group, move, resize, edit_text, remove, connect (an arrow, with an optional label), disconnect, color. Name cards by id or by the text, page title, scene title or group label they show; a new card's \"as\" name works in later operations. Without x and y, a new card goes beside the card in \"near\" or the one it is connected to, without overlapping others. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "canvas": canvas,
                 "operations": { "type": "array", "items": { "type": "object", "properties": {
@@ -129,7 +129,7 @@ fn create_canvas(_cx: &WriteCx, args: &Value) -> AppResult<Draft> {
     let payload = json!({ "title": title, "reason": reason(args) });
     Ok(Draft::new("canvasCreate", title.clone(), payload)
         .suggested(format!(
-            "Suggested a new canvas \"{title}\" (suggestion {{id}}). Nothing has changed yet: the writer reviews it in LoreCraft under Outside suggestions."
+            "Suggested a new canvas \"{title}\" (suggestion {{id}}). Nothing has changed yet: the writer reviews it in Yunus under Outside suggestions."
         ))
         .done(format!("made the canvas \"{title}\". Add cards to it with edit_canvas.")))
 }
@@ -150,7 +150,7 @@ fn trash_canvas(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
     let payload = json!({ "canvasId": id, "reason": reason(args) });
     Ok(Draft::new("canvasTrash", title.clone(), payload)
         .suggested(format!(
-            "Suggested moving the canvas \"{title}\" to the trash (suggestion {{id}}). Nothing has changed yet: the writer reviews it in LoreCraft under Outside suggestions."
+            "Suggested moving the canvas \"{title}\" to the trash (suggestion {{id}}). Nothing has changed yet: the writer reviews it in Yunus under Outside suggestions."
         ))
         .done(format!("moved the canvas \"{title}\" to the trash.")))
 }
@@ -188,9 +188,11 @@ struct Card {
     hidden: bool,
 }
 
-/// `lorecraft:<kind>/<id>` as (kind, id).
+/// `yunus:<kind>/<id>` as (kind, id), also reading the old `lorecraft:` prefix.
 fn parse_ref(file: &str) -> Option<(String, String)> {
-    let rest = file.strip_prefix("lorecraft:")?;
+    let rest = file
+        .strip_prefix("yunus:")
+        .or_else(|| file.strip_prefix("lorecraft:"))?;
     let (kind, id) = rest.split_once('/')?;
     let id = id.split('#').next().unwrap_or("");
     Some((kind.to_string(), percent_decode(id)))
@@ -501,7 +503,7 @@ fn edit_canvas(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
         let count = said.len();
         Ok(Draft::new("canvasEdit", canvas_title.clone(), payload)
             .suggested(format!(
-                "Suggested {count} change{} to the canvas \"{canvas_title}\" (suggestion {{id}}). Nothing has changed yet: the writer reviews it in LoreCraft under Outside suggestions.",
+                "Suggested {count} change{} to the canvas \"{canvas_title}\" (suggestion {{id}}). Nothing has changed yet: the writer reviews it in Yunus under Outside suggestions.",
                 if count == 1 { "" } else { "s" }
             ))
             .done(format!("changed the canvas \"{canvas_title}\": {}.", said.join("; "))))
@@ -539,7 +541,7 @@ fn resolve_op(board: &mut Board, op: &Value, rest: &[Value], ops: &mut Vec<Value
                 .or_else(|_| resolve_page(board.ctx, &json!({ "id": wanted })))?;
             let title = title_of(board.ctx, "pages", &id)?.unwrap_or_default();
             let mut node = base("file", 400.0, 300.0)?;
-            node.insert("file".into(), json!(format!("lorecraft:page/{}", encode(&id))));
+            node.insert("file".into(), json!(format!("yunus:page/{}", encode(&id))));
             let anchor = anchor_for(board, op, &name, rest)?;
             add(board, ops, said, node, anchor, format!("added the page \"{title}\""))?;
             if let Some(card) = board.cards.last_mut() {
@@ -551,7 +553,7 @@ fn resolve_op(board: &mut Board, op: &Value, rest: &[Value], ops: &mut Vec<Value
             let scene = node_ref(board.ctx, required(op, "scene")?, &["scene"])?;
             let title = scene.meta.title.clone();
             let mut node = base("file", 400.0, 300.0)?;
-            node.insert("file".into(), json!(format!("lorecraft:scene/{}", encode(&scene.meta.id))));
+            node.insert("file".into(), json!(format!("yunus:scene/{}", encode(&scene.meta.id))));
             let anchor = anchor_for(board, op, &name, rest)?;
             add(board, ops, said, node, anchor, format!("added the scene \"{title}\""))?;
             if let Some(card) = board.cards.last_mut() {
@@ -803,8 +805,8 @@ mod tests {
         rpc(&engine, "nodes.update", json!({ "id": scene, "patch": { "title": "At the gate" } }));
         let data = json!({ "nodes": [
             { "id": "a1", "type": "text", "text": "# The war\nIt starts in spring.", "x": 0, "y": 0, "width": 260, "height": 120 },
-            { "id": "s1", "type": "file", "file": format!("lorecraft:page/{secret}"), "x": 0, "y": 400, "width": 400, "height": 300 },
-            { "id": "p1", "type": "file", "file": format!("lorecraft:page/{page}"), "x": 600, "y": 0, "width": 400, "height": 300 },
+            { "id": "s1", "type": "file", "file": format!("yunus:page/{secret}"), "x": 0, "y": 400, "width": 400, "height": 300 },
+            { "id": "p1", "type": "file", "file": format!("yunus:page/{page}"), "x": 600, "y": 0, "width": 400, "height": 300 },
         ], "edges": [
             { "id": "e1", "fromNode": "a1", "toNode": "p1", "label": "causes" },
             { "id": "e2", "fromNode": "a1", "toNode": "s1", "label": "hides" },
@@ -874,8 +876,8 @@ mod tests {
         assert_eq!(ops[1]["edge"]["fromNode"], thaw["id"]);
         assert_eq!(ops[1]["edge"]["toNode"], "a1");
         assert_eq!(ops[1]["edge"]["label"], "leads to");
-        assert_eq!(ops[2]["node"]["file"], format!("lorecraft:page/{}", p.page));
-        assert_eq!(ops[3]["node"]["file"], format!("lorecraft:scene/{}", p.scene));
+        assert_eq!(ops[2]["node"]["file"], format!("yunus:page/{}", p.page));
+        assert_eq!(ops[3]["node"]["file"], format!("yunus:scene/{}", p.scene));
         assert_eq!(ops[5]["patch"]["text"], "Late spring thaw");
         assert_eq!(ops[6]["patch"]["color"], "4");
         assert_eq!(ops[7]["type"], "updateEdge");

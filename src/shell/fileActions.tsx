@@ -11,8 +11,8 @@ import { toast } from "./toasts";
 import { forgetLastProject, saveWorkspace, setProjectSwitching, startWorkspace } from "./workspace";
 
 /** Opening also accepts `.lorebook`, from before the app was renamed. */
-const filters = () => [{ name: t("LoreCraft project"), extensions: ["lorecraft", "lorebook"] }];
-const saveFilters = () => [{ name: t("LoreCraft project"), extensions: ["lorecraft"] }];
+const filters = () => [{ name: t("Yunus project"), extensions: ["yunus", "lorebook"] }];
+const saveFilters = () => [{ name: t("Yunus project"), extensions: ["yunus"] }];
 
 /**
  * Sets up the window for the project now open. Its remembered tabs come back unless `restore`
@@ -60,7 +60,7 @@ export async function ensureWritten(): Promise<boolean> {
       title: t("Some changes could not be stored"),
       message: (
         <div data-testid="unwritten-message">
-          <p>{t("LoreCraft could not store: {list}.", { list: result.unwritten.join(", ") })}</p>
+          <p>{t("Yunus could not store: {list}.", { list: result.unwritten.join(", ") })}</p>
           <p>{t("Your text is still on screen. Nothing was saved or closed.")}</p>
           {result.reason && (
             <p className="muted">{t("Reason: {reason}", { reason: result.reason })}</p>
@@ -154,7 +154,7 @@ export async function saveProject(): Promise<boolean> {
     if (e instanceof RpcError && e.code === "NEEDS_PATH") return saveProjectAs();
     if (e instanceof RpcError && e.code === "EXTERNAL_CHANGE") {
       const answer = await choose<"overwrite" | "saveAs" | "cancel">({
-        title: t("The file changed outside LoreCraft"),
+        title: t("The file changed outside Yunus"),
         message: t(
           "Another program changed this file after you opened it. It may be a sync tool. You can overwrite those changes or keep both by saving a copy.",
         ),
@@ -187,7 +187,7 @@ export async function saveProjectAs(): Promise<boolean> {
   const status = useProject.getState().status;
   const picked = await api.files.pickSave({
     title: t("Save project as"),
-    defaultName: `${status.name || t("Untitled")}.lorecraft`,
+    defaultName: `${status.name || t("Untitled")}.yunus`,
     filters: saveFilters(),
   });
   if (!picked) return false;

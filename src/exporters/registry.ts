@@ -70,7 +70,7 @@ export const FORMATS: ExportFormat[] = [
     group: "wiki",
     name: "JSON",
     get description() {
-      return t("The whole project with nothing lost. LoreCraft can import it back.");
+      return t("The whole project with nothing lost. Yunus can import it back.");
     },
     scopes: DATA_SCOPES,
     options: ["pageFilter", "sceneFilter"],

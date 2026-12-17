@@ -983,7 +983,7 @@ mod tests {
         let (engine, _host, dir) = Engine::for_test();
         call(&engine, "project.new", json!({}));
         let page = call(&engine, "pages.create", json!({ "title": "A" }));
-        let target = dir.0.join("h.lorecraft");
+        let target = dir.0.join("h.yunus");
         engine.allow_path(&target);
         call(
             &engine,

@@ -1,10 +1,10 @@
 {
-  "LoreCraft prompts": "LoreCraft-Anweisungen",
+  "Yunus prompts": "Yunus-Anweisungen",
   "Export prompts": "Anweisungen exportieren",
   "Exported 1 prompt.": "1 Anweisung exportiert.",
   "Exported {count} prompts.": "{count} Anweisungen exportiert.",
-  "This prompt file was made by a newer LoreCraft. Update LoreCraft to import it.": "Diese Anweisungsdatei stammt aus einem neueren LoreCraft. Aktualisiere LoreCraft, um sie zu importieren.",
-  "This is not a LoreCraft prompt file.": "Das ist keine Anweisungsdatei von LoreCraft.",
+  "This prompt file was made by a newer Yunus. Update Yunus to import it.": "Diese Anweisungsdatei stammt aus einem neueren Yunus. Aktualisiere Yunus, um sie zu importieren.",
+  "This is not a Yunus prompt file.": "Das ist keine Anweisungsdatei von Yunus.",
   "Prompt {number} (“{name}”)": "Anweisung {number} („{name}“)",
   "Prompt {number}": "Anweisung {number}",
   "{which} has no name, so it is left out.": "{which} hat keinen Namen und wird ausgelassen.",

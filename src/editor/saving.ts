@@ -137,12 +137,9 @@ export async function flushAllEditors(): Promise<FlushResult> {
 export class UnwrittenError extends Error {
   constructor(readonly result: FlushResult) {
     super(
-      t(
-        "LoreCraft could not store: {list}. Nothing was changed, and your text is still on screen.",
-        {
-          list: result.unwritten.join(", "),
-        },
-      ) + (result.reason ? " " + t("Reason: {reason}", { reason: result.reason }) : ""),
+      t("Yunus could not store: {list}. Nothing was changed, and your text is still on screen.", {
+        list: result.unwritten.join(", "),
+      }) + (result.reason ? " " + t("Reason: {reason}", { reason: result.reason }) : ""),
     );
     this.name = "UnwrittenError";
   }

@@ -30,11 +30,11 @@ function savedState(page) {
 }
 
 async function saveAndReopen(page, workspace, name) {
-  const path = workspace.file(`${name}.lorecraft`);
+  const path = workspace.file(`${name}.yunus`);
   await allowPath(page, path);
   await rpc(page, "project.saveAs", { path });
   await rpc(page, "project.close");
-  await page.getByRole("heading", { name: "LoreCraft" }).waitFor();
+  await page.getByRole("heading", { name: "Yunus" }).waitFor();
   await rpc(page, "project.open", { path });
   await page.locator(".topbar").waitFor();
 }
@@ -283,7 +283,7 @@ describe("facts that change during the story", () => {
     await app.screenshot("facts-history");
 
     // ---- Saved, and then looking "as of" a chapter changes nothing in the project.
-    const path = workspace.file("facts.lorecraft");
+    const path = workspace.file("facts.yunus");
     await allowPath(page, path);
     await rpc(page, "project.saveAs", { path });
     await waitUntil(

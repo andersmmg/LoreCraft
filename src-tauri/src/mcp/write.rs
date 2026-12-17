@@ -56,7 +56,7 @@ impl Draft {
             target_kind: None,
             target_id: None,
             suggested: format!(
-                "Suggested a change to \"{title}\" (suggestion {{id}}). Nothing has changed yet: the writer reviews it in LoreCraft under Outside suggestions."
+                "Suggested a change to \"{title}\" (suggestion {{id}}). Nothing has changed yet: the writer reviews it in Yunus under Outside suggestions."
             ),
             done: format!("changed \"{title}\"."),
             title,
@@ -135,7 +135,7 @@ impl Default for Waits {
     }
 }
 
-pub const NO_WINDOW: &str = "LoreCraft's window did not respond, so nothing has changed yet. The change waits as a normal suggestion for the writer to review under Outside suggestions";
+pub const NO_WINDOW: &str = "Yunus's window did not respond, so nothing has changed yet. The change waits as a normal suggestion for the writer to review under Outside suggestions";
 
 /// Stores a draft, and at the edit level waits for the app to apply it.
 pub fn submit(
@@ -189,7 +189,7 @@ fn wait(engine: &Engine, id: &str, draft: &Draft, waits: Waits) -> AppResult<Str
             }
             STATUS_APPLYING if elapsed >= waits.apply => {
                 return Ok(format!(
-                    "LoreCraft is still applying it (suggestion {id}). The writer can see it under Outside suggestions."
+                    "Yunus is still applying it (suggestion {id}). The writer can see it under Outside suggestions."
                 ))
             }
             _ => {}

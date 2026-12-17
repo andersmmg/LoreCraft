@@ -6,7 +6,7 @@
 
   function remembered() {
     try {
-      return localStorage.getItem("lorecraft-site-mode");
+      return localStorage.getItem("yunus-site-mode");
     } catch {
       return null;
     }
@@ -14,7 +14,7 @@
 
   function remember(mode) {
     try {
-      localStorage.setItem("lorecraft-site-mode", mode);
+      localStorage.setItem("yunus-site-mode", mode);
     } catch {
       /* Private windows and some browsers refuse storage on file://. */
     }
@@ -80,7 +80,7 @@
     if (!results) return;
     var input = document.getElementById("search-input");
     var heading = document.getElementById("search-heading");
-    var index = window.LORECRAFT_SEARCH || [];
+    var index = window.YUNUS_SEARCH || [];
     var query = new URLSearchParams(window.location.search).get("q") || "";
     input.value = query;
 

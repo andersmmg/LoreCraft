@@ -18,7 +18,7 @@ describe("Linux AI off", () => {
   });
 
   it("asks in the first-run guide, and remembers the answer", { timeout: 90_000 }, async () => {
-    app = await launch(workspace, { env: { LORECRAFT_E2E_GUIDE: "1" } });
+    app = await launch(workspace, { env: { YUNUS_E2E_GUIDE: "1" } });
     const { page } = app;
     const guide = '[data-testid="first-run-guide"]';
     await page.waitFor(guide);

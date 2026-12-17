@@ -1,10 +1,10 @@
 Spelling dictionary: Portuguese (pt)
 
 index.aff and index.dic come from the npm package dictionary-pt 4.0.0.
-LoreCraft reads them as data. They are not part of its program.
+Yunus reads them as data. They are not part of its program.
 
 License: (LGPL-3.0 OR MPL-2.0)
-LoreCraft distributes them under MPL-2.0, one of the licenses offered.
+Yunus distributes them under MPL-2.0, one of the licenses offered.
 Source: https://github.com/wooorm/dictionaries/tree/main/dictionaries/pt
 Original source: https://github.com/LibreOffice/dictionaries
 Package: https://www.npmjs.com/package/dictionary-pt/v/4.0.0

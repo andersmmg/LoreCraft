@@ -1,5 +1,5 @@
 [package]
-name = "lorecraft-minilm"
+name = "yunus-minilm"
 version = "0.1.0"
 description = "A small BERT sentence encoder for the CPU, with no dependencies."
 edition = "2021"

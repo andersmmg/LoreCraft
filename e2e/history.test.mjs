@@ -341,11 +341,11 @@ describe("history", () => {
       "the change to be stored",
     );
 
-    const path = workspace.file("retention.lorecraft");
+    const path = workspace.file("retention.yunus");
     await allowPath(page, path);
     await rpc(page, "project.saveAs", { path });
     await rpc(page, "project.close");
-    await page.getByRole("heading", { name: "LoreCraft" }).waitFor();
+    await page.getByRole("heading", { name: "Yunus" }).waitFor();
     await rpc(page, "project.open", { path });
     await page.locator(".topbar").waitFor();
 

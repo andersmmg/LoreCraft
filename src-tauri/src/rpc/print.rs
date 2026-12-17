@@ -518,7 +518,7 @@ fn pdf_text_string(text: &str) -> String {
     out
 }
 
-/// Records the title and author, and that LoreCraft made the file, as an update added to
+/// Records the title and author, and that Yunus made the file, as an update added to
 /// the end of the PDF, which every reader understands.
 pub(super) fn with_document_info(mut bytes: Vec<u8>, title: &str, author: &str) -> Vec<u8> {
     let Some((root, info, size, previous)) =
@@ -531,7 +531,7 @@ pub(super) fn with_document_info(mut bytes: Vec<u8>, title: &str, author: &str) 
     let offset = bytes.len() + 1;
     let date = chrono::Utc::now().format("D:%Y%m%d%H%M%S+00'00'");
     let mut object = format!(
-        "\n{number} 0 obj\n<</Title {}\n/Creator (LoreCraft)\n/Producer (LoreCraft)\n/CreationDate ({date})\n/ModDate ({date})",
+        "\n{number} 0 obj\n<</Title {}\n/Creator (Yunus)\n/Producer (Yunus)\n/CreationDate ({date})\n/ModDate ({date})",
         pdf_text_string(title),
     );
     if !author.is_empty() {
@@ -612,14 +612,14 @@ mod tests {
         let updated = with_document_info(sample_pdf(), "Éowyn", "A. Writer");
         let text = String::from_utf8_lossy(&updated).to_string();
         assert!(text.contains("/Title <FEFF00C9006F00770079006E>"));
-        assert!(text.contains("/Creator (LoreCraft)"));
+        assert!(text.contains("/Creator (Yunus)"));
         assert!(text.contains("/Prev "));
         // The newest cross-reference table is what a reader follows, so it must lead to
         // the new object and to the same pages as before.
         let index = PdfIndex::read(&updated).unwrap();
         assert_eq!(index.root, 2);
         let info = index.object(index.info.unwrap()).unwrap();
-        assert!(String::from_utf8_lossy(info).contains("/Creator (LoreCraft)"));
+        assert!(String::from_utf8_lossy(info).contains("/Creator (Yunus)"));
     }
 
     #[test]

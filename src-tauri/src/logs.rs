@@ -23,7 +23,7 @@ use regex::Regex;
 use crate::error::AppError;
 use crate::paths::Paths;
 
-const FILE_NAME: &str = "lorecraft";
+const FILE_NAME: &str = "yunus";
 const MAX_FILE_BYTES: u64 = 1024 * 1024;
 /// Rotated files kept beside the current one, so the folder stays under 5 MB.
 const OLD_FILES: u32 = 4;
@@ -582,10 +582,10 @@ mod tests {
     #[test]
     fn paths_and_addresses_are_removed() {
         let cases = [
-            r"Cannot open C:\Users\someone\Novels\Secret.lorecraft",
-            "Cannot open /home/someone/Novels/Secret.lorecraft",
+            r"Cannot open C:\Users\someone\Novels\Secret.yunus",
+            "Cannot open /home/someone/Novels/Secret.yunus",
             "Could not reach http://user:pass@example.com/v1?key=abc",
-            r"\\server\share\Secret.lorecraft is missing",
+            r"\\server\share\Secret.yunus is missing",
         ];
         for case in cases {
             let out = scrub(case);

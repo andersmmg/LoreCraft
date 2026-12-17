@@ -751,11 +751,11 @@ export async function exportDocx(input: ExportInput): Promise<Uint8Array> {
 
   const doc = new Document({
     title: outlines.length === 1 ? xmlSafe(first?.title ?? "") : projectName,
-    creator: first ? xmlSafe(first.author) || "LoreCraft" : "LoreCraft",
-    lastModifiedBy: "LoreCraft",
+    creator: first ? xmlSafe(first.author) || "Yunus" : "Yunus",
+    lastModifiedBy: "Yunus",
     description:
       xmlSafe(outlines.length === 1 ? (first?.publishing?.description ?? "") : "") ||
-      "Exported from LoreCraft",
+      "Exported from Yunus",
     subject: xmlSafe(outlines.length === 1 ? (first?.publishing?.series ?? "") : "") || undefined,
     footnotes: ctx.notes,
     styles: {

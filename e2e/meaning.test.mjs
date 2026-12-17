@@ -3,7 +3,7 @@
  * leaves a saved project saved, and picking up again after a restart. The last test runs
  * the real built-in model over a whole book, through the same download a writer would see,
  * prints how long it took, and requires most of fourteen planted passages near the top. It
- * keeps the model in e2e/artifacts/model-cache, or in LORECRAFT_TEST_MODEL_DIR if set, so it
+ * keeps the model in e2e/artifacts/model-cache, or in YUNUS_TEST_MODEL_DIR if set, so it
  * downloads once. CI sets that folder and caches it under the revision in MODEL_BASE, which it
  * reads from this file, so keep the address in the form .../resolve/<revision>.
  */
@@ -80,7 +80,7 @@ test("a passage is found with no words in common, and a saved project stays save
     await addPage(page, "Aria", ["Aria guarded the northern door."]);
     await addPage(page, "Soup", ["Boil two onions with barley until soft."]);
 
-    const file = workspace.file("keep.lorecraft");
+    const file = workspace.file("keep.yunus");
     await answerNextDialog(page, file);
     await page.keyboard.press("Control+Shift+S");
     await page.locator('[data-testid="save-state"]', { hasText: "All changes saved" }).waitFor();
@@ -437,7 +437,7 @@ function serveModel(dir, { damagedFirst = false } = {}) {
 }
 
 test("the real model, from download to a whole book", { timeout: 20 * 60_000 }, async () => {
-  const cache = process.env.LORECRAFT_TEST_MODEL_DIR ?? join(ARTIFACTS, "model-cache");
+  const cache = process.env.YUNUS_TEST_MODEL_DIR ?? join(ARTIFACTS, "model-cache");
   await fetchModelInto(cache);
   const hash = createHash("sha256");
   await new Promise((resolve, reject) => {
@@ -453,7 +453,7 @@ test("the real model, from download to a whole book", { timeout: 20 * 60_000 }, 
 
   const { server, url } = await serveModel(cache, { damagedFirst: true });
   const workspace = createWorkspace();
-  const app = await launch(workspace, { env: { LORECRAFT_MODEL_URL: url } });
+  const app = await launch(workspace, { env: { YUNUS_MODEL_URL: url } });
   try {
     const { page } = app;
     await createProject(page, "A Whole Book");
@@ -534,7 +534,7 @@ test("the real model, from download to a whole book", { timeout: 20 * 60_000 }, 
       await new Promise((r) => setTimeout(r, 200));
     }
     const slowest = Math.max(...latencies);
-    const file = workspace.file("book.lorecraft");
+    const file = workspace.file("book.yunus");
     await answerNextDialog(page, file);
     const saveStart = Date.now();
     await page.keyboard.press("Control+Shift+S");

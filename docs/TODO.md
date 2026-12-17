@@ -35,7 +35,7 @@ A style can already be set for a project or book (`choices.project.styleId`, src
 
 # Round 2: drafting help
 
-Ideas from comparing LoreCraft with other AI writing tools. Everything uses the same AI as the rest of the app (local or cloud). It respects "local only" and the spending limit, and nothing changes the writer's text without review.
+Ideas from comparing Yunus with other AI writing tools. Everything uses the same AI as the rest of the app (local or cloud). It respects "local only" and the spending limit, and nothing changes the writer's text without review.
 
 ## 5. Write a scene from notes, a synopsis or a premise
 - [x] Select rough notes (stream of consciousness, beats or bullet points) and choose **Write this as a scene**. The AI turns them into finished prose using the scene's point of view, cast, location, the lore it mentions and the default style. The result arrives as a tracked change for the selection.
@@ -87,7 +87,7 @@ Outside AI tools could read the book but not really write in it, so text had to 
 # Round 3: outside AI with full control
 
 ## 13. MCP: full control
-The writer uses Claude Code through LoreCraft's MCP server and found it far too limiting: it could only suggest, and could not change things such as the style guide. This is the foundation that later tools build on.
+The writer uses Claude Code through Yunus's MCP server and found it far too limiting: it could only suggest, and could not change things such as the style guide. This is the foundation that later tools build on.
 - [x] A third permission level, **Make changes directly** (`edit`), in MCP settings and Settings › AI tools (MCP), with a plain explanation. The default stays `suggest`.
 - [x] At the edit level a write tool still makes a proposal through one path (`mcp/write.rs`); the app picks it up and applies it with the same code as Accept, so History, open editors, figure safety and stores stay right. The call waits about 20 s and answers "Done: …" or the real error. If the window does not respond, the change waits as a normal suggestion.
 - [x] Undo: changes made directly are listed under **Applied by outside AI** in Outside suggestions, each with Undo. Text changes go back to the revision saved before, details and the style guide to the old values kept in the payload, and new pages, scenes and chapters go to the trash. Undo refuses if the target changed since. The badge counts waiting suggestions only.

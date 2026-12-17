@@ -9,7 +9,7 @@ import { childrenByParent } from "../scope";
 import type { ExportInput } from "../types";
 import { utf8, xmlAttr, xmlSafeDoc, xmlText } from "../util";
 
-const NAMESPACE = "https://github.com/CodeCat04/LoreCraft/ns/export/1";
+const NAMESPACE = "https://github.com/andersmmg/Yunus/ns/export/1";
 
 function attrs(values: Record<string, string | number | boolean | null | undefined>): string {
   return Object.entries(values)
@@ -54,7 +54,7 @@ export function exportXml(input: ExportInput): Uint8Array {
 
   const out: string[] = [
     '<?xml version="1.0" encoding="UTF-8"?>\n',
-    "<!-- LoreCraft export. The structure is described in docs/IMPORT_FORMAT.md. -->\n",
+    "<!-- Yunus export. The structure is described in docs/IMPORT_FORMAT.md. -->\n",
     `<lorebook${attrs({ xmlns: NAMESPACE, version: 1, exportedAt: input.exportedAt, name: snapshot.meta.name })}>\n`,
   ];
 

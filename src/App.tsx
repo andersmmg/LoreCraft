@@ -86,7 +86,7 @@ export function App() {
   useEffect(() => {
     startup()
       .catch((e) => {
-        toast(`LoreCraft could not start properly: ${errorMessage(e)}`, "error");
+        toast(`Yunus could not start properly: ${errorMessage(e)}`, "error");
         void api.app.ready().catch(() => {});
       })
       .finally(() => setReady(true));

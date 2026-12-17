@@ -1,5 +1,5 @@
 param(
-  [string]$Icon = (Join-Path $PSScriptRoot '..\src-tauri\icons\source\lorecraft-octopus-256.png'),
+  [string]$Icon = (Join-Path $PSScriptRoot '..\src-tauri\icons\source\yunus-256.png'),
   [string]$OutDir = (Join-Path $PSScriptRoot '..\src-tauri\icons\installer'),
   [string]$PreviewDir = '',
   # The deep-sea navy of the app icon's tile, from top to bottom of the sidebar.
@@ -45,7 +45,7 @@ $g.DrawImage($art, (New-Object System.Drawing.Rectangle 22, 48, 120, 120))
 $font = New-Object System.Drawing.Font 'Georgia', 17, ([System.Drawing.FontStyle]::Regular), ([System.Drawing.GraphicsUnit]::Pixel)
 $format = New-Object System.Drawing.StringFormat
 $format.Alignment = [System.Drawing.StringAlignment]::Center
-$g.DrawString('LoreCraft', $font, (New-Object System.Drawing.SolidBrush $parchment), (New-Object System.Drawing.RectangleF 0, 186, 164, 26), $format)
+$g.DrawString('Yunus', $font, (New-Object System.Drawing.SolidBrush $parchment), (New-Object System.Drawing.RectangleF 0, 186, 164, 26), $format)
 $pen = New-Object System.Drawing.Pen (C $Rule), 1
 $g.DrawLine($pen, 56, 216, 108, 216)
 $g.Dispose()

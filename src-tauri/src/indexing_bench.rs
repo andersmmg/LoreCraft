@@ -185,7 +185,7 @@ fn a_large_project_stays_quick() {
     }
     report("search", search_times);
 
-    let file = dir.0.join("scale.lorecraft");
+    let file = dir.0.join("scale.yunus");
     engine.allow_path(&file);
     let first_save = timed(|| {
         call(&engine, "project.saveAs", json!({ "path": file }));

@@ -20,6 +20,6 @@ const testArgs = [
 ];
 const result = spawnSync("xwfb-run", ["--", process.execPath, ...testArgs], {
   stdio: "inherit",
-  env: { ...process.env, LORECRAFT_E2E_XWFB: "1" },
+  env: { ...process.env, YUNUS_E2E_XWFB: "1" },
 });
 process.exit(result.status ?? 1);

@@ -13,7 +13,7 @@ export const RUNNING_HEAD_ATTRIBUTE = "data-running-head";
 export const COVER_CROP_ATTRIBUTE = "data-cover-crop";
 
 /** The counter style a head falls back to on a chapter's first page. It writes nothing. */
-export const NO_HEAD_STYLE = "lorecraft-no-head";
+export const NO_HEAD_STYLE = "yunus-no-head";
 
 /** The pair of counter styles that write one chapter's heads, on left and right pages. */
 export function headStyles(page: string): { left: string; right: string } {

@@ -1,4 +1,4 @@
--- LoreCraft schema, version 1. Released files use it, so it never changes again: change the
+-- Yunus schema, version 1. Released files use it, so it never changes again: change the
 -- schema with a new migration (002_*.sql) listed in MIGRATIONS in src/db.rs. See "Upgrades"
 -- in docs/ARCHITECTURE.md. Timestamps are RFC 3339 UTC.
 

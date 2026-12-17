@@ -678,7 +678,7 @@ mod tests {
             "consistency.upsert",
             json!({ "findings": [finding("a")] }),
         );
-        let target = dir.0.join("c.lorecraft");
+        let target = dir.0.join("c.yunus");
         engine.allow_path(&target);
         call(&engine, "project.saveAs", json!({ "path": target }));
         assert!(!engine.status().dirty);

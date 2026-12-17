@@ -23,14 +23,16 @@ const SESSION_LOCK: &str = "session.lock";
 /// Summaries waiting for the next save, one file per project, in the data folder.
 const PENDING_SUMMARIES: &str = "pending-summaries";
 
-pub const PROJECT_EXTENSION: &str = "lorecraft";
-/// Projects saved before the app was renamed LoreCraft. They still open, and keep their name.
-pub const LEGACY_PROJECT_EXTENSION: &str = "lorebook";
+pub const PROJECT_EXTENSION: &str = "yunus";
+/// Projects saved before the app was renamed Yunus. They still open, and keep their name.
+pub const LEGACY_PROJECT_EXTENSIONS: &[&str] = &["lorecraft", "lorebook"];
 
-/// Whether a file extension is one of a LoreCraft project.
+/// Whether a file extension is one of a Yunus project.
 pub fn is_project_extension(ext: &std::ffi::OsStr) -> bool {
     ext.eq_ignore_ascii_case(PROJECT_EXTENSION)
-        || ext.eq_ignore_ascii_case(LEGACY_PROJECT_EXTENSION)
+        || LEGACY_PROJECT_EXTENSIONS
+            .iter()
+            .any(|legacy| ext.eq_ignore_ascii_case(legacy))
 }
 
 /// How much disk one project's backups may use, unless settings say otherwise.
@@ -56,14 +58,14 @@ impl Default for BackupPolicy {
 
 // ---- Kinds of backup ---------------------------------------------------------
 //
-// Backups are named `<project>-<yyyymmdd>-<hhmmss>-<ms><mark>.lorecraft`. The mark says why
+// Backups are named `<project>-<yyyymmdd>-<hhmmss>-<ms><mark>.yunus`. The mark says why
 // the backup was made, and decides how long it stays.
 
 /// What a restore replaced. Saves prune it like any other.
 pub const BEFORE_RESTORE_MARK: &str = "-before-restore";
 /// A working copy the writer chose not to save. It has its own allowance.
 pub const DISCARDED_MARK: &str = "-discarded";
-/// The file as it was before this version of LoreCraft upgraded it, followed by that
+/// The file as it was before this version of Yunus upgraded it, followed by that
 /// version. Never pruned, and not counted against the budget.
 pub const BEFORE_UPGRADE_MARK: &str = "-before-upgrade-";
 /// How long changes the writer chose not to save stay among the backups.
@@ -75,7 +77,7 @@ pub enum BackupKind {
     Save,
     BeforeRestore,
     Discarded,
-    /// Holds the LoreCraft version that did the upgrade.
+    /// Holds the Yunus version that did the upgrade.
     BeforeUpgrade(String),
 }
 
@@ -347,7 +349,7 @@ fn check_replaceable(target: &Path) -> AppResult<()> {
         Ok(meta) if meta.is_dir() => Err(AppError::new(
             "SAVE_FAILED",
             format!(
-                "{} is a folder, so LoreCraft cannot save over it. Your work is safe in LoreCraft. Use Save As to choose another name.",
+                "{} is a folder, so Yunus cannot save over it. Your work is safe in Yunus. Use Save As to choose another name.",
                 target.display()
             ),
         )),
@@ -406,7 +408,7 @@ impl Drop for TempFile {
     }
 }
 
-/// Whether a file name is one LoreCraft gives its temporary files beside a project: today's
+/// Whether a file name is one Yunus gives its temporary files beside a project: today's
 /// `.lc-<8 hex>.saving`, and the longer `.<file>.<uuid>.saving` and `<file>.tmp-<uuid>` of
 /// earlier versions.
 fn is_own_temp_name(name: &str) -> bool {
@@ -454,7 +456,7 @@ fn in_use(path: &Path) -> bool {
 }
 
 /// Removes what interrupted saves left in `folder`: temporary files as large as the project.
-/// Only LoreCraft's own names, and only files no save is using. Returns how many went.
+/// Only Yunus's own names, and only files no save is using. Returns how many went.
 pub fn remove_stale_temp_files(folder: &Path) -> usize {
     let Ok(entries) = fs::read_dir(folder) else {
         return 0;
@@ -841,7 +843,7 @@ impl Session {
     /// Copies the previous file to the backups. Returns its size if it is too large to
     /// keep within the budget, in which case the older backups stay as they are. A file
     /// this save upgrades is always kept, marked with this version, and never pruned,
-    /// because older versions of LoreCraft cannot open what replaces it.
+    /// because older versions of Yunus cannot open what replaces it.
     fn backup_existing(
         &self,
         paths: &Paths,
@@ -1239,7 +1241,7 @@ pub fn discard_recoverable(paths: &Paths, session_id: &str, policy: BackupPolicy
     Ok(())
 }
 
-/// Ensures a chosen path ends in `.lorecraft`.
+/// Ensures a chosen path ends in `.yunus`.
 pub fn with_project_extension(path: PathBuf) -> PathBuf {
     let has_ext = path.extension().is_some_and(is_project_extension);
     if has_ext {
@@ -1275,20 +1277,20 @@ mod tests {
         assert!(name.len() <= 20, "{name}");
         assert!(is_own_temp_name(&name), "{name}");
         assert_ne!(temp_name(), temp_name());
-        assert!(!is_own_temp_name("world.lorecraft"));
+        assert!(!is_own_temp_name("world.yunus"));
         assert!(!is_own_temp_name(".lc-12345678.saving.bak"));
     }
 
     #[test]
     fn a_folder_or_a_read_only_file_is_refused_before_any_work() {
         let dir = crate::engine::TestDir::new();
-        let folder = dir.0.join("folder.lorecraft");
+        let folder = dir.0.join("folder.yunus");
         fs::create_dir(&folder).unwrap();
         assert_eq!(check_replaceable(&folder).unwrap_err().code, "SAVE_FAILED");
-        let file = dir.0.join("file.lorecraft");
+        let file = dir.0.join("file.yunus");
         fs::write(&file, b"x").unwrap();
         assert!(check_replaceable(&file).is_ok());
-        assert!(check_replaceable(&dir.0.join("missing.lorecraft")).is_ok());
+        assert!(check_replaceable(&dir.0.join("missing.yunus")).is_ok());
         let mut permissions = fs::metadata(&file).unwrap().permissions();
         permissions.set_readonly(true);
         fs::set_permissions(&file, permissions).unwrap();
@@ -1301,7 +1303,7 @@ mod tests {
     fn backup_base_names_are_safe_file_names() {
         assert_eq!(backup_base_name(None, "My/World: Two?"), "My_World_ Two_");
         assert_eq!(
-            backup_base_name(Some(Path::new("C:/x/Saga.lorecraft")), "ignored"),
+            backup_base_name(Some(Path::new("C:/x/Saga.yunus")), "ignored"),
             "Saga"
         );
         assert_eq!(backup_base_name(None, "   "), "Untitled");

@@ -8,14 +8,14 @@ use std::sync::Mutex;
 use crate::error::{AppError, AppResult};
 use crate::paths::{self, Paths};
 
-const SERVICE: &str = "com.codecat04.lorecraft";
+const SERVICE: &str = "com.andersmmg.yunus";
 
 fn account(profile_id: &str) -> String {
     format!("ai-profile:{profile_id}")
 }
 
 /// Tests must not touch the user's real credentials, so they get a file in their own
-/// data folder. Production builds never take this path unless `LORECRAFT_E2E` is set.
+/// data folder. Production builds never take this path unless `YUNUS_E2E` is set.
 fn uses_test_store() -> bool {
     cfg!(test) || paths::is_e2e()
 }
@@ -129,7 +129,7 @@ mod tests {
     }
 
     /// Exercises the real OS store with a throwaway service name, created and removed
-    /// here. It does not read or change any real LoreCraft credential. Run by hand:
+    /// here. It does not read or change any real Yunus credential. Run by hand:
     /// `cargo test real_credential_store -- --ignored`.
     #[test]
     #[ignore = "touches the OS credential store, with a throwaway entry"]

@@ -1,6 +1,6 @@
 /**
  * File > Backups. Every save keeps the previous version of the file, closing without saving
- * keeps the changes for 14 days, and a file a newer LoreCraft upgrades is kept for good. This
+ * keeps the changes for 14 days, and a file a newer Yunus upgrades is kept for good. This
  * lists them, and offers the safe way back (a copy that overwrites nothing) ahead of the
  * direct one. It works with no project open, because a lost or damaged file is when it
  * matters most.
@@ -43,7 +43,7 @@ function formatDay(iso: string): string {
 /** What `project.listBackups` also says about each backup: why it was made, and how long it stays. */
 type Backup = BackupInfo & {
   kind?: "save" | "beforeRestore" | "discarded" | "beforeUpgrade";
-  /** For `beforeUpgrade`, the LoreCraft version that changed the file's format. */
+  /** For `beforeUpgrade`, the Yunus version that changed the file's format. */
   upgradeVersion?: string | null;
   /** For `discarded`, when it will be removed. */
   keepUntil?: string | null;
@@ -61,7 +61,7 @@ function describe(backup: Backup, when: string): { title: string; note: string |
       };
     case "beforeUpgrade":
       return {
-        title: t("Before upgrading to LoreCraft {version}, {time}", {
+        title: t("Before upgrading to Yunus {version}, {time}", {
           version: backup.upgradeVersion ?? "",
           time: when,
         }),
@@ -191,15 +191,15 @@ function BackupsBody({ close }: { close: () => void }) {
       <p className="dialog-message">
         {keep === 1
           ? t(
-              "Each time you save, LoreCraft keeps the previous version of your file. It keeps 1 for each project. You can change that in Settings, under Saving.",
+              "Each time you save, Yunus keeps the previous version of your file. It keeps 1 for each project. You can change that in Settings, under Saving.",
             )
           : keep > 0
             ? t(
-                "Each time you save, LoreCraft keeps the previous version of your file. It keeps up to {count} for each project. You can change that in Settings, under Saving.",
+                "Each time you save, Yunus keeps the previous version of your file. It keeps up to {count} for each project. You can change that in Settings, under Saving.",
                 { count: keep },
               )
             : t(
-                "Each time you save, LoreCraft keeps the previous version of your file. This is turned off at the moment. You can change that in Settings, under Saving.",
+                "Each time you save, Yunus keeps the previous version of your file. This is turned off at the moment. You can change that in Settings, under Saving.",
               )}
       </p>
       {backups === null ? null : backups.length === 0 ? (

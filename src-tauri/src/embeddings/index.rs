@@ -514,7 +514,7 @@ pub fn step(engine: &Engine) -> AppResult<Value> {
             .map(|(item, blob)| (item.hash.as_str(), blob.as_slice()))
             .collect();
         if let Err(e) = cache.put_many(&model, &rows) {
-            eprintln!("lorecraft: could not cache embeddings: {e}");
+            eprintln!("yunus: could not cache embeddings: {e}");
         }
     }
     let mut pending = Pending::default();

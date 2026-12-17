@@ -1,5 +1,5 @@
 [package]
-name = "lorecraft-smol"
+name = "yunus-smol"
 version = "0.1.0"
 description = "Quantized SmolLM2 on the CPU, for next-word suggestions."
 edition = "2021"

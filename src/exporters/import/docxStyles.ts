@@ -1,4 +1,4 @@
-/** Word's style names, including the ones LoreCraft's own Word export uses. */
+/** Word's style names, including the ones Yunus's own Word export uses. */
 export const MAMMOTH_STYLE_MAP = [
   "p[style-name='Title'] => h1.doc-title:fresh",
   "p[style-name='Subtitle'] => p.doc-subtitle:fresh",

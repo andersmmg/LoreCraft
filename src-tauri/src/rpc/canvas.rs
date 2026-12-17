@@ -1,6 +1,6 @@
 //! Canvases: free boards of cards and arrows, stored whole as JSON Canvas
 //! (`{"nodes": [...], "edges": [...]}`). Cards name pages, scenes and assets by
-//! `lorecraft:<kind>/<id>` strings, so nothing here depends on those rows existing.
+//! `yunus:<kind>/<id>` strings, so nothing here depends on those rows existing.
 
 use rusqlite::{params, Connection, OptionalExtension, Row};
 use serde::{Deserialize, Serialize};
@@ -317,7 +317,7 @@ mod tests {
         json!({
             "nodes": [
                 { "id": "a", "type": "text", "text": "The siege", "x": 0, "y": 0, "width": 200, "height": 80 },
-                { "id": "b", "type": "file", "file": "lorecraft:page/p1", "x": 300, "y": 0, "width": 200, "height": 80 }
+                { "id": "b", "type": "file", "file": "yunus:page/p1", "x": 300, "y": 0, "width": 200, "height": 80 }
             ],
             "edges": [{ "id": "e", "fromNode": "a", "toNode": "b" }]
         })
@@ -461,7 +461,7 @@ mod tests {
         let (engine, _host, _dir) = start();
         let page = call(&engine, "pages.create", json!({ "title": "Aria" }));
         let pid = page["id"].as_str().unwrap();
-        let data = json!({ "nodes": [{ "id": "n", "type": "file", "file": format!("lorecraft:page/{pid}") }], "edges": [] });
+        let data = json!({ "nodes": [{ "id": "n", "type": "file", "file": format!("yunus:page/{pid}") }], "edges": [] });
         let id = call(
             &engine,
             "canvases.create",

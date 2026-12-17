@@ -171,16 +171,16 @@ jobs:
         run: |
           try { Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction Stop }
           catch { Write-Output "::warning::Could not set the screen to 1920x1080: $($_.Exception.Message)" }
-          Add-Type -Namespace LoreCraft -Name Desktop -MemberDefinition @'
+          Add-Type -Namespace Yunus -Name Desktop -MemberDefinition @'
           [DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint action, uint param, ref bool value, uint flags);
           [DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint action, uint param, IntPtr value, uint flags);
           '@
           $animated = $false
-          [LoreCraft.Desktop]::SystemParametersInfo(0x1042, 0, [ref]$animated, 0) | Out-Null
+          [Yunus.Desktop]::SystemParametersInfo(0x1042, 0, [ref]$animated, 0) | Out-Null
           if (-not $animated) {
             # SPI_SETCLIENTAREAANIMATION, saved and announced to running programs.
-            [LoreCraft.Desktop]::SystemParametersInfo(0x1043, 0, [IntPtr]1, 3) | Out-Null
-            [LoreCraft.Desktop]::SystemParametersInfo(0x1042, 0, [ref]$animated, 0) | Out-Null
+            [Yunus.Desktop]::SystemParametersInfo(0x1043, 0, [IntPtr]1, 3) | Out-Null
+            [Yunus.Desktop]::SystemParametersInfo(0x1042, 0, [ref]$animated, 0) | Out-Null
           }
           Add-Type -AssemblyName System.Windows.Forms
           $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -197,9 +197,9 @@ jobs:
         if: runner.os == 'Windows'
         timeout-minutes: 90
         env:
-          LORECRAFT_TEST_MODEL_DIR: ${{ runner.temp }}/minilm
+          YUNUS_TEST_MODEL_DIR: ${{ runner.temp }}/minilm
           # The hosted runners have two cores, so timing limits in the tests stretch this much.
-          LORECRAFT_E2E_SLOW: '3'
+          YUNUS_E2E_SLOW: '3'
         run: npm run e2e
 
       - uses: actions/upload-artifact@v7

@@ -36,7 +36,7 @@ async function firstScene(page) {
   return rows.find((r) => r.kind === "scene") ?? rows.find((r) => r.parentId !== null);
 }
 
-/** A document from a newer LoreCraft, holding a kind of block this version has never seen. */
+/** A document from a newer Yunus, holding a kind of block this version has never seen. */
 const fromNewerVersion = {
   type: "doc",
   content: [
@@ -158,7 +158,7 @@ describe("saving", () => {
     const dialog = page.getByRole("alertdialog");
     await dialog.getByRole("heading", { name: "Some changes could not be stored" }).waitFor();
     await failWrites(page, []);
-    const path = workspace.file("disk.lorecraft");
+    const path = workspace.file("disk.yunus");
     await answerNextDialog(page, path);
     await dialog.getByRole("button", { name: "Try again" }).click();
     await waitUntil(() => existsSync(path), 10000, "the project to be saved");
@@ -246,7 +246,7 @@ describe("saving", () => {
     await note.waitFor();
     assert.match(
       await note.innerText(),
-      /This text uses something this version of LoreCraft can't show\. Update LoreCraft to edit it\. Nothing here will be changed\./,
+      /This text uses something this version of Yunus can't show\. Update Yunus to edit it\. Nothing here will be changed\./,
     );
     await page.locator(".wiki-body").getByText("Mira opened the gate.").waitFor();
     await page.locator(".wiki-body").getByText("The circle hummed.").waitFor();

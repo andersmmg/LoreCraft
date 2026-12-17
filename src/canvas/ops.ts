@@ -193,7 +193,13 @@ export function cloneFragment(
 // ---- Sizes ---------------------------------------------------------------------------------
 
 /** Set on a text card once the writer resizes it by hand, so typing no longer grows it. */
-export const FIXED_SIZE = "lorecraftFixedSize";
+export const FIXED_SIZE = "yunusFixedSize";
+/** Cards resized by hand before the app was renamed Yunus. */
+const LEGACY_FIXED_SIZE = "lorecraftFixedSize";
+
+export function fixedSize(node: CanvasNode): boolean {
+  return Boolean(node[FIXED_SIZE] || node[LEGACY_FIXED_SIZE]);
+}
 
 export const MIN_CARD = { width: 80, height: 40 };
 export const MAX_FIT_HEIGHT = 2000;

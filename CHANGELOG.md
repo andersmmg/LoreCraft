@@ -82,7 +82,7 @@ Changes from real use, to make everyday writing faster.
 - **Your writing style by default.** "Rewrite in a style…" now opens with your scene's, book's or project's style already selected. **Rewrite in my style** (`Ctrl+Shift+Y`) skips the picker entirely, recently used styles come first, and you can set the default from the picker or from Book settings.
 - **Edit and rerun in the AI chat.** Edit any of your messages (or press Up in an empty message box) and run it again, or Regenerate a reply. Earlier answers are kept: flip between them with ‹ 1 of 2 ›.
 
-Projects saved by 0.2.0 use a newer file format, for chat versions. LoreCraft 0.1.0 refuses to open them rather than misread them, so update every copy you use.
+Projects saved by 0.2.0 use a newer file format, for chat versions. Yunus 0.1.0 refuses to open them rather than misread them, so update every copy you use.
 
 ## 0.1.0
 

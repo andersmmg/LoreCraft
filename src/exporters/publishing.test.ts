@@ -477,7 +477,7 @@ describe("a PDF with publishing details", () => {
     expect(css).toMatch(
       /@page running-1:left \{ @top-left \{ content: counter\(page, running-1-left\);/,
     );
-    expect(css).toContain('@counter-style lorecraft-no-head { system: cyclic; symbols: ""; }');
+    expect(css).toContain('@counter-style yunus-no-head { system: cyclic; symbols: ""; }');
     expect(root.querySelector(".chapter.running-1")!.getAttribute("data-running-head")).toBe(
       "running-1",
     );
@@ -530,7 +530,7 @@ describe("a PDF with publishing details", () => {
   });
 });
 
-describe("publishing details in a LoreCraft file", () => {
+describe("publishing details in a Yunus file", () => {
   it("survive a round trip", () => {
     const file = JSON.parse(
       new TextDecoder().decode(exportJson(fixtureInput({ scope: "project" }, world()))),

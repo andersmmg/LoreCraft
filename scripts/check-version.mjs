@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Fails unless every place that states LoreCraft's version agrees with package.json.
+ * Fails unless every place that states Yunus's version agrees with package.json.
  *
  *   node scripts/check-version.mjs              package.json, Cargo.toml and both lock files
  *   node scripts/check-version.mjs --tag v1.2.3  the same, and the tag must name that version
@@ -43,7 +43,7 @@ export function check({ tag } = {}) {
   };
 
   const cargoToml = read("src-tauri/Cargo.toml");
-  const crate = cargoToml.match(/^\[package\][\s\S]*?^name\s*=\s*"([^"]+)"/m)?.[1] ?? "lorecraft";
+  const crate = cargoToml.match(/^\[package\][\s\S]*?^name\s*=\s*"([^"]+)"/m)?.[1] ?? "yunus";
   expect("src-tauri/Cargo.toml", cargoPackageVersion(cargoToml));
   expect("src-tauri/Cargo.lock", lockedCrateVersion(read("src-tauri/Cargo.lock"), crate));
 

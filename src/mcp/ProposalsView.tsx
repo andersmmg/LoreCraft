@@ -105,7 +105,7 @@ export function ProposalsBadge() {
         <button
           type="button"
           className={`btn mcp-badge is-pinned${count === 0 ? " is-empty" : ""}`}
-          title={t("Review suggestions from AI tools outside LoreCraft")}
+          title={t("Review suggestions from AI tools outside Yunus")}
           aria-label={label}
           data-testid="mcp-pinned-badge"
           onClick={showPinnedList}
@@ -123,7 +123,7 @@ export function ProposalsBadge() {
     <button
       type="button"
       className="btn mcp-badge"
-      title={t("Review suggestions from AI tools outside LoreCraft")}
+      title={t("Review suggestions from AI tools outside Yunus")}
       onClick={() => go({ view: "proposals" })}
     >
       {label}
@@ -566,10 +566,10 @@ export function ProposalsView() {
       <p className="muted mcp-intro">
         {permission === "edit"
           ? t(
-              "AI tools outside LoreCraft may make changes directly. Each change is listed under Applied by outside AI, where you can undo it. You can change this in Settings.",
+              "AI tools outside Yunus may make changes directly. Each change is listed under Applied by outside AI, where you can undo it. You can change this in Settings.",
             )
           : t(
-              "AI tools outside LoreCraft can suggest changes, and nothing changes until you accept one. Accepting saves the old version in History first.",
+              "AI tools outside Yunus can suggest changes, and nothing changes until you accept one. Accepting saves the old version in History first.",
             )}
       </p>
       {error && <p className="field-error">{error}</p>}

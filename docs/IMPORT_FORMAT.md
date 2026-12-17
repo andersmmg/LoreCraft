@@ -1,7 +1,7 @@
-# LoreCraft import format
+# Yunus import format
 
-This is the format for bringing a world into LoreCraft: a wiki of pages, plus any books.
-It is written for a person or an AI agent converting someone's existing notes. LoreCraft's
+This is the format for bringing a world into Yunus: a wiki of pages, plus any books.
+It is written for a person or an AI agent converting someone's existing notes. Yunus's
 own JSON and YAML exports use this same format, so an export is always a valid import.
 
 Go to **File > Import**, choose the file, read the preview, and press **Import**. Nothing
@@ -30,10 +30,10 @@ A file is one JSON object, or the same structure in YAML.
 | `relationships` | no | Links between pages for the relationship graph. |
 | `threads` | no | Plot threads. See [Plot threads](#plot-threads). |
 | `assets` | no | Pictures and videos, as base64. See [Pictures and videos](#pictures-and-videos). |
-| `maps` | no | Maps with pins. Written by LoreCraft's export. See [Other fields](#other-fields). |
+| `maps` | no | Maps with pins. Written by Yunus's export. See [Other fields](#other-fields). |
 | `dictionary` | no | Words the spellchecker should accept. A list of text. |
 
-A field left out, or set to `null`, is treated as absent. A field LoreCraft does not know
+A field left out, or set to `null`, is treated as absent. A field Yunus does not know
 is ignored with a warning naming it, so a misspelling shows up in the preview.
 
 ## Body text
@@ -41,7 +41,7 @@ is ignored with a warning naming it, so a misspelling shows up in the preview.
 `content` on a page or scene, and `notes` on a page, may be either of these:
 
 - **Markdown**, as a text value. This is what to write when converting notes.
-- **ProseMirror JSON**, as an object with `"type": "doc"`. LoreCraft's exports use this,
+- **ProseMirror JSON**, as an object with `"type": "doc"`. Yunus's exports use this,
   because it keeps everything. It must fit the schema in `src/editor/schema.ts`.
 
 In Markdown, write links between pages as `[[Page title]]` or `[[Page title|shown text]]`.
@@ -218,7 +218,7 @@ as long as nobody has touched it.
 ### Local only
 
 A page or scene marked local only is never sent to a cloud AI, and the AI server built into
-LoreCraft hides it unless the writer shares it. `"localOnly": true` marks it. An import can add
+Yunus hides it unless the writer shares it. `"localOnly": true` marks it. An import can add
 the mark but never removes it, whatever the conflict policy, because removing it by mistake
 would send private writing to a cloud provider. `false` or no value leaves things as they are.
 To remove the mark, use the page or scene in the app.
@@ -362,7 +362,7 @@ Fix the file and choose it again. Things that often go wrong when converting not
 
 ## Other fields
 
-LoreCraft's exports also write these, and they import back. There is no need to write them
+Yunus's exports also write these, and they import back. There is no need to write them
 by hand.
 
 - `exportedAt`, the time of the export, and `project`, with the project's `name` and its
@@ -538,25 +538,25 @@ This small world uses every common feature. It imports as it stands.
 }
 ```
 
-## Other things LoreCraft can import
+## Other things Yunus can import
 
 **Markdown files and folders.** Each file becomes a page. A folder may hold subfolders, and
 folder names can become categories. These front matter fields are read, and all are
 optional: `title`, `aliases`, `tags`, `categories`, `type`, `status`, `summary` and
 `description`, the infobox keys above such as `born`, `created` and `updated`, and
 `local_only: true` (also written `localOnly` or `local-only`), which marks the page or scene
-[local only](#local-only). LoreCraft's export writes `local_only` on a scene whose chapter or
+[local only](#local-only). Yunus's export writes `local_only` on a scene whose chapter or
 part is marked, since those are folders there.
 `[[links]]` are kept. Without a `title`, the file name is used. For a file with a name like
 `README` or `notes`, the first heading is used instead.
 
 **Obsidian vaults.** The same, plus: `[[Page|Label]]`, `[[folder/Page]]` and `[[Page#Heading]]`
 links, `#tags` as categories, `![[picture.png]]` and `![[clip.mp4]]` embeds, which bring the file
-in as a figure, and callouts, which become quotes. The `.obsidian` folder is skipped. LoreCraft's own Markdown
+in as a figure, and callouts, which become quotes. The `.obsidian` folder is skipped. Yunus's own Markdown
 export is a vault of this kind, and its scenes come back as books and chapters.
 
 **Word documents.** As one wiki page, as a page for each heading, or as a book with chapters
-at Heading 1 and scenes at Heading 2. Formatting LoreCraft has no use for is dropped. When a document's Heading 1s are named like "Part
+at Heading 1 and scenes at Heading 2. Formatting Yunus has no use for is dropped. When a document's Heading 1s are named like "Part
 One", they become parts, with chapters at Heading 2 and scenes at Heading 3. In a book, a
 paragraph holding only `* * *` or `#` also starts a new scene. Footnotes become citations,
 and pictures come in as figures, with the following paragraph as the label if it uses
@@ -574,7 +574,7 @@ in "Export all custom", since every project has them.
 
 ```json
 {
-  "lorecraft_prompts": 1,
+  "yunus_prompts": 1,
   "prompts": [
     {
       "name": "Darker",
@@ -587,7 +587,7 @@ in "Export all custom", since every project has them.
 }
 ```
 
-- `lorecraft_prompts` is the version of the format. A file from a newer version is refused.
+- `yunus_prompts` is the version of the format. A file from a newer version is refused.
 - `name` and `template` are required. `description` is optional.
 - `scope` is `selection`, `page`, `scene` or `chat`. `action` is `replace`, `insert`, `chat`
   or `metadata`. Without an `action`, a chat prompt answers in the pane and the others replace
@@ -612,7 +612,7 @@ other tools.
 `[Figure 2: label (description)]`. Pages and scenes marked [local only](#local-only) are left out
 unless the writer asks for them, and then `localOnly` is `true` on theirs.
 
-**XML.** Well-formed XML 1.0, in the namespace `https://github.com/CodeCat04/LoreCraft/ns/export/1`.
+**XML.** Well-formed XML 1.0, in the namespace `https://github.com/andersmmg/Yunus/ns/export/1`.
 Characters that XML 1.0 cannot hold, such as most control characters, are removed.
 
 ```xml

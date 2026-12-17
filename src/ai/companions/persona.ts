@@ -30,7 +30,7 @@ import { LORE_TOOLS, PROPOSE_EDIT, PROPOSE_NEW_PAGE } from "../tools";
 import type { CharacterRef, TextBlock, ToolDef } from "../types";
 import { withheldMessage } from "../limits/localOnly";
 
-export const CHARACTER_SYSTEM = `You are playing a character from a novelist's invented world, in LoreCraft, where the author keeps a wiki of that world beside their manuscript. The author is talking to you to find the character's voice and to learn how they think. A message from the author names the character and gives you their page and the scenes they are in.
+export const CHARACTER_SYSTEM = `You are playing a character from a novelist's invented world, in Yunus, where the author keeps a wiki of that world beside their manuscript. The author is talking to you to find the character's voice and to learn how they think. A message from the author names the character and gives you their page and the scenes they are in.
 
 Playing the character:
 - Stay in character. Speak in the first person, as they would speak, with their manner, their concerns and their blind spots. Let their voice come from the way the material shows them talking.

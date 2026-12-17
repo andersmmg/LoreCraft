@@ -2,7 +2,7 @@
 //! default, since it embeds a whole book:
 //!
 //! ```text
-//! LORECRAFT_MODEL_DIR=<folder with model.safetensors and vocab.txt> \
+//! YUNUS_MODEL_DIR=<folder with model.safetensors and vocab.txt> \
 //!   cargo test --lib embeddings::bench -- --ignored --nocapture --test-threads=1
 //! ```
 //!
@@ -14,10 +14,10 @@
 //!
 //! `book_scale_through_the_app` measures what ships, through `embeddings.step`, `search` and
 //! `hybrid`. `book_scale_variants` compares ways of cutting passages and of scoring them,
-//! directly against the model, to decide what ships. `LORECRAFT_BENCH_SHAPES=all` compares
-//! every way of cutting, and `LORECRAFT_BENCH_SHOW=<question number>` prints what outranks one
-//! passage. `LORECRAFT_BENCH_OTHER_MODEL=<folder>` measures another model of the same family,
-//! with `LORECRAFT_BENCH_POOLING=first` and `LORECRAFT_BENCH_QUERY_PREFIX` for BGE models.
+//! directly against the model, to decide what ships. `YUNUS_BENCH_SHAPES=all` compares
+//! every way of cutting, and `YUNUS_BENCH_SHOW=<question number>` prints what outranks one
+//! passage. `YUNUS_BENCH_OTHER_MODEL=<folder>` measures another model of the same family,
+//! with `YUNUS_BENCH_POOLING=first` and `YUNUS_BENCH_QUERY_PREFIX` for BGE models.
 //!
 //! What it found, in the first place, the first five and the first ten, of 14:
 //!
@@ -239,7 +239,7 @@ impl Recall {
 }
 
 fn model_dir() -> std::path::PathBuf {
-    std::path::PathBuf::from(std::env::var("LORECRAFT_MODEL_DIR").expect("LORECRAFT_MODEL_DIR"))
+    std::path::PathBuf::from(std::env::var("YUNUS_MODEL_DIR").expect("YUNUS_MODEL_DIR"))
 }
 
 fn doc(paragraphs: &[String]) -> Value {
@@ -291,7 +291,7 @@ fn place_in(results: &Value, target: &str, passage: &str) -> Option<usize> {
 }
 
 #[test]
-#[ignore = "needs the downloaded model, in LORECRAFT_MODEL_DIR, and takes minutes"]
+#[ignore = "needs the downloaded model, in YUNUS_MODEL_DIR, and takes minutes"]
 fn book_scale_through_the_app() {
     let (scenes, targets) = planted_book();
     let words: usize = scenes
@@ -429,13 +429,13 @@ fn ranks(
     let mut recall = Recall::default();
     let mut scores = Vec::new();
     for (i, query) in queries.iter().enumerate() {
-        lorecraft_minilm::score_all(query, &embedded.vectors, &mut scores);
+        yunus_minilm::score_all(query, &embedded.vectors, &mut scores);
         if let Some(centering) = centering {
             centering.adjust(query, &mut scores);
         }
         let mut order: Vec<usize> = (0..scores.len()).collect();
         order.sort_unstable_by(|&a, &b| scores[b].total_cmp(&scores[a]));
-        if std::env::var("LORECRAFT_BENCH_SHOW").is_ok_and(|v| v == i.to_string()) {
+        if std::env::var("YUNUS_BENCH_SHOW").is_ok_and(|v| v == i.to_string()) {
             for &row in order.iter().take(5) {
                 println!("    {:.3}  {}", scores[row], embedded.snippet[row]);
             }
@@ -481,24 +481,24 @@ fn ranks(
 }
 
 #[test]
-#[ignore = "needs the downloaded model, in LORECRAFT_MODEL_DIR, and takes minutes"]
+#[ignore = "needs the downloaded model, in YUNUS_MODEL_DIR, and takes minutes"]
 fn book_scale_variants() {
     let (scenes, targets) = planted_book();
     let (engine, _host, _dir) = Engine::for_test();
     copy_model_into(&engine);
     // Another model of the same family can be measured instead, from its own folder.
-    let provider: Box<dyn Provider> = match std::env::var("LORECRAFT_BENCH_OTHER_MODEL") {
+    let provider: Box<dyn Provider> = match std::env::var("YUNUS_BENCH_OTHER_MODEL") {
         Ok(dir) => {
             let mut loaded = builtin::load_from(std::path::Path::new(&dir)).unwrap();
-            if std::env::var("LORECRAFT_BENCH_POOLING").is_ok_and(|p| p == "first") {
-                loaded.bert = loaded.bert.with_pooling(lorecraft_minilm::Pooling::First);
+            if std::env::var("YUNUS_BENCH_POOLING").is_ok_and(|p| p == "first") {
+                loaded.bert = loaded.bert.with_pooling(yunus_minilm::Pooling::First);
             }
             Box::new(builtin::BuiltinProvider::from_loaded(loaded))
         }
         Err(_) => Box::new(builtin::provider(&engine).unwrap()),
     };
     let provider = provider.as_ref();
-    let prefix = std::env::var("LORECRAFT_BENCH_QUERY_PREFIX").unwrap_or_default();
+    let prefix = std::env::var("YUNUS_BENCH_QUERY_PREFIX").unwrap_or_default();
     let questions: Vec<String> = PLANTED.iter().map(|(q, _)| q.to_string()).collect();
     let queries = provider
         .embed(
@@ -583,7 +583,7 @@ fn book_scale_variants() {
             },
         ),
     ];
-    if !std::env::var("LORECRAFT_BENCH_SHAPES").is_ok_and(|v| v == "all") {
+    if !std::env::var("YUNUS_BENCH_SHAPES").is_ok_and(|v| v == "all") {
         shapes.truncate(2);
     }
     let mut known = HashMap::new();

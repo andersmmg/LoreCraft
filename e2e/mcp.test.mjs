@@ -26,7 +26,7 @@ const doc = (text) => ({
 function guiExe(workspace) {
   const target = join(workspace.root, "bin", "lorebook-gui.exe");
   if (!existsSync(target)) {
-    const bytes = readFileSync(join(workspace.root, "bin", "lorecraft.exe"));
+    const bytes = readFileSync(join(workspace.root, "bin", "yunus.exe"));
     const peHeader = bytes.readUInt32LE(0x3c);
     const subsystemAt = peHeader + 24 + 68;
     assert.ok([2, 3].includes(bytes.readUInt16LE(subsystemAt)), "found the subsystem field");
@@ -41,7 +41,7 @@ async function connectStdio(workspace, args, name = "e2e-stdio") {
   const transport = new StdioClientTransport({
     command: guiExe(workspace),
     args: ["--mcp", ...args],
-    env: { ...process.env, LORECRAFT_DATA_DIR: workspace.dataDir },
+    env: { ...process.env, YUNUS_DATA_DIR: workspace.dataDir },
     stderr: "pipe",
   });
   await client.connect(transport);
@@ -175,7 +175,7 @@ describe("mcp", () => {
     await createProject(app.page, "Ashfall");
     await seed(app.page);
     await turnOn(app.page);
-    const file = workspace.file("ashfall.lorecraft");
+    const file = workspace.file("ashfall.yunus");
     await saved(file);
     await quit();
     assert.equal(
@@ -240,7 +240,7 @@ describe("mcp", () => {
       replacement: "iron gate",
     });
     assert.equal(refused.isError, true);
-    assert.match(refused.text, /need LoreCraft to be open/);
+    assert.match(refused.text, /need Yunus to be open/);
 
     const prompts = await client.listPrompts();
     assert.equal(prompts.prompts[0].name, "catch_up");
@@ -257,19 +257,19 @@ describe("mcp", () => {
     await client.close();
     assert.ok(before.equals(readFileSync(file)), "the file is byte for byte the same");
     const beside = readdirSync(workspace.root).filter((name) => name.startsWith("ashfall"));
-    assert.deepEqual(beside, ["ashfall.lorecraft"], "nothing is left beside the file");
+    assert.deepEqual(beside, ["ashfall.yunus"], "nothing is left beside the file");
   });
 
   it("keeps stdout to protocol messages and exits when the client closes stdin", async () => {
     app = await launch(workspace);
     await createProject(app.page, "Pipes");
     await turnOn(app.page);
-    const file = workspace.file("pipes.lorecraft");
+    const file = workspace.file("pipes.yunus");
     await saved(file);
     await app.kill();
 
     const child = spawn(guiExe(workspace), ["--mcp", "--project", file], {
-      env: { ...process.env, LORECRAFT_DATA_DIR: workspace.dataDir },
+      env: { ...process.env, YUNUS_DATA_DIR: workspace.dataDir },
       stdio: ["pipe", "pipe", "pipe"],
     });
     let stdout = "";
@@ -312,7 +312,7 @@ describe("mcp", () => {
     const { aria, scene } = await seed(page);
     const status = await turnOn(page);
     await app.screenshot("mcp-settings");
-    const file = workspace.file("live.lorecraft");
+    const file = workspace.file("live.yunus");
     await saved(file);
 
     // Not saved to the file: this only exists in the working copy.
@@ -1030,7 +1030,7 @@ describe("mcp", () => {
     );
 
     // The pin is remembered in the next session.
-    await saved(workspace.file("pinned.lorecraft"));
+    await saved(workspace.file("pinned.yunus"));
     await rpc(page, "settings.update", { patch: { save: { reopenLast: false } } });
     await quit();
     app = await launch(workspace);
@@ -1133,7 +1133,7 @@ describe("mcp", () => {
     await page.getByLabel("What outside tools can do").selectOption("suggest");
 
     // Off: nothing listens, the address has gone, and a stdio client is told why.
-    const file = workspace.file("locked.lorecraft");
+    const file = workspace.file("locked.yunus");
     await saved(file);
     await page.getByRole("checkbox", { name: "Let outside AI tools connect" }).uncheck();
     await waitUntil(
@@ -1156,7 +1156,7 @@ describe("mcp", () => {
     const status = await turnOn(page);
     const http = track(await connectHttp(status.url, status.token));
     // An outside AI's Markdown, which the writer reads before deciding. The address cannot resolve.
-    const away = "https://lorecraft-e2e.invalid/sign-in";
+    const away = "https://yunus-e2e.invalid/sign-in";
     await read(http, "propose_new_page", {
       title: "The Ember Gate",
       body: `Read [the history](${away}) first.`,
@@ -1175,7 +1175,7 @@ describe("mcp", () => {
     assert.equal(page.url(), before);
 
     // Whatever starts a navigation, the window refuses it, and the log names only the scheme.
-    const log = join(workspace.dataDir, "logs", "lorecraft.log");
+    const log = join(workspace.dataDir, "logs", "yunus.log");
     const refusals = () =>
       existsSync(log)
         ? readFileSync(log, "utf8").split("window.navigation_blocked window=main scheme=https")
@@ -1187,7 +1187,7 @@ describe("mcp", () => {
     await waitUntil(() => refusals() === 1, 5000, "the navigation to be refused");
     assert.equal(page.url(), before);
     assert.equal(
-      readFileSync(log, "utf8").includes("lorecraft-e2e.invalid"),
+      readFileSync(log, "utf8").includes("yunus-e2e.invalid"),
       false,
       "the log holds no address",
     );
@@ -1244,7 +1244,7 @@ describe("mcp", () => {
     await createProject(app.page, "Comings");
     await seed(app.page);
     await turnOn(app.page);
-    const file = workspace.file("comings.lorecraft");
+    const file = workspace.file("comings.yunus");
     await saved(file);
 
     const client = track(await connectStdio(workspace, ["--project", file]));
@@ -1282,7 +1282,7 @@ describe("mcp", () => {
           replacement: "iron",
         })
       ).text,
-      /need LoreCraft to be open/,
+      /need Yunus to be open/,
     );
 
     // A different project open in the app is not the one this client asked for.

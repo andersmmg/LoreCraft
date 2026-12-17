@@ -20,7 +20,7 @@ use crate::paths::Paths;
 
 /// Tauri's bundle identifier, which names the data folder. A test checks it against
 /// `tauri.conf.json`, because the `--mcp` path runs without Tauri.
-pub const APP_IDENTIFIER: &str = "com.codecat04.lorecraft";
+pub const APP_IDENTIFIER: &str = "com.andersmmg.yunus";
 
 pub const PERMISSION_READ: &str = "read";
 pub const PERMISSION_SUGGEST: &str = "suggest";

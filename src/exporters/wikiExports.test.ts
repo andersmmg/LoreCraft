@@ -912,7 +912,7 @@ describe("static site", () => {
 
   it("has a search index that loads as a script", () => {
     const code = strFromU8(files["assets/search-index.js"]!);
-    const entries = new Function("window", `${code}; return window.LORECRAFT_SEARCH;`)({}) as {
+    const entries = new Function("window", `${code}; return window.YUNUS_SEARCH;`)({}) as {
       title: string;
       url: string;
       text: string;

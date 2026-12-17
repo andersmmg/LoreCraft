@@ -88,7 +88,7 @@ function listItem(page: Page, href: string): string {
 
 export function exportSite(input: ExportInput): Uint8Array {
   const { snapshot, assetData } = input;
-  const site = snapshot.meta.name || "LoreCraft";
+  const site = snapshot.meta.name || "Yunus";
   const files: Zippable = {};
 
   const home = snapshot.pages.find((p) => p.isHome);
@@ -225,7 +225,7 @@ export function exportSite(input: ExportInput): Uint8Array {
     text: pmToPlainText(page.content),
   }));
   files["assets/search-index.js"] = strToU8(
-    xmlSafe(`window.LORECRAFT_SEARCH = ${JSON.stringify(searchEntries)};\n`),
+    xmlSafe(`window.YUNUS_SEARCH = ${JSON.stringify(searchEntries)};\n`),
   );
   files["search.html"] = strToU8(
     layout(

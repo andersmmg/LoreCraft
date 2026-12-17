@@ -73,7 +73,7 @@ function SetupGuide({ status, showToken }: { status: McpStatus; showToken: boole
   const snippets = useMemo(
     () =>
       setupSnippets({
-        exePath: status.exePath ?? "lorecraft",
+        exePath: status.exePath ?? "yunus",
         projectPath: status.projectPath,
         url: status.url,
         token: status.token,
@@ -81,27 +81,27 @@ function SetupGuide({ status, showToken }: { status: McpStatus; showToken: boole
     [status.exePath, status.projectPath, status.url, status.token],
   );
   const overHttp = (tool: string) => t("{tool}, connecting directly over HTTP", { tool });
-  const httpHint = t("Holds your token, and works only while LoreCraft is open.");
+  const httpHint = t("Holds your token, and works only while Yunus is open.");
   return (
     <section className="mcp-section">
       <h2 className="mcp-heading">{t("Connect a tool")}</h2>
       <p className="muted small mcp-intro">
         {status.projectPath
           ? t(
-              "These use this copy of LoreCraft and the file for “{name}”. Run one once, then ask the tool to catch up on your book.",
+              "These use this copy of Yunus and the file for “{name}”. Run one once, then ask the tool to catch up on your book.",
               {
                 name: status.projectName ?? "",
               },
             )
           : t(
-              "Save this project to a file to get a setup that also works while LoreCraft is closed. Until then these use whatever is open in LoreCraft.",
+              "Save this project to a file to get a setup that also works while Yunus is closed. Until then these use whatever is open in Yunus.",
             )}
       </p>
       <Snippet
         label="Claude Code"
         text={snippets.claudeLocal}
         hint={t(
-          "Run this in a terminal. With LoreCraft open the tool sees your live work, and with it closed, the last saved file.",
+          "Run this in a terminal. With Yunus open the tool sees your live work, and with it closed, the last saved file.",
         )}
       />
       {snippets.claudeRemote && (
@@ -183,7 +183,7 @@ export function McpSettings() {
     <section className="mcp-settings">
       <p className="muted mcp-intro">
         {t(
-          "Let AI tools outside LoreCraft, such as Claude Code or OpenCode with a local model, read your lore and your book. You choose below whether they can only read, suggest changes for you to accept, or make changes directly. It works only from this computer.",
+          "Let AI tools outside Yunus, such as Claude Code or OpenCode with a local model, read your lore and your book. You choose below whether they can only read, suggest changes for you to accept, or make changes directly. It works only from this computer.",
         )}
       </p>
       <label className="checkbox">
@@ -282,7 +282,7 @@ export function McpSettings() {
           {status.clients.length === 0 ? (
             <p className="muted small">
               {t(
-                "None right now. A tool set up with the command connects when it first needs LoreCraft.",
+                "None right now. A tool set up with the command connects when it first needs Yunus.",
               )}
             </p>
           ) : (
@@ -301,7 +301,7 @@ export function McpSettings() {
           {status.activity.length === 0 ? (
             <p className="muted small">
               {t(
-                "Nothing since LoreCraft started. This shows which tools were called, never any of your text.",
+                "Nothing since Yunus started. This shows which tools were called, never any of your text.",
               )}
             </p>
           ) : (

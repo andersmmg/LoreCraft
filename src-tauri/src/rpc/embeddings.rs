@@ -436,7 +436,7 @@ mod tests {
     fn indexing_does_not_mark_a_saved_project_as_changed_and_saving_keeps_the_index() {
         let (engine, _host, dir) = fake();
         page(&engine, "Aria", "Aria guarded the northern door.");
-        let path = dir.0.join("world.lorecraft");
+        let path = dir.0.join("world.yunus");
         engine.allow_path(&path);
         call(&engine, "project.saveAs", json!({ "path": path }));
         assert_eq!(call(&engine, "project.status", json!({}))["dirty"], false);
@@ -469,7 +469,7 @@ mod tests {
     fn work_is_kept_when_a_project_closes_with_nothing_to_save() {
         let (engine, _host, dir) = fake();
         page(&engine, "Aria", "Aria guarded the northern door.");
-        let path = dir.0.join("world.lorecraft");
+        let path = dir.0.join("world.yunus");
         engine.allow_path(&path);
         call(&engine, "project.saveAs", json!({ "path": path }));
 
@@ -857,7 +857,7 @@ mod tests {
         let query = pseudo_random_unit_vector(ROWS + 1, 384);
         for _ in 0..3 {
             let start = Instant::now();
-            lorecraft_minilm::score_all(&query, &vectors, &mut scores);
+            yunus_minilm::score_all(&query, &vectors, &mut scores);
             let mut order: Vec<usize> = (0..ROWS).collect();
             order.sort_unstable_by(|&a, &b| scores[b].total_cmp(&scores[a]));
             println!(
@@ -867,7 +867,7 @@ mod tests {
             );
         }
 
-        let path = dir.0.join("big.lorecraft");
+        let path = dir.0.join("big.yunus");
         engine.allow_path(&path);
         let start = Instant::now();
         call(&engine, "project.saveAs", json!({ "path": path }));

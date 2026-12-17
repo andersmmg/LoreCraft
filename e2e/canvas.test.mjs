@@ -239,7 +239,7 @@ describe("canvas", () => {
           {
             id: "p1",
             type: "file",
-            file: `lorecraft:page/${home.id}`,
+            file: `yunus:page/${home.id}`,
             x: 0,
             y: 0,
             width: 400,
@@ -304,7 +304,7 @@ describe("canvas", () => {
     await page.locator(BOARD).waitFor();
 
     // Save, close and open again: the canvas comes back.
-    const path = workspace.file("embed.lorecraft");
+    const path = workspace.file("embed.yunus");
     await allowPath(page, path);
     await rpc(page, "project.saveAs", { path });
     await rpc(page, "project.close");
@@ -389,7 +389,7 @@ describe("canvas", () => {
           {
             id: "pic",
             type: "file",
-            file: `lorecraft:asset/${red.id}`,
+            file: `yunus:asset/${red.id}`,
             x: 0,
             y: 0,
             width: 80,
@@ -580,7 +580,7 @@ describe("canvas", () => {
           {
             id: "p1",
             type: "file",
-            file: `lorecraft:page/${home.id}#Past`,
+            file: `yunus:page/${home.id}#Past`,
             x: 0,
             y: 0,
             width: 400,
@@ -589,7 +589,7 @@ describe("canvas", () => {
           {
             id: "s1",
             type: "file",
-            file: `lorecraft:scene/${scene.id}`,
+            file: `yunus:scene/${scene.id}`,
             x: 500,
             y: 0,
             width: 400,
@@ -772,7 +772,7 @@ describe("canvas", () => {
             cancelable: true,
           }),
         );
-        return window.__canvasDrag.types.includes("application/x-lorecraft-ref") && el.draggable;
+        return window.__canvasDrag.types.includes("application/x-yunus-ref") && el.draggable;
       });
     const dropOnBoard = () =>
       page.evaluate(() => {
@@ -796,7 +796,7 @@ describe("canvas", () => {
     );
     await dropOnBoard();
     await waitUntil(
-      async () => (await stored()).nodes.some((n) => n.file?.startsWith("lorecraft:canvas/")),
+      async () => (await stored()).nodes.some((n) => n.file?.startsWith("yunus:canvas/")),
       5000,
       "the canvas card",
     );
@@ -809,7 +809,7 @@ describe("canvas", () => {
     await openCanvas(page, "Drop board");
     await dropOnBoard();
     await waitUntil(
-      async () => (await stored()).nodes.some((n) => n.file === `lorecraft:page/${home.id}`),
+      async () => (await stored()).nodes.some((n) => n.file === `yunus:page/${home.id}`),
       5000,
       "the page card",
     );
@@ -823,7 +823,7 @@ describe("canvas", () => {
     await option.waitFor();
     await page.keyboard.press("Enter");
     await waitUntil(
-      async () => (await stored()).nodes.some((n) => n.file === `lorecraft:scene/${scene.id}`),
+      async () => (await stored()).nodes.some((n) => n.file === `yunus:scene/${scene.id}`),
       5000,
       "the scene card",
     );

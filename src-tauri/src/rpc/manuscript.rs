@@ -1901,7 +1901,7 @@ mod tests {
     fn a_failed_write_does_not_mark_a_clean_project_dirty() {
         let (engine, _host, dir) = Engine::for_test();
         call(&engine, "project.new", json!({}));
-        let target = dir.0.join("x.lorecraft");
+        let target = dir.0.join("x.yunus");
         engine.allow_path(&target);
         call(&engine, "project.saveAs", json!({ "path": target }));
         assert!(!engine.status().dirty);

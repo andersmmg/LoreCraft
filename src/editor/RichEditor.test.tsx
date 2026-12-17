@@ -66,7 +66,7 @@ describe("RichEditor with text this version cannot read", () => {
   it("shows the text read-only with a notice, and never saves it", async () => {
     const view = await show(fromNewerVersion);
     expect(view.host.querySelector('[data-testid="unreadable-note"]')?.textContent).toMatch(
-      /can't show\. Update LoreCraft to edit it\. Nothing here will be changed\./,
+      /can't show\. Update Yunus to edit it\. Nothing here will be changed\./,
     );
     expect(view.host.textContent).toContain("Mira opened the gate.");
     expect(view.host.textContent).toContain("It hummed.");

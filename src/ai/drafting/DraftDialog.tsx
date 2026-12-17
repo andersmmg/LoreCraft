@@ -8,7 +8,7 @@ import { useLocale } from "../../state/language";
 import { profileForTask } from "../client";
 import { DRAFT_LENGTHS, DRAFT_WORDS, draftParts, isDraftLength, type DraftLength } from "./prompts";
 
-const LENGTH_KEY = "lorecraft.draftLength";
+const LENGTH_KEY = "yunus.draftLength";
 
 /** The length last chosen on this computer, or medium. */
 export function lastDraftLength(): DraftLength {

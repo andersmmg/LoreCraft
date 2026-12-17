@@ -15,7 +15,7 @@ pub fn tools() -> Vec<Tool> {
     vec![
         write(
             "propose_new_scene",
-            "Suggest a new scene, with its text. It goes after the scene you name, or at the end of a chapter, or at the end of the book. Pages for pov, location and cast are named by title. Depending on the writer's setting, it waits for them to accept it, or is created at once. Needs LoreCraft to be open with this project.",
+            "Suggest a new scene, with its text. It goes after the scene you name, or at the end of a chapter, or at the end of the book. Pages for pov, location and cast are named by title. Depending on the writer's setting, it waits for them to accept it, or is created at once. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "title": { "type": "string", "description": "The new scene's title." },
                 "after": { "type": "string", "description": "A scene id or title to put it after." },
@@ -32,7 +32,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "propose_new_chapter",
-            "Suggest a new chapter with its first scene. It goes after the chapter you name, or at the end of the book. text is the first scene's text. Depending on the writer's setting, it waits for them to accept it, or is created at once. Needs LoreCraft to be open with this project.",
+            "Suggest a new chapter with its first scene. It goes after the chapter you name, or at the end of the book. text is the first scene's text. Depending on the writer's setting, it waits for them to accept it, or is created at once. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "title": { "type": "string", "description": "The new chapter's title." },
                 "after": { "type": "string", "description": "A chapter id or title to put it after." },
@@ -50,7 +50,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "propose_scene_details",
-            "Suggest changes to a scene's details: title, synopsis, point of view, location, cast, status, story date or notes. Give only the fields to change. An empty pov or location clears it. cast replaces the whole list. Needs LoreCraft to be open with this project.",
+            "Suggest changes to a scene's details: title, synopsis, point of view, location, cast, status, story date or notes. Give only the fields to change. An empty pov or location clears it. cast replaces the whole list. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "id": { "type": "string", "description": "The scene id. Used instead of the title." },
                 "title": { "type": "string", "description": "The scene title, to find it." },
@@ -118,7 +118,7 @@ fn propose_new_scene(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
     Ok(Draft::new("newScene", title.clone(), Value::Object(payload))
         .target("node", chapter_id)
         .suggested(format!(
-            "Suggested a new scene \"{title}\" in \"{chapter_title}\" (suggestion {{id}}). It does not exist yet: the writer reviews it in LoreCraft under Outside suggestions."
+            "Suggested a new scene \"{title}\" in \"{chapter_title}\" (suggestion {{id}}). It does not exist yet: the writer reviews it in Yunus under Outside suggestions."
         ))
         .done(format!("added the scene \"{title}\" to \"{chapter_title}\".")))
 }
@@ -168,7 +168,7 @@ fn propose_new_chapter(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
     Ok(Draft::new("newChapter", title.clone(), Value::Object(payload))
         .target("book", book_id)
         .suggested(format!(
-            "Suggested a new chapter \"{title}\" (suggestion {{id}}). It does not exist yet: the writer reviews it in LoreCraft under Outside suggestions."
+            "Suggested a new chapter \"{title}\" (suggestion {{id}}). It does not exist yet: the writer reviews it in Yunus under Outside suggestions."
         ))
         .done(format!("added the chapter \"{title}\".")))
 }

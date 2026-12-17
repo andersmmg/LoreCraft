@@ -1,11 +1,11 @@
 name: Feature request
-description: An idea that would make LoreCraft better for your writing or worldbuilding.
+description: An idea that would make Yunus better for your writing or worldbuilding.
 labels: [enhancement]
 body:
   - type: markdown
     attributes:
       value: |
-        [docs/PLAN.md](https://github.com/CodeCat04/LoreCraft/blob/main/docs/PLAN.md) lists what is planned already, and what was decided against.
+        [docs/PLAN.md](https://github.com/andersmmg/Yunus/blob/main/docs/PLAN.md) lists what is planned already, and what was decided against.
 
   - type: textarea
     id: problem

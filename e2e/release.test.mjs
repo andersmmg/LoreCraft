@@ -76,7 +76,7 @@ function startStub() {
     server.listen(0, "127.0.0.1", () => {
       resolve({
         state,
-        url: `http://127.0.0.1:${server.address().port}/repos/CodeCat04/LoreCraft/releases/latest`,
+        url: `http://127.0.0.1:${server.address().port}/repos/andersmmg/Yunus/releases/latest`,
         close: () => new Promise((done) => server.close(done)),
       });
     });
@@ -87,9 +87,9 @@ const release = (tag, body = NOTES) => ({
   status: 200,
   body: {
     tag_name: tag,
-    name: `LoreCraft ${tag}`,
+    name: `Yunus ${tag}`,
     body,
-    html_url: `https://github.com/CodeCat04/LoreCraft/releases/tag/${tag}`,
+    html_url: `https://github.com/andersmmg/Yunus/releases/tag/${tag}`,
     published_at: "2026-11-05T10:00:00Z",
     draft: false,
     prerelease: false,
@@ -268,7 +268,7 @@ describe("log files", () => {
     if (await shown.count()) await page.getByRole("button", { name: "Close" }).click();
 
     const { text } = await rpc(page, "app.diagnostics");
-    assert.match(text, /^LoreCraft \d+\.\d+\.\d+/);
+    assert.match(text, /^Yunus \d+\.\d+\.\d+/);
     assert.match(text, /OS: Windows/);
     assert.match(text, /Web view: \d+/);
     assert.ok(!text.includes(workspace.root), text);
@@ -292,7 +292,7 @@ describe("update checks", () => {
   before(async () => {
     stub = await startStub();
     workspace = createWorkspace();
-    app = await launch(workspace, { env: { LORECRAFT_UPDATE_URL: stub.url } });
+    app = await launch(workspace, { env: { YUNUS_UPDATE_URL: stub.url } });
     // The menus belong to an open project.
     await createProject(app.page, "Update test");
   });
@@ -313,9 +313,9 @@ describe("update checks", () => {
   it("shows a newer version with its notes and a link, safely", async () => {
     stub.state.reply = release("v9.1.0");
     await openHelpItem(app.page, "Check for updates");
-    await app.page.getByRole("heading", { name: "LoreCraft 9.1.0 is available" }).waitFor();
+    await app.page.getByRole("heading", { name: "Yunus 9.1.0 is available" }).waitFor();
     const request = stub.state.requests.at(-1);
-    assert.equal(request.headers["user-agent"], "LoreCraft", "the request names only the app");
+    assert.equal(request.headers["user-agent"], "Yunus", "the request names only the app");
     assert.equal(request.headers.authorization, undefined);
     const text = await dialogText();
     assert.match(text, /What changed/);
@@ -343,7 +343,7 @@ describe("update checks", () => {
     await waitUntil(
       async () =>
         (await rpc(app.page, "media.e2eOpened")).includes(
-          "https://github.com/CodeCat04/LoreCraft/releases/tag/v9.1.0",
+          "https://github.com/andersmmg/Yunus/releases/tag/v9.1.0",
         ),
       3000,
       "the release page to open",
@@ -355,7 +355,7 @@ describe("update checks", () => {
     const { version } = await rpc(app.page, "app.bootstrap");
     stub.state.reply = release(`v${version}`);
     await openHelpItem(app.page, "Check for updates");
-    await app.page.getByRole("heading", { name: "LoreCraft is up to date" }).waitFor();
+    await app.page.getByRole("heading", { name: "Yunus is up to date" }).waitFor();
     assert.ok((await dialogText()).includes(version));
     await closeDialog("OK");
   });
@@ -390,14 +390,14 @@ describe("update checks", () => {
 
     stub.state.reply = release("v9.2.0");
     stub.state.requests.length = 0;
-    app = await relaunch(workspace, { env: { LORECRAFT_UPDATE_URL: stub.url } });
+    app = await relaunch(workspace, { env: { YUNUS_UPDATE_URL: stub.url } });
     await waitUntil(() => stub.state.requests.length === 1, 15000, "the startup check");
     // It only mentions the update, and leaves the person where they were.
-    await app.page.locator(".toast").getByText("LoreCraft 9.2.0 is available").waitFor();
+    await app.page.locator(".toast").getByText("Yunus 9.2.0 is available").waitFor();
     assert.equal(await app.page.locator(".dialog").count(), 0);
     await app.screenshot("release-update-notice");
     await app.page.getByRole("button", { name: "See what's new" }).click();
-    await app.page.getByRole("heading", { name: "LoreCraft 9.2.0 is available" }).waitFor();
+    await app.page.getByRole("heading", { name: "Yunus 9.2.0 is available" }).waitFor();
     await closeDialog("Close");
     assert.equal(await app.page.locator(".toast").count(), 0, "pressing it dismissed the notice");
   });
@@ -408,7 +408,7 @@ describe("update checks", () => {
     await stub.close();
     const url = stub.url;
     stub = null;
-    app = await relaunch(workspace, { env: { LORECRAFT_UPDATE_URL: url } });
+    app = await relaunch(workspace, { env: { YUNUS_UPDATE_URL: url } });
     await waitUntil(
       () => /INFO update\.check status=offline/.test(readLogs(workspace.dataDir)),
       15000,
@@ -434,7 +434,7 @@ describe("a platform without PDF export", () => {
 
   before(async () => {
     workspace = createWorkspace();
-    app = await launch(workspace, { env: { LORECRAFT_E2E_NO_PDF: "1" } });
+    app = await launch(workspace, { env: { YUNUS_E2E_NO_PDF: "1" } });
     await createProject(app.page, "No PDF");
   });
 

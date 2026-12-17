@@ -2305,7 +2305,7 @@ describe("write", () => {
 
     // Discards the first project and starts another, as the File menu would.
     await rpc(page, "project.close");
-    await page.getByRole("heading", { name: "LoreCraft" }).waitFor();
+    await page.getByRole("heading", { name: "Yunus" }).waitFor();
     await createProject(page, "Second Project");
     await page.getByRole("button", { name: "Write", exact: true }).click();
     await page.locator(EDITOR).waitFor();

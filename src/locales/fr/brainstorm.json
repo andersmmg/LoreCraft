@@ -1,10 +1,10 @@
 {
-  "LoreCraft prompts": "Consignes LoreCraft",
+  "Yunus prompts": "Consignes Yunus",
   "Export prompts": "Exporter des consignes",
   "Exported 1 prompt.": "1 consigne exportée.",
   "Exported {count} prompts.": "{count} consignes exportées.",
-  "This prompt file was made by a newer LoreCraft. Update LoreCraft to import it.": "Ce fichier de consignes vient d’une version plus récente de LoreCraft. Mettez LoreCraft à jour pour l’importer.",
-  "This is not a LoreCraft prompt file.": "Ce n’est pas un fichier de consignes LoreCraft.",
+  "This prompt file was made by a newer Yunus. Update Yunus to import it.": "Ce fichier de consignes vient d’une version plus récente de Yunus. Mettez Yunus à jour pour l’importer.",
+  "This is not a Yunus prompt file.": "Ce n’est pas un fichier de consignes Yunus.",
   "Prompt {number} (“{name}”)": "La consigne {number} (« {name} »)",
   "Prompt {number}": "La consigne {number}",
   "{which} has no name, so it is left out.": "{which} n’a pas de nom, elle est donc ignorée.",

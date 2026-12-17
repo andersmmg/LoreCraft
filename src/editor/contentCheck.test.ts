@@ -6,7 +6,7 @@ import { contentProblem, readableCopy } from "./contentCheck";
 import { documentExtensions } from "./schema";
 import type { PmNode } from "../lib/types";
 
-/** A scene from a newer LoreCraft, with a node and a mark this version has never heard of. */
+/** A scene from a newer Yunus, with a node and a mark this version has never heard of. */
 const fromNewerVersion: PmNode = {
   type: "doc",
   content: [

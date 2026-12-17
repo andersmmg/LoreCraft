@@ -46,7 +46,7 @@ const STORED_CHUNK_SIZES: std::ops::RangeInclusive<i64> = 64 * 1024..=64 * 1024 
 const SNIFF_BYTES: usize = 4096;
 
 const UNSUPPORTED: &str = "UNSUPPORTED_MEDIA";
-const SUPPORTED_TEXT: &str = "LoreCraft can embed PNG, JPEG, GIF, WebP and AVIF pictures, MP4, WebM, MOV and Ogg videos, MP3, M4A, AAC, Ogg, Opus, WAV and FLAC sounds, and PDF files.";
+const SUPPORTED_TEXT: &str = "Yunus can embed PNG, JPEG, GIF, WebP and AVIF pictures, MP4, WebM, MOV and Ogg videos, MP3, M4A, AAC, Ogg, Opus, WAV and FLAC sounds, and PDF files.";
 
 /// The only types ever served. HTML and SVG are excluded on purpose: they can carry scripts.
 const SERVED_TYPES: [&str; 16] = [
@@ -1498,7 +1498,7 @@ fn copy_for_opening(engine: &Engine, id: &str) -> AppResult<PathBuf> {
         return Err(AppError::invalid("That id is not valid."));
     }
     let asset = ReadableAsset::open(engine, id)?;
-    let folder = std::env::temp_dir().join("LoreCraft").join("open");
+    let folder = std::env::temp_dir().join("Yunus").join("open");
     fs::create_dir_all(&folder)?;
     let path = folder.join(format!("{}.{extension}", info.id));
     let mut out = File::create(&path)?;
@@ -2184,7 +2184,7 @@ mod tests {
         assert_eq!(count(&engine, "SELECT COUNT(*) FROM assets"), 2);
 
         // Saved with the upload half done, then reopened.
-        let target = dir.0.join("half.lorecraft");
+        let target = dir.0.join("half.yunus");
         engine.allow_path(&target);
         call(&engine, "project.saveAs", json!({ "path": target }));
         call(&engine, "project.close", json!({}));
@@ -2220,7 +2220,7 @@ mod tests {
         let asset = upload(&engine, "clip.webm", "video/webm", &bytes);
         let id = asset["id"].as_str().unwrap();
 
-        let target = dir.0.join("media.lorecraft");
+        let target = dir.0.join("media.yunus");
         engine.allow_path(&target);
         call(&engine, "project.saveAs", json!({ "path": target }));
         assert!(std::fs::metadata(&target).unwrap().len() > bytes.len() as u64);
@@ -2929,7 +2929,7 @@ mod tests {
     #[test]
     fn saving_tells_the_ui_it_is_busy_and_when_it_ends() {
         let (engine, host, dir) = new_project();
-        let target = dir.0.join("status.lorecraft");
+        let target = dir.0.join("status.yunus");
         engine.allow_path(&target);
         host.events.lock().unwrap().clear();
         call(&engine, "project.saveAs", json!({ "path": target }));
@@ -2976,7 +2976,7 @@ mod tests {
     #[test]
     fn backups_stay_within_their_budget_and_prune_the_oldest_first() {
         let (engine, _host, dir) = new_project();
-        let target = dir.0.join("b.lorecraft");
+        let target = dir.0.join("b.yunus");
         engine.allow_path(&target);
         call(&engine, "project.saveAs", json!({ "path": target }));
         let base = std::fs::metadata(&target).unwrap().len();
@@ -3015,7 +3015,7 @@ mod tests {
     #[test]
     fn a_project_over_the_budget_is_not_backed_up_and_the_ui_is_told() {
         let (engine, host, dir) = new_project();
-        let target = dir.0.join("big.lorecraft");
+        let target = dir.0.join("big.yunus");
         engine.allow_path(&target);
         call(&engine, "project.saveAs", json!({ "path": target }));
         call(&engine, "pages.create", json!({ "title": "A" }));
@@ -3052,7 +3052,7 @@ mod tests {
     #[test]
     fn the_newest_backup_stays_even_when_older_ones_must_go() {
         let (engine, _host, dir) = new_project();
-        let target = dir.0.join("n.lorecraft");
+        let target = dir.0.join("n.yunus");
         engine.allow_path(&target);
         call(&engine, "project.saveAs", json!({ "path": target }));
         for i in 0..3 {

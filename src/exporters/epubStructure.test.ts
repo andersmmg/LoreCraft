@@ -1091,8 +1091,8 @@ describe.each(CASES)("EPUB structure: %s", (_name, make) => {
 });
 
 // Books made elsewhere, such as by the end-to-end tests into e2e/artifacts, can be held to the
-// same checks: LORECRAFT_CHECK_EPUB="a.epub;b.epub" npx vitest run src/exporters/epubStructure.test.ts
-const madeElsewhere = (process.env.LORECRAFT_CHECK_EPUB ?? "").split(";").filter(Boolean);
+// same checks: YUNUS_CHECK_EPUB="a.epub;b.epub" npx vitest run src/exporters/epubStructure.test.ts
+const madeElsewhere = (process.env.YUNUS_CHECK_EPUB ?? "").split(";").filter(Boolean);
 if (madeElsewhere.length > 0) {
   describe.each(madeElsewhere)("EPUB structure of %s", (path) => {
     const epub = load(new Uint8Array(readFileSync(path)));

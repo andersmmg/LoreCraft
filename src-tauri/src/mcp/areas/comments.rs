@@ -41,7 +41,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "add_comment",
-            "Add a comment to a wiki page or scene, on a quoted passage. It changes no text: the passage is marked, and the comment shows in the margin. Quote a few exact words, as get_page or get_scene shows them. Needs LoreCraft to be open with this project.",
+            "Add a comment to a wiki page or scene, on a quoted passage. It changes no text: the passage is marked, and the comment shows in the margin. Quote a few exact words, as get_page or get_scene shows them. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "target": target_schema(),
                 "id": { "type": "string", "description": "The page or scene id. Used instead of the title." },
@@ -54,7 +54,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "resolve_comment",
-            "Mark a comment resolved, or open again with resolved: false. It changes no text. Get the id from list_comments. Needs LoreCraft to be open with this project.",
+            "Mark a comment resolved, or open again with resolved: false. It changes no text. Get the id from list_comments. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "comment_id": { "type": "string", "description": "The comment's id, from list_comments." },
                 "resolved": { "type": "boolean", "description": "True (default) to resolve it, false to open it again." },
@@ -138,7 +138,7 @@ fn list_comments(ctx: &Ctx, args: &Value) -> AppResult<String> {
     for (cid, author, body, quote, is_todo, done, resolved, created) in rows {
         let author = match author.as_str() {
             "you" => "the writer".to_string(),
-            "ai" => "LoreCraft's AI".to_string(),
+            "ai" => "Yunus's AI".to_string(),
             other => other.to_string(),
         };
         let mut state = Vec::new();
@@ -203,7 +203,7 @@ fn add_comment(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
     Ok(Draft::new("addComment", title.clone(), payload)
         .target(kind, id)
         .suggested(format!(
-            "Suggested a comment on \"{title}\" (suggestion {{id}}). Nothing has changed yet: the writer reviews it in LoreCraft under Outside suggestions."
+            "Suggested a comment on \"{title}\" (suggestion {{id}}). Nothing has changed yet: the writer reviews it in Yunus under Outside suggestions."
         ))
         .done(format!("added a comment on \"{title}\".")))
 }
@@ -252,7 +252,7 @@ fn resolve_comment(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
     Ok(Draft::new("resolveComment", title.clone(), payload)
         .target(kind.as_str(), source_id)
         .suggested(format!(
-            "Suggested to {verb} a comment on \"{title}\" (suggestion {{id}}). Nothing has changed yet: the writer reviews it in LoreCraft under Outside suggestions."
+            "Suggested to {verb} a comment on \"{title}\" (suggestion {{id}}). Nothing has changed yet: the writer reviews it in Yunus under Outside suggestions."
         ))
         .done(format!("{done} a comment on \"{title}\".")))
 }

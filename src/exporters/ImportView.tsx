@@ -50,7 +50,7 @@ const actionLabels = (): Record<string, string> => ({
 });
 
 const sourceLabels = (): Record<Source["kind"], string> => ({
-  lorebook: t("LoreCraft file"),
+  lorebook: t("Yunus file"),
   markdown: t("Markdown"),
   docx: t("Word document"),
   text: t("Plain text"),
@@ -285,7 +285,7 @@ export default function ImportView() {
       multiple: true,
       filters: [
         {
-          name: t("Files LoreCraft can import"),
+          name: t("Files Yunus can import"),
           extensions: ["json", "yaml", "yml", "md", "markdown", "docx", "txt"],
         },
       ],
@@ -295,7 +295,7 @@ export default function ImportView() {
     if (!chosen) {
       setFailure(
         t(
-          "LoreCraft can import JSON, YAML, Markdown, Word and text files, one at a time. Only Markdown files can be chosen together.",
+          "Yunus can import JSON, YAML, Markdown, Word and text files, one at a time. Only Markdown files can be chosen together.",
         ),
       );
       return;
@@ -382,7 +382,7 @@ export default function ImportView() {
       <h1 className="view-title">{t("Import")}</h1>
       <p className="muted importer-section">
         {t(
-          "Bring in a LoreCraft JSON or YAML file, Markdown files, an Obsidian vault, a Word document or plain text. The format for converting your own notes is described in docs/IMPORT_FORMAT.md.",
+          "Bring in a Yunus JSON or YAML file, Markdown files, an Obsidian vault, a Word document or plain text. The format for converting your own notes is described in docs/IMPORT_FORMAT.md.",
         )}
       </p>
 

@@ -87,7 +87,7 @@ const ACCEPT: Record<LibraryItem["kind"], string> = {
 };
 
 /** Lets an item be dragged onto a canvas. The same type as `REF_MIME` in `src/canvas`. */
-const CANVAS_REF_MIME = "application/x-lorecraft-ref";
+const CANVAS_REF_MIME = "application/x-yunus-ref";
 
 function Icon({ svg }: { svg: string }) {
   return <span className="media-tile-icon" dangerouslySetInnerHTML={{ __html: svg }} />;
@@ -116,7 +116,7 @@ const Tile = memo(function Tile(props: {
         title={item.label || item.name}
         draggable
         onDragStart={(event) =>
-          event.dataTransfer.setData(CANVAS_REF_MIME, `lorecraft:asset/${item.id}`)
+          event.dataTransfer.setData(CANVAS_REF_MIME, `yunus:asset/${item.id}`)
         }
         onClick={() => onChoose(item)}
         {...refDragProps({ kind: "asset", id: item.id })}

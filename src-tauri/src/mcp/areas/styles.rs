@@ -126,7 +126,7 @@ fn style_arg(ctx: &Ctx, args: &Value, name: &str) -> AppResult<Value> {
     }
     find_style(ctx, wanted).ok_or_else(|| {
         if ctx.custom_styles.is_none() {
-            AppError::not_found(format!("A style called \"{wanted}\" (the writer's own styles show only while LoreCraft is open)"))
+            AppError::not_found(format!("A style called \"{wanted}\" (the writer's own styles show only while Yunus is open)"))
         } else {
             AppError::not_found(format!("A style called \"{wanted}\""))
         }
@@ -210,7 +210,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "create_writing_style",
-            "Create one of the writer's own writing styles, from a name with a prompt or traits, or as a blend of two or three existing styles. It changes no text. Needs LoreCraft to be open with this project.",
+            "Create one of the writer's own writing styles, from a name with a prompt or traits, or as a blend of two or three existing styles. It changes no text. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": style_fields(json!({
                 "name": { "type": "string", "description": "The new style's name." },
                 "blend": { "type": "array", "description": "Two or three styles to blend, instead of a prompt.", "items": { "type": "object", "properties": {
@@ -222,7 +222,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "update_writing_style",
-            "Change one of the writer's own writing styles: its name, description, prompt, traits or genres. Built-in styles cannot be changed. Fields you leave out stay as they are. Needs LoreCraft to be open with this project.",
+            "Change one of the writer's own writing styles: its name, description, prompt, traits or genres. Built-in styles cannot be changed. Fields you leave out stay as they are. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": style_fields(json!({
                 "style": { "type": "string", "description": "The custom style's id or name." },
                 "name": { "type": "string", "description": "A new name." },
@@ -231,7 +231,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "delete_writing_style",
-            "Delete one of the writer's own writing styles. Built-in styles cannot be deleted. Projects that use it keep their own copy, and the writer can undo it. Needs LoreCraft to be open with this project.",
+            "Delete one of the writer's own writing styles. Built-in styles cannot be deleted. Projects that use it keep their own copy, and the writer can undo it. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "style": { "type": "string", "description": "The custom style's id or name." },
                 "reason": { "type": "string", "description": "A short note to the writer saying why." },
@@ -240,7 +240,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "set_default_style",
-            "Set the writing style the AI uses by default for the whole project, one book or one scene. A scene's choice wins over its book's, and a book's over the project's. Give no style to clear the choice, so the wider one applies. Needs LoreCraft to be open with this project.",
+            "Set the writing style the AI uses by default for the whole project, one book or one scene. A scene's choice wins over its book's, and a book's over the project's. Give no style to clear the choice, so the wider one applies. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "scope": { "type": "string", "enum": ["project", "book", "scene"], "description": "Where it applies. Default: scene if you give a scene, book if you give a book, else project." },
                 "book": { "type": "string", "description": "The book's title, for scope book." },
@@ -294,7 +294,7 @@ fn list_writing_styles(ctx: &Ctx, args: &Value) -> AppResult<String> {
     };
     out.push_str("\nThe writer's own styles:\n");
     match &ctx.custom_styles {
-        None => out.push_str("They show only while LoreCraft is open.\n"),
+        None => out.push_str("They show only while Yunus is open.\n"),
         Some(_) => {
             let mine: Vec<Value> = customs(ctx).into_iter().filter(|s| matches(s)).collect();
             if mine.is_empty() {
@@ -428,7 +428,7 @@ fn create_writing_style(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
         }
     }
     Ok(Draft::new("newWritingStyle", name.clone(), Value::Object(payload))
-        .suggested(format!("Suggested a new writing style \"{name}\" (suggestion {{id}}). It does not exist yet: the writer reviews it in LoreCraft under Outside suggestions."))
+        .suggested(format!("Suggested a new writing style \"{name}\" (suggestion {{id}}). It does not exist yet: the writer reviews it in Yunus under Outside suggestions."))
         .done(format!("created the writing style \"{name}\". It is in Writing styles, under the writer's own styles.")))
 }
 
@@ -460,7 +460,7 @@ fn update_writing_style(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
     }
     let payload = json!({ "id": id, "changes": real, "before": before, "reason": reason(args) });
     Ok(Draft::new("writingStyle", title.clone(), payload)
-        .suggested(format!("Suggested a change to the writing style \"{title}\" (suggestion {{id}}). Nothing has changed yet: the writer reviews it in LoreCraft under Outside suggestions."))
+        .suggested(format!("Suggested a change to the writing style \"{title}\" (suggestion {{id}}). Nothing has changed yet: the writer reviews it in Yunus under Outside suggestions."))
         .done(format!("changed the writing style \"{title}\".")))
 }
 
@@ -470,7 +470,7 @@ fn delete_writing_style(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
     let title = text(&before, "name");
     let payload = json!({ "id": id, "before": before, "reason": reason(args) });
     Ok(Draft::new("deleteWritingStyle", title.clone(), payload)
-        .suggested(format!("Suggested deleting the writing style \"{title}\" (suggestion {{id}}). Nothing has changed yet: the writer reviews it in LoreCraft under Outside suggestions."))
+        .suggested(format!("Suggested deleting the writing style \"{title}\" (suggestion {{id}}). Nothing has changed yet: the writer reviews it in Yunus under Outside suggestions."))
         .done(format!("deleted the writing style \"{title}\". Projects that use it keep their own copy, and the writer can undo it.")))
 }
 
@@ -529,7 +529,7 @@ fn set_default_style(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
     };
     Ok(Draft::new("defaultStyle", title, payload)
         .target(target_kind, target_id)
-        .suggested(format!("Suggested a default style for {place} (suggestion {{id}}). Nothing has changed yet: the writer reviews it in LoreCraft under Outside suggestions."))
+        .suggested(format!("Suggested a default style for {place} (suggestion {{id}}). Nothing has changed yet: the writer reviews it in Yunus under Outside suggestions."))
         .done(done))
 }
 

@@ -1,7 +1,7 @@
-// Writes examples/The Saltmarch.lorecraft from the app's built-in sample world, through the real app.
+// Writes examples/The Saltmarch.yunus from the app's built-in sample world, through the real app.
 import { resolve } from "node:path";
 import { createWorkspace, launch, rpc, allowPath } from "./harness.mjs";
-const target = resolve("examples/The Saltmarch.lorecraft");
+const target = resolve("examples/The Saltmarch.yunus");
 const ws = createWorkspace();
 const app = await launch(ws);
 try {

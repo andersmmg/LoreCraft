@@ -163,7 +163,7 @@ describe("AI off", () => {
   });
 
   it("asks in the first-run guide, and remembers the answer", async () => {
-    const env = { LORECRAFT_E2E_GUIDE: "1" };
+    const env = { YUNUS_E2E_GUIDE: "1" };
     app = await launch(workspace, { env });
     const { page } = app;
     const guide = page.getByTestId("first-run-guide");

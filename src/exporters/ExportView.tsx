@@ -233,7 +233,7 @@ export default function ExportView() {
     const page = pages?.find((p) => p.id === options.pageId);
     const book = books?.find((b) => b.id === options.bookId);
     const base = scope === "page" ? page?.title : scope === "book" ? book?.title : project;
-    return `${safeFileName(base || project || "LoreCraft")}.${format.extension(options)}`;
+    return `${safeFileName(base || project || "Yunus")}.${format.extension(options)}`;
   };
 
   const run = async () => {

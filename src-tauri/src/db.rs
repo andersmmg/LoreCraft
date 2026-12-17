@@ -17,7 +17,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/005_book_cover.sql"),
 ];
 
-/// The oldest LoreCraft that can read what this version writes. Every project stores it in
+/// The oldest Yunus that can read what this version writes. Every project stores it in
 /// `meta` as `min_reader_version`, and an older version refuses the file. Raise it in a release
 /// that stores anything an older version would misread: see "Upgrades" in docs/ARCHITECTURE.md.
 /// It can never be newer than this version.
@@ -249,7 +249,7 @@ fn version_for_people(version: &semver::Version) -> String {
     }
 }
 
-/// Refuses a file that needs a newer LoreCraft: its minimum reader version is newer than this
+/// Refuses a file that needs a newer Yunus: its minimum reader version is newer than this
 /// version, or is not a version at all, or its schema is newer than ours.
 fn check_readable(conn: &Connection, schema: i64, latest: i64) -> AppResult<()> {
     // Named only when it is newer, as a build of this same version can carry a newer schema.
@@ -351,10 +351,10 @@ pub fn keep_only_own_triggers(conn: &Connection) -> AppResult<usize> {
 
 const SQLITE_MAGIC: &[u8] = b"SQLite format 3\0";
 
-/// Checks that a file is a LoreCraft project this version can read, before we copy or open it
+/// Checks that a file is a Yunus project this version can read, before we copy or open it
 /// for real. It is only read. Each reason it cannot open has its own code and message: a file
 /// in use by another program, one online only that could not be downloaded, a damaged one, one
-/// that is not a project, and one that needs a newer LoreCraft.
+/// that is not a project, and one that needs a newer Yunus.
 pub fn validate_project_file(path: &Path) -> AppResult<()> {
     let name = file_label(path);
     let (header, len) = read_header(path)?;

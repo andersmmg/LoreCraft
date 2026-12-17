@@ -47,7 +47,7 @@ The repository is private for now, so GitHub Actions minutes are limited: 2,000 
 - Each job has a time limit, so a hung test stops within two hours instead of the default six.
 - The debug build runs before the Rust tests, because they embed the built frontend. That way the frontend is built once.
 - Compiled Rust dependencies are cached per platform, saved only by pushes, since a pull request's cache could only be used by that pull request.
-- The meaning tests run the real 91 MB MiniLM model from huggingface.co. It is cached under its pinned revision, which CI reads from `e2e/meaning.test.mjs`, in the runner's temporary folder, which `LORECRAFT_TEST_MODEL_DIR` points the test at. The cache is saved only when the whole job passed, so a damaged download is never kept.
+- The meaning tests run the real 91 MB MiniLM model from huggingface.co. It is cached under its pinned revision, which CI reads from `e2e/meaning.test.mjs`, in the runner's temporary folder, which `YUNUS_TEST_MODEL_DIR` points the test at. The cache is saved only when the whole job passed, so a damaged download is never kept.
 - When Windows fails, the screenshots in `e2e/artifacts` are kept for seven days.
 
 End-to-end tests run on Windows only, because they drive the app through WebView2's DevTools port, and the web views on macOS and Linux have no equivalent. Before them, CI sets GitHub's Windows machine to 1920x1080 and turns window animations on, since it starts at 1024x768, which would shrink the app's window below the width at which the Write screen opens its details panel, and a Server image may leave animations off, which makes the web view prefer reduced motion. It then runs `e2e/foundation.test.mjs` alone, so a machine where the app cannot start fails in minutes instead of once per test. Tests that need a local AI server skip themselves on GitHub's machines, and API keys go to a file in the test's data folder, not the credential store. GitHub's Windows machines run Windows Server, which may have no H.264 decoder, as Windows plays it through its own media features. If so, the media tests still add, store and save the `.mp4` and `.mov` fixtures and check that each says it cannot be played, but do not play them. The test log says so.
@@ -91,7 +91,7 @@ Nothing is code signed yet, so operating systems warn about the downloads. Each 
 |---|---|---|
 | Windows | SmartScreen: "Windows protected your PC" | "More info", then "Run anyway" |
 | macOS | "Apple could not verify" the app. It is ad-hoc signed (`signingIdentity: "-"`), which Apple Silicon needs in order to run at all, but that does not satisfy Gatekeeper | Try to open it, then System Settings > Privacy & Security > "Open Anyway" |
-| Linux | Nothing for the `.deb`. An AppImage has to be marked executable | `chmod +x LoreCraft*.AppImage` |
+| Linux | Nothing for the `.deb`. An AppImage has to be marked executable | `chmod +x Yunus*.AppImage` |
 
 What signing would need:
 
@@ -100,7 +100,7 @@ What signing would need:
 
 ## Updates
 
-The app does not install anything by itself. Help > "Check for updates" and the setting "Check for updates at startup" (off by default) call `src-tauri/src/updates.rs`, which makes one plain GET to `https://api.github.com/repos/CodeCat04/LoreCraft/releases/latest` with the User-Agent `LoreCraft`. A person reads the notes and downloads the new version from the release page.
+The app does not install anything by itself. Help > "Check for updates" and the setting "Check for updates at startup" (off by default) call `src-tauri/src/updates.rs`, which makes one plain GET to `https://api.github.com/repos/andersmmg/Yunus/releases/latest` with the User-Agent `Yunus`. A person reads the notes and downloads the new version from the release page.
 
 GitHub answers 404 while no release has been published, and also while the repository is private. The app reports that calmly when someone asked, and says nothing at startup.
 
@@ -109,7 +109,7 @@ GitHub answers 404 while no release has been published, and also while the repos
 This needs a signing key the project does not have yet. It is separate from the code signing above, and it signs update bundles only.
 
 1. Generate a key with `npx tauri signer generate -w ~/.tauri/lorebook.key`, and keep the private key and its password safe. Losing it means existing installs can never update again.
-2. Add `tauri-plugin-updater`, and `plugins.updater.pubkey` and `plugins.updater.endpoints` in `tauri.conf.json`. The endpoint for GitHub releases is `https://github.com/CodeCat04/LoreCraft/releases/latest/download/latest.json`. Set `bundle.createUpdaterArtifacts` to `true`.
+2. Add `tauri-plugin-updater`, and `plugins.updater.pubkey` and `plugins.updater.endpoints` in `tauri.conf.json`. The endpoint for GitHub releases is `https://github.com/andersmmg/Yunus/releases/latest/download/latest.json`. Set `bundle.createUpdaterArtifacts` to `true`.
 3. Add the secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, and pass them to `tauri-action` as environment variables. It then signs the bundles and uploads `latest.json`. Because the workflow creates the release first and passes `releaseId`, keep passing `tagName` too, so the download addresses in `latest.json` point at that exact tag.
 4. Keep `updates.rs`, or replace it with the plugin's check. Either way, ask before installing anything, and keep the startup check off by default.
 
@@ -125,7 +125,7 @@ Help > "Copy diagnostics" gives the version, build type, OS, web view version an
 
 Windows is the only platform that is used day to day. Before CI first ran on the others, this much was checked by hand, on Ubuntu 24.04 under WSL with no system packages installed:
 
-- Linux: the Rust tests, typecheck, Vitest and `npm run build` pass. A `.deb` is made, with its dependencies, a desktop entry that opens `.lorecraft` files, and their file type. The app starts under WebKitGTK, creates a project, shows the wiki and the export screen, copies diagnostics, and checks GitHub for updates. The AppImage was not made there, so the release workflow's first run, or a dry run of it, is its first real test.
+- Linux: the Rust tests, typecheck, Vitest and `npm run build` pass. A `.deb` is made, with its dependencies, a desktop entry that opens `.yunus` files, and their file type. The app starts under WebKitGTK, creates a project, shows the wiki and the export screen, copies diagnostics, and checks GitHub for updates. The AppImage was not made there, so the release workflow's first run, or a dry run of it, is its first real test.
 - macOS: the Rust code type-checks for `aarch64-apple-darwin`. Nothing has been built, linked or run on a Mac yet.
 
 Known gaps:
@@ -134,4 +134,4 @@ Known gaps:
 - **Quitting on macOS:** Cmd+Q in Tauri's default menu probably ends the app without asking about unsaved changes. This is not checked yet. No work would be lost, because the session is offered for recovery at the next start. Closing the window does ask.
 - **Linux keys:** API keys need a Secret Service provider, such as GNOME Keyring or KWallet. Without one, Settings > AI reports a credential store error, and local models still work.
 - **MP4 video without H.264:** most `.mp4` and `.mov` files use H.264, which WebView2 plays through Windows' own media features. Windows N editions leave those out until the Media Feature Pack is added, and Windows Server leaves them out too. There a video figure says the computer cannot play MP4 videos and how to add the pack. On Linux, WebKitGTK plays H.264 only with GStreamer's plugins for it, such as `gstreamer1.0-libav`, and without them the figure gives the general "cannot be played" message.
-- **Linux file association:** the `.deb` tells the desktop about `.lorecraft` files (`src-tauri/linux/lorecraft-mime.xml`). An AppImage cannot, so with one, open projects from inside the app.
+- **Linux file association:** the `.deb` tells the desktop about `.yunus` files (`src-tauri/linux/yunus-mime.xml`). An AppImage cannot, so with one, open projects from inside the app.

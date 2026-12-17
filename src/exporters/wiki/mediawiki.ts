@@ -426,7 +426,7 @@ function infoboxTemplate(fields: Map<string, string>): string {
     "|-",
     '| colspan="2" style="text-align: center;" | {{{image|}}}<br />{{{caption|}}}',
     ...rows,
-    "|}</includeonly><noinclude>Made by LoreCraft for imported pages. Rows with no value stay blank.</noinclude>",
+    "|}</includeonly><noinclude>Made by Yunus for imported pages. Rows with no value stay blank.</noinclude>",
   ].join("\n");
 }
 
@@ -532,8 +532,8 @@ export function exportMediaWiki(input: ExportInput): Uint8Array {
     'xsi:schemaLocation="http://www.mediawiki.org/xml/export-0.11/ http://www.mediawiki.org/xml/export-0.11.xsd" ',
     'version="0.11" xml:lang="en">\n',
     "<siteinfo>\n",
-    `<sitename>${xmlText(snapshot.meta.name ?? "LoreCraft")}</sitename>\n`,
-    "<generator>LoreCraft</generator>\n<case>first-letter</case>\n<namespaces>\n",
+    `<sitename>${xmlText(snapshot.meta.name ?? "Yunus")}</sitename>\n`,
+    "<generator>Yunus</generator>\n<case>first-letter</case>\n<namespaces>\n",
     ...NAMESPACES.map(
       ([key, name]) =>
         `<namespace key="${key}" case="first-letter"${name ? `>${name}</namespace>` : " />"}\n`,
@@ -557,7 +557,7 @@ export function exportMediaWiki(input: ExportInput): Uint8Array {
       `<page>\n<title>${xmlText(title)}</title>\n<ns>${ns}</ns>\n<id>${id}</id>\n`,
       redirect ? `<redirect title="${xmlAttr(redirect)}" />\n` : "",
       `<revision>\n<id>${id}</id>\n<timestamp>${timestamp(when, input.exportedAt)}</timestamp>\n`,
-      "<contributor><username>LoreCraft</username></contributor>\n<comment>Exported from LoreCraft</comment>\n",
+      "<contributor><username>Yunus</username></contributor>\n<comment>Exported from Yunus</comment>\n",
       `<origin>${id}</origin>\n<model>wikitext</model>\n<format>text/x-wiki</format>\n`,
       `<text bytes="${bytes.length}" sha1="${sha1}" xml:space="preserve">${xmlText(text)}</text>\n`,
       `<sha1>${sha1}</sha1>\n</revision>\n</page>\n`,
@@ -575,7 +575,7 @@ export function exportMediaWiki(input: ExportInput): Uint8Array {
     const categories = page.categories.map((c) => `[[Category:${mediaWikiTitle(c)}]]`);
     const parts = [
       infobox,
-      page.status === "canon" ? "" : `<!-- LoreCraft status: ${page.status} -->`,
+      page.status === "canon" ? "" : `<!-- Yunus status: ${page.status} -->`,
       text,
       references ? "== References ==\n<references />" : "",
       categories.join("\n"),

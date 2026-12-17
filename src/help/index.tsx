@@ -49,7 +49,7 @@ function registerHelpCommands() {
     // The GitHub link sits at order 10, with the shell's other Help command.
     {
       id: "help.about",
-      title: t("About LoreCraft"),
+      title: t("About Yunus"),
       menu: "Help",
       order: 41,
       keywords: "version license data folder",

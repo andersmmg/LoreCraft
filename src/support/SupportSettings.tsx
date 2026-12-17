@@ -23,7 +23,7 @@ export function SupportSettings() {
           {t("Check for updates at startup")}
           <span className="field-hint">
             {t(
-              "Off by default, because LoreCraft otherwise makes no network calls on its own. It asks GitHub for the latest version number and sends nothing about you. Nothing is installed automatically.",
+              "Off by default, because Yunus otherwise makes no network calls on its own. It asks GitHub for the latest version number and sends nothing about you. Nothing is installed automatically.",
             )}
           </span>
         </span>
@@ -36,7 +36,7 @@ export function SupportSettings() {
       <h2 className="field-label">{t("Logs")}</h2>
       <p className="muted support-hint">
         {t(
-          "LoreCraft records errors in log files on this computer. They hold error messages and codes, and never your writing, your lore, AI prompts or replies, keys or file contents. Nothing is sent anywhere.",
+          "Yunus records errors in log files on this computer. They hold error messages and codes, and never your writing, your lore, AI prompts or replies, keys or file contents. Nothing is sent anywhere.",
         )}
       </p>
       <div className="support-actions">

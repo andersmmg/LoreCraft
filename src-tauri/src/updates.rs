@@ -11,10 +11,10 @@ use serde::{Deserialize, Serialize};
 use crate::logs;
 use crate::paths;
 
-const LATEST_RELEASE_API: &str = "https://api.github.com/repos/CodeCat04/LoreCraft/releases/latest";
-pub const RELEASES_PAGE: &str = "https://github.com/CodeCat04/LoreCraft/releases";
+const LATEST_RELEASE_API: &str = "https://api.github.com/repos/andersmmg/Yunus/releases/latest";
+pub const RELEASES_PAGE: &str = "https://github.com/andersmmg/Yunus/releases";
 /// GitHub refuses requests without one. It names the app and nothing about the person.
-const USER_AGENT: &str = "LoreCraft";
+const USER_AGENT: &str = "Yunus";
 const TIMEOUT: Duration = Duration::from_secs(15);
 const MAX_BODY_BYTES: usize = 2 * 1024 * 1024;
 const MAX_NOTES_CHARS: usize = 20_000;
@@ -88,7 +88,7 @@ fn release_page(url: Option<&str>) -> String {
 /// Only the test harness can point this elsewhere, and it never reaches GitHub.
 fn api_url() -> String {
     if paths::is_e2e() {
-        return std::env::var("LORECRAFT_UPDATE_URL")
+        return std::env::var("YUNUS_UPDATE_URL")
             .unwrap_or_else(|_| "http://127.0.0.1:9/".to_string());
     }
     LATEST_RELEASE_API.to_string()
@@ -239,7 +239,7 @@ mod tests {
             .find_map(|l| l.strip_prefix("user-agent: "))
             .unwrap()
             .trim();
-        assert_eq!(agent, "lorecraft");
+        assert_eq!(agent, "yunus");
         for private in ["authorization", "cookie"] {
             assert!(!lower.contains(private), "{private} was sent");
         }
@@ -297,9 +297,7 @@ mod tests {
             RELEASES_PAGE
         );
         assert_eq!(
-            release_page(Some(
-                "https://github.com/CodeCat04/LoreCraft/releases-evil/x"
-            )),
+            release_page(Some("https://github.com/andersmmg/Yunus/releases-evil/x")),
             RELEASES_PAGE
         );
         assert_eq!(release_page(None), RELEASES_PAGE);

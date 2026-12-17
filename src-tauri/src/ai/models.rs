@@ -299,7 +299,7 @@ pub async fn test_connection(profile: &Profile, key: Option<&str>) -> Value {
                 }
                 return json!({
                     "ok": true,
-                    "message": format!("Connected to {provider}. With no model chosen, LoreCraft will use {}.", names[0]),
+                    "message": format!("Connected to {provider}. With no model chosen, Yunus will use {}.", names[0]),
                     "models": count,
                 });
             }

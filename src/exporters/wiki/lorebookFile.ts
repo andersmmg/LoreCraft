@@ -1,5 +1,5 @@
 /**
- * The LoreCraft file format, shared by the JSON and YAML exports and the importer. It is
+ * The Yunus file format, shared by the JSON and YAML exports and the importer. It is
  * specified in docs/IMPORT_FORMAT.md, so an export is also a valid import.
  */
 

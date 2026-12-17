@@ -43,7 +43,7 @@ describe("Linux foundation", () => {
   it("opens in the default dark theme with the start screen", { timeout: 90_000 }, async () => {
     app = await launch(workspace);
     const { page } = app;
-    await page.waitForHeading("LoreCraft");
+    await page.waitForHeading("Yunus");
 
     const theme = await page.evaluate(() => ({
       theme: document.documentElement.dataset.theme,
@@ -90,7 +90,7 @@ describe("Linux foundation", () => {
       await typeInHome(page, line);
       await waitUntil(async () => /kept safe/.test(await saveState(page)), 5000, "the dirty state");
 
-      const path = workspace.file("saved.lorecraft");
+      const path = workspace.file("saved.yunus");
       await page.rpc("app.e2eAllowPath", { path });
       await page.rpc("project.saveAs", { path });
       await waitUntil(
@@ -109,7 +109,7 @@ describe("Linux foundation", () => {
       );
 
       await page.rpc("project.close");
-      await page.waitForHeading("LoreCraft");
+      await page.waitForHeading("Yunus");
       await page.clickXPath(
         `//button[contains(@class, 'start-recent-open') and contains(normalize-space(.), 'saved')]`,
       );
@@ -139,7 +139,7 @@ describe("Linux foundation", () => {
       await app.waitForExit();
 
       app = await launch(workspace);
-      await app.page.waitForHeading("LoreCraft");
+      await app.page.waitForHeading("Yunus");
       assert.equal(
         await app.page.count(`//*[normalize-space(.)='Recover your work?']`, "xpath"),
         0,
@@ -155,7 +155,7 @@ describe("Linux foundation", () => {
     await app.kill();
 
     app = await launch(workspace);
-    await app.page.waitForHeading("LoreCraft");
+    await app.page.waitForHeading("Yunus");
     const root = await app.page.evaluate(() => ({ ...document.documentElement.dataset }));
     assert.equal(root.theme, "parchment");
     assert.equal(root.mode, "light");

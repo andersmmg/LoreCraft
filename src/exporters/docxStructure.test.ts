@@ -1004,8 +1004,8 @@ const VARIANTS: [string, Partial<ExportOptions>, (() => ExportSnapshot)?][] = [
 ];
 
 // Documents made elsewhere, such as by the end-to-end tests into e2e/artifacts, can be held to
-// the same checks: LORECRAFT_CHECK_DOCX="a.docx;b.docx" npx vitest run src/exporters/docxStructure.test.ts
-const madeElsewhere = (process.env.LORECRAFT_CHECK_DOCX ?? "").split(";").filter(Boolean);
+// the same checks: YUNUS_CHECK_DOCX="a.docx;b.docx" npx vitest run src/exporters/docxStructure.test.ts
+const madeElsewhere = (process.env.YUNUS_CHECK_DOCX ?? "").split(";").filter(Boolean);
 
 describe.each([
   ...VARIANTS.map(

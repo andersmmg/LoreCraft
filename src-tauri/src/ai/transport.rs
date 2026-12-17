@@ -61,7 +61,7 @@ pub fn build_client(options: &RunOptions) -> Result<reqwest::Client, StreamError
     let mut builder = reqwest::Client::builder()
         .connect_timeout(options.connect_timeout)
         .tcp_nodelay(true)
-        .user_agent(concat!("LoreCraft/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("Yunus/", env!("CARGO_PKG_VERSION")))
         // A redirect to another host must not carry the key along with it.
         .redirect(reqwest::redirect::Policy::none());
     if options.no_proxy {
@@ -501,7 +501,7 @@ async fn pump(
             StreamError::new(
                 "BAD_REQUEST",
                 format!(
-                    "{} sent an answer in a format LoreCraft does not understand.",
+                    "{} sent an answer in a format Yunus does not understand.",
                     context.provider
                 ),
             ),

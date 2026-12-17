@@ -410,7 +410,7 @@ try {
   await page.evaluate((id) => {
     const data = new DataTransfer();
     data.setData("text/plain", "");
-    data.setData("application/x-lorecraft-ref", `lorecraft:page/${id}`);
+    data.setData("application/x-yunus-ref", `yunus:page/${id}`);
     const el = document.querySelector(".canvas-board");
     const rect = el.getBoundingClientRect();
     const init = {
@@ -498,7 +498,7 @@ try {
   // 10. The end card.
   newScene();
   await caption("");
-  const icon = readFileSync(join(ROOT, "docs", "brand", "lorecraft-icon.png")).toString("base64");
+  const icon = readFileSync(join(ROOT, "docs", "brand", "yunus-icon.png")).toString("base64");
   await page.evaluate((icon) => {
     const card = document.createElement("div");
     Object.assign(card.style, {
@@ -517,7 +517,7 @@ try {
     });
     card.innerHTML = `
       <img src="data:image/png;base64,${icon}" width="220" height="220" alt="" style="border-radius:36px;box-shadow:0 10px 40px var(--shadow)">
-      <div style="font:600 84px/1.1 var(--font-heading, serif);margin-top:14px">LoreCraft</div>
+      <div style="font:600 84px/1.1 var(--font-heading, serif);margin-top:14px">Yunus</div>
       <div style="font-style:italic;font-size:30px;color:var(--text-muted)">“You will own everything, and you will be happy.”</div>
       <div style="font-size:24px;color:var(--accent);margin-top:18px">Free and open source · AGPL-3.0</div>`;
     document.body.appendChild(card);

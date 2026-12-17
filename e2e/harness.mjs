@@ -3,7 +3,7 @@
  * isolated: its own data folder and port, off-screen, so runs can overlap and do not
  * take over the screen.
  *
- * Build first with `npm run app:debug`. Set LORECRAFT_EXE to test a specific binary.
+ * Build first with `npm run app:debug`. Set YUNUS_EXE to test a specific binary.
  */
 
 import { spawn, execFileSync } from "node:child_process";
@@ -29,10 +29,10 @@ export const ARTIFACTS = join(ROOT, "e2e", "artifacts");
 
 export function findBuiltExe() {
   const candidates = [
-    process.env.LORECRAFT_EXE,
-    process.env.CARGO_TARGET_DIR && join(process.env.CARGO_TARGET_DIR, "debug", "lorecraft.exe"),
-    join(ROOT, "src-tauri", "target", "debug", "lorecraft.exe"),
-    join(ROOT, ".build", "target", "debug", "lorecraft.exe"),
+    process.env.YUNUS_EXE,
+    process.env.CARGO_TARGET_DIR && join(process.env.CARGO_TARGET_DIR, "debug", "yunus.exe"),
+    join(ROOT, "src-tauri", "target", "debug", "yunus.exe"),
+    join(ROOT, ".build", "target", "debug", "yunus.exe"),
   ].filter(Boolean);
   const found = candidates.find((p) => existsSync(p));
   if (!found)
@@ -86,7 +86,7 @@ async function waitFor(fn, timeoutMs, label) {
 
 /** One folder per test. Removed by `workspace.cleanup()`. */
 export function createWorkspace() {
-  const root = mkdtempSync(join(tmpdir(), "lorecraft-e2e-"));
+  const root = mkdtempSync(join(tmpdir(), "yunus-e2e-"));
   return {
     root,
     dataDir: join(root, "data"),
@@ -116,7 +116,7 @@ export async function launch(workspace, { args = [], env = {} } = {}) {
   // the build output free for rebuilds while tests run.
   const binDir = join(workspace.root, "bin");
   mkdirSync(binDir, { recursive: true });
-  const exe = join(binDir, "lorecraft.exe");
+  const exe = join(binDir, "yunus.exe");
   if (!existsSync(exe)) {
     copyFileSync(built, exe);
     placeResources(binDir);
@@ -128,8 +128,8 @@ export async function launch(workspace, { args = [], env = {} } = {}) {
     stdio: ["ignore", "ignore", "pipe"],
     env: {
       ...process.env,
-      LORECRAFT_E2E: "1",
-      LORECRAFT_DATA_DIR: workspace.dataDir,
+      YUNUS_E2E: "1",
+      YUNUS_DATA_DIR: workspace.dataDir,
       WEBVIEW2_USER_DATA_FOLDER: workspace.webviewDir,
       WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: [
         `--remote-debugging-port=${port}`,
@@ -342,9 +342,9 @@ export async function createProject(page, name = "Test World") {
 
 export const waitUntil = waitFor;
 
-/** How much slower than a developer machine this one may be. CI sets LORECRAFT_E2E_SLOW on
+/** How much slower than a developer machine this one may be. CI sets YUNUS_E2E_SLOW on
  * small shared runners, so timing limits still catch real slowness without failing there. */
-export const SLOW = Math.max(1, Number(process.env.LORECRAFT_E2E_SLOW) || 1);
+export const SLOW = Math.max(1, Number(process.env.YUNUS_E2E_SLOW) || 1);
 
 /** A timing limit in milliseconds, stretched for a slow machine. */
 export const slowLimit = (ms) => ms * SLOW;

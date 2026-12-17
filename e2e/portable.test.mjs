@@ -3,8 +3,8 @@
  * program, and nothing in the harness's own data folder. Uses the release zip from
  * `npm run portable` when there is one, or else zips the built exe the same way.
  *
- * The harness's LORECRAFT_DATA_DIR always wins over portable mode, so these runs leave it
- * out and say they are tests with LORECRAFT_E2E_PORTABLE instead.
+ * The harness's YUNUS_DATA_DIR always wins over portable mode, so these runs leave it
+ * out and say they are tests with YUNUS_E2E_PORTABLE instead.
  */
 
 import assert from "node:assert/strict";
@@ -32,19 +32,19 @@ const RELEASE_ZIP = join(
   "release",
   "bundle",
   "portable",
-  `LoreCraft_${VERSION}_x64-portable.zip`,
+  `Yunus_${VERSION}_x64-portable.zip`,
 );
 
 const PORTABLE_ENV = {
-  LORECRAFT_DATA_DIR: undefined,
+  YUNUS_DATA_DIR: undefined,
   WEBVIEW2_USER_DATA_FOLDER: undefined,
-  LORECRAFT_E2E_PORTABLE: "1",
+  YUNUS_E2E_PORTABLE: "1",
 };
 
 /** Unzips the portable zip into the workspace's `bin`, where the harness runs the exe. */
 function unzipPortable(workspace) {
   let zip = RELEASE_ZIP;
-  if (process.env.LORECRAFT_EXE || !existsSync(zip)) {
+  if (process.env.YUNUS_EXE || !existsSync(zip)) {
     zip = workspace.file("portable.zip");
     execFileSync(process.execPath, [
       join(ROOT, "scripts", "portable.mjs"),
@@ -70,7 +70,7 @@ describe("portable", () => {
     try {
       const bin = unzipPortable(workspace);
       for (const name of [
-        "lorecraft.exe",
+        "yunus.exe",
         "portable",
         "LICENSE",
         "README.txt",
@@ -100,7 +100,7 @@ describe("portable", () => {
 
         await createProject(app.page, "Portable World");
         await app.page.locator(".menu-title", { hasText: /^Help$/ }).click();
-        await app.page.getByRole("menuitem", { name: "About LoreCraft" }).click();
+        await app.page.getByRole("menuitem", { name: "About Yunus" }).click();
         await waitUntil(
           async () => (await app.page.getByTestId("about-data-dir").innerText()) === data,
           5000,
@@ -127,10 +127,10 @@ describe("portable", () => {
       const bin = unzipPortable(workspace);
       // A file where the folder should be, which cannot be written into, like a locked drive.
       writeFileSync(join(bin, "data"), "in the way");
-      const env = { ...process.env, LORECRAFT_E2E: "1", ...PORTABLE_ENV };
-      delete env.LORECRAFT_DATA_DIR;
+      const env = { ...process.env, YUNUS_E2E: "1", ...PORTABLE_ENV };
+      delete env.YUNUS_DATA_DIR;
       delete env.WEBVIEW2_USER_DATA_FOLDER;
-      const run = spawnSync(join(bin, "lorecraft.exe"), [], {
+      const run = spawnSync(join(bin, "yunus.exe"), [], {
         env,
         encoding: "utf8",
         timeout: 30_000,

@@ -544,11 +544,11 @@ describe("media", () => {
     );
 
     // Save, close and reopen. The picture has to actually load from the saved file.
-    const path = workspace.file("media.lorecraft");
+    const path = workspace.file("media.yunus");
     await allowPath(page, path);
     await rpc(page, "project.saveAs", { path });
     await rpc(page, "project.close");
-    await page.getByRole("heading", { name: "LoreCraft" }).waitFor();
+    await page.getByRole("heading", { name: "Yunus" }).waitFor();
     await page
       .getByRole("button", { name: /^media/ })
       .first()
@@ -1007,7 +1007,7 @@ describe("media", () => {
         characterData: true,
       });
     });
-    const path = workspace.file("large.lorecraft");
+    const path = workspace.file("large.yunus");
     await allowPath(page, path);
     const saveStart = Date.now();
     await rpc(page, "project.saveAs", { path });
@@ -1824,7 +1824,7 @@ describe("media", () => {
     assert.equal(asset.path, path);
     assert.ok(asset.duration > 2.5);
 
-    const saved = workspace.file("linked.lorecraft");
+    const saved = workspace.file("linked.yunus");
     await allowPath(page, saved);
     await waitForStored(page, (doc) => JSON.stringify(doc).includes(asset.id), "the figure");
     await rpc(page, "project.saveAs", { path: saved });
@@ -1918,7 +1918,7 @@ describe("media", () => {
     const page = await start();
     await createProject(page);
     await rpc(page, "settings.update", { patch: { save: { backupBudgetBytes: 1024 } } });
-    const path = workspace.file("budget.lorecraft");
+    const path = workspace.file("budget.yunus");
     await allowPath(page, path);
     await rpc(page, "project.saveAs", { path });
     const home = await rpc(page, "pages.home");
@@ -2722,7 +2722,7 @@ describe("media", () => {
     });
 
     // Fresh, in Read mode: how much loads with nothing scrolled?
-    const path = workspace.file("thirty.lorecraft");
+    const path = workspace.file("thirty.yunus");
     await allowPath(page, path);
     await rpc(page, "project.saveAs", { path });
     await rpc(page, "project.close");

@@ -60,9 +60,9 @@ function xpathLiteral(text) {
 
 function findBinary() {
   const candidates = [
-    process.env.LORECRAFT_EXE,
-    join(ROOT, "src-tauri", "target", "debug", "lorecraft"),
-    join(ROOT, ".build", "target", "debug", "lorecraft"),
+    process.env.YUNUS_EXE,
+    join(ROOT, "src-tauri", "target", "debug", "yunus"),
+    join(ROOT, ".build", "target", "debug", "yunus"),
   ].filter(Boolean);
   const found = candidates.find((path) => existsSync(path));
   if (!found)
@@ -109,7 +109,7 @@ async function httpJson(base, method, path, body) {
 }
 
 export function createWorkspace() {
-  const root = mkdtempSync(join(tmpdir(), "lorecraft-linux-e2e-"));
+  const root = mkdtempSync(join(tmpdir(), "yunus-linux-e2e-"));
   return {
     root,
     dataDir: join(root, "data"),
@@ -133,7 +133,7 @@ export async function launch(workspace, { env: extraEnv = {} } = {}) {
     "WebKitWebDriver",
     "Install the WebKit driver package for your distribution, such as webkit2gtk-driver.",
   );
-  if (!process.env.LORECRAFT_E2E_XWFB) {
+  if (!process.env.YUNUS_E2E_XWFB) {
     throw new Error(
       'Run the Linux suite through "npm run e2e:linux", which uses xwfb-run so it cannot open windows on your desktop.',
     );
@@ -153,9 +153,9 @@ export async function launch(workspace, { env: extraEnv = {} } = {}) {
     {
       env: {
         ...process.env,
-        LORECRAFT_E2E: "1",
-        LORECRAFT_E2E_NO_PDF: "1",
-        LORECRAFT_DATA_DIR: workspace.dataDir,
+        YUNUS_E2E: "1",
+        YUNUS_E2E_NO_PDF: "1",
+        YUNUS_DATA_DIR: workspace.dataDir,
         ...extraEnv,
       },
       stdio: ["ignore", "ignore", "pipe"],

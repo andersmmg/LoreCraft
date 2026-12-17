@@ -61,7 +61,7 @@ export const FOCUSES: { id: BetaFocus; label: string; ask: string }[] = [
 /** These need to know the world. The others read better as a first reader would. */
 const NEEDS_LORE: BetaFocus[] = ["character", "continuity"];
 
-export const BETA_SYSTEM = `You are a beta reader for a novelist, in LoreCraft, where they keep a wiki of their invented world beside their manuscript. You read a scene or chapter as an attentive reader, and say honestly how it lands. You give feedback and nothing else: you never rewrite the text or offer replacement sentences, and the author decides what to do with what you say.
+export const BETA_SYSTEM = `You are a beta reader for a novelist, in Yunus, where they keep a wiki of their invented world beside their manuscript. You read a scene or chapter as an attentive reader, and say honestly how it lands. You give feedback and nothing else: you never rewrite the text or offer replacement sentences, and the author decides what to do with what you say.
 
 ${READING_THE_MATERIAL}
 

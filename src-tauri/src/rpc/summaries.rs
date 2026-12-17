@@ -949,7 +949,7 @@ mod tests {
     #[test]
     fn made_summaries_reach_the_file_on_closing_so_the_work_is_not_repeated() {
         let (engine, _book, _chapters, scenes, dir) = project();
-        let path = dir.0.join("story.lorecraft");
+        let path = dir.0.join("story.yunus");
         engine.allow_path(&path);
         call(&engine, "project.saveAs", json!({ "path": path }));
         run_all(&engine, true);
@@ -980,7 +980,7 @@ mod tests {
     #[test]
     fn summaries_never_change_the_file_without_a_save() {
         let (engine, _book, _chapters, _scenes, dir) = project();
-        let path = dir.0.join("story.lorecraft");
+        let path = dir.0.join("story.yunus");
         engine.allow_path(&path);
         call(&engine, "project.saveAs", json!({ "path": path }));
         let saved = std::fs::read(&path).unwrap();
@@ -1019,7 +1019,7 @@ mod tests {
     #[test]
     fn picks_up_where_it_left_off_after_closing_partway() {
         let (engine, _book, _chapters, _scenes, dir) = project();
-        let path = dir.0.join("story.lorecraft");
+        let path = dir.0.join("story.yunus");
         engine.allow_path(&path);
         call(&engine, "project.saveAs", json!({ "path": path }));
         let next = call(
@@ -1044,7 +1044,7 @@ mod tests {
     #[test]
     fn discarding_changes_does_not_store_summaries_over_the_file() {
         let (engine, _book, _chapters, scenes, dir) = project();
-        let path = dir.0.join("story.lorecraft");
+        let path = dir.0.join("story.yunus");
         engine.allow_path(&path);
         call(&engine, "project.saveAs", json!({ "path": path }));
         run_all(&engine, true);

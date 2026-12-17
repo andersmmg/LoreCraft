@@ -446,7 +446,7 @@ describe("export and import", () => {
       const pdf = await readPdf(path);
       assert.equal(pdf.pages.length >= 2, true);
       assert.equal(pdf.info.Title, "Aria Vale");
-      assert.equal(pdf.info.Creator, "LoreCraft");
+      assert.equal(pdf.info.Creator, "Yunus");
       for (const words of [
         "Contents",
         "Early life",
@@ -663,7 +663,7 @@ describe("export and import", () => {
   describe("novel", () => {
     it("DOCX is generated under the real CSP, and reads back with headings", async () => {
       const path = await exportFile({ format: /^Word document/, group: NOVEL, name: "book.docx" });
-      // Kept for src/exporters/docxStructure.test.ts, through LORECRAFT_CHECK_DOCX.
+      // Kept for src/exporters/docxStructure.test.ts, through YUNUS_CHECK_DOCX.
       copyFileSync(path, join(ARTIFACTS, "export-book.docx"));
       const bytes = readFileSync(path);
       const html = (await mammoth.convertToHtml({ buffer: bytes })).value;
@@ -700,7 +700,7 @@ describe("export and import", () => {
 
     it("EPUB has the required structure, and well-formed XHTML", async () => {
       const path = await exportFile({ format: /^EPUB/, group: NOVEL, name: "book.epub" });
-      // Kept for src/exporters/epubStructure.test.ts, through LORECRAFT_CHECK_EPUB.
+      // Kept for src/exporters/epubStructure.test.ts, through YUNUS_CHECK_EPUB.
       copyFileSync(path, join(ARTIFACTS, "export-book.epub"));
       const bytes = readFileSync(path);
       assert.equal(bytes.subarray(30, 38).toString(), "mimetype");
@@ -1431,7 +1431,7 @@ describe("export and import", () => {
 
     const tableText = () => page.getByTestId("import-preview").innerText();
 
-    it("LoreCraft JSON round trips into a new project with nothing lost", async () => {
+    it("Yunus JSON round trips into a new project with nothing lost", async () => {
       const first = await exportFile({
         format: /^JSON The whole/,
         group: WIKI,

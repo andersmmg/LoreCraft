@@ -126,7 +126,7 @@ describe("writing styles", () => {
     await waitForStatus(page, "Style: Tom Clancy");
     await app.screenshot("styles-in-use");
 
-    const path = workspace.file("styled.lorecraft");
+    const path = workspace.file("styled.yunus");
     await allowPath(page, path);
     await rpc(page, "project.saveAs", { path });
     await waitUntil(
@@ -135,7 +135,7 @@ describe("writing styles", () => {
       "the saved state",
     );
     await rpc(page, "project.close");
-    await page.getByRole("heading", { name: "LoreCraft" }).waitFor();
+    await page.getByRole("heading", { name: "Yunus" }).waitFor();
     await page
       .getByRole("button", { name: /^styled/ })
       .first()
@@ -236,11 +236,11 @@ describe("writing styles", () => {
     assert.doesNotMatch(copied, /Present tense|Jane Austen/);
 
     // It all survives saving and reopening.
-    const path = workspace.file("guided.lorecraft");
+    const path = workspace.file("guided.yunus");
     await allowPath(page, path);
     await rpc(page, "project.saveAs", { path });
     await rpc(page, "project.close");
-    await page.getByRole("heading", { name: "LoreCraft" }).waitFor();
+    await page.getByRole("heading", { name: "Yunus" }).waitFor();
     await page
       .getByRole("button", { name: /^guided/ })
       .first()
@@ -294,7 +294,7 @@ describe("writing styles", () => {
     await page.getByRole("button", { name: "Save style" }).click();
     await page.getByRole("button", { name: "Edit Ernest Hemingway (my copy)" }).waitFor();
 
-    const path = workspace.file("custom.lorecraft");
+    const path = workspace.file("custom.yunus");
     await allowPath(page, path);
     await rpc(page, "project.saveAs", { path });
     await rpc(page, "project.close");
@@ -304,7 +304,7 @@ describe("writing styles", () => {
 
     app = await launch(workspace);
     page = app.page;
-    await page.getByRole("heading", { name: "LoreCraft" }).waitFor();
+    await page.getByRole("heading", { name: "Yunus" }).waitFor();
 
     // No project is open, and the screen is still reachable, with project actions turned off.
     await page.keyboard.press("Control+k");

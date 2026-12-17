@@ -264,7 +264,7 @@ export function RichEditor(props: RichEditorProps) {
         >
           <span>
             {t(
-              "This text uses something this version of LoreCraft can't show. Update LoreCraft to edit it. Nothing here will be changed.",
+              "This text uses something this version of Yunus can't show. Update Yunus to edit it. Nothing here will be changed.",
             )}
           </span>
         </div>

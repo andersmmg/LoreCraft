@@ -276,7 +276,7 @@ describe("Brainstorm board and prompt files", () => {
       "the file",
     );
     const all = JSON.parse(readFileSync(allPath, "utf8"));
-    assert.equal(all.lorecraft_prompts, 1);
+    assert.equal(all.yunus_prompts, 1);
     assert.deepEqual(all.prompts.map((p) => p.name).sort(), ["Ask the map", "Darker"]);
     assert.deepEqual(
       all.prompts.find((p) => p.name === "Darker"),
@@ -310,7 +310,7 @@ describe("Brainstorm board and prompt files", () => {
     writeFileSync(
       importPath,
       JSON.stringify({
-        lorecraft_prompts: 1,
+        yunus_prompts: 1,
         prompts: [
           all.prompts.find((p) => p.name === "Darker"),
           {
@@ -356,7 +356,7 @@ describe("Brainstorm board and prompt files", () => {
     writeFileSync(wrongPath, JSON.stringify({ format: "lorebook", version: 1, pages: [] }));
     await answerNextDialog(page, wrongPath);
     await library.getByRole("button", { name: "Import…" }).click();
-    await page.getByText("This is not a LoreCraft prompt file.").waitFor();
+    await page.getByText("This is not a Yunus prompt file.").waitFor();
     assert.deepEqual(problems, []);
   });
 
@@ -366,7 +366,7 @@ describe("Brainstorm board and prompt files", () => {
       const listing = await (
         await fetch(`${LOCAL}/models`, { signal: AbortSignal.timeout(2000) })
       ).json();
-      model = process.env.LORECRAFT_E2E_MODEL ?? listing?.data?.[0]?.id ?? model;
+      model = process.env.YUNUS_E2E_MODEL ?? listing?.data?.[0]?.id ?? model;
     } catch {
       t.skip("no local AI server at 127.0.0.1:8080");
       return;

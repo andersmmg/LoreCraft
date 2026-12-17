@@ -44,7 +44,7 @@ impl AppError {
         Self::new(
             "READ_ONLY",
             format!(
-                "{} is read-only, so LoreCraft cannot save over it. Your work is safe in LoreCraft. Use Save As to save it under another name, or clear Read-only in the file's properties and save again.",
+                "{} is read-only, so Yunus cannot save over it. Your work is safe in Yunus. Use Save As to save it under another name, or clear Read-only in the file's properties and save again.",
                 path.display()
             ),
         )
@@ -60,7 +60,7 @@ impl AppError {
         Self::new(
             "SAVE_FAILED",
             format!(
-                "Could not replace {}: {error}. Another program, such as OneDrive or antivirus, may be using it. LoreCraft saved a complete copy of your project as {}. Your work is also still safe in LoreCraft, so you can try saving again or use Save As.",
+                "Could not replace {}: {error}. Another program, such as OneDrive or antivirus, may be using it. Yunus saved a complete copy of your project as {}. Your work is also still safe in Yunus, so you can try saving again or use Save As.",
                 target.display(),
                 kept.display()
             ),
@@ -96,14 +96,14 @@ impl AppError {
     pub fn no_permission(name: &str) -> Self {
         Self::new(
             "NO_PERMISSION",
-            format!("LoreCraft is not allowed to read {name}. Check the file's permissions, then try again."),
+            format!("Yunus is not allowed to read {name}. Check the file's permissions, then try again."),
         )
     }
 
     pub fn cannot_read(name: &str, reason: &str) -> Self {
         Self::new(
             "CANNOT_READ",
-            format!("LoreCraft could not read {name}: {reason}"),
+            format!("Yunus could not read {name}: {reason}"),
         )
     }
 
@@ -111,23 +111,20 @@ impl AppError {
         Self::new(
             "CORRUPT",
             format!(
-                "{name} is damaged, so LoreCraft can't open it. An earlier save may be in Backups."
+                "{name} is damaged, so Yunus can't open it. An earlier save may be in Backups."
             ),
         )
     }
 
     pub fn not_a_project(name: &str) -> Self {
-        Self::new(
-            "NOT_A_PROJECT",
-            format!("{name} is not a LoreCraft project."),
-        )
+        Self::new("NOT_A_PROJECT", format!("{name} is not a Yunus project."))
     }
 
     /// The file's minimum reader version is newer than this app.
     pub fn too_new(saved_by: Option<&str>, needed: &str) -> Self {
         let message = match saved_by {
-            Some(by) => format!("This project was saved by LoreCraft {by}, which added things this version can't read. Update LoreCraft to {needed} or later to open it."),
-            None => format!("This project needs LoreCraft {needed} or later, which added things this version can't read. Update LoreCraft to open it."),
+            Some(by) => format!("This project was saved by Yunus {by}, which added things this version can't read. Update Yunus to {needed} or later to open it."),
+            None => format!("This project needs Yunus {needed} or later, which added things this version can't read. Update Yunus to open it."),
         };
         Self::new("TOO_NEW", message)
     }
@@ -135,8 +132,8 @@ impl AppError {
     /// The file's schema is newer than this app's.
     pub fn too_new_schema(saved_by: Option<&str>) -> Self {
         let message = match saved_by {
-            Some(by) => format!("This project was saved by LoreCraft {by}, a newer version than this one. Update LoreCraft to open it."),
-            None => "This project was saved by a newer version of LoreCraft. Update LoreCraft to open it.".to_string(),
+            Some(by) => format!("This project was saved by Yunus {by}, a newer version than this one. Update Yunus to open it."),
+            None => "This project was saved by a newer version of Yunus. Update Yunus to open it.".to_string(),
         };
         Self::new("TOO_NEW", message)
     }
@@ -145,7 +142,7 @@ impl AppError {
     pub fn upgrade_failed() -> Self {
         Self::new(
             "UPGRADE_FAILED",
-            "LoreCraft could not upgrade this project to the current version, so it did not open it. The file has not changed.",
+            "Yunus could not upgrade this project to the current version, so it did not open it. The file has not changed.",
         )
     }
 }

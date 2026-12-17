@@ -2472,7 +2472,7 @@ impl Run<'_> {
         Ok(())
     }
 
-    /// A card's `lorecraft:<kind>/<id>` link follows the page, scene or asset to its new id.
+    /// A card's `yunus:<kind>/<id>` link follows the page, scene or asset to its new id.
     fn relink_canvas(&self, data: &mut Value) {
         let Some(nodes) = data.get_mut("nodes").and_then(Value::as_array_mut) else {
             return;
@@ -2482,7 +2482,8 @@ impl Run<'_> {
                 continue;
             };
             let Some((kind, id)) = file
-                .strip_prefix("lorecraft:")
+                .strip_prefix("yunus:")
+                .or_else(|| file.strip_prefix("lorecraft:"))
                 .and_then(|rest| rest.split_once('/'))
             else {
                 continue;
@@ -2494,7 +2495,7 @@ impl Run<'_> {
                 _ => None,
             };
             if let Some(real) = real {
-                let relinked = format!("lorecraft:{kind}/{real}");
+                let relinked = format!("yunus:{kind}/{real}");
                 node["file"] = json!(relinked);
             }
         }
@@ -2907,8 +2908,8 @@ mod tests {
         let (engine, _dir) = project();
         let data = json!({
             "nodes": [
-                { "id": "a", "type": "file", "file": "lorecraft:page/in-file-aria" },
-                { "id": "b", "type": "file", "file": "lorecraft:page/unknown" },
+                { "id": "a", "type": "file", "file": "yunus:page/in-file-aria" },
+                { "id": "b", "type": "file", "file": "yunus:page/unknown" },
                 { "id": "c", "type": "text", "text": "Note" }
             ],
             "edges": []
@@ -2926,10 +2927,10 @@ mod tests {
         let nodes = &snap["canvases"][0]["data"]["nodes"];
         assert_eq!(
             nodes[0]["file"],
-            format!("lorecraft:page/{}", aria["id"].as_str().unwrap())
+            format!("yunus:page/{}", aria["id"].as_str().unwrap())
         );
         assert_eq!(
-            nodes[1]["file"], "lorecraft:page/unknown",
+            nodes[1]["file"], "yunus:page/unknown",
             "an unknown link is kept as it was"
         );
 
@@ -3367,7 +3368,7 @@ mod tests {
         let (engine, _host, dir) = Engine::for_test();
         call(&engine, "project.new", json!({ "name": "T" }));
         make_existing_page(&engine, "Aria Vale", "Old text.");
-        let target = dir.0.join("p.lorecraft");
+        let target = dir.0.join("p.yunus");
         engine.allow_path(&target);
         call(&engine, "project.saveAs", json!({ "path": target }));
         assert!(!engine.status().dirty);
@@ -3695,7 +3696,7 @@ mod tests {
         let (engine, _host, dir) = Engine::for_test();
         call(&engine, "project.new", json!({ "name": "T" }));
         make_existing_page(&engine, "Aria Vale", "Old text.");
-        let target = dir.0.join("r.lorecraft");
+        let target = dir.0.join("r.yunus");
         engine.allow_path(&target);
         call(&engine, "project.saveAs", json!({ "path": target }));
         // Valid to the validator, so the failure comes from the database partway through

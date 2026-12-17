@@ -24,8 +24,8 @@ pub fn print(
         }
     };
     let paper = gtk::PaperSize::new_custom(
-        "lorecraft",
-        "LoreCraft",
+        "yunus",
+        "Yunus",
         sheet.width,
         sheet.height,
         gtk::Unit::Points,

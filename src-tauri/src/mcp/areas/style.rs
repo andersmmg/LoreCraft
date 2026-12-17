@@ -55,7 +55,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "set_style_guide",
-            format!("Change the project's style guide, the writer's own rules that every AI follows. Give text for free-form rules, or any of the named fields: {}. get_style_guide shows them. mode replace sets them; append adds to what is there. Fields you leave out stay as they are. At the edit level the change is made at once and the writer can undo it; otherwise the writer reviews it under Outside suggestions. Needs LoreCraft to be open with this project.", FIELDS.iter().map(|(name, _)| *name).collect::<Vec<_>>().join(", ")),
+            format!("Change the project's style guide, the writer's own rules that every AI follows. Give text for free-form rules, or any of the named fields: {}. get_style_guide shows them. mode replace sets them; append adds to what is there. Fields you leave out stay as they are. At the edit level the change is made at once and the writer can undo it; otherwise the writer reviews it under Outside suggestions. Needs Yunus to be open with this project.", FIELDS.iter().map(|(name, _)| *name).collect::<Vec<_>>().join(", ")),
             json!({ "type": "object", "properties": properties }),
             set_style_guide,
         ),
@@ -86,7 +86,7 @@ fn get_style_guide(ctx: &Ctx, _args: &Value) -> AppResult<String> {
         out.push('\n');
     }
     if let Some(text) = resolved {
-        out.push_str("# What every AI in LoreCraft is given\nThe guide with the project's default writing style, if it has one.\n\n");
+        out.push_str("# What every AI in Yunus is given\nThe guide with the project's default writing style, if it has one.\n\n");
         out.push_str(&text);
     }
     Ok(out)
@@ -157,6 +157,6 @@ fn set_style_guide(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
     });
     Ok(Draft::new("styleGuide", "Style guide", payload)
         .target("meta", GUIDE_KEY)
-        .suggested("Suggested a change to the style guide (suggestion {id}). Nothing has changed yet: the writer reviews it in LoreCraft under Outside suggestions.")
-        .done("the style guide is changed. Every AI in LoreCraft now follows it, and the writer can undo it under Outside suggestions."))
+        .suggested("Suggested a change to the style guide (suggestion {id}). Nothing has changed yet: the writer reviews it in Yunus under Outside suggestions.")
+        .done("the style guide is changed. Every AI in Yunus now follows it, and the writer can undo it under Outside suggestions."))
 }

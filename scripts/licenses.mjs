@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Writes THIRD_PARTY_LICENSES.txt, the notices for everything LoreCraft ships: each package's
+ * Writes THIRD_PARTY_LICENSES.txt, the notices for everything Yunus ships: each package's
  * name, version, license, source and full license and notice texts. It also writes a
  * LICENSE.txt beside each spelling dictionary, in src-tauri/resources/dictionaries/. The
  * installer carries both (`bundle.resources` in src-tauri/tauri.conf.json), and About shows
@@ -13,7 +13,7 @@
  *   bundle can contain, fonts included. The dictionaries have a section of their own, since
  *   they ship as separate files.
  * - Rust: `cargo metadata` for every platform, so macOS and Linux crates are covered too,
- *   following normal dependencies from `lorecraft`. Build scripts' dependencies and
+ *   following normal dependencies from `yunus`. Build scripts' dependencies and
  *   procedural macros are left out, since none of their code ships.
  *
  * License, copying and notice files are copied from each package's folder. A package with
@@ -33,7 +33,7 @@ const DICTIONARY_FOLDER = join(ROOT, "src-tauri", "resources", "dictionaries");
 const LICENSE_FILE = /^(licen[cs]e|copying|notice)/i;
 const RULE = "-".repeat(78);
 
-/** Where a package offers a choice, the one LoreCraft takes. */
+/** Where a package offers a choice, the one Yunus takes. */
 export const CHOSEN = {
   "dictionary-es": "MPL-1.1",
   "dictionary-pt": "MPL-2.0",
@@ -184,7 +184,7 @@ export function npmPackages(root = ROOT) {
 export function cargoPackages(metadata) {
   const packages = new Map(metadata.packages.map((p) => [p.id, p]));
   const nodes = new Map(metadata.resolve.nodes.map((n) => [n.id, n]));
-  const root = metadata.packages.find((p) => p.name === "lorecraft" && !p.source);
+  const root = metadata.packages.find((p) => p.name === "yunus" && !p.source);
   const seen = new Set();
   const stack = [root.id];
   while (stack.length > 0) {
@@ -201,7 +201,7 @@ export function cargoPackages(metadata) {
   return sortPackages(
     [...seen]
       .map((id) => packages.get(id))
-      // LoreCraft's own crates have no source: they are under its license.
+      // Yunus's own crates have no source: they are under its license.
       .filter((pkg) => pkg.source)
       .map((pkg) => ({
         name: pkg.name,
@@ -269,12 +269,12 @@ export function dictionaryLicense(info) {
     `Spelling dictionary: ${info.name} (${info.code})`,
     "",
     `index.aff and index.dic come from the npm package ${info.pkg} ${info.version}.`,
-    "LoreCraft reads them as data. They are not part of its program.",
+    "Yunus reads them as data. They are not part of its program.",
     "",
     `License: ${info.license}`,
   ];
   if (info.chosen)
-    lines.push(`LoreCraft distributes them under ${info.chosen}, one of the licenses offered.`);
+    lines.push(`Yunus distributes them under ${info.chosen}, one of the licenses offered.`);
   lines.push(
     `Source: ${info.repository}`,
     `Original source: ${info.upstream}`,
@@ -296,7 +296,7 @@ export function renderNotices({ dictionaries, npm, cargo }) {
   const entry = (pkg, texts, extra = []) => {
     out.push("", RULE, `${pkg.name} ${pkg.version}`, `License: ${pkg.license}`);
     if (CHOSEN[pkg.name])
-      out.push(`LoreCraft uses it under ${CHOSEN[pkg.name]}, one of the licenses offered.`);
+      out.push(`Yunus uses it under ${CHOSEN[pkg.name]}, one of the licenses offered.`);
     out.push(...extra, `Source: ${pkg.source}`, RULE);
     for (const file of texts) {
       const first = given.get(file.text);
@@ -310,9 +310,9 @@ export function renderNotices({ dictionaries, npm, cargo }) {
   };
 
   out.push(
-    "LoreCraft: third-party licenses",
+    "Yunus: third-party licenses",
     "",
-    "LoreCraft is under the GNU Affero General Public License v3.0. It is built from the software below and ships with",
+    "Yunus is under the GNU Affero General Public License v3.0. It is built from the software below and ships with",
     "the data files below, each under its own license, whose terms and notices follow.",
     "",
     'This file is made by scripts/licenses.mjs. Run "npm run licenses" to update it.',

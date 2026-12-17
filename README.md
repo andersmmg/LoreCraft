@@ -1,12 +1,12 @@
 <p align="center"><i>&ldquo;You will own everything, and you will be happy.&rdquo;</i></p>
 
 <p align="center">
-  <img src="docs/brand/lorecraft-icon.png" width="128" height="128" alt="LoreCraft icon: an engraved octopus on a deep-sea navy tile">
+  <img src="docs/brand/yunus-icon.png" width="128" height="128" alt="Yunus icon: a white Y on a brown tile">
 </p>
 
-<h1 align="center">LoreCraft</h1>
+<h1 align="center">Yunus</h1>
 
-<p align="center"><img src="docs/media/trailer.png" width="900" alt="A one-minute tour of LoreCraft"></p>
+<p align="center"><img src="docs/media/trailer.png" width="900" alt="A one-minute tour of Yunus"></p>
 <p align="center"><sub>The built-in sample world: a wiki page and its infobox, a new page from a red link, the book beside it, an AI suggestion you accept, the consistency check, the atlas, a canvas, and the themes. Remake it with <code>npm run trailer</code>.</sub></p>
 
 <p align="center">
@@ -20,11 +20,11 @@
   <img alt="Windows · Linux" src="https://img.shields.io/badge/Windows%20%C2%B7%20Linux-desktop-b29e84?style=flat-square">
   <img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-3a3a3a?style=flat-square">
   <img alt="Status: early alpha" src="https://img.shields.io/badge/status-early%20alpha-d69e2e?style=flat-square">
-  <a href="https://github.com/CodeCat04/LoreCraft/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/CodeCat04/LoreCraft/ci.yml?branch=main&style=flat-square&label=CI"></a>
+  <a href="https://github.com/andersmmg/Yunus/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/andersmmg/Yunus/ci.yml?branch=main&style=flat-square&label=CI"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/CodeCat04/LoreCraft/releases"><b>Download</b></a> ·
+  <a href="https://github.com/andersmmg/Yunus/releases"><b>Download</b></a> ·
   <a href="#what-it-does">Features</a> ·
   <a href="#ai-providers">AI providers</a> ·
   <a href="#build-from-source">Build</a> ·
@@ -35,18 +35,18 @@
 
 ## Your words, your worlds, your machine
 
-**LoreCraft collects nothing.** No telemetry, no analytics, no crash reports, no accounts and no sign-in. Everything you write lives in one file on your own computer, and it never leaves unless you choose to send it.
+**Yunus collects nothing.** No telemetry, no analytics, no crash reports, no accounts and no sign-in. Everything you write lives in one file on your own computer, and it never leaves unless you choose to send it.
 
-- **Local first.** The whole app runs on your machine and works fully offline. Your worlds are ordinary `.lorecraft` files you can copy, move, back up or delete like any other file.
-- **AI is optional.** Turn AI features off under Settings > AI and LoreCraft is a wiki and a word processor: the AI pane and menu, AI help on selected text, picture descriptions, AI consistency checks, Brainstorm, drafting help and outside AI tools all go away. Everything else works as before, and search by meaning has its own switch.
-- **Nothing goes out unless you ask.** The only connections LoreCraft ever makes are ones you start: an AI provider you set up yourself, a one-time download of the search model (only after you agree), a web page you click to load on a canvas, or an update check, which is **off** by default. Pages you mark *local only* are never sent to any cloud AI.
+- **Local first.** The whole app runs on your machine and works fully offline. Your worlds are ordinary `.yunus` files you can copy, move, back up or delete like any other file.
+- **AI is optional.** Turn AI features off under Settings > AI and Yunus is a wiki and a word processor: the AI pane and menu, AI help on selected text, picture descriptions, AI consistency checks, Brainstorm, drafting help and outside AI tools all go away. Everything else works as before, and search by meaning has its own switch.
+- **Nothing goes out unless you ask.** The only connections Yunus ever makes are ones you start: an AI provider you set up yourself, a one-time download of the search model (only after you agree), a web page you click to load on a canvas, or an update check, which is **off** by default. Pages you mark *local only* are never sent to any cloud AI.
 - **Run your AI locally if you like.** Point it at llama.cpp, LM Studio or Ollama and not a single word leaves your computer.
-- **You own it.** What you create with LoreCraft is yours alone: your writing, your characters, your worlds. The app is free software under the AGPL, so you can keep using it, copy it and change it.
-- **Backups are your responsibility.** LoreCraft keeps rolling backups and a recovery copy on your machine, but it can't protect you from a dead drive or a lost laptop. Keep copies of your project files somewhere else you trust. And remember: *the cloud is just someone else's computer.* If you keep your only copy there, it's only as safe as their servers and their terms of service.
+- **You own it.** What you create with Yunus is yours alone: your writing, your characters, your worlds. The app is free software under the AGPL, so you can keep using it, copy it and change it.
+- **Backups are your responsibility.** Yunus keeps rolling backups and a recovery copy on your machine, but it can't protect you from a dead drive or a lost laptop. Keep copies of your project files somewhere else you trust. And remember: *the cloud is just someone else's computer.* If you keep your only copy there, it's only as safe as their servers and their terms of service.
 
-## Why LoreCraft
+## Why Yunus
 
-Long series fall apart in the details: an eye color that changes, a character who walks in after dying, a date that cannot be. LoreCraft keeps your world and your manuscript in one file, links them as you write, and checks one against the other. The wiki, the book and the checks all work without an AI. When one is on, it helps, but it never changes a word without you accepting it.
+Long series fall apart in the details: an eye color that changes, a character who walks in after dying, a date that cannot be. Yunus keeps your world and your manuscript in one file, links them as you write, and checks one against the other. The wiki, the book and the checks all work without an AI. When one is on, it helps, but it never changes a word without you accepting it.
 
 ## What it does
 
@@ -82,13 +82,13 @@ Long series fall apart in the details: an eye color that changes, a character wh
 
 **Export anything.** PDF, DOCX, EPUB, Markdown and plain text for your book, with a publishing kit for covers, front matter and print-ready sizes such as 6×9. PDF can also be a single wiki page or the whole wiki, and every book format applies to one book or all of them. JSON, JSONL, CSV, YAML, XML, MediaWiki, Markdown with front matter, a static website, a SQLite copy and SillyTavern lorebooks for your wiki.
 
-**Bring your notes in.** Word documents, Markdown files, a folder or a whole Obsidian vault, plain text, and LoreCraft's own JSON and YAML. See [docs/IMPORT_FORMAT.md](docs/IMPORT_FORMAT.md).
+**Bring your notes in.** Word documents, Markdown files, a folder or a whole Obsidian vault, plain text, and Yunus's own JSON and YAML. See [docs/IMPORT_FORMAT.md](docs/IMPORT_FORMAT.md).
 
 **Outside AI tools.** A built-in MCP server, off by default and reachable only from your computer, lets Claude Code, OpenCode and other AI tools read your lore and book. They can suggest changes for you to approve, or make them directly if you allow that under Settings > AI tools; each one shows a notice and can be undone. See [docs/MCP.md](docs/MCP.md).
 
 ## AI providers
 
-LoreCraft works with:
+Yunus works with:
 
 - **Local models** through any OpenAI-compatible server, such as llama.cpp, LM Studio or Ollama. Nothing leaves your computer.
 - **Anthropic (Claude)** and **OpenAI**, with your own API key, stored in your system's credential store.
@@ -97,22 +97,22 @@ Set them up in Settings > AI. Pages and scenes marked "local only" are never sen
 
 ## Quick start
 
-1. Install LoreCraft from the [releases page](https://github.com/CodeCat04/LoreCraft/releases).
-2. Open the sample world from the start screen to look around, or download [examples/The Saltmarch.lorecraft](examples/) and open it. It has a few planted mistakes for the consistency checker to find.
+1. Install Yunus from the [releases page](https://github.com/andersmmg/Yunus/releases).
+2. Open the sample world from the start screen to look around, or download [examples/The Saltmarch.yunus](examples/) and open it. It has a few planted mistakes for the consistency checker to find.
 3. Make your own project with **File > New project**, then press **Ctrl+K** to find any page, scene or command.
-4. Optional: add an AI in **Settings > AI**, local or cloud, or turn AI features off. LoreCraft works without one.
+4. Optional: add an AI in **Settings > AI**, local or cloud, or turn AI features off. Yunus works without one.
 
 ## Install
 
-Download the installer for your system from the [releases page](https://github.com/CodeCat04/LoreCraft/releases). The builds are not code signed yet, so Windows may show a SmartScreen warning: choose "More info", then "Run anyway".
+Download the installer for your system from the [releases page](https://github.com/andersmmg/Yunus/releases). The builds are not code signed yet, so Windows may show a SmartScreen warning: choose "More info", then "Run anyway".
 
-LoreCraft runs on **Windows** and **Linux**. On Windows, use the `-setup.exe` installer. On Linux, use the `.deb` package (Debian, Ubuntu and their relatives) or the `.AppImage` (most other distributions; make it executable, then run it). It needs WebKitGTK 4.1, which current distributions include. PDF export works on both. macOS isn't supported yet.
+Yunus runs on **Windows** and **Linux**. On Windows, use the `-setup.exe` installer. On Linux, use the `.deb` package (Debian, Ubuntu and their relatives) or the `.AppImage` (most other distributions; make it executable, then run it). It needs WebKitGTK 4.1, which current distributions include. PDF export works on both. macOS isn't supported yet.
 
 Each release lists the SHA-256 of every file in `SHA256SUMS.txt`. To check a download, compare it with `Get-FileHash <file>` in PowerShell, or run `sha256sum -c SHA256SUMS.txt --ignore-missing` on Linux.
 
 ### Portable (no install)
 
-On Windows you can also download `LoreCraft_<version>_x64-portable.zip`. Unzip it anywhere, such as a USB drive or a folder in Documents, and run `lorecraft.exe`. Settings, recovery copies, backups, logs and models stay in the `data` folder beside it, so copying the folder moves everything. The folder must be writable. It needs Microsoft Edge WebView2, which comes with Windows 11.
+On Windows you can also download `Yunus_<version>_x64-portable.zip`. Unzip it anywhere, such as a USB drive or a folder in Documents, and run `yunus.exe`. Settings, recovery copies, backups, logs and models stay in the `data` folder beside it, so copying the folder moves everything. The folder must be writable. It needs Microsoft Edge WebView2, which comes with Windows 11.
 
 ### Run from source
 
@@ -169,4 +169,4 @@ F1 lists every command with its keys, and its search finds one by name or by key
 
 Copyright (C) 2026 CodeCat04.
 
-LoreCraft is free software: you can redistribute it and/or modify it under the terms of the [GNU Affero General Public License, version 3](LICENSE), as published by the Free Software Foundation. It comes with no warranty. If you run a modified version for others over a network, the license asks you to offer them its source. Bundled spelling dictionaries and fonts keep their own licenses, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Yunus is free software: you can redistribute it and/or modify it under the terms of the [GNU Affero General Public License, version 3](LICENSE), as published by the Free Software Foundation. It comes with no warranty. If you run a modified version for others over a network, the license asks you to offer them its source. Bundled spelling dictionaries and fonts keep their own licenses, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

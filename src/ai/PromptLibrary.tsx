@@ -26,7 +26,7 @@ import type { PromptAction, PromptScope, PromptTemplate } from "./types";
 // Prompt files: export one, export all custom, and import with a preview.
 // ---------------------------------------------------------------------------
 
-const fileFilters = () => [{ name: t("LoreCraft prompts"), extensions: ["json"] }];
+const fileFilters = () => [{ name: t("Yunus prompts"), extensions: ["json"] }];
 
 async function exportPromptsToFile(list: PromptTemplate[], defaultName: string): Promise<void> {
   try {
@@ -51,8 +51,8 @@ async function exportPromptsToFile(list: PromptTemplate[], defaultName: string):
 function fileErrorMessage(e: unknown): string {
   if (e instanceof PromptFileError) {
     if (e.message === "newer")
-      return t("This prompt file was made by a newer LoreCraft. Update LoreCraft to import it.");
-    return t("This is not a LoreCraft prompt file.");
+      return t("This prompt file was made by a newer Yunus. Update Yunus to import it.");
+    return t("This is not a Yunus prompt file.");
   }
   return errorMessage(e);
 }
@@ -412,7 +412,7 @@ export function PromptLibrary() {
           className="btn btn-sm"
           disabled={custom.length === 0}
           title={custom.length === 0 ? t("You have no prompts of your own yet.") : undefined}
-          onClick={() => void exportPromptsToFile(custom, "lorecraft-prompts.json")}
+          onClick={() => void exportPromptsToFile(custom, "yunus-prompts.json")}
         >
           {t("Export all custom…")}
         </button>

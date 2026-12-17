@@ -297,12 +297,12 @@ impl Engine {
         let status = Self::status_of(session);
         let title = if status.open {
             format!(
-                "{}{} - LoreCraft",
+                "{}{} - Yunus",
                 if status.dirty { "\u{25CF} " } else { "" },
                 status.name
             )
         } else {
-            "LoreCraft".to_string()
+            "Yunus".to_string()
         };
         self.host.set_title(&title);
         self.host.emit(
@@ -354,7 +354,7 @@ pub struct TestDir(pub PathBuf);
 
 impl TestDir {
     pub fn new() -> Self {
-        let dir = std::env::temp_dir().join(format!("lorecraft-test-{}", crate::db::new_id()));
+        let dir = std::env::temp_dir().join(format!("yunus-test-{}", crate::db::new_id()));
         std::fs::create_dir_all(&dir).expect("test folder");
         Self(dir)
     }

@@ -83,7 +83,7 @@ fn parse_vectors(body: &Value, expected: usize, provider: &str) -> AppResult<Vec
     let bad = || {
         AppError::new(
             "BAD_REQUEST",
-            format!("{provider} sent embeddings in a format LoreCraft does not understand."),
+            format!("{provider} sent embeddings in a format Yunus does not understand."),
         )
     };
     let items = body.get("data").and_then(Value::as_array).ok_or_else(bad)?;

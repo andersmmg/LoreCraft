@@ -22,7 +22,7 @@ export function StartScreen() {
   return (
     <div className="start">
       <div className="start-card">
-        <h1 className="start-title">LoreCraft</h1>
+        <h1 className="start-title">Yunus</h1>
         <p className="muted">{t("Your world, your novel, and an AI that remembers both.")}</p>
         <div className="start-actions">
           <button

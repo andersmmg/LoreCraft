@@ -1846,7 +1846,7 @@ mod tests {
             json!({ "word": "absent" }),
         );
 
-        let target = dir.0.join("d.lorecraft");
+        let target = dir.0.join("d.yunus");
         engine.allow_path(&target);
         call(&engine, "project.saveAs", json!({ "path": target }));
         call(&engine, "project.close", json!({}));

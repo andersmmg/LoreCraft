@@ -427,7 +427,7 @@ describe("rule checks in the real app", () => {
     await waitForFindings(page, 1, { status: "fixed" });
 
     // Results are stored in the project file.
-    const path = workspace.file("decisions.lorecraft");
+    const path = workspace.file("decisions.yunus");
     await rpc(page, "app.e2eAllowPath", { path });
     await rpc(page, "project.saveAs", { path });
     await rpc(page, "project.close");
@@ -596,10 +596,10 @@ async function buildAiFixture(page) {
 // Local servers such as llama.cpp answer with whatever model is loaded, so the name is only a label.
 /**
  * The model the local server has loaded, asked of the server at run time, so no machine's
- * model name is written into this file. LORECRAFT_E2E_MODEL overrides it.
+ * model name is written into this file. YUNUS_E2E_MODEL overrides it.
  */
 async function realModel() {
-  if (process.env.LORECRAFT_E2E_MODEL) return process.env.LORECRAFT_E2E_MODEL;
+  if (process.env.YUNUS_E2E_MODEL) return process.env.YUNUS_E2E_MODEL;
   try {
     const listing = await (await fetch(`${LOCAL}/models`)).json();
     return listing?.data?.[0]?.id ?? "local-model";
@@ -1234,7 +1234,7 @@ describe("AI checks with a scripted model", () => {
     );
 
     // What is left is kept in the project, so it is there after a restart.
-    const path = workspace.file("updates.lorecraft");
+    const path = workspace.file("updates.yunus");
     await rpc(page, "app.e2eAllowPath", { path });
     await rpc(page, "project.saveAs", { path });
     await app.kill();

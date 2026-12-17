@@ -24,9 +24,9 @@ coverage/
 .claude/settings.local.json
 
 # User data must never be committed
-*.lorecraft
-*.lorecraft-wal
-*.lorecraft-shm
+*.yunus
+*.yunus-wal
+*.yunus-shm
 *.lorebook
 *.lorebook-wal
 *.lorebook-shm

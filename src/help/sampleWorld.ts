@@ -1,5 +1,5 @@
 /**
- * The sample world, written for LoreCraft, in the format of docs/IMPORT_FORMAT.md. Help >
+ * The sample world, written for Yunus, in the format of docs/IMPORT_FORMAT.md. Help >
  * Open sample world imports it into a new project. It has three deliberate mistakes for the
  * consistency checker to find, listed on its "About this sample" page and in `PLANTED` below.
  *
@@ -52,7 +52,7 @@ export const SAMPLE_PAGES = [
       "A low country of salt flats and causeways, where the sea covers the roads twice a day.",
     aliases: ["Saltmarch"],
     categories: ["Places"],
-    content: `Welcome to **the Saltmarch**, a small invented world to explore. It was written to show how LoreCraft works, and you can change anything in it. Nothing here touches your own projects.
+    content: `Welcome to **the Saltmarch**, a small invented world to explore. It was written to show how Yunus works, and you can change anything in it. Nothing here touches your own projects.
 
 The Saltmarch is a low country of salt flats and reed channels, where the sea covers the roads twice a day. People cross it on raised causeways, and after dark only the lamps of [[The Lamplighters Guild]] show where the road is.
 
@@ -469,7 +469,7 @@ export const SAMPLE_THREADS = [
 export const SAMPLE_BOOK = {
   title: "The Unlit Road",
   subtitle: "A sample novel",
-  author: "The LoreCraft sample",
+  author: "The Yunus sample",
   targetWords: 60000,
   children: [
     {

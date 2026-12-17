@@ -24,7 +24,7 @@ export function statusMessage(check: Pick<UpdateCheck, "status" | "current">): {
     () => { title: string; message: string }
   > = {
     current: () => ({
-      title: t("LoreCraft is up to date"),
+      title: t("Yunus is up to date"),
       message: t("You have the latest version, {version}.", { version: check.current }),
     }),
     noReleases: () => ({
@@ -41,7 +41,7 @@ export function statusMessage(check: Pick<UpdateCheck, "status" | "current">): {
     }),
     failed: () => ({
       title: t("Could not check for updates"),
-      message: t("GitHub sent an answer LoreCraft could not read. Try again later."),
+      message: t("GitHub sent an answer Yunus could not read. Try again later."),
     }),
   };
   return check.status === "available"
@@ -83,11 +83,11 @@ function AvailableBody({ check, close }: { check: UpdateCheck; close: () => void
   return (
     <>
       <h2 id="dialog-title" className="dialog-title">
-        {t("LoreCraft {version} is available", { version: check.latest ?? "" })}
+        {t("Yunus {version} is available", { version: check.latest ?? "" })}
       </h2>
       <p className="dialog-message">
         {t(
-          "You have version {version}. LoreCraft does not install updates itself. Download the new version from the release page.",
+          "You have version {version}. Yunus does not install updates itself. Download the new version from the release page.",
           { version: check.current },
         )}
       </p>
@@ -182,7 +182,7 @@ export function registerUpdateCommand() {
 export async function checkForUpdatesQuietly(): Promise<void> {
   const check = await support.checkForUpdates().catch(() => null);
   if (check?.status !== "available") return;
-  toast(t("LoreCraft {version} is available.", { version: check.latest ?? "" }), "info", {
+  toast(t("Yunus {version} is available.", { version: check.latest ?? "" }), "info", {
     label: t("See what's new"),
     run: () => void showAvailable(check),
   });

@@ -5,12 +5,12 @@ import { fileURLToPath } from "node:url";
 import { createWorkspace, launch } from "./driver.mjs";
 
 const SELF = fileURLToPath(import.meta.url);
-const ERR = "/tmp/lorecraft-bench.err";
+const ERR = "/tmp/yunus-bench.err";
 
-if (!process.env.LORECRAFT_E2E_XWFB) {
+if (!process.env.YUNUS_E2E_XWFB) {
   const run = spawnSync("xwfb-run", ["-e", ERR, "--", process.execPath, SELF], {
     stdio: "inherit",
-    env: { ...process.env, LORECRAFT_E2E_XWFB: "1" },
+    env: { ...process.env, YUNUS_E2E_XWFB: "1" },
   });
   if (run.error) console.error(`Could not start xwfb-run: ${run.error.message}`);
   else if (run.status !== 0 && existsSync(ERR))
@@ -258,7 +258,7 @@ async function main() {
 
   const report = () => {
     if (phases.length === 0 && rpc.length === 0 && navigation.length === 0) return;
-    console.log(`\nLoreCraft Linux benchmark`);
+    console.log(`\nYunus Linux benchmark`);
     // linux bundle loading workaround
     const source = ui?.href?.match(/localhost:\d+/) ? "dev server" : "bundled assets";
     console.log(
@@ -324,7 +324,7 @@ async function main() {
   try {
     app = await time("launch (tauri-driver + session)", () => launch(workspace));
     const { page } = app;
-    await time("start screen painted", () => page.waitForHeading("LoreCraft"));
+    await time("start screen painted", () => page.waitForHeading("Yunus"));
     boot = await page.evaluate(() => {
       const [entry] = performance.getEntriesByType("navigation");
       return entry

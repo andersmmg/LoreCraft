@@ -162,7 +162,7 @@ impl Shared {
                 Ok(cache) => Some(cache),
                 Err(e) => {
                     // Slower, but everything still works without it.
-                    eprintln!("lorecraft: no embeddings cache: {e}");
+                    eprintln!("yunus: no embeddings cache: {e}");
                     None
                 }
             })

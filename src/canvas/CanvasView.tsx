@@ -93,6 +93,7 @@ import {
   copyFragment,
   duplicate,
   FIXED_SIZE,
+  fixedSize,
   fitSize,
   groupAround,
   moveNodes,
@@ -1445,7 +1446,7 @@ function Board({ canvas }: { canvas: Canvas }) {
       const node = nodeById(dataRef.current, nodeId);
       // Text cards grow while the writer types, until they are sized by hand.
       const height =
-        node && grow > 0 && !node[FIXED_SIZE] ? Math.min(MAX_GROW_HEIGHT, node.height + grow) : 0;
+        node && grow > 0 && !fixedSize(node) ? Math.min(MAX_GROW_HEIGHT, node.height + grow) : 0;
       commit(
         updateNode(
           dataRef.current,

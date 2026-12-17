@@ -17,8 +17,7 @@ vi.mock("../lib/rpc", async (original) => ({
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const NOTICES =
-  "LoreCraft: third-party licenses\n\ndictionary-de 3.0.0\nLicense: (GPL-2.0 OR GPL-3.0)";
+const NOTICES = "Yunus: third-party licenses\n\ndictionary-de 3.0.0\nLicense: (GPL-2.0 OR GPL-3.0)";
 
 /** `npm run licenses:check` compares the whole file. This says what it must hold. */
 describe("THIRD_PARTY_LICENSES.txt", () => {
@@ -57,9 +56,9 @@ describe("THIRD_PARTY_LICENSES.txt", () => {
     expect(german).toContain("Version 2, June 1991");
     expect(german).toContain("Version 3, 29 June 2007");
     expect(german).toContain("https://www.j3e.de/ispell/igerman98/");
-    expect(entry("dictionary-es")).toContain("LoreCraft uses it under MPL-1.1");
-    expect(entry("dictionary-pt")).toContain("LoreCraft uses it under MPL-2.0");
-    expect(entry("jszip")).toContain("LoreCraft uses it under MIT");
+    expect(entry("dictionary-es")).toContain("Yunus uses it under MPL-1.1");
+    expect(entry("dictionary-pt")).toContain("Yunus uses it under MPL-2.0");
+    expect(entry("jszip")).toContain("Yunus uses it under MIT");
   });
 });
 
@@ -108,7 +107,7 @@ describe("About", () => {
   it("says when it runs portable, and where the data is", async () => {
     rpcMock.mockImplementation((method: string) =>
       method === "app.info"
-        ? Promise.resolve({ version: "0.1.0", dataDir: "E:\\LoreCraft\\data", portable: true })
+        ? Promise.resolve({ version: "0.1.0", dataDir: "E:\\Yunus\\data", portable: true })
         : Promise.reject(new Error(method)),
     );
     void act(() => void openAbout());
@@ -117,7 +116,7 @@ describe("About", () => {
       "Portable",
     );
     expect(document.querySelector('[data-testid="about-data-dir"]')?.textContent).toBe(
-      "E:\\LoreCraft\\data",
+      "E:\\Yunus\\data",
     );
   });
 

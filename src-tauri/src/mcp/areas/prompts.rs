@@ -21,7 +21,7 @@ const ACTIONS: &[&str] = &["replace", "insert", "chat", "metadata"];
 const MAX_TEMPLATE: usize = 20_000;
 const MAX_DESCRIPTION: usize = 500;
 
-const BUILT_IN: &str = "That is one of LoreCraft's built-in prompts, which outside tools cannot change or delete. The writer can edit it in the prompt library, and Restore puts back the original. To make your own version, use create_prompt.";
+const BUILT_IN: &str = "That is one of Yunus's built-in prompts, which outside tools cannot change or delete. The writer can edit it in the prompt library, and Restore puts back the original. To make your own version, use create_prompt.";
 
 fn fields_schema(required_fields: &[&str], with_id: bool) -> Value {
     let mut properties = Map::new();
@@ -49,19 +49,19 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "create_prompt",
-            "Add a prompt of the writer's own to the prompt library, so it shows in the AI menus or the chat. Needs LoreCraft to be open with this project.",
+            "Add a prompt of the writer's own to the prompt library, so it shows in the AI menus or the chat. Needs Yunus to be open with this project.",
             fields_schema(&["name", "template", "scope"], false),
             create_prompt,
         ),
         write(
             "update_prompt",
-            "Change one of the writer's own prompts in the prompt library. Fields you leave out stay as they are. Built-in prompts cannot be changed. Needs LoreCraft to be open with this project.",
+            "Change one of the writer's own prompts in the prompt library. Fields you leave out stay as they are. Built-in prompts cannot be changed. Needs Yunus to be open with this project.",
             fields_schema(&["id"], true),
             update_prompt,
         ),
         write(
             "delete_prompt",
-            "Delete one of the writer's own prompts from the prompt library. The writer can undo it. Built-in prompts cannot be deleted. Needs LoreCraft to be open with this project.",
+            "Delete one of the writer's own prompts from the prompt library. The writer can undo it. Built-in prompts cannot be deleted. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "id": { "type": "string", "description": "The prompt's id, from list_prompts." },
                 "reason": { "type": "string", "description": "A short note to the writer saying why." },
@@ -142,7 +142,7 @@ fn list_prompts(ctx: &Ctx, args: &Value) -> AppResult<String> {
         return Err(AppError::invalid("scope must be selection, page, scene or chat."));
     }
     if !has_prompts(ctx)? {
-        return Ok("The prompt library is empty. LoreCraft adds its built-in prompts when the writer opens it.".to_string());
+        return Ok("The prompt library is empty. Yunus adds its built-in prompts when the writer opens it.".to_string());
     }
     let mut stmt = ctx.conn.prepare(&format!(
         "SELECT {COLS} FROM prompts WHERE (?1 = '' OR scope = ?1) ORDER BY builtin DESC, position, name"
@@ -226,7 +226,7 @@ fn create_prompt(_cx: &WriteCx, args: &Value) -> AppResult<Draft> {
     let payload = json!({ "fields": fields, "reason": reason(args) });
     Ok(Draft::new("newPrompt", name.clone(), payload)
         .suggested(format!(
-            "Suggested a new prompt \"{name}\" (suggestion {{id}}). It does not exist yet: the writer reviews it in LoreCraft under Outside suggestions."
+            "Suggested a new prompt \"{name}\" (suggestion {{id}}). It does not exist yet: the writer reviews it in Yunus under Outside suggestions."
         ))
         .done(format!("added the prompt \"{name}\" to the prompt library.")))
 }
@@ -242,7 +242,7 @@ fn update_prompt(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
     Ok(Draft::new("updatePrompt", prompt.name.clone(), payload)
         .target("prompt", prompt.id)
         .suggested(format!(
-            "Suggested a change to the prompt \"{}\" (suggestion {{id}}). Nothing has changed yet: the writer reviews it in LoreCraft under Outside suggestions.",
+            "Suggested a change to the prompt \"{}\" (suggestion {{id}}). Nothing has changed yet: the writer reviews it in Yunus under Outside suggestions.",
             prompt.name
         ))
         .done(format!("changed the prompt \"{}\".", prompt.name)))
@@ -255,7 +255,7 @@ fn delete_prompt(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
     Ok(Draft::new("deletePrompt", prompt.name.clone(), payload)
         .target("prompt", prompt.id)
         .suggested(format!(
-            "Suggested deleting the prompt \"{}\" (suggestion {{id}}). Nothing has changed yet: the writer reviews it in LoreCraft under Outside suggestions.",
+            "Suggested deleting the prompt \"{}\" (suggestion {{id}}). Nothing has changed yet: the writer reviews it in Yunus under Outside suggestions.",
             prompt.name
         ))
         .done(format!("deleted the prompt \"{}\". The writer can undo it under Outside suggestions.", prompt.name)))

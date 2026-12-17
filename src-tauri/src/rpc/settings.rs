@@ -260,7 +260,7 @@ mod safety_tests {
         let (engine, _host, dir) = Engine::for_test();
         update(
             &engine,
-            &json!({ "theme": "kept", "recent": [{ "path": "a.lorecraft" }] }),
+            &json!({ "theme": "kept", "recent": [{ "path": "a.yunus" }] }),
         )
         .unwrap();
         update(&engine, &json!({ "theme": "latest" })).unwrap();
@@ -289,7 +289,7 @@ mod safety_tests {
         let now = read(&file);
         assert_eq!(now["theme"], "kept");
         assert_eq!(now["fontSize"], 3);
-        assert_eq!(now["recent"][0]["path"], "a.lorecraft");
+        assert_eq!(now["recent"][0]["path"], "a.yunus");
         assert_eq!(
             std::fs::read(&broken[0]).unwrap(),
             b"{ \"theme\": \"half-writ"

@@ -71,7 +71,7 @@ describe("care", () => {
     it("lists backups, opens one as a copy, and overwrites nothing", async () => {
       app = await launch(workspace);
       const { page } = app;
-      const path = workspace.file("world.lorecraft");
+      const path = workspace.file("world.yunus");
       await projectWithABackup(page, path);
       const before = readFileSync(path);
 
@@ -110,7 +110,7 @@ describe("care", () => {
       assert.deepEqual(readFileSync(backup.path), backupBytes, "the backup did not change");
 
       // Saving the copy asks where, and the suggested name is the copy's own.
-      const copy = workspace.file("copy.lorecraft");
+      const copy = workspace.file("copy.yunus");
       await answerNextDialog(page, copy);
       await page.keyboard.press("Control+s");
       await waitUntil(() => existsSync(copy), 5000, "the copy to save where asked");
@@ -120,7 +120,7 @@ describe("care", () => {
     it("asks before restoring, and keeps the current state as another backup", async () => {
       app = await launch(workspace);
       const { page } = app;
-      const path = workspace.file("world.lorecraft");
+      const path = workspace.file("world.yunus");
       await projectWithABackup(page, path);
       await rpc(page, "pages.create", { title: "Unsaved" });
       const saved = readFileSync(path);
@@ -197,7 +197,7 @@ describe("care", () => {
         title: "Kept",
         content: doc("The older words."),
       });
-      await savedProject(page, workspace.file("scenes.lorecraft"));
+      await savedProject(page, workspace.file("scenes.yunus"));
 
       // A later version: the scene changes, and another appears.
       await rpc(page, "nodes.update", {
@@ -260,7 +260,7 @@ describe("care", () => {
     it("loses nothing to a force-close after a restore or after opening a copy", async () => {
       app = await launch(workspace);
       let { page } = app;
-      const path = workspace.file("world.lorecraft");
+      const path = workspace.file("world.yunus");
       await projectWithABackup(page, path);
       await rpc(page, "pages.create", { title: "Unsaved" });
 
@@ -322,7 +322,7 @@ describe("care", () => {
     it("asks about unsaved work before opening a copy over it", async () => {
       app = await launch(workspace);
       const { page } = app;
-      await projectWithABackup(page, workspace.file("world.lorecraft"));
+      await projectWithABackup(page, workspace.file("world.yunus"));
       await rpc(page, "pages.create", { title: "Unsaved" });
       await waitUntil(
         async () => /kept safe/.test(await saveState(page)),
@@ -348,13 +348,13 @@ describe("care", () => {
     it("refuses anything outside the backups folder", async () => {
       app = await launch(workspace);
       const { page } = app;
-      const path = workspace.file("world.lorecraft");
+      const path = workspace.file("world.yunus");
       await projectWithABackup(page, path);
       const backup = (await rpc(page, "project.listBackups"))[0];
       const outside = [
         path,
-        `${backup.path}\\..\\..\\..\\..\\world.lorecraft`,
-        workspace.file("missing.lorecraft"),
+        `${backup.path}\\..\\..\\..\\..\\world.yunus`,
+        workspace.file("missing.yunus"),
       ];
       for (const target of outside) {
         for (const method of ["project.openBackup", "project.restoreBackup"]) {
@@ -379,7 +379,7 @@ describe("care", () => {
     it("is reachable from the start screen, for a lost or damaged file", async () => {
       app = await launch(workspace);
       const { page } = app;
-      await projectWithABackup(page, workspace.file("world.lorecraft"));
+      await projectWithABackup(page, workspace.file("world.yunus"));
       await page.keyboard.press("Control+s");
       await waitUntil(
         async () => /All changes saved/.test(await saveState(page)),
@@ -387,7 +387,7 @@ describe("care", () => {
         "the save",
       );
       await rpc(page, "project.close");
-      await page.getByRole("heading", { name: "LoreCraft" }).waitFor();
+      await page.getByRole("heading", { name: "Yunus" }).waitFor();
 
       await page
         .getByRole("navigation", { name: "Help" })
@@ -462,7 +462,7 @@ describe("care", () => {
     it("works on the start screen too, with no project open", async () => {
       app = await launch(workspace);
       const { page } = app;
-      await page.getByRole("heading", { name: "LoreCraft" }).waitFor();
+      await page.getByRole("heading", { name: "Yunus" }).waitFor();
       await app.screenshot("care-start");
       await page.keyboard.press("F1");
       await page.getByTestId("shortcuts").waitFor();
@@ -480,9 +480,9 @@ describe("care", () => {
       app = await launch(workspace);
       const { page } = app;
       await createProject(page, "Help World");
-      await openMenuItem(page, "Help", "About LoreCraft");
+      await openMenuItem(page, "Help", "About Yunus");
       const dialog = page.getByRole("dialog");
-      await dialog.getByRole("heading", { name: "About LoreCraft" }).waitFor();
+      await dialog.getByRole("heading", { name: "About Yunus" }).waitFor();
       await waitUntil(
         async () => /\d+\.\d+\.\d+/.test(await page.getByTestId("about-version").innerText()),
         3000,
@@ -494,7 +494,7 @@ describe("care", () => {
       assert.equal(await page.getByTestId("about-version").innerText(), version);
       assert.equal(await page.getByTestId("about-data-dir").innerText(), workspace.dataDir);
       await dialog.getByText("AGPL-3.0-only", { exact: true }).waitFor();
-      await dialog.getByRole("button", { name: "github.com/CodeCat04/LoreCraft" }).waitFor();
+      await dialog.getByRole("button", { name: "github.com/andersmmg/Yunus" }).waitFor();
       await app.screenshot("care-about");
       await page.keyboard.press("Escape");
     });
@@ -646,7 +646,7 @@ describe("care", () => {
       await rpc(page, "pages.delete", {
         id: (await rpc(page, "pages.getByTitle", { title: "Precious" })).id,
       });
-      const saved = workspace.file("own.lorecraft");
+      const saved = workspace.file("own.yunus");
       await savedProject(page, saved);
       await openMenuItem(page, "Help", "Open sample world");
       await assertSampleWorld(page);
@@ -654,7 +654,7 @@ describe("care", () => {
     });
 
     it("shows the first-run guide once, without blocking anything, and Help reopens it", async () => {
-      const env = { LORECRAFT_E2E_GUIDE: "1" };
+      const env = { YUNUS_E2E_GUIDE: "1" };
       app = await launch(workspace, { env });
       let { page } = app;
       const guide = page.getByTestId("first-run-guide");
@@ -701,7 +701,7 @@ describe("care", () => {
       app = await launch(workspace, { env });
       ({ page } = app);
       await page
-        .getByRole("heading", { name: /Recover|LoreCraft/ })
+        .getByRole("heading", { name: /Recover|Yunus/ })
         .first()
         .waitFor();
       await page.waitForTimeout(800);
@@ -711,7 +711,7 @@ describe("care", () => {
     it("keeps the guide out of ordinary test runs", async () => {
       app = await launch(workspace);
       const { page } = app;
-      await page.getByRole("heading", { name: "LoreCraft" }).waitFor();
+      await page.getByRole("heading", { name: "Yunus" }).waitFor();
       await page.waitForTimeout(800);
       assert.equal(await page.getByTestId("first-run-guide").count(), 0);
       assert.equal(

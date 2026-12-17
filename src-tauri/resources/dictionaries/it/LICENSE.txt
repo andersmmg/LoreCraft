@@ -1,7 +1,7 @@
 Spelling dictionary: Italian (it)
 
 index.aff and index.dic come from the npm package dictionary-it 2.0.0.
-LoreCraft reads them as data. They are not part of its program.
+Yunus reads them as data. They are not part of its program.
 
 License: GPL-3.0
 Source: https://github.com/wooorm/dictionaries/tree/main/dictionaries/it

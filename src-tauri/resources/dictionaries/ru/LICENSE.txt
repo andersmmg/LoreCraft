@@ -1,7 +1,7 @@
 Spelling dictionary: Russian (ru)
 
 index.aff and index.dic come from the npm package dictionary-ru 3.0.0.
-LoreCraft reads them as data. They are not part of its program.
+Yunus reads them as data. They are not part of its program.
 
 License: BSD-3-Clause
 Source: https://github.com/wooorm/dictionaries/tree/main/dictionaries/ru

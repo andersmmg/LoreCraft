@@ -37,7 +37,7 @@ pub fn tools() -> Vec<Tool> {
     vec![
         write(
             "update_page",
-            "Change a wiki page's summary, status, page type, aliases or categories. Give only what should change. Aliases and categories can be set as a whole list, or have names added or removed. Needs LoreCraft to be open with this project.",
+            "Change a wiki page's summary, status, page type, aliases or categories. Give only what should change. Aliases and categories can be set as a whole list, or have names added or removed. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "title": page_arg(), "id": id_arg(),
                 "summary": { "type": "string", "description": "The new one-line summary." },
@@ -55,7 +55,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "set_infobox_fields",
-            "Set, rename or remove fields in a page's infobox. Fields are matched by label or key, ignoring case. A field keeps its place; new ones go at the end. kind can be text, longtext, date, number, page (one page title) or pages (titles separated by commas). Date fields are what the timeline shows, and the parents, spouse and children fields are kept in step with family relationships. With replace_all, the infobox becomes exactly the fields given. Needs LoreCraft to be open with this project.",
+            "Set, rename or remove fields in a page's infobox. Fields are matched by label or key, ignoring case. A field keeps its place; new ones go at the end. kind can be text, longtext, date, number, page (one page title) or pages (titles separated by commas). Date fields are what the timeline shows, and the parents, spouse and children fields are kept in step with family relationships. With replace_all, the infobox becomes exactly the fields given. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "title": page_arg(), "id": id_arg(),
                 "fields": { "type": "array", "description": "The fields to change.", "items": { "type": "object", "properties": {
@@ -72,7 +72,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "rename_page",
-            "Rename a wiki page. By default, links to it in other pages and scenes are changed to the new title, and the old title is kept as an alias. Says how many documents have links that will change. Needs LoreCraft to be open with this project.",
+            "Rename a wiki page. By default, links to it in other pages and scenes are changed to the new title, and the old title is kept as an alias. Says how many documents have links that will change. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "title": page_arg(), "id": id_arg(),
                 "new_title": { "type": "string", "description": "The new title." },
@@ -84,7 +84,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "trash_page",
-            "Move a wiki page to the trash. It can be restored with restore_page; nothing is deleted for good. The main page cannot be trashed. Needs LoreCraft to be open with this project.",
+            "Move a wiki page to the trash. It can be restored with restore_page; nothing is deleted for good. The main page cannot be trashed. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "title": page_arg(), "id": id_arg(),
                 "reason": { "type": "string", "description": "A short note to the writer saying why." },
@@ -93,7 +93,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "restore_page",
-            "Bring a wiki page back from the trash. Needs LoreCraft to be open with this project.",
+            "Bring a wiki page back from the trash. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "title": { "type": "string", "description": "The trashed page's title." },
                 "id": { "type": "string", "description": "The trashed page's id." },
@@ -103,7 +103,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "add_talk_note",
-            "Add a note to the end of a page's Talk tab, the writer's notes about the page. It does not change the article. The note is Markdown. Needs LoreCraft to be open with this project.",
+            "Add a note to the end of a page's Talk tab, the writer's notes about the page. It does not change the article. The note is Markdown. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "title": page_arg(), "id": id_arg(),
                 "text": { "type": "string", "description": "The note, as Markdown." },
@@ -112,7 +112,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "add_relationship",
-            "Record a relationship between two wiki pages, such as ally, rival, parent of or member of. It shows on both pages and in the graph. A parent of or spouse relationship also fills in the family fields of both infoboxes. Needs LoreCraft to be open with this project.",
+            "Record a relationship between two wiki pages, such as ally, rival, parent of or member of. It shows on both pages and in the graph. A parent of or spouse relationship also fills in the family fields of both infoboxes. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "from": { "type": "string", "description": "The first page's title." },
                 "to": { "type": "string", "description": "The second page's title." },
@@ -124,7 +124,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "remove_relationship",
-            "Remove a recorded relationship between two wiki pages, in either direction. Give kind when they have more than one. Family fields follow. Needs LoreCraft to be open with this project.",
+            "Remove a recorded relationship between two wiki pages, in either direction. Give kind when they have more than one. Family fields follow. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "from": { "type": "string", "description": "One page's title." },
                 "to": { "type": "string", "description": "The other page's title." },
@@ -135,7 +135,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "add_map_pin",
-            "Put a pin on one of the writer's maps, for a page or as a plain label. x and y run from 0 (left, top) to 1 (right, bottom). See list_maps. Needs LoreCraft to be open with this project.",
+            "Put a pin on one of the writer's maps, for a page or as a plain label. x and y run from 0 (left, top) to 1 (right, bottom). See list_maps. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "map": { "type": "string", "description": "The map's title or id." },
                 "page": { "type": "string", "description": "The page the pin stands for." },
@@ -148,7 +148,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "move_map_pin",
-            "Move a pin on a map. Name it by pin id, or by map and page or label. x and y run from 0 to 1. Needs LoreCraft to be open with this project.",
+            "Move a pin on a map. Name it by pin id, or by map and page or label. x and y run from 0 to 1. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "pin": { "type": "string", "description": "The pin id, from list_maps." },
                 "map": { "type": "string", "description": "The map's title or id." },
@@ -162,7 +162,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "remove_map_pin",
-            "Take a pin off a map. Name it by pin id, or by map and page or label. The page itself is not changed. Needs LoreCraft to be open with this project.",
+            "Take a pin off a map. Name it by pin id, or by map and page or label. The page itself is not changed. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "pin": { "type": "string", "description": "The pin id, from list_maps." },
                 "map": { "type": "string", "description": "The map's title or id." },
@@ -208,7 +208,7 @@ pub fn tools() -> Vec<Tool> {
 // Finding pages
 // ---------------------------------------------------------------------------
 
-pub const LOCAL_ONLY: &str = "That page is local only, so outside tools cannot change, rename or trash it. The writer can change it in LoreCraft.";
+pub const LOCAL_ONLY: &str = "That page is local only, so outside tools cannot change, rename or trash it. The writer can change it in Yunus.";
 
 fn refuse_local_only(ctx: &Ctx, id: &str) -> AppResult<()> {
     let local: i64 = ctx
@@ -521,7 +521,7 @@ fn trash_page(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
     Ok(Draft::new("pageTrash", title.clone(), json!({ "action": "trash", "reason": reason(args) }))
         .target("page", page.meta.id.clone())
         .suggested(format!(
-            "Suggested moving \"{title}\" to the trash (suggestion {{id}}). Nothing has changed yet: the writer reviews it in LoreCraft under Outside suggestions."
+            "Suggested moving \"{title}\" to the trash (suggestion {{id}}). Nothing has changed yet: the writer reviews it in Yunus under Outside suggestions."
         ))
         .done(format!("moved \"{title}\" to the trash. restore_page brings it back.")))
 }
@@ -558,7 +558,7 @@ fn restore_page(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
     Ok(Draft::new("pageTrash", title.clone(), json!({ "action": "restore", "reason": reason(args) }))
         .target("page", id)
         .suggested(format!(
-            "Suggested restoring \"{title}\" from the trash (suggestion {{id}}). Nothing has changed yet: the writer reviews it in LoreCraft under Outside suggestions."
+            "Suggested restoring \"{title}\" from the trash (suggestion {{id}}). Nothing has changed yet: the writer reviews it in Yunus under Outside suggestions."
         ))
         .done(format!("restored \"{title}\" from the trash.")))
 }
@@ -581,7 +581,7 @@ fn add_talk_note(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
     Ok(Draft::new("talkNote", title.clone(), json!({ "text": text, "before": page.notes }))
         .target("page", page.meta.id.clone())
         .suggested(format!(
-            "Suggested a note on the Talk tab of \"{title}\" (suggestion {{id}}). Nothing has changed yet: the writer reviews it in LoreCraft under Outside suggestions."
+            "Suggested a note on the Talk tab of \"{title}\" (suggestion {{id}}). Nothing has changed yet: the writer reviews it in Yunus under Outside suggestions."
         ))
         .done(format!("added a note to the Talk tab of \"{title}\".")))
 }
@@ -610,7 +610,7 @@ fn add_relationship(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
     Ok(Draft::new("relationship", title.clone(), payload)
         .target("page", from_id)
         .suggested(format!(
-            "Suggested the relationship \"{title}\" (suggestion {{id}}). Nothing has changed yet: the writer reviews it in LoreCraft under Outside suggestions."
+            "Suggested the relationship \"{title}\" (suggestion {{id}}). Nothing has changed yet: the writer reviews it in Yunus under Outside suggestions."
         ))
         .done(format!("recorded that {title}.")))
 }
@@ -671,7 +671,7 @@ fn remove_relationship(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
     Ok(Draft::new("relationship", title.clone(), Value::Object(payload))
         .target("page", from_id.as_str().unwrap_or(""))
         .suggested(format!(
-            "Suggested removing the relationship \"{title}\" (suggestion {{id}}). Nothing has changed yet: the writer reviews it in LoreCraft under Outside suggestions."
+            "Suggested removing the relationship \"{title}\" (suggestion {{id}}). Nothing has changed yet: the writer reviews it in Yunus under Outside suggestions."
         ))
         .done(format!("removed the relationship \"{title}\".")))
 }
@@ -774,7 +774,7 @@ fn add_map_pin(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
         "pageTitle": page.as_ref().map(|(_, t)| t), "label": label, "x": x, "y": y, "reason": reason(args),
     });
     Ok(Draft::new("mapPin", title.clone(), payload)
-        .suggested(format!("Suggested a pin for {title} (suggestion {{id}}). Nothing has changed yet: the writer reviews it in LoreCraft under Outside suggestions."))
+        .suggested(format!("Suggested a pin for {title} (suggestion {{id}}). Nothing has changed yet: the writer reviews it in Yunus under Outside suggestions."))
         .done(format!("pinned {title}.")))
 }
 
@@ -809,7 +809,7 @@ fn pin_draft(cx: &WriteCx, args: &Value, action: &str) -> AppResult<Draft> {
         (format!("Suggested removing the pin for {title}"), format!("removed the pin for {title}."))
     };
     Ok(Draft::new("mapPin", title, Value::Object(payload))
-        .suggested(format!("{said} (suggestion {{id}}). Nothing has changed yet: the writer reviews it in LoreCraft under Outside suggestions."))
+        .suggested(format!("{said} (suggestion {{id}}). Nothing has changed yet: the writer reviews it in Yunus under Outside suggestions."))
         .done(done))
 }
 
@@ -948,7 +948,7 @@ fn list_maps(ctx: &Ctx, args: &Value) -> AppResult<String> {
         wanted => vec![find_map(ctx, wanted)?],
     };
     if maps.is_empty() {
-        return Ok("The writer has no maps yet. Maps are made in LoreCraft from a picture.".to_string());
+        return Ok("The writer has no maps yet. Maps are made in Yunus from a picture.".to_string());
     }
     let mut out = Vec::new();
     for (map_id, map_title) in maps {

@@ -8,8 +8,8 @@ import { DatabaseSync } from "node:sqlite";
 import { answerNextDialog, createWorkspace, launch, rpc, waitUntil } from "./harness.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-/** Made by LoreCraft 0.1.0. Tests copy it and never open it in place. */
-const SAMPLE = join(ROOT, "src-tauri", "testdata", "projects", "sample-0.1.0.lorecraft");
+/** Made by Yunus 0.1.0. Tests copy it and never open it in place. */
+const SAMPLE = join(ROOT, "src-tauri", "testdata", "projects", "sample-0.1.0.yunus");
 
 describe("upgrade", () => {
   let workspace;
@@ -26,13 +26,13 @@ describe("upgrade", () => {
 
   /** Opens `file` from the start screen, the way a person would. */
   async function openFromStart(path) {
-    await app.page.getByRole("heading", { name: "LoreCraft" }).waitFor();
+    await app.page.getByRole("heading", { name: "Yunus" }).waitFor();
     await answerNextDialog(app.page, path);
     await app.page.getByRole("button", { name: "Open project…" }).click();
   }
 
   it("opens a project 0.1.0 saved, keeps an edit through a force-close, and leaves the file alone", async () => {
-    const file = workspace.file("Saltmarsh.lorecraft");
+    const file = workspace.file("Saltmarsh.yunus");
     copyFileSync(SAMPLE, file);
     const original = readFileSync(file);
 
@@ -70,8 +70,8 @@ describe("upgrade", () => {
     assert.deepEqual(readFileSync(file), original, "recovering does not touch it either");
   });
 
-  it("refuses a project from a newer LoreCraft, names the version it needs, and leaves the file alone", async () => {
-    const file = workspace.file("Future.lorecraft");
+  it("refuses a project from a newer Yunus, names the version it needs, and leaves the file alone", async () => {
+    const file = workspace.file("Future.yunus");
     copyFileSync(SAMPLE, file);
     const db = new DatabaseSync(file);
     db.exec(
@@ -82,11 +82,11 @@ describe("upgrade", () => {
 
     app = await launch(workspace);
     await openFromStart(file);
-    const toast = app.page.locator(".toasts").getByText(/saved by LoreCraft 99\.0\.2/);
+    const toast = app.page.locator(".toasts").getByText(/saved by Yunus 99\.0\.2/);
     await toast.waitFor();
     assert.match(
       await toast.innerText(),
-      /which added things this version can't read\. Update LoreCraft to 99\.0 or later to open it\./,
+      /which added things this version can't read\. Update Yunus to 99\.0 or later to open it\./,
     );
     await app.screenshot("upgrade-too-new");
     assert.equal(await app.page.locator(".topbar").count(), 0, "still on the start screen");
@@ -94,11 +94,11 @@ describe("upgrade", () => {
   });
 
   it("says a damaged project is damaged, not that it is something else", async () => {
-    const file = workspace.file("Wiped.lorecraft");
+    const file = workspace.file("Wiped.yunus");
     writeFileSync(file, Buffer.alloc(8192));
     app = await launch(workspace);
     await openFromStart(file);
-    const toast = app.page.locator(".toasts").getByText(/Wiped\.lorecraft is damaged/);
+    const toast = app.page.locator(".toasts").getByText(/Wiped\.yunus is damaged/);
     await toast.waitFor();
     assert.match(await toast.innerText(), /An earlier save may be in Backups\.$/);
   });

@@ -1,4 +1,4 @@
-//! LoreCraft's native side. See docs/ARCHITECTURE.md.
+//! Yunus's native side. See docs/ARCHITECTURE.md.
 
 pub mod ai;
 pub mod autocomplete;
@@ -159,7 +159,7 @@ impl Host for TauriHost {
     /// what people without them see.
     fn supports_pdf(&self) -> bool {
         cfg!(any(windows, target_os = "linux"))
-            && !(paths::is_e2e() && std::env::var_os("LORECRAFT_E2E_NO_PDF").is_some())
+            && !(paths::is_e2e() && std::env::var_os("YUNUS_E2E_NO_PDF").is_some())
     }
 
     #[cfg(any(windows, target_os = "linux"))]
@@ -176,7 +176,7 @@ impl Host for TauriHost {
             PRINT_WINDOW,
             WebviewUrl::App("print.html".into()),
         )
-        .title("LoreCraft")
+        .title("Yunus")
         .visible(false)
         .skip_taskbar(true);
         let pending: PendingWebPage = PendingWebPage::default();
@@ -253,7 +253,7 @@ impl Host for TauriHost {
             .app
             .get_webview_window(PRINT_WINDOW)
             .ok_or_else(|| AppError::internal("The print window has closed."))?;
-        let out = std::env::temp_dir().join(format!("lorecraft-print-{}.pdf", db::new_id()));
+        let out = std::env::temp_dir().join(format!("yunus-print-{}.pdf", db::new_id()));
         let (send, receive) = std::sync::mpsc::channel::<Result<(), String>>();
         let sheet = *sheet;
         let target = out.clone();
@@ -356,7 +356,7 @@ fn media_http_embed(base: State<'_, Option<media_http::Base>>, video_id: String)
         .unwrap_or_default()
 }
 
-/// A `.lorecraft` path among the launch arguments, from double-clicking a file.
+/// A `.yunus` path among the launch arguments, from double-clicking a file.
 fn project_arg(args: impl IntoIterator<Item = String>) -> Option<PathBuf> {
     args.into_iter()
         .skip(1)
@@ -454,7 +454,7 @@ type PendingWebPage = Arc<Mutex<Option<(Instant, &'static str)>>>;
 const PENDING_WEB_PAGE: Duration = Duration::from_millis(250);
 
 /// Nothing may take a window away from the app: not a link in model output or lore, a
-/// meta refresh, a form or a dropped file. A page from elsewhere could pose as LoreCraft,
+/// meta refresh, a form or a dropped file. A page from elsewhere could pose as Yunus,
 /// and the screen it replaced can hold typing not yet saved. The UI opens web links in the
 /// browser itself (`app.openExternal`). The log names only the scheme, never the address.
 #[cfg(target_os = "linux")]
@@ -530,7 +530,7 @@ fn watch_window(
     Ok(())
 }
 
-/// Shows why LoreCraft cannot start, before it has a window of its own.
+/// Shows why Yunus cannot start, before it has a window of its own.
 fn show_startup_error(message: &str) {
     eprintln!("{message}");
     #[cfg(windows)]
@@ -542,7 +542,7 @@ fn show_startup_error(message: &str) {
             MessageBoxW(
                 None,
                 &HSTRING::from(message),
-                &HSTRING::from("LoreCraft cannot start"),
+                &HSTRING::from("Yunus cannot start"),
                 MB_OK | MB_ICONERROR,
             );
         }
@@ -553,7 +553,7 @@ fn build_window(app: &AppHandle, webview_dir: Option<PathBuf>) -> tauri::Result<
     let pending: PendingWebPage = PendingWebPage::default();
     let mut builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
         .on_navigation(navigation_guard("main", dev_url(app), pending.clone()))
-        .title("LoreCraft")
+        .title("Yunus")
         .inner_size(1400.0, 900.0)
         .min_inner_size(720.0, 480.0)
         .theme(Some(Theme::Dark))
@@ -740,7 +740,7 @@ pub fn run() {
             }
         })
         .build(tauri::generate_context!())
-        .expect("error while starting LoreCraft")
+        .expect("error while starting Yunus")
         .run(|app, event| {
             #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Opened { urls } = &event {

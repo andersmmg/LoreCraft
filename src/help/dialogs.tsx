@@ -14,7 +14,7 @@ import { openSampleWorld } from "./openSample";
 import { withParts } from "./parts";
 import { useAiEnabled } from "../ai/enabled";
 
-export const GITHUB_URL = "https://github.com/CodeCat04/LoreCraft";
+export const GITHUB_URL = "https://github.com/andersmmg/Yunus";
 const LICENSE = "AGPL-3.0-only";
 
 /** Pressing F1 twice must not stack two copies of the same screen. */
@@ -140,7 +140,7 @@ function AboutBody({ close }: { close: () => void }) {
   return (
     <>
       <h2 id="dialog-title" className="dialog-title">
-        {t("About LoreCraft")}
+        {t("About Yunus")}
       </h2>
       <p className="dialog-message">
         {t(
@@ -158,7 +158,7 @@ function AboutBody({ close }: { close: () => void }) {
             <dd data-testid="about-portable">
               {t("Portable")}
               <span className="field-hint">
-                {t("Everything is kept in the data folder beside lorecraft.exe.")}
+                {t("Everything is kept in the data folder beside yunus.exe.")}
               </span>
             </dd>
           </>
@@ -219,7 +219,7 @@ function LicensesBody({ close }: { close: () => void }) {
       </h2>
       <p className="dialog-message">
         {t(
-          "LoreCraft is built from open-source software, and ships with spelling dictionaries and fonts. Each keeps its own license, given here in full.",
+          "Yunus is built from open-source software, and ships with spelling dictionaries and fonts. Each keeps its own license, given here in full.",
         )}
       </p>
       {problem ? (
@@ -267,7 +267,7 @@ function GettingStartedBody({ close }: { close: () => void }) {
       <div className="help-page-body">
         <p>
           {t(
-            "A LoreCraft project is one file holding a wiki of your world and the books set in it. Your writing stays on this computer unless you connect a cloud AI.",
+            "A Yunus project is one file holding a wiki of your world and the books set in it. Your writing stays on this computer unless you connect a cloud AI.",
           )}
         </p>
         <h3>{t("Build the wiki")}</h3>

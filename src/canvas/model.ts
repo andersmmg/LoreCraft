@@ -1,10 +1,11 @@
 /**
  * The canvas data model: JSON Canvas 1.0 (https://jsoncanvas.org/spec/1.0/), read and written
  * here and nowhere else. Anything the file holds that we do not understand is kept as it was,
- * so a canvas made elsewhere survives a round trip through LoreCraft.
+ * so a canvas made elsewhere survives a round trip through Yunus.
  *
- * LoreCraft things go in a `file` node as `lorecraft:<kind>/<id>`, with an optional
- * `#heading` on a page or scene, which shows just that section.
+ * Yunus things go in a `file` node as `yunus:<kind>/<id>`, with an optional
+ * `#heading` on a page or scene, which shows just that section. Cards made before the
+ * app was renamed Yunus use `lorecraft:` and are still read.
  */
 
 export type NodeType = "text" | "file" | "link" | "group";
@@ -152,7 +153,7 @@ export function serializeCanvas(data: CanvasData): string {
 }
 
 /**
- * Reads a JSON Canvas fragment pasted as text, as LoreCraft and other apps copy cards, or
+ * Reads a JSON Canvas fragment pasted as text, as Yunus and other apps copy cards, or
  * null if the text is not one. Plain text that happens to be JSON stays plain text.
  */
 export function readFragment(text: string): CanvasData | null {
@@ -171,7 +172,7 @@ export function edgeEnds(edge: CanvasEdge): { from: End; to: End } {
   return { from: edge.fromEnd ?? "none", to: edge.toEnd ?? "arrow" };
 }
 
-// ---- LoreCraft references --------------------------------------------------------------
+// ---- Yunus references --------------------------------------------------------------
 
 export type RefKind = "page" | "scene" | "asset" | "canvas";
 
@@ -182,7 +183,7 @@ export interface LoreRef {
   heading?: string;
 }
 
-const REF = /^lorecraft:(page|scene|asset|canvas)\/([^#\s]+)(?:#(.+))?$/;
+const REF = /^(?:yunus|lorecraft):(page|scene|asset|canvas)\/([^#\s]+)(?:#(.+))?$/;
 
 export function parseRef(file: string | undefined): LoreRef | null {
   if (!file) return null;
@@ -194,7 +195,7 @@ export function parseRef(file: string | undefined): LoreRef | null {
 }
 
 export function formatRef(ref: LoreRef): string {
-  const base = `lorecraft:${ref.kind}/${encodeURIComponent(ref.id)}`;
+  const base = `yunus:${ref.kind}/${encodeURIComponent(ref.id)}`;
   return ref.heading ? `${base}#${encodeURIComponent(ref.heading)}` : base;
 }
 

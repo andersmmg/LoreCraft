@@ -157,15 +157,15 @@ describe("JSON Canvas", () => {
     expect(parseCanvas("")).toEqual({ nodes: [], edges: [] });
   });
 
-  it("reads and writes LoreCraft references", () => {
-    expect(parseRef("lorecraft:page/abc")).toEqual({ kind: "page", id: "abc" });
+  it("reads and writes Yunus references", () => {
+    expect(parseRef("yunus:page/abc")).toEqual({ kind: "page", id: "abc" });
     expect(parseRef(formatRef({ kind: "scene", id: "x y", heading: "The Fall" }))).toEqual({
       kind: "scene",
       id: "x y",
       heading: "The Fall",
     });
     expect(parseRef("notes/readme.md")).toBeNull();
-    expect(parseRef("lorecraft:secret/abc")).toBeNull();
+    expect(parseRef("yunus:secret/abc")).toBeNull();
   });
 
   it("lets only web addresses load", () => {

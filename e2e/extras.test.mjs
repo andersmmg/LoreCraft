@@ -162,7 +162,7 @@ async function openOverCurrent(page, path) {
 
 /** Saves the project to a new file, so that nothing stands in the way of opening another. */
 async function saveTo(page, workspace, name) {
-  const path = workspace.file(`${name}.lorecraft`);
+  const path = workspace.file(`${name}.yunus`);
   await allowPath(page, path);
   await rpc(page, "project.saveAs", { path });
   await waitUntil(
@@ -174,11 +174,11 @@ async function saveTo(page, workspace, name) {
 }
 
 async function saveAndReopen(app, workspace, name) {
-  const path = workspace.file(`${name}.lorecraft`);
+  const path = workspace.file(`${name}.yunus`);
   await allowPath(app.page, path);
   await rpc(app.page, "project.saveAs", { path });
   await rpc(app.page, "project.close");
-  await app.page.getByRole("heading", { name: "LoreCraft" }).waitFor();
+  await app.page.getByRole("heading", { name: "Yunus" }).waitFor();
   await rpc(app.page, "project.open", { path });
   await app.page.locator(".topbar").waitFor();
   return path;
@@ -552,11 +552,11 @@ describe("extras", () => {
       await page.getByRole("option", { name: "Aria" }).click();
       await page.getByRole("button", { name: "Stop filtering by Aria" }).waitFor();
 
-      const path = workspace.file("first.lorecraft");
+      const path = workspace.file("first.yunus");
       await allowPath(page, path);
       await rpc(page, "project.saveAs", { path });
       await rpc(page, "project.close");
-      await page.getByRole("heading", { name: "LoreCraft" }).waitFor();
+      await page.getByRole("heading", { name: "Yunus" }).waitFor();
 
       await createProject(page, "Second World");
       await page.locator(".prose").waitFor();
@@ -2629,11 +2629,11 @@ describe("extras", () => {
         "the text to be stored",
       );
 
-      const path = workspace.file("first.lorecraft");
+      const path = workspace.file("first.yunus");
       await allowPath(page, path);
       await rpc(page, "project.saveAs", { path });
       await rpc(page, "project.close");
-      await page.getByRole("heading", { name: "LoreCraft" }).waitFor();
+      await page.getByRole("heading", { name: "Yunus" }).waitFor();
 
       await createProject(page, "Second World");
       await rpc(page, "pages.create", { title: "Scratch" });

@@ -136,7 +136,7 @@ pub fn handle(engine: &Engine, action: &str, params: Value) -> AppResult<Value> 
 fn diagnostics(engine: &Engine) -> Value {
     let os = os_info::get();
     let lines = [
-        format!("LoreCraft {}", env!("CARGO_PKG_VERSION")),
+        format!("Yunus {}", env!("CARGO_PKG_VERSION")),
         format!(
             "Build: {}",
             if cfg!(debug_assertions) {
@@ -180,7 +180,7 @@ mod tests {
             .unwrap()
             .to_string();
         assert!(
-            text.starts_with(&format!("LoreCraft {}", env!("CARGO_PKG_VERSION"))),
+            text.starts_with(&format!("Yunus {}", env!("CARGO_PKG_VERSION"))),
             "{text}"
         );
         assert!(text.contains("OS: "), "{text}");
@@ -255,7 +255,7 @@ fn bootstrap(engine: &Engine) -> AppResult<Value> {
         "status": engine.status(),
         "e2e": paths::is_e2e(),
         // The first-run guide stays out of test runs, except the test that asks for it.
-        "e2eGuide": std::env::var_os("LORECRAFT_E2E_GUIDE").is_some(),
+        "e2eGuide": std::env::var_os("YUNUS_E2E_GUIDE").is_some(),
         "platform": { "os": std::env::consts::OS, "pdf": engine.host.supports_pdf() },
     }))
 }
@@ -269,7 +269,7 @@ mod platform_tests {
     #[test]
     fn info_gives_the_version_and_data_folder_without_touching_anything() {
         let (engine, _host, dir) = Engine::for_test();
-        *engine.startup_file.lock().unwrap() = Some(dir.0.join("waiting.lorecraft"));
+        *engine.startup_file.lock().unwrap() = Some(dir.0.join("waiting.yunus"));
         let info = call(&engine, "app.info", Value::Null);
         assert_eq!(
             info,

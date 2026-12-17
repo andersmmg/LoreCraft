@@ -1,4 +1,4 @@
-//! The built-in model: all-MiniLM-L6-v2, run on the CPU by the `lorecraft-minilm` crate.
+//! The built-in model: all-MiniLM-L6-v2, run on the CPU by the `yunus-minilm` crate.
 //!
 //! It is not in the installer. The writer agrees to a download of a known size, which comes
 //! from a pinned revision and is checked against a known checksum. After that, nothing about
@@ -12,10 +12,10 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use futures_util::StreamExt;
-use lorecraft_minilm::{Bert, Tensor, Tokenizer};
 use reqwest::header::RANGE;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
+use yunus_minilm::{Bert, Tensor, Tokenizer};
 
 use super::{shared, Provider};
 use crate::engine::Engine;
@@ -192,7 +192,7 @@ pub async fn fetch_files(
     std::fs::create_dir_all(dir)?;
     let client = reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(20))
-        .user_agent(concat!("LoreCraft/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("Yunus/", env!("CARGO_PKG_VERSION")))
         .redirect(reqwest::redirect::Policy::limited(8))
         .build()
         .map_err(|e| AppError::internal(e.to_string()))?;
@@ -213,7 +213,7 @@ pub async fn fetch_files(
 /// The E2E tests serve the files themselves, so they run without the internet.
 fn download_base() -> String {
     if paths::is_e2e() {
-        if let Ok(url) = std::env::var("LORECRAFT_MODEL_URL") {
+        if let Ok(url) = std::env::var("YUNUS_MODEL_URL") {
             return url;
         }
     }
@@ -562,11 +562,11 @@ mod tests {
         assert!(!dir.0.join("a.bin").exists());
     }
 
-    /// Needs the real files. `LORECRAFT_MODEL_DIR=... cargo test real_model -- --ignored --nocapture`.
+    /// Needs the real files. `YUNUS_MODEL_DIR=... cargo test real_model -- --ignored --nocapture`.
     #[test]
-    #[ignore = "needs the downloaded model, in LORECRAFT_MODEL_DIR"]
+    #[ignore = "needs the downloaded model, in YUNUS_MODEL_DIR"]
     fn real_model_matches_the_published_vector_and_finds_meaning() {
-        let dir = std::env::var("LORECRAFT_MODEL_DIR").expect("LORECRAFT_MODEL_DIR");
+        let dir = std::env::var("YUNUS_MODEL_DIR").expect("YUNUS_MODEL_DIR");
         let dir = Path::new(&dir);
         for spec in FILES {
             assert_eq!(

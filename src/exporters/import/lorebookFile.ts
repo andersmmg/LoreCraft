@@ -1,5 +1,5 @@
 /**
- * Reads the format in docs/IMPORT_FORMAT.md, which is also what LoreCraft's JSON and YAML
+ * Reads the format in docs/IMPORT_FORMAT.md, which is also what Yunus's JSON and YAML
  * exports write. Bodies may be Markdown or ProseMirror JSON and leave here as the latter.
  * Every problem names the item and the field, so whoever wrote the file can fix it.
  */
@@ -125,7 +125,7 @@ class Reader {
       if (!known.has(name))
         this.warn(
           name,
-          t("is not a field LoreCraft knows, so it was ignored. It knows {fields}.", {
+          t("is not a field Yunus knows, so it was ignored. It knows {fields}.", {
             fields: [...known].join(", "),
           }),
         );
@@ -604,7 +604,7 @@ export function normalizeLorebookFile(data: unknown): Normalized {
     fail(
       "version",
       newer
-        ? t("this file was made by a newer version of LoreCraft")
+        ? t("this file was made by a newer version of Yunus")
         : t("must be {version}", { version: FORMAT_VERSION }),
     );
     return { payload, problems };
@@ -615,7 +615,7 @@ export function normalizeLorebookFile(data: unknown): Normalized {
         severity: "warning",
         item: t("the file"),
         field: name,
-        message: t("is not a field LoreCraft knows, so it was ignored. It knows {fields}.", {
+        message: t("is not a field Yunus knows, so it was ignored. It knows {fields}.", {
           fields: [...TOP_FIELDS].join(", "),
         }),
       });

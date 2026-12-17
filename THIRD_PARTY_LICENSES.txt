@@ -1,6 +1,6 @@
-LoreCraft: third-party licenses
+Yunus: third-party licenses
 
-LoreCraft is under the GNU Affero General Public License v3.0. It is built from the software below and ships with
+Yunus is under the GNU Affero General Public License v3.0. It is built from the software below and ships with
 the data files below, each under its own license, whose terms and notices follow.
 
 This file is made by scripts/licenses.mjs. Run "npm run licenses" to update it.
@@ -736,7 +736,7 @@ Wordlist Command: mk-list --accents=strip en_GB-ise 60
 ------------------------------------------------------------------------------
 dictionary-es 4.0.0
 License: (GPL-3.0 OR LGPL-3.0 OR MPL-1.1)
-LoreCraft uses it under MPL-1.1, one of the licenses offered.
+Yunus uses it under MPL-1.1, one of the licenses offered.
 Language: Spanish (es)
 Original source: https://github.com/sbosio/rla-es
 Source: https://github.com/wooorm/dictionaries/tree/main/dictionaries/es
@@ -2345,7 +2345,7 @@ The GNU General Public License does not permit incorporating your program into p
 ------------------------------------------------------------------------------
 dictionary-pt 4.0.0
 License: (LGPL-3.0 OR MPL-2.0)
-LoreCraft uses it under MPL-2.0, one of the licenses offered.
+Yunus uses it under MPL-2.0, one of the licenses offered.
 Language: Portuguese (pt)
 Original source: https://github.com/LibreOffice/dictionaries
 Source: https://github.com/wooorm/dictionaries/tree/main/dictionaries/pt
@@ -5363,7 +5363,7 @@ AGPL-3.0-only (standard text; the package has no license file): the same text as
 ------------------------------------------------------------------------------
 jszip 3.10.2
 License: (MIT OR GPL-3.0-or-later)
-LoreCraft uses it under MIT, one of the licenses offered.
+Yunus uses it under MIT, one of the licenses offered.
 Source: https://github.com/Stuk/jszip
 ------------------------------------------------------------------------------
 

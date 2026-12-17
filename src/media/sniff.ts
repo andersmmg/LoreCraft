@@ -23,7 +23,7 @@ export interface SniffedType {
 export const SNIFF_BYTES = 4096;
 
 export const SUPPORTED_TEXT =
-  "LoreCraft can embed PNG, JPEG, GIF, WebP and AVIF pictures, and MP4, WebM, MOV and Ogg videos.";
+  "Yunus can embed PNG, JPEG, GIF, WebP and AVIF pictures, and MP4, WebM, MOV and Ogg videos.";
 
 const image = (mime: string): SniffedType => ({ mime, kind: "image" });
 const video = (mime: string): SniffedType => ({ mime, kind: "video" });
@@ -163,10 +163,10 @@ export function mightBeMedia(
 function supported(kinds: readonly MediaKind[]): string {
   return kinds.includes("audio") || kinds.includes("pdf")
     ? t(
-        "LoreCraft can show PNG, JPEG, GIF, WebP and AVIF pictures, MP4, WebM, MOV and Ogg videos, MP3, M4A, AAC, Ogg, Opus, WAV and FLAC sounds, and PDF files.",
+        "Yunus can show PNG, JPEG, GIF, WebP and AVIF pictures, MP4, WebM, MOV and Ogg videos, MP3, M4A, AAC, Ogg, Opus, WAV and FLAC sounds, and PDF files.",
       )
     : t(
-        "LoreCraft can embed PNG, JPEG, GIF, WebP and AVIF pictures, and MP4, WebM, MOV and Ogg videos.",
+        "Yunus can embed PNG, JPEG, GIF, WebP and AVIF pictures, and MP4, WebM, MOV and Ogg videos.",
       );
 }
 

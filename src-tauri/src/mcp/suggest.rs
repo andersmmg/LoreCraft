@@ -27,8 +27,8 @@ pub const STATUS_APPLIED: &str = "applied";
 pub const STATUS_FAILED: &str = "failed";
 pub const STATUS_UNDONE: &str = "undone";
 
-pub const NEEDS_APP: &str = "Changes need LoreCraft to be open with this project, so the writer can see them. Open it there and try again. Reading works from the last saved file in the meantime.";
-pub const READ_ONLY: &str = "The writer has set outside tools to read only, so changes and suggestions are turned off. They can allow them in LoreCraft under Settings, AI tools (MCP).";
+pub const NEEDS_APP: &str = "Changes need Yunus to be open with this project, so the writer can see them. Open it there and try again. Reading works from the last saved file in the meantime.";
+pub const READ_ONLY: &str = "The writer has set outside tools to read only, so changes and suggestions are turned off. They can allow them in Yunus under Settings, AI tools (MCP).";
 
 /// A client that keeps proposing should not bury the writer.
 pub const MAX_PENDING: i64 = 500;

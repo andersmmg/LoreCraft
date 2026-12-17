@@ -1003,7 +1003,7 @@ mod tests {
     #[test]
     fn built_in_prompts_appear_without_dirtying_the_project() {
         let (engine, dir) = project();
-        let target = dir.0.join("p.lorecraft");
+        let target = dir.0.join("p.yunus");
         engine.allow_path(&target);
         call(&engine, "project.saveAs", json!({ "path": target }));
         assert!(!engine.status().dirty);

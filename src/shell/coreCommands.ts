@@ -343,7 +343,7 @@ export function registerCoreCommands() {
       menu: "Help",
       order: 40,
       run: async () => {
-        await api.app.openExternal("https://github.com/CodeCat04/LoreCraft");
+        await api.app.openExternal("https://github.com/andersmmg/Yunus");
       },
     },
   ]);

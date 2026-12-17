@@ -349,9 +349,9 @@ struct Backup {
     /// Taken automatically, just before a restore replaced this version.
     before_restore: bool,
     /// `save`, `beforeRestore`, `discarded` (changes the writer chose not to save) or
-    /// `beforeUpgrade` (the file before a newer LoreCraft changed its format).
+    /// `beforeUpgrade` (the file before a newer Yunus changed its format).
     kind: &'static str,
-    /// For `beforeUpgrade`, the LoreCraft version that did the upgrade.
+    /// For `beforeUpgrade`, the Yunus version that did the upgrade.
     upgrade_version: Option<String>,
     /// For `discarded`, when it will be removed, as RFC 3339.
     keep_until: Option<String>,
@@ -587,7 +587,7 @@ mod tests {
             "the new name is unsaved"
         );
 
-        let file = dir.0.join("vale.lorecraft");
+        let file = dir.0.join("vale.yunus");
         allow(&engine, &file);
         call(&engine, "project.saveAs", json!({ "path": file }));
         assert_eq!(
@@ -611,7 +611,7 @@ mod tests {
         let (engine, _host, dir) = Engine::for_test();
         call(&engine, "project.new", json!({ "name": "Gift" }));
         let page = call(&engine, "pages.create", json!({ "title": "Aria" }));
-        let target = dir.0.join("gift.lorecraft");
+        let target = dir.0.join("gift.yunus");
         allow(&engine, &target);
         call(&engine, "project.saveAs", json!({ "path": target }));
         call(&engine, "project.close", json!({}));
@@ -676,7 +676,7 @@ mod tests {
         );
         assert!(engine.status().dirty);
 
-        let target = dir.0.join("world.lorecraft");
+        let target = dir.0.join("world.yunus");
         allow(&engine, &target);
         call(&engine, "project.saveAs", json!({ "path": target }));
         assert!(!engine.status().dirty);
@@ -712,7 +712,7 @@ mod tests {
         );
         assert_eq!(
             crate::session::with_project_extension(dir.0.join("new")),
-            dir.0.join("new.lorecraft")
+            dir.0.join("new.yunus")
         );
     }
 
@@ -720,11 +720,11 @@ mod tests {
     fn saved_files_are_single_self_contained_databases() {
         let (engine, _host, dir) = Engine::for_test();
         call(&engine, "project.new", json!({}));
-        let target = dir.0.join("one.lorecraft");
+        let target = dir.0.join("one.yunus");
         allow(&engine, &target);
         call(&engine, "project.saveAs", json!({ "path": target }));
 
-        assert!(!dir.0.join("one.lorecraft-wal").exists());
+        assert!(!dir.0.join("one.yunus-wal").exists());
         let conn = Connection::open(&target).unwrap();
         let app_id: i64 = conn
             .query_row("PRAGMA application_id", [], |r| r.get(0))
@@ -745,7 +745,7 @@ mod tests {
         let (engine, _host, dir) = Engine::for_test();
         call(&engine, "project.new", json!({}));
         let page = call(&engine, "pages.create", json!({ "title": "Aria" }));
-        let target = dir.0.join("w.lorecraft");
+        let target = dir.0.join("w.yunus");
         allow(&engine, &target);
         call(&engine, "project.saveAs", json!({ "path": target }));
         let before = std::fs::read(&target).unwrap();
@@ -766,7 +766,7 @@ mod tests {
     fn a_crash_leaves_unsaved_work_recoverable() {
         let (engine, _host, dir) = Engine::for_test();
         call(&engine, "project.new", json!({ "name": "Crashy" }));
-        let target = dir.0.join("c.lorecraft");
+        let target = dir.0.join("c.yunus");
         allow(&engine, &target);
         call(&engine, "project.saveAs", json!({ "path": target }));
         let page = call(&engine, "pages.create", json!({ "title": "Unsaved Page" }));
@@ -855,7 +855,7 @@ mod tests {
     fn dont_save_keeps_the_work_among_the_backups_and_restore_brings_it_back() {
         let (engine, _host, dir) = Engine::for_test();
         call(&engine, "project.new", json!({ "name": "Draft" }));
-        let target = dir.0.join("draft.lorecraft");
+        let target = dir.0.join("draft.yunus");
         allow(&engine, &target);
         call(&engine, "project.saveAs", json!({ "path": target }));
         let page = call(
@@ -940,7 +940,7 @@ mod tests {
     fn closing_with_nothing_unsaved_keeps_nothing() {
         let (engine, _host, dir) = Engine::for_test();
         call(&engine, "project.new", json!({}));
-        let target = dir.0.join("clean.lorecraft");
+        let target = dir.0.join("clean.yunus");
         allow(&engine, &target);
         call(&engine, "project.saveAs", json!({ "path": target }));
         call(&engine, "project.close", json!({}));
@@ -952,7 +952,7 @@ mod tests {
     fn discarding_a_crashed_session_keeps_every_edit_among_the_backups() {
         let (engine, _host, dir) = Engine::for_test();
         call(&engine, "project.new", json!({ "name": "Crashy" }));
-        let target = dir.0.join("crashy.lorecraft");
+        let target = dir.0.join("crashy.yunus");
         allow(&engine, &target);
         call(&engine, "project.saveAs", json!({ "path": target }));
         let page = call(&engine, "pages.create", json!({ "title": "Unsaved Page" }));
@@ -985,7 +985,7 @@ mod tests {
             Some("Precious.")
         );
         assert!(
-            !file.with_extension("lorecraft-wal").exists(),
+            !file.with_extension("yunus-wal").exists(),
             "one file holds it all"
         );
 
@@ -1074,7 +1074,7 @@ mod tests {
         let (engine, _host, dir) = Engine::for_test();
         crate::rpc::settings::update(&engine, &json!({ "save": { "backupsToKeep": 1 } })).unwrap();
         call(&engine, "project.new", json!({}));
-        let target = dir.0.join("old.lorecraft");
+        let target = dir.0.join("old.yunus");
         allow(&engine, &target);
         call(&engine, "project.saveAs", json!({ "path": target }));
         call(
@@ -1134,7 +1134,7 @@ mod tests {
         let (engine, _host, dir) = Engine::for_test();
         crate::rpc::settings::update(&engine, &json!({ "save": { "backupsToKeep": 0 } })).unwrap();
         call(&engine, "project.new", json!({}));
-        let target = dir.0.join("off.lorecraft");
+        let target = dir.0.join("off.yunus");
         allow(&engine, &target);
         call(&engine, "project.saveAs", json!({ "path": target }));
         Connection::open(&target)
@@ -1159,7 +1159,7 @@ mod tests {
     fn a_read_only_file_opens_and_saving_over_it_says_so_plainly() {
         let (engine, _host, dir) = Engine::for_test();
         call(&engine, "project.new", json!({}));
-        let target = dir.0.join("locked.lorecraft");
+        let target = dir.0.join("locked.yunus");
         allow(&engine, &target);
         call(&engine, "project.saveAs", json!({ "path": target }));
         call(&engine, "project.close", json!({}));
@@ -1196,7 +1196,7 @@ mod tests {
         use std::os::windows::fs::OpenOptionsExt;
         let (engine, _host, dir) = Engine::for_test();
         call(&engine, "project.new", json!({}));
-        let target = dir.0.join("held.lorecraft");
+        let target = dir.0.join("held.yunus");
         allow(&engine, &target);
         call(&engine, "project.saveAs", json!({ "path": target }));
         call(&engine, "pages.create", json!({ "title": "Precious" }));
@@ -1234,7 +1234,7 @@ mod tests {
         );
         assert!(
             engine.status().dirty,
-            "and the work is still unsaved in LoreCraft"
+            "and the work is still unsaved in Yunus"
         );
     }
 
@@ -1242,13 +1242,13 @@ mod tests {
     fn opening_removes_what_interrupted_saves_left_and_nothing_else() {
         let (engine, _host, dir) = Engine::for_test();
         call(&engine, "project.new", json!({}));
-        let target = dir.0.join("tidy.lorecraft");
+        let target = dir.0.join("tidy.yunus");
         allow(&engine, &target);
         call(&engine, "project.saveAs", json!({ "path": target }));
         call(&engine, "project.close", json!({}));
         let stale = [
             ".lc-0a1b2c3d.saving".to_string(),
-            format!(".tidy.lorecraft.{}.saving", db::new_id()),
+            format!(".tidy.yunus.{}.saving", db::new_id()),
             format!("copy.tmp-{}", db::new_id()),
         ];
         let others = [
@@ -1292,7 +1292,7 @@ mod tests {
     fn a_path_near_the_length_limit_still_saves() {
         let (engine, _host, dir) = Engine::for_test();
         call(&engine, "project.new", json!({}));
-        let name = "a-long-project-name.lorecraft";
+        let name = "a-long-project-name.yunus";
         // Short of the 260 characters Windows allows, but not by the old temporary name's 45.
         let mut folder = dir.0.clone();
         while folder.to_string_lossy().len() + 1 + name.len() < 245 {
@@ -1323,12 +1323,12 @@ mod tests {
     fn saving_over_an_externally_changed_file_asks_first() {
         let (engine, _host, dir) = Engine::for_test();
         call(&engine, "project.new", json!({}));
-        let target = dir.0.join("e.lorecraft");
+        let target = dir.0.join("e.yunus");
         allow(&engine, &target);
         call(&engine, "project.saveAs", json!({ "path": target }));
 
         // Someone else replaces the file, with different content and size.
-        let copy = dir.0.join("copy.lorecraft");
+        let copy = dir.0.join("copy.yunus");
         allow(&engine, &copy);
         call(&engine, "pages.create", json!({ "title": "Elsewhere" }));
         call(&engine, "project.exportCopy", json!({ "path": copy }));
@@ -1352,7 +1352,7 @@ mod tests {
     #[test]
     fn opening_a_non_project_fails_clearly_and_leaves_no_session() {
         let (engine, _host, dir) = Engine::for_test();
-        let bad = dir.0.join("bad.lorecraft");
+        let bad = dir.0.join("bad.yunus");
         std::fs::write(&bad, b"not a database").unwrap();
         let err = dispatch(&engine, "project.open", json!({ "path": bad })).unwrap_err();
         assert_eq!(err.code, "NOT_A_PROJECT");
@@ -1365,7 +1365,7 @@ mod tests {
         let (engine, _host, dir) = Engine::for_test();
         crate::rpc::settings::update(&engine, &json!({ "save": { "backupsToKeep": 2 } })).unwrap();
         call(&engine, "project.new", json!({}));
-        let target = dir.0.join("b.lorecraft");
+        let target = dir.0.join("b.yunus");
         allow(&engine, &target);
         call(&engine, "project.saveAs", json!({ "path": target }));
         for i in 0..4 {
@@ -1390,7 +1390,7 @@ mod tests {
         saves: usize,
     ) -> PathBuf {
         call(engine, "project.new", json!({ "name": "History" }));
-        let target = dir.0.join("history.lorecraft");
+        let target = dir.0.join("history.yunus");
         allow(engine, &target);
         call(engine, "project.saveAs", json!({ "path": target }));
         for i in 0..saves {
@@ -1448,12 +1448,12 @@ mod tests {
         let chosen = PathBuf::from(backups(&engine)[0]["path"].as_str().unwrap());
         let folder = chosen.parent().unwrap().to_path_buf();
         std::fs::write(folder.join("note.txt"), "not a backup").unwrap();
-        std::fs::create_dir(folder.join("folder.lorecraft")).unwrap();
+        std::fs::create_dir(folder.join("folder.yunus")).unwrap();
         assert_eq!(backups(&engine).len(), 1);
 
         let other = dir.0.join("backups").join("another-project");
         std::fs::create_dir(&other).unwrap();
-        std::fs::copy(&chosen, other.join("Other-20260101-120000-000.lorecraft")).unwrap();
+        std::fs::copy(&chosen, other.join("Other-20260101-120000-000.yunus")).unwrap();
         assert_eq!(
             backups(&engine).len(),
             1,
@@ -1481,27 +1481,27 @@ mod tests {
         let read = |name: &str| read_backup_name(Path::new(name));
         let named = |name: &str, kind: BackupKind| (name.to_string(), kind);
         assert_eq!(
-            read("My-World-20261105-104100-123.lorecraft"),
+            read("My-World-20261105-104100-123.yunus"),
             named("My-World", BackupKind::Save)
         );
         assert_eq!(
-            read("World-20261105-104100-123-before-restore.lorecraft"),
+            read("World-20261105-104100-123-before-restore.yunus"),
             named("World", BackupKind::BeforeRestore)
         );
         assert_eq!(
-            read("no-timestamp.lorecraft"),
+            read("no-timestamp.yunus"),
             named("no-timestamp", BackupKind::Save)
         );
         assert_eq!(
-            read("-20261105-104100-123.lorecraft"),
+            read("-20261105-104100-123.yunus"),
             named("-20261105-104100-123", BackupKind::Save)
         );
         assert_eq!(
-            read("My-World-20261105-104100-123-discarded.lorecraft"),
+            read("My-World-20261105-104100-123-discarded.yunus"),
             named("My-World", BackupKind::Discarded)
         );
         assert_eq!(
-            read("World-20261105-104100-123-before-upgrade-1.2.0-beta.1.lorecraft"),
+            read("World-20261105-104100-123-before-upgrade-1.2.0-beta.1.yunus"),
             named(
                 "World",
                 BackupKind::BeforeUpgrade("1.2.0-beta.1".to_string())
@@ -1509,11 +1509,11 @@ mod tests {
         );
         // A mark counts only right after the time, so a name cannot pass for one.
         assert_eq!(
-            read("Notes-discarded.lorecraft"),
+            read("Notes-discarded.yunus"),
             named("Notes-discarded", BackupKind::Save)
         );
         assert_eq!(
-            read("A-before-upgrade-x-20261105-104100-123.lorecraft"),
+            read("A-before-upgrade-x-20261105-104100-123.yunus"),
             named("A-before-upgrade-x", BackupKind::Save)
         );
     }
@@ -1554,7 +1554,7 @@ mod tests {
             "pages.create",
             json!({ "title": "Only in the copy" }),
         );
-        let elsewhere = dir.0.join("elsewhere.lorecraft");
+        let elsewhere = dir.0.join("elsewhere.yunus");
         allow(&engine, &elsewhere);
         call(&engine, "project.saveAs", json!({ "path": elsewhere }));
 
@@ -1597,7 +1597,7 @@ mod tests {
             backups(&engine).is_empty(),
             "a new project has no backups of its own"
         );
-        let elsewhere = dir.0.join("elsewhere.lorecraft");
+        let elsewhere = dir.0.join("elsewhere.yunus");
         allow(&engine, &elsewhere);
         call(&engine, "project.saveAs", json!({ "path": elsewhere }));
         call(&engine, "project.save", json!({}));
@@ -1704,7 +1704,7 @@ mod tests {
         let chosen = backups(&engine)[0].clone();
         let other = dir.0.join("backups").join("another-project");
         std::fs::create_dir(&other).unwrap();
-        let foreign = other.join("Other-20260101-120000-000.lorecraft");
+        let foreign = other.join("Other-20260101-120000-000.yunus");
         std::fs::copy(chosen["path"].as_str().unwrap(), &foreign).unwrap();
 
         let count = backups(&engine).len();
@@ -1732,7 +1732,7 @@ mod tests {
             .iter()
             .all(|b| b["path"].as_str() != Some(chosen.as_str())));
 
-        let outside = dir.0.join("not-a-backup.lorecraft");
+        let outside = dir.0.join("not-a-backup.yunus");
         std::fs::write(&outside, b"x").unwrap();
         let error =
             dispatch(&engine, "project.deleteBackup", json!({ "path": outside })).unwrap_err();
@@ -1764,7 +1764,7 @@ mod tests {
         let bad = chosen
             .parent()
             .unwrap()
-            .join("broken-20260101-120000-000.lorecraft");
+            .join("broken-20260101-120000-000.yunus");
         std::fs::write(&bad, b"not a database").unwrap();
 
         let count = backups(&engine).len();
@@ -1783,7 +1783,7 @@ mod tests {
         let chosen = PathBuf::from(backups(&engine)[0]["path"].as_str().unwrap());
         let folder = chosen.parent().unwrap().to_path_buf();
         // A real project file that is simply in the wrong place.
-        let outside = dir.0.join("outside.lorecraft");
+        let outside = dir.0.join("outside.yunus");
         std::fs::copy(&target, &outside).unwrap();
         // Inside the folder, but not a project file.
         let not_project = folder.join("notes.txt");
@@ -1792,13 +1792,13 @@ mod tests {
         let attempts: Vec<Value> = vec![
             json!(outside),
             json!(target),
-            json!(folder.join("..").join("..").join("outside.lorecraft")),
+            json!(folder.join("..").join("..").join("outside.yunus")),
             json!(dir.0.join("backups")),
             json!(folder),
             json!(not_project),
-            json!(folder.join("missing.lorecraft")),
-            json!("outside.lorecraft"),
-            json!("..\\..\\outside.lorecraft"),
+            json!(folder.join("missing.yunus")),
+            json!("outside.yunus"),
+            json!("..\\..\\outside.yunus"),
             json!(""),
         ];
         for path in attempts {
@@ -1814,7 +1814,7 @@ mod tests {
         );
 
         // A link inside the folder that leads out of it is outside too.
-        let link = folder.join("link.lorecraft");
+        let link = folder.join("link.yunus");
         #[cfg(windows)]
         let linked = std::os::windows::fs::symlink_file(&outside, &link);
         #[cfg(unix)]
@@ -1831,14 +1831,14 @@ mod tests {
     fn a_failed_save_leaves_the_existing_file_alone() {
         let (engine, _host, dir) = Engine::for_test();
         call(&engine, "project.new", json!({}));
-        let target = dir.0.join("f.lorecraft");
+        let target = dir.0.join("f.yunus");
         allow(&engine, &target);
         call(&engine, "project.saveAs", json!({ "path": target }));
         let before = std::fs::read(&target).unwrap();
         call(&engine, "pages.create", json!({ "title": "New" }));
 
         // A folder cannot be replaced by the final rename, so that step fails.
-        let folder = dir.0.join("taken.lorecraft");
+        let folder = dir.0.join("taken.yunus");
         std::fs::create_dir(&folder).unwrap();
         allow(&engine, &folder);
         assert!(dispatch(&engine, "project.saveAs", json!({ "path": folder })).is_err());

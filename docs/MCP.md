@@ -1,6 +1,6 @@
-# Using LoreCraft from outside AI tools (MCP)
+# Using Yunus from outside AI tools (MCP)
 
-LoreCraft can act as an [MCP](https://modelcontextprotocol.io) server. That lets AI tools outside
+Yunus can act as an [MCP](https://modelcontextprotocol.io) server. That lets AI tools outside
 the app, such as Claude Code, or OpenCode with a local model, read your lore and your book, and
 suggest changes for you to accept or reject. One tool call, `catch_me_up`, gets a new AI up to
 speed on your project.
@@ -10,7 +10,7 @@ It is off until you turn it on, and it can only be reached from your own compute
 ## Turn it on
 
 Open **Settings**, then **AI tools (MCP)**, and tick **Let outside AI tools connect**. That tab
-shows ready-to-copy setup for your copy of LoreCraft and your current project. The examples below
+shows ready-to-copy setup for your copy of Yunus and your current project. The examples below
 show the same things with made-up paths.
 
 ## Connect Claude Code
@@ -18,7 +18,7 @@ show the same things with made-up paths.
 Run this once in a terminal:
 
 ```
-claude mcp add --scope user lorecraft -- "C:\Program Files\LoreCraft\lorecraft.exe" --mcp --project "C:\Books\My World.lorecraft"
+claude mcp add --scope user yunus -- "C:\Program Files\Yunus\yunus.exe" --mcp --project "C:\Books\My World.yunus"
 ```
 
 Then start Claude Code and ask it to catch up on your book. `--scope user` makes it available in
@@ -32,9 +32,9 @@ Add this to `opencode.json`:
 {
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
-    "lorecraft": {
+    "yunus": {
       "type": "local",
-      "command": ["C:\\Program Files\\LoreCraft\\lorecraft.exe", "--mcp", "--project", "C:\\Books\\My World.lorecraft"],
+      "command": ["C:\\Program Files\\Yunus\\yunus.exe", "--mcp", "--project", "C:\\Books\\My World.yunus"],
       "enabled": true
     }
   }
@@ -48,8 +48,8 @@ starting the server with `--jinja`. Check your server's documentation for how it
 
 Tools that run a local command use:
 
-- Command: the path to `lorecraft.exe`
-- Arguments: `--mcp --project "<path to your .lorecraft file>"`
+- Command: the path to `yunus.exe`
+- Arguments: `--mcp --project "<path to your .yunus file>"`
 - Transport: stdio
 
 ## Connecting directly over HTTP
@@ -58,13 +58,13 @@ Tools that prefer a URL can connect to the address in the Settings tab, with the
 bearer header. This only works while the app is open.
 
 ```
-claude mcp add --scope user --transport http lorecraft http://127.0.0.1:47615/mcp --header "Authorization: Bearer YOUR-TOKEN"
+claude mcp add --scope user --transport http yunus http://127.0.0.1:47615/mcp --header "Authorization: Bearer YOUR-TOKEN"
 ```
 
 ```json
 {
   "mcp": {
-    "lorecraft": {
+    "yunus": {
       "type": "remote",
       "url": "http://127.0.0.1:47615/mcp",
       "enabled": true,
@@ -79,16 +79,16 @@ keeps working with the app closed, and it follows the port if it ever changes.
 
 ## What a tool sees
 
-| LoreCraft is | The tool reads | Suggestions |
+| Yunus is | The tool reads | Suggestions |
 |---|---|---|
 | Open with this project | Your live work, including edits you have not saved | Work |
 | Open with a different project | The last saved version of the file you named with `--project` | Refused, with an explanation |
 | Closed | The last saved version of the file you named with `--project` | Refused, with an explanation |
 
-With the app closed, LoreCraft opens your file read-only and never writes to it. Each tool call
+With the app closed, Yunus opens your file read-only and never writes to it. Each tool call
 opens it and closes it again, so it cannot get in the way of saving.
 
-If you leave out `--project`, the tool uses whatever project is open in LoreCraft, and has nothing
+If you leave out `--project`, the tool uses whatever project is open in Yunus, and has nothing
 to read when the app is closed.
 
 ## Tools
@@ -188,7 +188,7 @@ The wiki tools never touch a local-only page, even when you share local-only con
 | `resolve_finding` | Marks a finding as fixed. Undo reopens it |
 | `label_media` | Sets a picture or video's label and description in the media library. Figures with their own caption keep it. Undo puts the old words back |
 
-Pages are also offered as MCP resources (`lorecraft://page/<id>`), and there is a `catch_up` prompt.
+Pages are also offered as MCP resources (`yunus://page/<id>`), and there is a `catch_up` prompt.
 
 ## Writing with an outside AI
 
@@ -229,7 +229,7 @@ Under **Settings > AI tools (MCP) > What outside tools can do** you choose one o
 - **Make changes directly.** Each change is made at once, through the same code as Accept, so the
   old version is in History first and an open page or scene shows the new text. The tool hears
   "Done" or the real reason it failed. Each change is announced, and listed under **Applied by
-  outside AI** in Outside suggestions, with **Undo**. If LoreCraft's window does not respond within
+  outside AI** in Outside suggestions, with **Undo**. If Yunus's window does not respond within
   about 20 seconds, the change waits as a normal suggestion instead.
 
 Undo puts back the version saved before a text change, the old values of details or the style
@@ -240,7 +240,7 @@ suggestions only, never changes already made.
 At every level, no tool can change these permissions or any other setting, AI providers or keys,
 spending limits, or what is local only. No tool can delete the project or write a file outside it.
 Local-only content stays hidden unless you share it, and only so many changes can wait at once.
-LoreCraft checks these itself; it does not rely on the AI behaving.
+Yunus checks these itself; it does not rely on the AI behaving.
 
 ## Suggestions
 
@@ -283,7 +283,7 @@ suggestion opens in the other pane, so the list stays open. The pin is kept in y
 - **The activity log holds no text.** The Settings tab lists which tools were called and when, in
   memory only. It never records your words.
 
-The token and settings are in `mcp-settings.json` in LoreCraft's data folder. While the app is
+The token and settings are in `mcp-settings.json` in Yunus's data folder. While the app is
 serving, `mcp.json` there holds the port and token for the command form to find it. Both are readable
 only by you where the system allows it: on Windows that comes from your user folder's permissions,
 and elsewhere the files are private to your account. `mcp.json` is removed when the app exits, and a
@@ -291,7 +291,7 @@ copy left by a crash is ignored because nothing answers there.
 
 ## For developers
 
-`lorecraft.exe --mcp [--project "<path>"]` is handled before Tauri starts, in `src-tauri/src/main.rs`.
+`yunus.exe --mcp [--project "<path>"]` is handled before Tauri starts, in `src-tauri/src/main.rs`.
 It speaks MCP on stdin and stdout, and writes problems to stderr only. Release builds use the Windows
 GUI subsystem, which has no console but still inherits the pipes a parent process provides.
 
@@ -332,7 +332,7 @@ use crate::mcp::write::{Draft, WriteCx};
 pub fn tools() -> Vec<Tool> {
     vec![write(
         "set_page_summary",
-        "Set a wiki page's one-line summary. Needs LoreCraft to be open with this project.",
+        "Set a wiki page's one-line summary. Needs Yunus to be open with this project.",
         json!({ "type": "object", "properties": {
             "title": { "type": "string", "description": "The page title or an alias." },
             "summary": { "type": "string", "description": "The new summary." },

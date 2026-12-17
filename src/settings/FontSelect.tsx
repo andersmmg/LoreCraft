@@ -46,7 +46,7 @@ export function FontSelect(props: {
   const listId = useId();
   const current = list.find((font) => font.id === props.value) ?? list[0];
   const groups = [
-    { id: "bundled", label: t("Comes with LoreCraft") },
+    { id: "bundled", label: t("Comes with Yunus") },
     { id: "system", label: t("On this computer") },
   ] as const;
 

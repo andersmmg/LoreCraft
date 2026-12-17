@@ -29,7 +29,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "label_media",
-            "Set a picture or video's label and description (alt text) in the media library. Give either or both; the other stays. Figures that have their own caption keep it. Needs LoreCraft to be open with this project.",
+            "Set a picture or video's label and description (alt text) in the media library. Give either or both; the other stays. Figures that have their own caption keep it. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "id": { "type": "string", "description": "The media id, from list_media." },
                 "label": { "type": "string", "description": "A short label, such as \"Map of the north\"." },
@@ -93,7 +93,7 @@ fn uses_of(ctx: &Ctx, id: &str) -> AppResult<(Vec<String>, bool)> {
         out.push(format!("map \"{title}\""));
     }
     if super::canvas::has_canvases(ctx)? {
-        let card = format!("lorecraft:asset/{id}");
+        let card = format!("yunus:asset/{id}");
         for (_, title) in strings(ctx, "SELECT id, title FROM canvases WHERE deleted_at IS NULL AND instr(data, ?1) > 0 ORDER BY title_key", &card)? {
             out.push(format!("canvas \"{title}\""));
         }

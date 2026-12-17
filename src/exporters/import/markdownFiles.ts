@@ -1,5 +1,5 @@
 /**
- * Reads a folder of Markdown files, including an Obsidian vault and LoreCraft's own
+ * Reads a folder of Markdown files, including an Obsidian vault and Yunus's own
  * Markdown export. Pure: the caller reads the files and says what else is in the folder.
  */
 
@@ -139,7 +139,7 @@ function asTime(value: unknown): string | undefined {
 }
 
 /**
- * `local_only: true` in front matter, as LoreCraft's export writes it, or `localOnly` or
+ * `local_only: true` in front matter, as Yunus's export writes it, or `localOnly` or
  * `local-only`. Only ever sets the mark: an import never clears one.
  */
 function localOnly(fields: Record<string, unknown>): true | undefined {
@@ -564,7 +564,7 @@ export function normalizeMarkdownFiles(
         : undefined;
 
     const categories = new Set<string>(textList(fields.categories ?? fields.category, /,/));
-    // LoreCraft's own export writes each category as a tag too, as far as tags can hold it.
+    // Yunus's own export writes each category as a tag too, as far as tags can hold it.
     const asTags = new Set([...categories].map(categoryToTag));
     for (const tag of textList(fields.tags ?? fields.tag, /[,\s]+/)) {
       const name = tag.replace(/^#/, "");

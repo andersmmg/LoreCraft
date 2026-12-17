@@ -1,5 +1,5 @@
 /**
- * Documents from a newer LoreCraft can hold nodes or marks this version does not know.
+ * Documents from a newer Yunus can hold nodes or marks this version does not know.
  * TipTap would replace such a document with an empty one, and the first edit would then
  * store that over the real text. These helpers find that case and make a copy that can be
  * shown, read-only, without changing what is stored.

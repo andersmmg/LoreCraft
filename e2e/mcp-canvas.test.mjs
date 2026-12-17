@@ -113,7 +113,7 @@ describe("mcp canvases, checks and media", () => {
           {
             id: "s1",
             type: "file",
-            file: `lorecraft:page/${secret.id}`,
+            file: `yunus:page/${secret.id}`,
             x: 0,
             y: 300,
             width: 400,
@@ -186,10 +186,7 @@ describe("mcp canvases, checks and media", () => {
     );
     const stored = (await rpc(page, "canvases.get", { id: board.id })).data;
     assert.equal(stored.edges.length, 1);
-    assert.equal(
-      stored.nodes.find((n) => n.file === `lorecraft:page/${aria.id}`) !== undefined,
-      true,
-    );
+    assert.equal(stored.nodes.find((n) => n.file === `yunus:page/${aria.id}`) !== undefined, true);
 
     // A rule check runs and says what it found.
     const ran = await read(http, "run_consistency_check");

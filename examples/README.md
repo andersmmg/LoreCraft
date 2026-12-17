@@ -1,6 +1,6 @@
 # Example project
 
-**[The Saltmarch.lorecraft](The%20Saltmarch.lorecraft)** is a small sample world. Download it and open it with **File > Open** to see what a LoreCraft project looks like. It's the same world as **Open sample world** on the start screen.
+**[The Saltmarch.yunus](The%20Saltmarch.yunus)** is a small sample world. Download it and open it with **File > Open** to see what a Yunus project looks like. It's the same world as **Open sample world** on the start screen.
 
 What's inside:
 

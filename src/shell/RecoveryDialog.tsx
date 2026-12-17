@@ -37,7 +37,7 @@ function RecoveryBody(props: { items: Recoverable[]; onDone: (id: string | null)
     <>
       <h2 className="dialog-title">{t("Recover your work?")}</h2>
       <p className="dialog-message">
-        {t("LoreCraft did not close normally last time, and it kept your unsaved changes.")}
+        {t("Yunus did not close normally last time, and it kept your unsaved changes.")}
       </p>
       <ul className="recovery-list">
         {items.map((item) => (
@@ -98,17 +98,17 @@ async function reportSettingsRecovery(): Promise<void> {
   const text = report.restored
     ? file
       ? t(
-          "Your settings file could not be read, so LoreCraft went back to its backup copy. The unreadable file is kept as {file}.",
+          "Your settings file could not be read, so Yunus went back to its backup copy. The unreadable file is kept as {file}.",
           { file },
         )
-      : t("Your settings file could not be read, so LoreCraft went back to its backup copy.")
+      : t("Your settings file could not be read, so Yunus went back to its backup copy.")
     : file
       ? t(
-          "Your settings file could not be read and had no backup, so LoreCraft is using the default settings. The unreadable file is kept as {file}.",
+          "Your settings file could not be read and had no backup, so Yunus is using the default settings. The unreadable file is kept as {file}.",
           { file },
         )
       : t(
-          "Your settings file could not be read and had no backup, so LoreCraft is using the default settings.",
+          "Your settings file could not be read and had no backup, so Yunus is using the default settings.",
         );
   toast(text, "error");
 }

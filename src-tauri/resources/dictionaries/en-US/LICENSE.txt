@@ -1,7 +1,7 @@
 Spelling dictionary: English (United States) (en-US)
 
 index.aff and index.dic come from the npm package dictionary-en 4.0.0.
-LoreCraft reads them as data. They are not part of its program.
+Yunus reads them as data. They are not part of its program.
 
 License: (MIT AND BSD)
 Source: https://github.com/wooorm/dictionaries/tree/main/dictionaries/en

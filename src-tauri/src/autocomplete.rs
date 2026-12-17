@@ -1,4 +1,4 @@
-//! Next-word suggestions from `lorecraft-smol`, a small model on this computer.
+//! Next-word suggestions from `yunus-smol`, a small model on this computer.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -12,9 +12,9 @@ use crate::error::{AppError, AppResult};
 use crate::paths;
 
 const FILE: FileSpec = FileSpec {
-    name: lorecraft_smol::MODEL_FILE,
-    bytes: lorecraft_smol::MODEL_BYTES,
-    sha256: lorecraft_smol::MODEL_SHA256,
+    name: yunus_smol::MODEL_FILE,
+    bytes: yunus_smol::MODEL_BYTES,
+    sha256: yunus_smol::MODEL_SHA256,
 };
 const DOWNLOAD_BASE: &str = "https://huggingface.co/QuantFactory/SmolLM2-360M-GGUF/resolve/38cd16bc62ab1b1f0d320be8b518ac2fd80faa88";
 
@@ -24,7 +24,7 @@ struct Shared {
     download: Mutex<DownloadState>,
     cancel: AtomicBool,
     suggesting: AtomicBool,
-    loaded: Mutex<Option<(PathBuf, Arc<Mutex<lorecraft_smol::Model>>)>>,
+    loaded: Mutex<Option<(PathBuf, Arc<Mutex<yunus_smol::Model>>)>>,
 }
 
 struct Asking<'a>(&'a AtomicBool);
@@ -46,7 +46,7 @@ fn shared() -> &'static Shared {
 }
 
 pub fn model_dir(root: &Path) -> PathBuf {
-    root.join("models").join(lorecraft_smol::MODEL_NAME)
+    root.join("models").join(yunus_smol::MODEL_NAME)
 }
 
 fn model_path(root: &Path) -> PathBuf {
@@ -59,7 +59,7 @@ pub fn is_present(root: &Path) -> bool {
 
 fn download_base() -> String {
     if paths::is_e2e() {
-        if let Ok(url) = std::env::var("LORECRAFT_SMOLLM_URL") {
+        if let Ok(url) = std::env::var("YUNUS_SMOLLM_URL") {
             return url;
         }
     }
@@ -153,7 +153,7 @@ pub fn remove(engine: &Engine) -> AppResult<()> {
     Ok(())
 }
 
-fn model_for(engine: &Engine) -> AppResult<Arc<Mutex<lorecraft_smol::Model>>> {
+fn model_for(engine: &Engine) -> AppResult<Arc<Mutex<yunus_smol::Model>>> {
     let path = model_path(&engine.paths.root);
     if !is_present(&engine.paths.root) {
         return Err(AppError::new(
@@ -168,7 +168,7 @@ fn model_for(engine: &Engine) -> AppResult<Arc<Mutex<lorecraft_smol::Model>>> {
             return Ok(model.clone());
         }
     }
-    let model = lorecraft_smol::Model::load(&path).map_err(|e| {
+    let model = yunus_smol::Model::load(&path).map_err(|e| {
         AppError::new(
             "MODEL_DAMAGED",
             format!("The suggestion model could not be read: {e}"),
@@ -343,9 +343,9 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "needs the downloaded model, in LORECRAFT_SMOLLM_MODEL"]
+    #[ignore = "needs the downloaded model, in YUNUS_SMOLLM_MODEL"]
     fn real_model_answers_a_suggestion_through_rpc() {
-        let source = std::env::var("LORECRAFT_SMOLLM_MODEL").expect("LORECRAFT_SMOLLM_MODEL");
+        let source = std::env::var("YUNUS_SMOLLM_MODEL").expect("YUNUS_SMOLLM_MODEL");
         let (engine, _dir) = project(true);
         let dir = model_dir(&engine.paths.root);
         std::fs::create_dir_all(&dir).unwrap();
@@ -378,9 +378,9 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "needs the downloaded model, in LORECRAFT_SMOLLM_MODEL"]
+    #[ignore = "needs the downloaded model, in YUNUS_SMOLLM_MODEL"]
     fn real_model_streams_pieces_under_an_id() {
-        let source = std::env::var("LORECRAFT_SMOLLM_MODEL").expect("LORECRAFT_SMOLLM_MODEL");
+        let source = std::env::var("YUNUS_SMOLLM_MODEL").expect("YUNUS_SMOLLM_MODEL");
         let (engine, host, _dir) = Engine::for_test();
         call(&engine, "project.new", json!({}));
         call(

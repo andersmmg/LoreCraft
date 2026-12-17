@@ -2,7 +2,7 @@
  * Prompt files, for sharing saved prompts between projects and people. The format is small
  * and versioned, and described in docs/IMPORT_FORMAT.md:
  *
- *   { "lorecraft_prompts": 1, "prompts": [{ "name", "description", "template", "scope", "action" }] }
+ *   { "yunus_prompts": 1, "prompts": [{ "name", "description", "template", "scope", "action" }] }
  *
  * Reading a file checks every prompt. Importing skips prompts the project already has
  * exactly, and gives a new name to one whose name is taken by a different prompt.
@@ -30,7 +30,7 @@ export function promptFileText(
   prompts: Pick<PromptTemplate, "name" | "description" | "template" | "scope" | "action">[],
 ): string {
   const file = {
-    lorecraft_prompts: PROMPT_FILE_VERSION,
+    yunus_prompts: PROMPT_FILE_VERSION,
     prompts: prompts.map(({ name, description, template, scope, action }) => ({
       name,
       description,
@@ -74,7 +74,8 @@ export function readPromptFile(text: string): ReadPromptFile {
   if (!value || typeof value !== "object" || Array.isArray(value))
     throw new PromptFileError("not-prompts");
   const root = value as Record<string, unknown>;
-  const version = root.lorecraft_prompts;
+  // Files saved before the app was renamed Yunus use the old key.
+  const version = root.yunus_prompts ?? root.lorecraft_prompts;
   if (typeof version !== "number" || !Array.isArray(root.prompts))
     throw new PromptFileError("not-prompts");
   if (!Number.isInteger(version) || version < 1) throw new PromptFileError("not-prompts");

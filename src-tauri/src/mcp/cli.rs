@@ -1,4 +1,4 @@
-//! `lorecraft.exe --mcp [--project "<path>"]`: a stdio MCP server, handled before Tauri
+//! `yunus.exe --mcp [--project "<path>"]`: a stdio MCP server, handled before Tauri
 //! starts, so no window opens and no second binary needs packaging.
 //!
 //! Stdout belongs to the protocol. Nothing else may ever write to it, and stderr carries
@@ -40,18 +40,18 @@ pub fn run(args: &[OsString]) -> i32 {
     let paths = match Paths::resolve(root) {
         Ok(paths) => paths,
         Err(e) => {
-            eprintln!("lorecraft: {e}");
+            eprintln!("yunus: {e}");
             return 1;
         }
     };
     if config::ai_disabled(&paths) {
-        eprintln!("lorecraft: outside AI tools are off because AI features are off in LoreCraft.");
+        eprintln!("yunus: outside AI tools are off because AI features are off in Yunus.");
         return 1;
     }
     let backend = match StdioBackend::new(paths, project_from(args)) {
         Ok(backend) => Arc::new(backend),
         Err(e) => {
-            eprintln!("lorecraft: {e}");
+            eprintln!("yunus: {e}");
             return 1;
         }
     };
@@ -62,7 +62,7 @@ pub fn run(args: &[OsString]) -> i32 {
     {
         Ok(runtime) => runtime,
         Err(e) => {
-            eprintln!("lorecraft: could not start: {e}");
+            eprintln!("yunus: could not start: {e}");
             return 1;
         }
     };
@@ -77,7 +77,7 @@ pub fn run(args: &[OsString]) -> i32 {
                 0
             }
             Err(e) => {
-                eprintln!("lorecraft: {e}");
+                eprintln!("yunus: {e}");
                 1
             }
         }
@@ -91,7 +91,7 @@ mod tests {
     use super::*;
 
     fn args(list: &[&str]) -> Vec<OsString> {
-        std::iter::once("lorecraft.exe")
+        std::iter::once("yunus.exe")
             .chain(list.iter().copied())
             .map(OsString::from)
             .collect()
@@ -100,16 +100,16 @@ mod tests {
     #[test]
     fn reads_the_flags_in_either_form() {
         assert!(wants_mcp(&args(&["--mcp"])));
-        assert!(!wants_mcp(&args(&["book.lorecraft"])));
+        assert!(!wants_mcp(&args(&["book.yunus"])));
         assert!(!wants_mcp(&[OsString::from("--mcp")]));
         assert_eq!(project_from(&args(&["--mcp"])), None);
         assert_eq!(
-            project_from(&args(&["--mcp", "--project", "C:\\a b\\c.lorecraft"])),
-            Some(PathBuf::from("C:\\a b\\c.lorecraft"))
+            project_from(&args(&["--mcp", "--project", "C:\\a b\\c.yunus"])),
+            Some(PathBuf::from("C:\\a b\\c.yunus"))
         );
         assert_eq!(
-            project_from(&args(&["--project=c.lorecraft", "--mcp"])),
-            Some(PathBuf::from("c.lorecraft"))
+            project_from(&args(&["--project=c.yunus", "--mcp"])),
+            Some(PathBuf::from("c.yunus"))
         );
     }
 }

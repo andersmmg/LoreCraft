@@ -7,10 +7,10 @@
 import { formatRef, type LoreRef } from "./model";
 
 /** Drags of pages, scenes, assets and canvases from elsewhere in the app carry this. */
-export const REF_MIME = "application/x-lorecraft-ref";
+export const REF_MIME = "application/x-yunus-ref";
 
 /** The event a board listens for when something is dropped on it without a native drag. */
-export const REF_DROP_EVENT = "lorecraft-ref-drop";
+export const REF_DROP_EVENT = "yunus-ref-drop";
 
 export interface RefDropDetail {
   ref: LoreRef;

@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-/// Everything LoreCraft stores outside the user's project files.
+/// Everything Yunus stores outside the user's project files.
 #[derive(Debug, Clone)]
 pub struct Paths {
     pub root: PathBuf,
@@ -14,13 +14,13 @@ pub const PORTABLE_MARKER: &str = "portable";
 pub const PORTABLE_DATA: &str = "data";
 
 impl Paths {
-    /// Where the data goes, in this order: `LORECRAFT_DATA_DIR` (so tests stay isolated),
+    /// Where the data goes, in this order: `YUNUS_DATA_DIR` (so tests stay isolated),
     /// then a `data` folder beside the program when a `portable` file sits there, then the
     /// OS default. A portable data folder that cannot be written is an error, never a
     /// silent move to AppData.
     pub fn resolve(default_root: PathBuf) -> Result<Self, String> {
         Self::choose(
-            std::env::var_os("LORECRAFT_DATA_DIR").map(PathBuf::from),
+            std::env::var_os("YUNUS_DATA_DIR").map(PathBuf::from),
             exe_dir().as_deref(),
             default_root,
         )
@@ -96,9 +96,9 @@ fn check_writable(root: &Path) -> std::io::Result<()> {
 
 fn unwritable_message(root: &Path, error: &std::io::Error) -> String {
     format!(
-        "LoreCraft is set up to run portable, but it cannot write to its data folder:\n{}\n\n({error})\n\n\
-         Move the LoreCraft folder somewhere you can write to, such as Documents or a USB drive \
-         that is not locked. Or delete the file named \"portable\" beside lorecraft.exe to keep \
+        "Yunus is set up to run portable, but it cannot write to its data folder:\n{}\n\n({error})\n\n\
+         Move the Yunus folder somewhere you can write to, such as Documents or a USB drive \
+         that is not locked. Or delete the file named \"portable\" beside yunus.exe to keep \
          the data in your user profile instead.",
         root.display()
     )
@@ -106,13 +106,13 @@ fn unwritable_message(root: &Path, error: &std::io::Error) -> String {
 
 /// True when this process runs under the end-to-end test harness. The harness always gives
 /// the app a data folder of its own, so the test hooks (a plain-text key file among them)
-/// never apply to a writer's real data, even if `LORECRAFT_E2E` is left set by mistake.
+/// never apply to a writer's real data, even if `YUNUS_E2E` is left set by mistake.
 /// The portable test runs a throwaway unzipped copy without that override, and says so
 /// with a second variable.
 pub fn is_e2e() -> bool {
-    std::env::var_os("LORECRAFT_E2E").is_some()
-        && (std::env::var_os("LORECRAFT_DATA_DIR").is_some()
-            || std::env::var_os("LORECRAFT_E2E_PORTABLE").is_some())
+    std::env::var_os("YUNUS_E2E").is_some()
+        && (std::env::var_os("YUNUS_DATA_DIR").is_some()
+            || std::env::var_os("YUNUS_E2E_PORTABLE").is_some())
 }
 
 #[cfg(test)]

@@ -23,7 +23,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         read(
             "get_settings_overview",
-            "What you are allowed to do here: the writer's permission level for outside tools (read only, suggest, or make changes directly), whether local-only content is shared, and the project's language. Use it to tell the writer what to change in LoreCraft if they want you to do more. You cannot change these settings yourself.",
+            "What you are allowed to do here: the writer's permission level for outside tools (read only, suggest, or make changes directly), whether local-only content is shared, and the project's language. Use it to tell the writer what to change in Yunus if they want you to do more. You cannot change these settings yourself.",
             empty_schema(),
             settings_overview,
         ),
@@ -32,10 +32,10 @@ pub fn tools() -> Vec<Tool> {
 
 fn permission_words(permission: Option<&str>) -> &'static str {
     match permission {
-        Some(PERMISSION_READ) => "Read only. You can read the lore and the book, but not suggest or make changes. The writer can allow more in LoreCraft under Settings, AI tools (MCP), What outside tools can do.",
+        Some(PERMISSION_READ) => "Read only. You can read the lore and the book, but not suggest or make changes. The writer can allow more in Yunus under Settings, AI tools (MCP), What outside tools can do.",
         Some(PERMISSION_EDIT) => "Make changes directly. Your changes are made at once, through the same code as when the writer accepts a suggestion, and each one shows under Outside suggestions, Applied by outside AI, where the writer can undo it.",
-        Some(_) => "Suggest changes. Your changes wait under Outside suggestions until the writer accepts or rejects each one. The writer can let you make changes directly in LoreCraft under Settings, AI tools (MCP), What outside tools can do.",
-        None => "Unknown: LoreCraft is not open with this project, so you are reading the saved file and cannot change anything. Changes need LoreCraft to be open.",
+        Some(_) => "Suggest changes. Your changes wait under Outside suggestions until the writer accepts or rejects each one. The writer can let you make changes directly in Yunus under Settings, AI tools (MCP), What outside tools can do.",
+        None => "Unknown: Yunus is not open with this project, so you are reading the saved file and cannot change anything. Changes need Yunus to be open.",
     }
 }
 
@@ -59,7 +59,7 @@ Local-only content: {sharing}
 
 Project language: {language}
 
-No outside tool can change these settings, AI providers or keys, spending limits, or what is local only, delete the project, or write files outside it. Only the writer can, in LoreCraft.
+No outside tool can change these settings, AI providers or keys, spending limits, or what is local only, delete the project, or write files outside it. Only the writer can, in Yunus.
 ",
         project = if ctx.project_name.is_empty() { "this project" } else { &ctx.project_name },
         permission = permission_words(ctx.permission.as_deref()),

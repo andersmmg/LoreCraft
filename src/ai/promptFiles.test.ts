@@ -22,7 +22,7 @@ describe("prompt files", () => {
   it("writes a versioned file that reads back the same", () => {
     const text = promptFileText([{ ...prompt("Tighten"), description: "Shorter" }]);
     const parsed = JSON.parse(text);
-    expect(parsed.lorecraft_prompts).toBe(1);
+    expect(parsed.yunus_prompts).toBe(1);
     expect(Object.keys(parsed.prompts[0]).sort()).toEqual([
       "action",
       "description",
@@ -38,7 +38,7 @@ describe("prompt files", () => {
 
   it("leaves out only the prompts with a bad scope, action, name or text", () => {
     const file = JSON.stringify({
-      lorecraft_prompts: 1,
+      yunus_prompts: 1,
       prompts: [
         prompt("Good"),
         { ...prompt("Bad scope"), scope: "everything" },
@@ -66,9 +66,9 @@ describe("prompt files", () => {
     expect(() => readPromptFile('{"format":"lorebook","version":1,"pages":[]}')).toThrow(
       "not-prompts",
     );
-    expect(() => readPromptFile('{"lorecraft_prompts":2,"prompts":[]}')).toThrow("newer");
+    expect(() => readPromptFile('{"yunus_prompts":2,"prompts":[]}')).toThrow("newer");
     // A byte-order mark from a Windows editor is fine.
-    expect(readPromptFile('﻿{"lorecraft_prompts":1,"prompts":[]}').prompts).toEqual([]);
+    expect(readPromptFile('﻿{"yunus_prompts":1,"prompts":[]}').prompts).toEqual([]);
   });
 
   it("skips exact duplicates and renames name clashes", () => {

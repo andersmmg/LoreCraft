@@ -36,7 +36,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "add_idea",
-            "Leave a short idea in the writer's idea inbox, such as a plot possibility or a question to settle. It changes no page or scene, and the writer decides what to do with it. At the edit level the writer can undo it. Needs LoreCraft to be open with this project.",
+            "Leave a short idea in the writer's idea inbox, such as a plot possibility or a question to settle. It changes no page or scene, and the writer decides what to do with it. At the edit level the writer can undo it. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "text": { "type": "string", "description": "The idea, in a sentence or a short paragraph." },
             }, "required": ["text"] }),
@@ -44,7 +44,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "update_idea",
-            "Change the text of an idea in the inbox. Needs LoreCraft to be open with this project.",
+            "Change the text of an idea in the inbox. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "id": { "type": "string", "description": "The idea's id, from list_ideas." },
                 "text": { "type": "string", "description": "The idea's new text." },
@@ -54,7 +54,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "resolve_idea",
-            "Mark an idea in the inbox as done, or open it again. It changes nothing else. Needs LoreCraft to be open with this project.",
+            "Mark an idea in the inbox as done, or open it again. It changes nothing else. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "id": { "type": "string", "description": "The idea's id, from list_ideas." },
                 "status": { "type": "string", "enum": ["done", "open"], "description": "done (default) or open." },
@@ -64,7 +64,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         write(
             "idea_to_page",
-            "Turn an idea into a new wiki page, the way the Inbox does: the page starts with status idea and the idea's text, and the idea is marked done. Needs LoreCraft to be open with this project.",
+            "Turn an idea into a new wiki page, the way the Inbox does: the page starts with status idea and the idea's text, and the idea is marked done. Needs Yunus to be open with this project.",
             json!({ "type": "object", "properties": {
                 "id": { "type": "string", "description": "The idea's id, from list_ideas." },
                 "title": { "type": "string", "description": "The page title. Default: the idea's first line." },
@@ -231,7 +231,7 @@ fn update_idea(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
     Ok(Draft::new("updateIdea", title.clone(), payload)
         .target("idea", idea.id)
         .suggested(format!(
-            "Suggested a change to the idea \"{title}\" (suggestion {{id}}). Nothing has changed yet: the writer reviews it in LoreCraft under Outside suggestions."
+            "Suggested a change to the idea \"{title}\" (suggestion {{id}}). Nothing has changed yet: the writer reviews it in Yunus under Outside suggestions."
         ))
         .done("changed the idea's text."))
 }
@@ -252,7 +252,7 @@ fn resolve_idea(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
     Ok(Draft::new("resolveIdea", title.clone(), payload)
         .target("idea", idea.id)
         .suggested(format!(
-            "Suggested marking the idea \"{title}\" as {status} (suggestion {{id}}). Nothing has changed yet: the writer reviews it in LoreCraft under Outside suggestions."
+            "Suggested marking the idea \"{title}\" as {status} (suggestion {{id}}). Nothing has changed yet: the writer reviews it in Yunus under Outside suggestions."
         ))
         .done(done))
 }
@@ -300,7 +300,7 @@ fn idea_to_page(cx: &WriteCx, args: &Value) -> AppResult<Draft> {
     Ok(Draft::new("ideaToPage", title.clone(), payload)
         .target("idea", idea.id)
         .suggested(format!(
-            "Suggested turning an idea into the page \"{title}\" (suggestion {{id}}). Nothing has changed yet: the writer reviews it in LoreCraft under Outside suggestions."
+            "Suggested turning an idea into the page \"{title}\" (suggestion {{id}}). Nothing has changed yet: the writer reviews it in Yunus under Outside suggestions."
         ))
         .done(format!("created the page \"{title}\" from the idea, with status idea, and marked the idea as done.")))
 }

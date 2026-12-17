@@ -541,7 +541,7 @@ describe("validation names the item and the field", () => {
   });
 });
 
-describe("LoreCraft export read back", () => {
+describe("Yunus export read back", () => {
   it("JSON comes back with every document and field intact", () => {
     const source = fixtureSnapshot();
     const { payload, problems } = normalizeLorebookFile(
@@ -874,7 +874,7 @@ describe("Obsidian vaults", () => {
   });
 });
 
-describe("LoreCraft's own Markdown export read back", () => {
+describe("Yunus's own Markdown export read back", () => {
   const files = unzipSync(exportMarkdown(fixtureInput()));
   const list = Object.entries(files)
     .filter(([path]) => path.endsWith(".md"))
@@ -1198,7 +1198,7 @@ describe("Word documents", () => {
     expect(JSON.stringify(hostile.doc)).not.toContain("bad()");
   });
 
-  it("reads LoreCraft's own Word export back through mammoth", async () => {
+  it("reads Yunus's own Word export back through mammoth", async () => {
     const bytes = await exportDocx(fixtureInput({ scope: "book", bookId: "book-1" }));
     const docxHtml = await docxBytesToHtml(bytes.slice().buffer as ArrayBuffer);
     const { payload, problems } = normalizeDocxHtml(docxHtml, {

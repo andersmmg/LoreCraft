@@ -118,12 +118,12 @@ link, and taking its name out unlinks it.
 
 ## Saving and recovery
 
-A `.lorecraft` file is a SQLite database (`application_id` `0x4C4F5245`), but the
+A `.yunus` file is a SQLite database (`application_id` `0x4C4F5245`), but the
 app never edits the user's file directly.
 
 1. Opening copies the file to `<data>/sessions/<id>/working.db`, and clears a read-only
    mark the copy inherits. It also removes what an interrupted save left beside the file:
-   temporary files with LoreCraft's own names that no save holds open.
+   temporary files with Yunus's own names that no save holds open.
 2. All edits are committed to that working copy (WAL, `synchronous=FULL`). The UI
    debounces editor writes by 500 ms, so a force-close loses at most that window.
 3. `Ctrl+S` runs `VACUUM INTO` a temp file beside the target (`.lc-<8 hex>.saving`, short so
@@ -131,7 +131,7 @@ app never edits the user's file directly.
    it, fsyncs it, copies the old file to the backups folder, then atomically renames over
    the target. The rename retries for about 20 seconds with backoff, because OneDrive and
    antivirus hold files. A failed save leaves the old file untouched. If only the rename
-   failed, the checked copy stays beside the target as `<name> (copy <time>).lorecraft` and
+   failed, the checked copy stays beside the target as `<name> (copy <time>).yunus` and
    the error says where. A read-only target is refused before any work, with `READ_ONLY`.
 4. Each live session holds an exclusive lock on `session.lock`. At startup, a
    session whose lock can be taken is an orphan. If its `session.json` says dirty
@@ -156,21 +156,21 @@ app never edits the user's file directly.
    share the rolling limit and budget. Discarded copies are kept for 14 days within a budget
    of their own, so they never push out the others. When a save replaces a file whose
    `user_version` is older than the working copy's, the old file is kept as
-   `-before-upgrade-<LoreCraft version>`, even with backups turned off, and never pruned.
+   `-before-upgrade-<Yunus version>`, even with backups turned off, and never pruned.
 
 Settings (`<data>/settings.json`, with a `version`) are written the same way: a temp file,
 fsync, rename, keeping the version replaced as `settings.json.bak`. A file that cannot be read
 is never overwritten. It is kept as `settings.broken-<date>.json`, the backup is used, and the
 UI hears of it once from `settings.takeLoadReport` at startup.
 
-Set `LORECRAFT_DATA_DIR` to isolate all of this, which the E2E tests do.
+Set `YUNUS_DATA_DIR` to isolate all of this, which the E2E tests do.
 
 ### Opening a file
 
 `db::validate_project_file` reads the file before anything is copied, and gives each reason it
 cannot open its own code and message: in use by another program, such as antivirus or OneDrive
 (`FILE_LOCKED`), online only and not downloaded (`ONLINE_ONLY`), not readable (`NO_PERMISSION`),
-damaged (`CORRUPT`), not a project at all (`NOT_A_PROJECT`), or needing a newer LoreCraft
+damaged (`CORRUPT`), not a project at all (`NOT_A_PROJECT`), or needing a newer Yunus
 (`TOO_NEW`). Long paths work: SQLite gets the `\\?\` form of any path over 240 characters from
 `db::sqlite_path`, and `db::open_sqlite` uses the `win32-longpath` VFS. Give SQLite a path only
 through those two.
@@ -193,14 +193,14 @@ writer saves.
   type of the writer's own. Every version must open them with that content, and upgrading one
   must give exactly the schema of a new project (`db/tests.rs`). Never make a sample again: a
   release that changes the format adds its own by running the ignored test `make_sample_project`
-  with `LORECRAFT_MAKE_SAMPLE` set, and commits it with `git add -f`, because `*.lorecraft` is
+  with `YUNUS_MAKE_SAMPLE` set, and commits it with `git add -f`, because `*.yunus` is
   ignored.
 
-**Files from newer versions.** The `meta` table holds `min_reader_version`, the oldest LoreCraft
+**Files from newer versions.** The `meta` table holds `min_reader_version`, the oldest Yunus
 that can read the file, and `written_by_version`, the last one that wrote it. A file whose minimum
 is newer than the app is refused, with a message naming the version it needs. So is a file with a
 newer schema. Each version writes its own `db::MIN_READER_VERSION`, or the file's if that is
-higher, so a minimum never goes down. LoreCraft 0.1.0 writes 0.1.0.
+higher, so a minimum never goes down. Yunus 0.1.0 writes 0.1.0.
 
 A release must raise `MIN_READER_VERSION` to its own version when it stores something an older
 version would mangle by reading or saving it:
@@ -323,8 +323,8 @@ reading order does. `src/facts/` puts this on screen, and exports what other mod
 missing nodes, and keeps any other field, so a file from another app round-trips. Presets
 `"1"`–`"6"` map to `--canvas-color-N`, mixed from theme tokens in `src/styles/canvas.scss`.
 
-- **References.** A `file` node naming something in the project uses `lorecraft:page/<id>`,
-  `lorecraft:scene/<id>`, `lorecraft:asset/<id>` or `lorecraft:canvas/<id>`, with an optional
+- **References.** A `file` node naming something in the project uses `yunus:page/<id>`,
+  `yunus:scene/<id>`, `yunus:asset/<id>` or `yunus:canvas/<id>`, with an optional
   `#<heading>` to show one section. There is no foreign key: a purged page leaves a card that
   says so. Project JSON import maps these ids to the imported ones.
 - **Saving.** The board keeps the canvas as immutable data. Each change goes through
@@ -337,7 +337,7 @@ missing nodes, and keeps any other field, so a file from another app round-trips
   narrowed to a heading edits only that section: the blocks before and after it are taken
   once when editing starts and put back around the edit on each save, so renaming the
   heading itself works. Escape leaves editing. Text cards grow while typed into until the
-  writer resizes one, which sets `lorecraftFixedSize` on the node.
+  writer resizes one, which sets `yunusFixedSize` on the node.
 - **Clipboard.** Ctrl+C and Ctrl+X put the selected cards, what their groups hold, and the
   connections between them on the clipboard as a JSON Canvas fragment in `text/plain`.
   Pasting one (from this or another canvas, or another app) gives new ids, keeps the
@@ -345,7 +345,7 @@ missing nodes, and keeps any other field, so a file from another app round-trips
   view if they are not on screen.
 - **Dragging in.** Lists set `REF_MIME` with `refDragProps` (`src/canvas/refDrag.ts`). The
   binder reorders with its own pointer drag, so a scene let go over a board is handed over
-  with `dropRefAt`, which sends the board a `lorecraft-ref-drop` event.
+  with `dropRefAt`, which sends the board a `yunus-ref-drop` event.
 - **Drawing.** The world layer moves with one CSS transform; cards are placed with transforms
   and only those near the screen are drawn. `SpatialIndex` (buckets of 512 units) answers
   hit-tests and box selection. The e2e test measures panning and zooming with 500 cards.
@@ -809,7 +809,7 @@ At startup, recovery comes first. If a recovery offer is put off, the app stays 
 | Rust | `npm run test:rust` |
 | Real app, end to end | `npm run app:debug`, then `npm run e2e` |
 | Real app, Linux e2e | `npm run app:debug`, then `npm run e2e:linux` |
-| Real app, Linux benchmark | `npm run app:debug`, then `npm run e2e:bench`; prefix with `LORECRAFT_EXE=src-tauri/target/release/lorecraft` after `npx tauri build --no-bundle` to compare a release build |
+| Real app, Linux benchmark | `npm run app:debug`, then `npm run e2e:bench`; prefix with `YUNUS_EXE=src-tauri/target/release/yunus` after `npx tauri build --no-bundle` to compare a release build |
 
 `cargo test` embeds `dist/`, so run `npm run build` once in a fresh checkout first.
 

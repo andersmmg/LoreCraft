@@ -15,7 +15,7 @@ import { kindFor, type ApplyResult } from "./kinds";
 
 export type AcceptResult = { ok: true } | { ok: false; reason: string };
 
-const unknownKind = () => t("This kind of change needs a newer version of LoreCraft.");
+const unknownKind = () => t("This kind of change needs a newer version of Yunus.");
 
 /** Runs a kind's apply, turning anything thrown into a reason. Does not resolve the proposal. */
 export async function applyProposal(proposal: AnyProposal | Proposal): Promise<ApplyResult> {

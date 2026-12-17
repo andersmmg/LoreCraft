@@ -16,7 +16,7 @@ use serde_json::Value;
 use super::write::Draft;
 use crate::error::{AppError, AppResult};
 
-pub const REFUSED: &str = "Outside tools cannot change that. LoreCraft keeps permissions, AI providers and keys, spending limits and local-only settings for the writer alone, and never lets a tool delete the project or write outside it.";
+pub const REFUSED: &str = "Outside tools cannot change that. Yunus keeps permissions, AI providers and keys, spending limits and local-only settings for the writer alone, and never lets a tool delete the project or write outside it.";
 
 /// Keys that name a protected setting, in arguments or a draft's payload.
 const FORBIDDEN_KEYS: &[&str] = &[
