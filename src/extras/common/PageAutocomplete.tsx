@@ -32,6 +32,7 @@ interface Props {
   placeholder?: string;
   autoFocus?: boolean;
   excludeId?: string;
+  types?: readonly string[];
   /** Enter was pressed with no option highlighted. */
   onEnter?: (text: string) => void;
   onEscape?: () => void;
@@ -40,17 +41,31 @@ interface Props {
 /** A text box that offers page titles as you type. */
 export function PageAutocomplete(props: Props) {
   useLocale();
-  const { value, onChange, onPick, label, placeholder, autoFocus, excludeId, onEnter, onEscape } =
-    props;
+  const {
+    value,
+    onChange,
+    onPick,
+    label,
+    placeholder,
+    autoFocus,
+    excludeId,
+    types,
+    onEnter,
+    onEscape,
+  } = props;
   const entries = useTitles((s) => s.entries);
   const listId = useId();
   const input = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState(-1);
   const [box, setBox] = useState<{ left: number; top: number; width: number } | null>(null);
+  const allowed = useMemo(
+    () => (types ? entries.filter((entry) => types.includes(entry.pageType)) : entries),
+    [entries, types],
+  );
   const options = useMemo(
-    () => matchTitles(entries, value, excludeId),
-    [entries, value, excludeId],
+    () => matchTitles(allowed, value, excludeId),
+    [allowed, value, excludeId],
   );
   const showing = open && options.length > 0;
 

@@ -1,0 +1,301 @@
+@use "mixins" as *;
+
+.questionnaire-head {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.questionnaire-head .view-title {
+  flex: 1;
+}
+
+.questionnaire-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.questionnaire-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+
+.questionnaire-step {
+  font: inherit;
+  font-size: 0.8125rem;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+
+  &.is-done {
+    color: var(--text);
+  }
+
+  &.is-current {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+
+  &:focus-visible {
+    @include focus-ring(2px);
+  }
+}
+
+.questionnaire-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 16rem;
+  max-width: 48rem;
+}
+
+.questionnaire-step-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.questionnaire-step-title:focus {
+  outline: none;
+}
+
+.questionnaire-prompt {
+  font-size: 1rem;
+  margin: 0;
+}
+
+.questionnaire-textarea {
+  width: 100%;
+  min-height: 8rem;
+}
+
+.questionnaire-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.questionnaire-option {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+
+.questionnaire-own {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  align-items: flex-start;
+  margin-top: 0.25rem;
+}
+
+.questionnaire-own .field {
+  width: 100%;
+}
+
+.questionnaire-own-add {
+  width: 100%;
+}
+
+.questionnaire-own-row {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 24rem;
+}
+
+.questionnaire-own-row .input {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+.questionnaire-own-row .btn {
+  flex: none;
+}
+
+.questionnaire-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.5rem 0.75rem;
+  max-width: 36rem;
+}
+
+.questionnaire-pair .field {
+  margin-bottom: 0;
+}
+
+.questionnaire-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 32rem;
+}
+
+.questionnaire-list-add {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+
+.questionnaire-list-add .autocomplete {
+  flex: 1;
+  min-width: 0;
+}
+
+.questionnaire-list-add .btn {
+  flex: none;
+}
+
+.questionnaire-list-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.questionnaire-list-items li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.125rem 0.25rem 0.125rem 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+}
+
+.questionnaire-review {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  & h3 {
+    font-size: 0.9375rem;
+    margin: 0.25rem 0 0;
+  }
+
+  & .field {
+    margin-bottom: 0;
+  }
+
+  & .field-label {
+    margin-bottom: 0.125rem;
+  }
+}
+
+.questionnaire-review-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.questionnaire-meta {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.questionnaire-meta dt {
+  color: var(--text-muted);
+}
+
+.questionnaire-meta dd {
+  margin: 0;
+}
+
+.questionnaire-conflict {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  align-items: flex-start;
+  padding: 0.75rem;
+  border: 1px solid var(--warning);
+  border-radius: var(--radius-2xl);
+  background: var(--surface);
+
+  & p {
+    margin: 0;
+  }
+}
+
+.questionnaire-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.375rem 0.75rem;
+}
+
+.questionnaire-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.questionnaire-section {
+  width: 100%;
+}
+
+.questionnaire-ai {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  align-items: flex-start;
+}
+
+.questionnaire-ai p {
+  margin: 0;
+}
+
+.questionnaire-busy {
+  color: var(--text-muted);
+}
+
+.questionnaire-create {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.375rem;
+  margin-top: 1.25rem;
+}
+
+.questionnaire-create .questionnaire-actions {
+  margin-top: 0;
+}
+
+.questionnaire-warning {
+  margin: 0;
+  color: var(--warning);
+  font-size: 0.875rem;
+}
+
+.questionnaire-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.questionnaire-hint {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.questionnaire-spacer {
+  flex: 1;
+}

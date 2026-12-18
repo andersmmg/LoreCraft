@@ -19,6 +19,7 @@ import { registerProse } from "../prose";
 import { registerCanvas } from "../canvas";
 import { registerBrainstorm } from "../brainstorm";
 import { registerPlan } from "../plan";
+import { registerQuestionnaire } from "../questionnaire";
 
 /** Lets every feature module add its commands. Runs once at startup. */
 export function registerModules() {
@@ -45,4 +46,5 @@ export function registerModules() {
   registerCanvas();
   registerBrainstorm();
   registerPlan();
+  registerQuestionnaire();
 }

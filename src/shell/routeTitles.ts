@@ -39,6 +39,7 @@ const PLAIN_TITLES: Record<string, () => string> = {
   proposals: () => t("Outside suggestions"),
   brainstorm: () => t("Brainstorm"),
   plan: () => t("Plan a story"),
+  questionnaire: () => t("Character questionnaire"),
 };
 
 /** The Write area knows one book at a time, and a tab can be on another one by now. */

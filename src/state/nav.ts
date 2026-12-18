@@ -66,7 +66,9 @@ export type Route =
   | { view: "manageProject" }
   | { view: "media" }
   /** Plan a story, the step-by-step wizard. */
-  | { view: "plan"; bookId?: string };
+  | { view: "plan"; bookId?: string }
+  /** Character questionnaire, the step-by-step Character page builder. */
+  | { view: "questionnaire" };
 
 /**
  * Everything `useNav` offers. `route`, `back` and `forward` describe the front tab of one
@@ -227,6 +229,8 @@ export function areaOf(route: Route): Area {
     case "stats":
     case "plan":
       return "write";
+    case "questionnaire":
+      return "wiki";
     case "consistency":
       return "consistency";
     case "timeline":

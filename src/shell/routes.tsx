@@ -13,6 +13,7 @@ import { ManageProjectView, SettingsView } from "../settings";
 import { StylesView } from "../writingStyles";
 import { MediaLibraryView } from "../media/library";
 import { PlanView } from "../plan";
+import { QuestionnaireView } from "../questionnaire";
 
 /** Maps a route to its screen. Keys reset a screen's state when its subject changes. */
 export function RouteView({ route }: { route: Route }) {
@@ -87,5 +88,7 @@ export function RouteView({ route }: { route: Route }) {
       return <MediaLibraryView />;
     case "plan":
       return <PlanView bookId={route.bookId} />;
+    case "questionnaire":
+      return <QuestionnaireView />;
   }
 }
