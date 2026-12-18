@@ -13,6 +13,7 @@ import { listen } from "@tauri-apps/api/event";
 
 import { t, subscribeLocale } from "../lib/i18n";
 import { registerCommands } from "../shell/commands";
+import { sidebarLinkProps } from "../shell/navLink";
 import { useLocale } from "../state/language";
 import { useNav } from "../state/nav";
 import { useProject } from "../state/project";
@@ -44,13 +45,12 @@ export function GraphView({ pageId }: { pageId?: string }) {
 export function AtlasSidebar() {
   useLocale();
   const route = useNav((s) => s.route);
-  const go = useNav((s) => s.go);
   const link = (view: "timeline" | "graph" | "familyTree" | "maps", label: string) => (
     <button
       type="button"
       className={`nav-link${route.view === view ? " is-active" : ""}`}
       aria-current={route.view === view ? "page" : undefined}
-      onClick={() => go({ view })}
+      {...sidebarLinkProps({ view })}
     >
       {label}
     </button>

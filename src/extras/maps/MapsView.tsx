@@ -7,6 +7,7 @@ import { t } from "../../lib/i18n";
 import { errorMessage } from "../../lib/rpc";
 import { relativeTime } from "../../lib/text";
 import { confirm, promptText } from "../../shell/dialogs";
+import { sidebarLinkProps } from "../../shell/navLink";
 import { toast } from "../../shell/toasts";
 import { useDataVersion, useLoad } from "../../state/events";
 import { useLocale } from "../../state/language";
@@ -322,7 +323,6 @@ export function MapsView({ mapId }: { mapId?: string }) {
 /** The sidebar's list of maps. */
 export function MapLinks({ activeId }: { activeId?: string }) {
   const version = useDataVersion("extras");
-  const go = useNav((s) => s.go);
   const { data: maps } = useLoad(() => extras.mapList(), [version]);
   if (!maps || maps.length === 0) return null;
   return (
@@ -334,7 +334,7 @@ export function MapLinks({ activeId }: { activeId?: string }) {
           className={`nav-link atlas-map-link${map.id === activeId ? " is-active" : ""}`}
           aria-current={map.id === activeId ? "page" : undefined}
           title={map.title}
-          onClick={() => go({ view: "maps", mapId: map.id })}
+          {...sidebarLinkProps({ view: "maps", mapId: map.id })}
         >
           {map.title}
         </button>

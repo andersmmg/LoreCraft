@@ -79,6 +79,7 @@ import type { Book, NodeKind, NodeStatus } from "../lib/types";
 import { useLocale } from "../state/language";
 import { useNav } from "../state/nav";
 import { useSettings } from "../state/settings";
+import { sidebarLinkProps } from "../shell/navLink";
 
 function renameLabel(kind: NodeKind): string {
   if (kind === "part") return t("Rename part");
@@ -1066,22 +1067,27 @@ function GoalProgress() {
 
 function BinderLinks() {
   useLocale();
-  const go = useNav((s) => s.go);
   const bookId = useWrite((s) => s.bookId);
   const route = useNav((s) => s.route);
   const onStats = route.view === "stats";
   const onSettings = route.view === "settings";
   const onTrash = route.view === "write" && route.mode === "trash";
+  const trashRoute = {
+    view: "write" as const,
+    bookId: bookId ?? undefined,
+    nodeId: routeState().nodeId ?? undefined,
+    mode: "trash" as const,
+  };
   return (
     <nav className="binder-links" aria-label={t("Book")}>
       <button
         type="button"
         className={`nav-link${onStats ? " is-active" : ""}`}
-        onClick={() => go({ view: "stats", bookId: bookId ?? undefined })}
+        {...sidebarLinkProps({ view: "stats", bookId: bookId ?? undefined })}
       >
         {t("Writing stats")}
       </button>
-      <button type="button" className="nav-link" onClick={() => go({ view: "notes" })}>
+      <button type="button" className="nav-link" {...sidebarLinkProps({ view: "notes" })}>
         {t("Comments and to-dos")}
       </button>
       <button
@@ -1095,16 +1101,16 @@ function BinderLinks() {
       <button
         type="button"
         className={`nav-link${onSettings ? " is-active" : ""}`}
-        onClick={() => go({ view: "settings" })}
+        {...sidebarLinkProps({ view: "settings" })}
       >
         {t("App settings")}
       </button>
       <button
         type="button"
         className={`nav-link${onTrash ? " is-active" : ""}`}
-        onClick={() => {
+        {...sidebarLinkProps(trashRoute, () => {
           goToMode("trash", routeState().nodeId);
-        }}
+        })}
       >
         {t("Trash")}
       </button>

@@ -7,6 +7,7 @@ import { openNewPageDialog } from "./NewPageDialog";
 import { openPageTypes } from "./PageTypesDialog";
 import { openEraSettings } from "../extras/timeline/EraSettings";
 import { closeProject } from "../shell/fileActions";
+import { sidebarLinkProps } from "../shell/navLink";
 import { usePageTypes } from "./pageTypes";
 import { isBuiltInType, typeLabel, typePlural } from "./templates";
 import { useOpenIdeaCount } from "../inbox/api";
@@ -26,14 +27,13 @@ function NavLink(props: {
   dragRef?: LoreRef;
 }) {
   const current = useNav((s) => s.route);
-  const go = useNav((s) => s.go);
   const active = props.active ?? JSON.stringify(current) === JSON.stringify(props.route);
   return (
     <button
       type="button"
       className={`nav-link${active ? " is-active" : ""}`}
       aria-current={active ? "page" : undefined}
-      onClick={() => go(props.route)}
+      {...sidebarLinkProps(props.route)}
       {...refDragProps(
         props.dragRef ??
           (props.route.view === "page" ? { kind: "page", id: props.route.id } : null),

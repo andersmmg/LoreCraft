@@ -12,6 +12,7 @@ import * as api from "../lib/api";
 import { subscribeLocale, t } from "../lib/i18n";
 import { errorMessage } from "../lib/rpc";
 import { registerCommands } from "../shell/commands";
+import { sidebarLinkProps } from "../shell/navLink";
 import { confirm, promptText } from "../shell/dialogs";
 import { toast } from "../shell/toasts";
 import { useNav } from "../state/nav";
@@ -95,7 +96,6 @@ async function trashCurrent() {
 /** The Canvases list for the Atlas sidebar, with the trash folded away. */
 export function CanvasLinks({ activeId }: { activeId?: string }) {
   const list = useCanvasList(true);
-  const go = useNav((s) => s.go);
   const live = list.filter((c) => !c.deletedAt);
   const trashed = list.filter((c) => c.deletedAt);
   return (
@@ -118,7 +118,7 @@ export function CanvasLinks({ activeId }: { activeId?: string }) {
           type="button"
           className={`nav-link nav-sublink${activeId === c.id ? " is-active" : ""}`}
           aria-current={activeId === c.id ? "page" : undefined}
-          onClick={() => go({ view: "canvas", id: c.id })}
+          {...sidebarLinkProps({ view: "canvas", id: c.id })}
           {...refDragProps({ kind: "canvas", id: c.id })}
         >
           {c.title}
