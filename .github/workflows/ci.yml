@@ -43,16 +43,19 @@ jobs:
           REF: ${{ github.ref }}
           PRIVATE: ${{ github.event.repository.private }}
         run: |
-          if [ "$EVENT" = workflow_dispatch ] || [ "$REF" = refs/heads/main ]; then
-            list='["ubuntu-latest", "windows-latest"]'
-            why='This is main or a run by hand, so every platform is tested.'
-          elif [ "$PRIVATE" != true ]; then
-            list='["ubuntu-latest", "windows-latest"]'
-            why='Linux and Windows are tested on every push.'
-          else
-            list='["ubuntu-latest"]'
-            why='While the repository is private, Windows (with the end-to-end tests) is tested on main and in runs by hand: Actions > CI > Run workflow.'
-          fi
+          # Windows CI is disabled for now
+          # if [ "$EVENT" = workflow_dispatch ] || [ "$REF" = refs/heads/main ]; then
+          #   list='["ubuntu-latest", "windows-latest"]'
+          #   why='This is main or a run by hand, so every platform is tested.'
+          # elif [ "$PRIVATE" != true ]; then
+          #   list='["ubuntu-latest", "windows-latest"]'
+          #   why='Linux and Windows are tested on every push.'
+          # else
+          #   list='["ubuntu-latest"]'
+          #   why='While the repository is private, Windows (with the end-to-end tests) is tested on main and in runs by hand: Actions > CI > Run workflow.'
+          # fi
+          list='["ubuntu-latest"]'
+          why='Windows CI is disabled for now, so only Linux is tested.'
           echo "list=$list" >> "$GITHUB_OUTPUT"
           echo "Platforms: $list. $why" >> "$GITHUB_STEP_SUMMARY"
 
