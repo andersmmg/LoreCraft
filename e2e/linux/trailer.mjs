@@ -273,7 +273,8 @@ try {
 
   // 6. Consistency checks find the planted mistakes.
   newScene();
-  await area("Consistency");
+  await page.clickXPath(`//*[@role='menuitem' and normalize-space(.)='Tools']`);
+  await page.clickXPath(`//*[@role='menuitem' and normalize-space(.)='Consistency checks']`);
   await page.waitForHeading("Consistency", 30_000);
   await caption("Catch contradictions");
   const run =

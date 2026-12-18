@@ -277,7 +277,8 @@ async function buildRuleFixture(page) {
 }
 
 async function openConsistency(page) {
-  await page.getByRole("button", { name: "Consistency", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Tools", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Consistency checks" }).click();
   await page.getByRole("heading", { name: "Consistency", level: 1 }).waitFor();
 }
 
@@ -319,7 +320,7 @@ describe("rule checks in the real app", () => {
     app = await launch(workspace);
     const { page } = app;
     await createProject(page, "Clean World");
-    await page.getByRole("button", { name: "Consistency", exact: true }).click();
+    await openConsistency(page);
     await page.getByTestId("findings-empty").getByText("No problems found").waitFor();
     assert.deepEqual(await findingsOf(page), []);
     assert.match(await page.getByTestId("save-state").innerText(), /All changes saved/);

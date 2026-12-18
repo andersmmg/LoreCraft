@@ -315,7 +315,8 @@ try {
 
   // 6. Consistency checks find the planted mistakes.
   newScene();
-  await area("Consistency");
+  await page.getByRole("menuitem", { name: "Tools", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Consistency checks" }).click();
   await page.getByRole("heading", { name: "Consistency", level: 1 }).waitFor();
   await caption("Catch contradictions");
   const run = page.getByRole("button", { name: "Run rule checks" });

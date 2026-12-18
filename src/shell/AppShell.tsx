@@ -21,11 +21,11 @@ import { UNWRITTEN_STATUS } from "../editor/saving";
 import { t } from "../lib/i18n";
 import { useLocale } from "../state/language";
 
-const TABS: { area: Area; label: () => string; route: Route }[] = [
-  { area: "wiki", label: () => t("Wiki"), route: { view: "home" } },
-  { area: "write", label: () => t("Write"), route: { view: "write" } },
-  { area: "consistency", label: () => t("Consistency"), route: { view: "consistency" } },
-  { area: "atlas", label: () => t("Atlas"), route: { view: "timeline" } },
+const TABS: { id: string; area?: Area; label: () => string; route: Route }[] = [
+  { id: "wiki", area: "wiki", label: () => t("Wiki"), route: { view: "home" } },
+  { id: "write", area: "write", label: () => t("Write"), route: { view: "write" } },
+  { id: "atlas", area: "atlas", label: () => t("Atlas"), route: { view: "timeline" } },
+  { id: "settings", label: () => t("Settings"), route: { view: "settings" } },
 ];
 
 function TopSearch() {
@@ -269,17 +269,20 @@ export function AppShell() {
           <MenuBar />
           <NavButtons />
           <nav className="area-tabs" aria-label={t("Sections")}>
-            {TABS.map((tab) => (
-              <button
-                key={tab.area}
-                type="button"
-                className={`area-tab${area === tab.area ? " is-active" : ""}`}
-                aria-current={area === tab.area ? "page" : undefined}
-                onClick={() => go(tab.route)}
-              >
-                {tab.label()}
-              </button>
-            ))}
+            {TABS.map((tab) => {
+              const active = tab.area ? area === tab.area : route.view === tab.route.view;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  className={`area-tab${active ? " is-active" : ""}`}
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => go(tab.route)}
+                >
+                  {tab.label()}
+                </button>
+              );
+            })}
           </nav>
           <span className="topbar-spacer" />
           <TopSearch />
