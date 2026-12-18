@@ -13,7 +13,6 @@ import { openBackups } from "../shell/BackupsDialog";
 import { SupportSettings } from "../support";
 import { LanguageSettings } from "./LanguageSettings";
 import { HistoryRetention } from "./HistoryRetention";
-import { AutocompleteSettings } from "./AutocompleteSettings";
 import { RangeRow } from "./RangeRow";
 import { AppearanceSettings } from "./AppearanceSettings";
 
@@ -98,7 +97,6 @@ export function WritingSettings() {
           />
         </label>
       </fieldset>
-      <AutocompleteSettings />
     </section>
   );
 }

@@ -1,21 +1,6 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-const autocomplete = vi.hoisted(() => ({
-  status: vi.fn(async () => ({
-    present: true,
-    downloading: false,
-    downloaded: 229_000_000,
-    downloadTotal: 229_000_000,
-    failed: null,
-  })),
-  download: vi.fn(),
-  cancelDownload: vi.fn(),
-  removeModel: vi.fn(),
-}));
-
-vi.mock("../editor/autocomplete/api", () => ({ autocompleteApi: autocomplete }));
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { DEFAULT_SETTINGS } from "../lib/settings";
 import { useSettings } from "../state/settings";
@@ -43,11 +28,12 @@ describe("WritingSettings", () => {
     host.remove();
   });
 
-  it("keeps only While you write and Next-word suggestions", () => {
+  it("keeps only While you write after Next-word suggestions moved to AI", () => {
     const legends = [...host.querySelectorAll("legend")].map((legend) => legend.textContent);
-    expect(legends).toEqual(["While you write", "Next-word suggestions"]);
+    expect(legends).toEqual(["While you write"]);
     expect(host.textContent).toContain("Hemingway mode");
-    expect(host.textContent).toContain("Suggest the next words while I write");
+    expect(host.textContent).not.toContain("Next-word suggestions");
+    expect(host.textContent).not.toContain("Suggest the next words while I write");
     for (const moved of [
       "The manuscript page",
       "Writing font",

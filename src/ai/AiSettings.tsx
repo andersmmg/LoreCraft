@@ -11,6 +11,7 @@ import { toast } from "../shell/toasts";
 import { useLocale } from "../state/language";
 import { useSettings } from "../state/settings";
 import { MeaningSettings } from "../meaning/MeaningSettings";
+import { AutocompleteSettings } from "../settings/AutocompleteSettings";
 import * as api from "./api";
 import { LocalServerFinder } from "./companions/LocalServerFinder";
 import { contextBudget } from "./context";
@@ -592,6 +593,7 @@ export function AiSettings() {
     return (
       <section className="ai-settings" data-testid="ai-settings">
         {toggle}
+        <AutocompleteSettings />
         <MeaningSettings />
       </section>
     );
@@ -732,6 +734,7 @@ export function AiSettings() {
         ))}
       </div>
 
+      <AutocompleteSettings />
       <MeaningSettings />
     </section>
   );
