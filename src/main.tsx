@@ -25,6 +25,7 @@ import "@fontsource/atkinson-hyperlegible/700.css";
 
 import "./styles/themes.scss";
 import "./styles/base.scss";
+import "./styles/accent.scss";
 import "./styles/prose.scss";
 import { App } from "./App";
 import { ErrorBoundary } from "./shell/ErrorBoundary";

@@ -1,0 +1,70 @@
+name = "Typewriter"
+description = "Stark contrast and monospaced type"
+
+[fonts]
+ui = '"Courier Prime", "Courier New", monospace'
+heading = '"Courier Prime", "Courier New", monospace'
+body = '"Courier Prime", "Courier New", monospace'
+prose = '"Courier Prime", "Courier New", monospace'
+
+[dark]
+accent = "#f0f0ea"
+surface = "#1a1a1a"
+
+[dark.tokens]
+bg = "#0e0e0e"
+bg-sunken = "#070707"
+surface-2 = "#252525"
+surface-3 = "#313131"
+border = "#3a3a3a"
+border-strong = "#5c5c5c"
+text = "#f0f0ea"
+text-muted = "#b5b5ae"
+text-faint = "#8d8d87"
+link = "#f0f0ea"
+link-hover = "#ffffff"
+link-red = "#ff8a7a"
+accent-hover = "#ffffff"
+accent-text = "#0e0e0e"
+danger = "#ff8a7a"
+success = "#9fd8a4"
+warning = "#e8cf85"
+ins-bg = "#1f3a22"
+ins-text = "#a7e3ac"
+del-bg = "#4a1f1b"
+del-text = "#ffb0a5"
+selection = "#4a4a4a"
+shadow = "0 8px 28px rgb(0 0 0 / 70%)"
+infobox-bg = "#1a1a1a"
+color-scheme = "dark"
+
+[light]
+accent = "#161616"
+surface = "#f4f3ec"
+
+[light.tokens]
+bg = "#fbfaf5"
+bg-sunken = "#f0efe8"
+surface-2 = "#e9e8e0"
+surface-3 = "#dcdbd2"
+border = "#c4c3ba"
+border-strong = "#8e8d85"
+text = "#161616"
+text-muted = "#4a4a46"
+text-faint = "#686863"
+link = "#161616"
+link-hover = "#000000"
+link-red = "#b02a1a"
+accent-hover = "#000000"
+accent-text = "#fbfaf5"
+danger = "#b02a1a"
+success = "#24692b"
+warning = "#806000"
+ins-bg = "#d5ecd4"
+ins-text = "#1d5624"
+del-bg = "#f6d8d3"
+del-text = "#8a1f12"
+selection = "#d4d3ca"
+shadow = "0 8px 28px rgb(0 0 0 / 18%)"
+infobox-bg = "#f4f3ec"
+color-scheme = "light"

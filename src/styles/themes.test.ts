@@ -3,122 +3,34 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { THEMES, type ThemeId, type ThemeMode } from "../lib/settings";
+import {
+  applySurfaceOverride,
+  builtinThemes,
+  DEFAULT_THEME_ROUNDING,
+  parseCustomTheme,
+  THEME_TOKENS,
+  type ThemeMode,
+  type ThemeTokens,
+} from "../lib/themes";
+import {
+  channels,
+  contrast,
+  difference,
+  highContrastBorderFailures,
+  over,
+  themeContrastFailures,
+} from "../lib/themeContrast";
 
-/** Read as text, because CSS imports are empty under Vitest. */
 const source = readFileSync(resolve(process.cwd(), "src/styles/themes.scss"), "utf8");
-const css = source.replace(/\/\*[\s\S]*?\*\//g, "");
+const accentSource = readFileSync(resolve(process.cwd(), "src/styles/accent.scss"), "utf8");
 
-function tokensOf(theme: string, mode: string): Record<string, string> {
-  const block = new RegExp(
-    `:root\\[data-theme=["']${theme}["']\\]\\[data-mode=["']${mode}["']\\]\\s*\\{([^}]*)\\}`,
-  ).exec(css);
-  if (!block) throw new Error(`themes.scss has no block for ${theme} in ${mode}`);
-  const tokens: Record<string, string> = {};
-  for (const [, name, value] of block[1]!.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g))
-    tokens[name!] = value!.trim();
-  return tokens;
+function tokensOf(theme: string, mode: ThemeMode): ThemeTokens {
+  const found = builtinThemes.find((entry) => entry.id === theme);
+  if (!found) throw new Error(`No built-in theme ${theme}`);
+  return found.tokens[mode];
 }
 
-function channels(hex: string): [number, number, number] {
-  const match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex);
-  if (!match) throw new Error(`Not a hex color: ${hex}`);
-  const digits = match[1]!.length === 3 ? [...match[1]!].map((d) => d + d).join("") : match[1];
-  return [0, 2, 4].map((i) => parseInt(digits!.slice(i, i + 2), 16)) as [number, number, number];
-}
-
-/** WCAG relative luminance. */
-function luminance(hex: string): number {
-  const [r, g, b] = channels(hex).map((c) => {
-    const v = c / 255;
-    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-}
-
-function contrast(a: string, b: string): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi! + 0.05) / (lo! + 0.05);
-}
-
-/** What `color-mix(in srgb, color share, transparent)` looks like over a background. */
-function over(color: string, share: number, background: string): string {
-  const [a, b] = [channels(color), channels(background)];
-  return (
-    "#" +
-    a
-      .map((c, i) =>
-        Math.round(c * share + b[i]! * (1 - share))
-          .toString(16)
-          .padStart(2, "0"),
-      )
-      .join("")
-  );
-}
-
-/** How far apart two colors look, as CIE76 delta E. About 2 is just noticeable. */
-function difference(a: string, b: string): number {
-  const lab = (hex: string) => {
-    const [r, g, b] = channels(hex).map((c) => {
-      const v = c / 255;
-      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-    });
-    const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
-    const [x, y, z] = [
-      f((r! * 0.4124 + g! * 0.3576 + b! * 0.1805) / 0.95047),
-      f(r! * 0.2126 + g! * 0.7152 + b! * 0.0722),
-      f((r! * 0.0193 + g! * 0.1192 + b! * 0.9505) / 1.08883),
-    ];
-    return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
-  };
-  const [p, q] = [lab(a), lab(b)];
-  return Math.hypot(p[0]! - q[0]!, p[1]! - q[1]!, p[2]! - q[2]!);
-}
-
-/** Each kind of text, and every surface the app's own CSS shows it on. */
-const TEXT_ON: Record<string, string[]> = {
-  "--text": [
-    "--bg",
-    "--bg-sunken",
-    "--surface",
-    "--surface-2",
-    "--surface-3",
-    "--infobox-bg",
-    "--selection",
-  ],
-  "--text-muted": [
-    "--bg",
-    "--bg-sunken",
-    "--surface",
-    "--surface-2",
-    "--surface-3",
-    "--infobox-bg",
-  ],
-  "--text-faint": ["--bg", "--bg-sunken", "--surface", "--surface-2", "--infobox-bg"],
-  "--link": ["--bg", "--bg-sunken", "--surface", "--surface-2", "--infobox-bg"],
-  "--link-hover": ["--bg", "--bg-sunken", "--surface", "--surface-2", "--infobox-bg"],
-  "--link-red": ["--bg", "--bg-sunken", "--surface", "--infobox-bg"],
-  "--danger": ["--bg", "--surface", "--surface-2", "--del-bg"],
-  "--success": ["--bg", "--surface", "--surface-2"],
-  "--warning": ["--bg", "--surface", "--surface-2"],
-  "--ins-text": ["--ins-bg"],
-  "--del-text": ["--del-bg"],
-  "--accent-text": ["--accent", "--accent-hover"],
-};
-
-function failures(theme: ThemeId, mode: ThemeMode, minimum: number): string[] {
-  const tokens = tokensOf(theme, mode);
-  const out: string[] = [];
-  for (const [text, surfaces] of Object.entries(TEXT_ON)) {
-    for (const surface of surfaces) {
-      const ratio = contrast(tokens[text]!, tokens[surface]!);
-      if (ratio < minimum) out.push(`${text} on ${surface}: ${ratio.toFixed(2)}`);
-    }
-  }
-  return out;
-}
-
-const VARIANTS = THEMES.flatMap((theme) =>
+const VARIANTS = builtinThemes.flatMap((theme) =>
   (["dark", "light"] as const).map((mode) => ({ theme: theme.id, mode })),
 );
 
@@ -131,24 +43,45 @@ describe("themes", () => {
   });
 
   it.each(VARIANTS)("$theme in $mode defines the same tokens as every other", ({ theme, mode }) => {
-    expect(Object.keys(tokensOf(theme, mode)).sort()).toEqual(
-      Object.keys(tokensOf("encyclopedia", "dark")).sort(),
-    );
+    expect(Object.keys(tokensOf(theme, mode)).sort()).toEqual([...THEME_TOKENS].sort());
+  });
+
+  it("uses the default corner rounding for every built-in theme", () => {
+    for (const theme of builtinThemes) expect(theme.rounding).toBe(DEFAULT_THEME_ROUNDING);
+  });
+
+  it("defines shared corner radius tokens that follow the rounding scale", () => {
+    expect(source).toMatch(/--radius-scale:\s*1;/);
+    const radii: Record<string, string> = {
+      "--radius-2xs": "0.0625rem",
+      "--radius-xs": "0.09375rem",
+      "--radius-sm": "0.125rem",
+      "--radius-md": "0.1875rem",
+      "--radius-lg": "0.25rem",
+      "--radius-xl": "0.3125rem",
+      "--radius-2xl": "0.375rem",
+      "--radius-3xl": "0.5rem",
+      "--radius-4xl": "0.625rem",
+      "--radius-5xl": "0.75rem",
+    };
+    for (const [name, value] of Object.entries(radii)) {
+      expect(source).toContain(`${name}: calc(${value} * var(--radius-scale));`);
+    }
   });
 
   it.each(VARIANTS)("$theme in $mode keeps text at 4.5:1 or better", ({ theme, mode }) => {
-    expect(failures(theme, mode, 4.5)).toEqual([]);
+    expect(themeContrastFailures(tokensOf(theme, mode), 4.5)).toEqual([]);
   });
 
   it.each(VARIANTS)("$theme in $mode has a focus ring that can be seen", ({ theme, mode }) => {
     const tokens = tokensOf(theme, mode);
     for (const surface of ["--bg", "--bg-sunken", "--surface", "--surface-2"]) {
-      expect(contrast(tokens["--accent"]!, tokens[surface]!)).toBeGreaterThanOrEqual(3);
+      expect(
+        contrast(tokens["--accent"]!, tokens[surface as keyof ThemeTokens]!),
+      ).toBeGreaterThanOrEqual(3);
     }
   });
 
-  // find.css and notes.css: the current match is --bg on --warning, and other matches and
-  // comments mix --warning into the page.
   it.each(VARIANTS)(
     "$theme in $mode keeps search matches and comment highlights readable",
     ({ theme, mode }) => {
@@ -171,21 +104,15 @@ describe("themes", () => {
   );
 
   it.each(["dark", "light"] as const)("high contrast in %s keeps text at 7:1 or better", (mode) => {
-    expect(failures("contrast", mode, 7)).toEqual([]);
+    expect(themeContrastFailures(tokensOf("contrast", mode), 7)).toEqual([]);
   });
 
   it.each(["dark", "light"] as const)("high contrast in %s has borders that stand out", (mode) => {
-    const tokens = tokensOf("contrast", mode);
-    for (const surface of ["--bg", "--surface", "--surface-2"]) {
-      expect(contrast(tokens["--border"]!, tokens[surface]!)).toBeGreaterThanOrEqual(3);
-      expect(contrast(tokens["--border-strong"]!, tokens[surface]!)).toBeGreaterThanOrEqual(7);
-      expect(contrast(tokens["--accent"]!, tokens[surface]!)).toBeGreaterThanOrEqual(3);
-    }
+    expect(highContrastBorderFailures(tokensOf("contrast", mode))).toEqual([]);
   });
 });
 
 describe("lorekeeper", () => {
-  /** Its accent is a warm terracotta, close to the reds and yellows that mean something else. */
   it.each(["dark", "light"] as const)(
     "in %s keeps the accent, states and highlights apart",
     (mode) => {
@@ -202,7 +129,6 @@ describe("lorekeeper", () => {
         insertion: tokens["--ins-bg"]!,
         deletion: tokens["--del-bg"]!,
       };
-      // A missing page and danger share one red, as in every theme.
       const groups = [
         ["accent", "danger", "warning", "success"],
         ["accent", "missing page"],
@@ -226,5 +152,209 @@ describe("lorekeeper", () => {
     expect(source).toMatch(
       /:root\[data-theme=["']lorekeeper["']\] \.wiki-link-red \{[^}]*text-decoration-style: dashed/,
     );
+  });
+});
+
+describe("custom themes", () => {
+  const minimal = `
+name = "Test theme"
+description = "A test theme"
+
+[dark]
+accent = "#3366cc"
+surface = "#1a1f25"
+`;
+
+  it("derives the missing mode and keeps both modes readable", () => {
+    const entry = parseCustomTheme("test.toml", minimal);
+    expect(entry?.valid).toBe(true);
+    if (!entry || !entry.valid) return;
+    expect(entry.id).toBe("custom:test");
+    expect(entry.rounding).toBe(DEFAULT_THEME_ROUNDING);
+    expect(entry.tokens.dark["--accent"]).toBe("#3366cc");
+    expect(entry.tokens.light["--accent"]).toMatch(/^#[0-9a-f]{6}$/);
+    expect(themeContrastFailures(entry.tokens.dark, 4.5)).toEqual([]);
+    expect(themeContrastFailures(entry.tokens.light, 4.5)).toEqual([]);
+  });
+
+  it("reads corner rounding from a custom theme and rejects bad values", () => {
+    const rounded = (value: string) =>
+      parseCustomTheme(
+        "rounded.toml",
+        `name = "Rounded"\ndescription = "Rounded theme"\nrounding = ${value}\n[dark]\naccent = "#3366cc"\nsurface = "#1a1f25"\n`,
+      );
+    for (const [value, expected] of [
+      ["0", 0],
+      ["1.5", 1.5],
+      ["2", 2],
+    ] as const) {
+      const entry = rounded(value);
+      expect(entry?.valid).toBe(true);
+      if (entry && entry.valid) expect(entry.rounding).toBe(expected);
+    }
+    for (const value of ["-0.1", "2.1", '"1"']) {
+      const entry = rounded(value);
+      expect(entry?.valid).toBe(false);
+      if (entry && !entry.valid) expect(entry.reason).toBe("Invalid rounding");
+    }
+  });
+
+  it("ignores files without a name and description", () => {
+    expect(parseCustomTheme("empty.toml", "dark = { accent = '#3366cc' }")).toBeNull();
+    expect(parseCustomTheme("bad.toml", "not toml [")).toBeNull();
+  });
+
+  it("disables a file with invalid or missing colors and gives a reason", () => {
+    const bad = parseCustomTheme(
+      "bad.toml",
+      'name = "Bad"\ndescription = "Bad colors"\n[dark]\naccent = "red"\n',
+    );
+    expect(bad?.valid).toBe(false);
+    if (bad && !bad.valid) expect(bad.reason).toBe("Invalid color: accent");
+
+    const missing = parseCustomTheme(
+      "missing.toml",
+      'name = "Missing"\ndescription = "No colors"\n[dark]\n',
+    );
+    expect(missing?.valid).toBe(false);
+    if (missing && !missing.valid) expect(missing.reason).toBe("Missing colors");
+  });
+
+  it("disables a theme whose explicit token fails contrast", () => {
+    const low = parseCustomTheme(
+      "low.toml",
+      `name = "Low"
+description = "Low contrast"
+[dark]
+accent = "#3366cc"
+surface = "#1a1f25"
+[dark.tokens]
+text = "#111111"
+`,
+    );
+    expect(low?.valid).toBe(false);
+    if (low && !low.valid) expect(low.reason).toBe("Text contrast is too low");
+  });
+
+  it("shifts surface tints while keeping text and contrast", () => {
+    const base = tokensOf("encyclopedia", "dark");
+    const shifted = applySurfaceOverride(base, "#ff0000");
+    expect(shifted["--surface"]).not.toBe(base["--surface"]);
+    expect(shifted["--text"]).toBe(base["--text"]);
+    expect(themeContrastFailures(shifted, 4.5)).toEqual([]);
+  });
+
+  it("keeps a copied Typewriter theme's tokens and fonts identical to the built-in", () => {
+    const builtin = builtinThemes.find((theme) => theme.id === "typewriter")!;
+    const text = readFileSync(resolve(process.cwd(), "src/themes/typewriter.toml"), "utf8").replace(
+      'name = "Typewriter"',
+      'name = "My Typewriter"',
+    );
+    const copy = parseCustomTheme("my-typewriter.toml", text);
+    expect(copy?.valid).toBe(true);
+    if (!copy || !copy.valid) return;
+    expect(copy.name).toBe("My Typewriter");
+    expect(copy.tokens).toEqual(builtin.tokens);
+    expect(copy.fonts).toEqual(builtin.fonts);
+    expect(copy.rounding).toBe(builtin.rounding);
+  });
+
+  it("uses accent override styling only for an accent override, not every custom theme", () => {
+    expect(accentSource).toContain(':root[data-accent="custom"]');
+    expect(accentSource).not.toContain('data-theme-kind="custom"');
+  });
+});
+
+describe("surface override", () => {
+  const surfaceTokens = [
+    "--bg",
+    "--bg-sunken",
+    "--surface",
+    "--surface-2",
+    "--surface-3",
+    "--border",
+    "--border-strong",
+    "--infobox-bg",
+  ] as const;
+
+  const toLinear = (value: number) =>
+    value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  const oklch = (hex: string) => {
+    const [r0, g0, b0] = channels(hex);
+    const r = toLinear(r0 / 255);
+    const g = toLinear(g0 / 255);
+    const b = toLinear(b0 / 255);
+    const l = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b;
+    const m = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b;
+    const s = 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b;
+    const l_ = Math.cbrt(l);
+    const m_ = Math.cbrt(m);
+    const s_ = Math.cbrt(s);
+    const lightness = 0.2104542553 * l_ + 0.793617785 * m_ - 0.0040720468 * s_;
+    const a = 1.9779984951 * l_ - 2.428592205 * m_ + 0.4505937099 * s_;
+    const b_ = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.808675766 * s_;
+    let h = (Math.atan2(b_, a) * 180) / Math.PI;
+    if (h < 0) h += 360;
+    return { l: lightness, c: Math.hypot(a, b_), h };
+  };
+  const hueDistance = (a: number, b: number) => {
+    const apart = Math.abs(a - b) % 360;
+    return apart > 180 ? 360 - apart : apart;
+  };
+
+  it.each(["dark", "light"] as const)(
+    "moves Midnight Ink surfaces to picks close to its blue in %s",
+    (mode) => {
+      const base = tokensOf("midnight", mode);
+      const original = base["--surface"];
+      const picks = ["#1b2455", "#222a55", "#2a3570", "#3366cc"];
+      for (const pick of picks) {
+        const shifted = applySurfaceOverride(base, pick);
+        expect(themeContrastFailures(shifted, 4.5), pick).toEqual([]);
+        expect(difference(base["--surface"], shifted["--surface"]), pick).toBeGreaterThanOrEqual(2);
+        for (const name of surfaceTokens) {
+          expect(
+            hueDistance(oklch(shifted[name]).h, oklch(pick).h),
+            `${pick} ${name}`,
+          ).toBeLessThanOrEqual(6);
+          expect(
+            Math.abs(oklch(shifted[name]).l - oklch(base[name]).l),
+            `${pick} ${name}`,
+          ).toBeLessThanOrEqual(0.15);
+        }
+        expect(shifted["--text"]).toBe(base["--text"]);
+        for (const name of ["--danger", "--success", "--warning"] as const) {
+          expect(shifted[name], `${pick} ${name}`).toBe(base[name]);
+        }
+      }
+      expect(base["--surface"]).toBe(original);
+    },
+  );
+
+  it.each([
+    ["dark", "#00ff00"],
+    ["dark", "#ffff00"],
+    ["dark", "#ff8800"],
+    ["dark", "#00ffff"],
+    ["light", "#ff0000"],
+    ["light", "#800080"],
+    ["light", "#00ff00"],
+  ] as const)("keeps the picked tint on %s surfaces for %s", (mode, pick) => {
+    const base = tokensOf("midnight", mode);
+    const shifted = applySurfaceOverride(base, pick);
+    expect(themeContrastFailures(shifted, 4.5)).toEqual([]);
+    expect(difference(base["--surface"], shifted["--surface"])).toBeGreaterThanOrEqual(6);
+    expect(hueDistance(oklch(shifted["--surface"]).h, oklch(pick).h)).toBeLessThanOrEqual(6);
+    expect(
+      Math.abs(oklch(shifted["--surface"]).l - oklch(base["--surface"]).l),
+    ).toBeLessThanOrEqual(0.15);
+  });
+
+  it("leaves the theme tokens untouched without a valid override", () => {
+    const base = tokensOf("midnight", "dark");
+    const original = base["--surface"];
+    expect(applySurfaceOverride(base, "")).toBe(base);
+    expect(applySurfaceOverride(base, "not-a-color")).toBe(base);
+    expect(base["--surface"]).toBe(original);
   });
 });

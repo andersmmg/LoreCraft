@@ -79,6 +79,10 @@ impl Paths {
     pub fn logs(&self) -> PathBuf {
         self.root.join("logs")
     }
+
+    pub fn themes(&self) -> PathBuf {
+        self.root.join("themes")
+    }
 }
 
 fn exe_dir() -> Option<PathBuf> {
@@ -151,6 +155,7 @@ mod tests {
             paths.backups(),
             paths.settings_file(),
             paths.logs(),
+            paths.themes(),
             paths.webview().unwrap(),
         ] {
             assert!(

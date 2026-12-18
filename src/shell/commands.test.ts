@@ -28,6 +28,8 @@ import { registerModules } from "./modules";
 import { registerEditor, unregisterEditor } from "../editor/ai/registry";
 import { useReadAloud } from "../prose/readAloud";
 import { useProject } from "../state/project";
+import { useThemes } from "../state/themes";
+import { parseCustomTheme } from "../lib/themes";
 import { useWikiSession } from "../wiki/session";
 
 /**
@@ -145,6 +147,25 @@ describe("shortcuts", () => {
     expect(isEnabled(command)).toBe(true);
     expect(commandForShortcut("Ctrl+Shift+T")?.id).toBe("view.reopenTab");
     useNav.getState().resetLayout();
+  });
+
+  it("adds custom themes to View > Theme and the command palette", () => {
+    const custom = parseCustomTheme(
+      "test.toml",
+      'name = "Test"\ndescription = "Test theme"\n[dark]\naccent = "#3366cc"\nsurface = "#1a1f25"\n',
+    )!;
+    useThemes.setState({ custom: [custom], loaded: true });
+    registerCoreCommands();
+    try {
+      const command = getCommand("view.theme.custom:test")!;
+      expect(command.menu).toBe("View");
+      expect(command.submenu).toBe("Theme");
+      expect(command.title).toContain("Test");
+      expect(command.palette).not.toBe(false);
+    } finally {
+      useThemes.setState({ custom: [], loaded: false });
+      registerCoreCommands();
+    }
   });
 
   it("read aloud and stop reading are never available together", () => {

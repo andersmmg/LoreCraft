@@ -4,6 +4,8 @@ What changed in each release. Versions follow [semantic versioning](https://semv
 
 ## Next
 
+- **Theme overrides.** All of the main theme options can now be overridden from themes easily in settings.
+- **Custom themes.** Create and share custom theme files. Drop them in the app themes directory and have the app look exactly how you like.
 - **Reopen a closed tab.** Press `Ctrl+Shift+T` to bring back the last tab you closed with history.
 - **AppImageUpdate** metadata with zsync files are now included.
 

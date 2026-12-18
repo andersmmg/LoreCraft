@@ -22,6 +22,7 @@ import { startEventBridge } from "./state/events";
 import { startLanguageTracking } from "./state/language";
 import { useProject } from "./state/project";
 import { useSettings } from "./state/settings";
+import { useThemes } from "./state/themes";
 import { useAutoSave } from "./shell/useAutoSave";
 import { startWorkspaceTracking, useProjectSwitching } from "./shell/workspace";
 import { FirstRunGuide, startFirstRunGuide } from "./help";
@@ -38,6 +39,10 @@ async function startup(): Promise<void> {
   started = true;
 
   const boot = await api.app.bootstrap();
+  await useThemes
+    .getState()
+    .load()
+    .catch(() => {});
   useSettings.getState().hydrate(boot.settings);
   setPlatform(boot.platform);
   await setLocale(useSettings.getState().settings.language.interface);

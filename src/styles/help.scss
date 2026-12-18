@@ -63,7 +63,7 @@ kbd {
   color: var(--text);
   background: var(--surface-2);
   border: 1px solid var(--border-strong);
-  border-radius: 0.1875rem;
+  border-radius: var(--radius-md);
   white-space: nowrap;
 }
 
@@ -124,7 +124,7 @@ kbd {
   background: var(--surface);
   border: 1px solid var(--border-strong);
   border-left: 3px solid var(--accent);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-3xl);
   box-shadow: var(--shadow);
 }
 

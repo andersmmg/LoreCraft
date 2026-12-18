@@ -55,7 +55,7 @@
   font-weight: 500;
   padding: 0.1875rem 0.625rem;
   border: none;
-  border-radius: 0.25rem;
+  border-radius: var(--radius-lg);
   background: none;
   color: var(--text-muted);
   cursor: pointer;
@@ -271,7 +271,7 @@
   color: var(--text-muted);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 0.3125rem;
+  border-radius: var(--radius-xl);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.25s;
@@ -366,7 +366,7 @@
   padding: 0.25rem;
   background: var(--surface);
   border: 1px solid var(--border-strong);
-  border-radius: 0.3125rem;
+  border-radius: var(--radius-xl);
   box-shadow: var(--shadow);
 }
 
@@ -412,7 +412,7 @@
   color: var(--text);
   background: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: 0.75rem;
+  border-radius: 999px;
   overflow-wrap: anywhere;
 }
 
@@ -611,7 +611,7 @@
   gap: 0.3125rem;
   height: 1.75rem;
   padding-right: 0.375rem;
-  border-radius: 0.25rem;
+  border-radius: var(--radius-lg);
   color: var(--text);
   font-size: 0.8125rem;
   cursor: pointer;
@@ -625,7 +625,7 @@
   }
 
   &.is-selected {
-    background: var(--surface-3);
+    background: color-mix(in srgb, var(--accent) 16%, var(--surface-3));
   }
 
   &:focus-visible {
@@ -697,7 +697,7 @@
   height: 2px;
   margin-top: -1px;
   background: var(--accent);
-  border-radius: 1px;
+  border-radius: var(--radius-2xs);
   pointer-events: none;
   z-index: 2;
 }
@@ -707,7 +707,7 @@
   left: 0;
   right: 0;
   border: 2px solid var(--accent);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-lg);
   pointer-events: none;
   z-index: 2;
 }
@@ -729,7 +729,7 @@
   font-size: 0.8125rem;
   background: var(--surface-2);
   border: 1px solid var(--border-strong);
-  border-radius: 0.3125rem;
+  border-radius: var(--radius-xl);
   box-shadow: var(--shadow);
   pointer-events: none;
 }
@@ -768,7 +768,7 @@ html.write-drag-refused * {
   font-size: 0.8125rem;
   background: var(--surface-2);
   border: 1px solid var(--border-strong);
-  border-radius: 0.3125rem;
+  border-radius: var(--radius-xl);
 }
 
 .binder-undo-text {
@@ -850,14 +850,14 @@ html.write-drag-refused * {
 .node-status-final {
   background: var(--success);
   border-color: var(--success);
-  border-radius: 0.125rem;
+  border-radius: var(--radius-sm);
 }
 
 /* ---- Meters -------------------------------------------------------------- */
 
 .meter {
   height: 0.375rem;
-  border-radius: 0.1875rem;
+  border-radius: var(--radius-md);
   background: var(--surface-3);
   overflow: hidden;
 }
@@ -865,7 +865,7 @@ html.write-drag-refused * {
 .meter-fill {
   height: 100%;
   background: var(--accent);
-  border-radius: 0.1875rem;
+  border-radius: var(--radius-md);
   transition: width 0.3s;
 }
 
@@ -972,7 +972,7 @@ html.write-drag-refused * {
 .cork-section {
   margin-bottom: 1.5rem;
   padding: 0.5rem;
-  border-radius: 0.375rem;
+  border-radius: var(--radius-2xl);
   content-visibility: auto;
   contain-intrinsic-size: auto 12rem;
 }
@@ -1010,7 +1010,7 @@ html.write-drag-refused * {
   padding: 0.625rem 0.75rem;
   background: var(--surface);
   border: 1px solid var(--border-strong);
-  border-radius: 0.3125rem;
+  border-radius: var(--radius-xl);
   cursor: grab;
   @include no-select;
 
@@ -1036,7 +1036,7 @@ html.write-drag-refused * {
   bottom: 0;
   width: 3px;
   background: var(--accent);
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
 }
 
 .cork-card.is-drop-before::before {
@@ -1097,7 +1097,7 @@ html.write-drag-refused * {
   font-size: 0.8125rem;
   min-height: 8.5rem;
   border: 1px dashed var(--border-strong);
-  border-radius: 0.3125rem;
+  border-radius: var(--radius-xl);
   background: none;
   color: var(--text-muted);
   cursor: pointer;
@@ -1314,7 +1314,7 @@ html.write-drag-refused * {
   display: inline-block;
   width: 0.625rem;
   height: 0.625rem;
-  border-radius: 0.125rem;
+  border-radius: var(--radius-sm);
   margin-right: 0.25rem;
 }
 
@@ -1332,7 +1332,7 @@ html.write-drag-refused * {
   width: 0.875rem;
   height: 0.625rem;
   margin-right: 0.3125rem;
-  border-radius: 0.125rem;
+  border-radius: var(--radius-sm);
 }
 
 .thread-legend-on {
@@ -1355,7 +1355,7 @@ html.write-drag-refused * {
   padding: 0;
   font: inherit;
   border: 1px solid transparent;
-  border-radius: 0.1875rem;
+  border-radius: var(--radius-md);
   background: var(--surface);
   cursor: pointer;
 
@@ -1378,7 +1378,7 @@ html.write-drag-refused * {
 
 .thread-count {
   padding: 0 0.3125rem;
-  border-radius: 0.1875rem;
+  border-radius: var(--radius-md);
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
   background: var(--bg);
@@ -1419,7 +1419,7 @@ html.write-drag-refused * {
   width: 0.875rem;
   height: 0.625rem;
   margin-left: 0.125rem;
-  border-radius: 0.125rem;
+  border-radius: var(--radius-sm);
 }
 
 .presence-legend .is-absent {
@@ -1434,7 +1434,7 @@ html.write-drag-refused * {
   font-variant-numeric: tabular-nums;
   color: var(--text);
   background: var(--surface);
-  border-radius: 0.1875rem;
+  border-radius: var(--radius-md);
 }
 
 /* One hue, heavier for more mentions, stopping short of where the number would be hard to read. */
@@ -1555,7 +1555,7 @@ html.write-drag-refused * {
   padding: 0.75rem 1rem;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-2xl);
 }
 
 .stat-label {
@@ -1612,7 +1612,7 @@ html.write-drag-refused * {
   width: 0.625rem;
   height: 0.625rem;
   margin-right: 0.3125rem;
-  border-radius: 0.125rem;
+  border-radius: var(--radius-sm);
 }
 
 .chart-swatch-up {
@@ -1692,13 +1692,13 @@ html.write-drag-refused * {
 
 .chart-bar-up {
   background: var(--accent);
-  border-radius: 0.25rem 0.25rem 0 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   margin-bottom: 1px;
 }
 
 .chart-bar-down {
   background: var(--text-faint);
-  border-radius: 0 0 0.25rem 0.25rem;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
   margin-top: 1px;
 }
 
@@ -1723,7 +1723,7 @@ html.write-drag-refused * {
   color: var(--text-muted);
   background: var(--surface);
   border: 1px solid var(--border-strong);
-  border-radius: 0.3125rem;
+  border-radius: var(--radius-xl);
   box-shadow: var(--shadow);
   pointer-events: none;
 
@@ -1755,7 +1755,7 @@ html.write-drag-refused * {
   display: inline-block;
   width: 0.625rem;
   height: 2px;
-  border-radius: 1px;
+  border-radius: var(--radius-2xs);
 }
 
 .chart-key-up {

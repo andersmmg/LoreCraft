@@ -1,4 +1,4 @@
-/** The "Updates and logs" tab in Settings. */
+/** The "System" tab in Settings. */
 
 import { t } from "../lib/i18n";
 import { useLocale } from "../state/language";

@@ -206,7 +206,7 @@
   height: 1.125rem;
   display: grid;
   place-items: center;
-  border-radius: 0.1875rem;
+  border-radius: var(--radius-md);
   color: var(--text-faint);
   visibility: hidden;
 }
@@ -271,7 +271,7 @@ html.tab-dragging .doc-tab-ghost .doc-tab-close {
   color: var(--text-muted);
   background: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: 0.3125rem;
+  border-radius: var(--radius-xl);
 }
 
 .doc-copy-note > span {

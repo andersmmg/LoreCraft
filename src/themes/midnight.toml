@@ -1,0 +1,69 @@
+name = "Midnight Ink"
+description = "Deep blue tones and a modern serif"
+
+[fonts]
+heading = '"Source Serif 4", Georgia, serif'
+body = '"Source Serif 4", Georgia, serif'
+prose = '"Source Serif 4", Georgia, serif'
+
+[dark]
+accent = "#8ea6ff"
+surface = "#151a33"
+
+[dark.tokens]
+bg = "#0c1022"
+bg-sunken = "#080b18"
+surface-2 = "#1e2444"
+surface-3 = "#293056"
+border = "#2c3358"
+border-strong = "#4a5384"
+text = "#e6e8f5"
+text-muted = "#a7acd0"
+text-faint = "#868bb0"
+link = "#9db4ff"
+link-hover = "#c0cfff"
+link-red = "#ff8fa3"
+accent-hover = "#b3c3ff"
+accent-text = "#0c1022"
+danger = "#ff8fa3"
+success = "#6fd9b0"
+warning = "#f0c674"
+ins-bg = "#143a33"
+ins-text = "#8fe8c8"
+del-bg = "#47192c"
+del-text = "#ffb0c0"
+selection = "#32407f"
+shadow = "0 8px 28px rgb(0 0 0 / 60%)"
+infobox-bg = "#151a33"
+color-scheme = "dark"
+
+[light]
+accent = "#2c3fb8"
+surface = "#eef0fa"
+
+[light.tokens]
+bg = "#f5f6fd"
+bg-sunken = "#e9ebf8"
+surface-2 = "#e1e4f5"
+surface-3 = "#d2d6ee"
+border = "#c3c8e6"
+border-strong = "#8d94c4"
+text = "#171b3a"
+text-muted = "#474c74"
+text-faint = "#5e6288"
+link = "#2c3fb8"
+link-hover = "#1f2e8f"
+link-red = "#b8294a"
+accent-hover = "#1f2e8f"
+accent-text = "#ffffff"
+danger = "#b8294a"
+success = "#0e7456"
+warning = "#865f00"
+ins-bg = "#d4f3e8"
+ins-text = "#0b5c44"
+del-bg = "#fbdce4"
+del-text = "#8c1c38"
+selection = "#c8d0f7"
+shadow = "0 8px 28px rgb(23 27 58 / 18%)"
+infobox-bg = "#eef0fa"
+color-scheme = "light"

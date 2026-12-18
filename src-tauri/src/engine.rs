@@ -79,6 +79,8 @@ pub fn pdf_not_supported() -> AppError {
 pub struct TestHost {
     pub events: Mutex<Vec<(String, Value)>>,
     pub next_picks: Mutex<Vec<PathBuf>>,
+    pub opened_folders: Mutex<Vec<PathBuf>>,
+    pub open_folder_error: Mutex<Option<String>>,
 }
 
 impl Host for TestHost {
@@ -101,6 +103,13 @@ impl Host for TestHost {
     fn show_window(&self) {}
     fn set_theme(&self, _dark: bool) {}
     fn open_url(&self, _url: &str) -> AppResult<()> {
+        Ok(())
+    }
+    fn open_folder(&self, path: &Path) -> AppResult<()> {
+        if let Some(message) = self.open_folder_error.lock().unwrap().clone() {
+            return Err(AppError::internal(message));
+        }
+        self.opened_folders.lock().unwrap().push(path.to_path_buf());
         Ok(())
     }
     fn quit(&self) {}

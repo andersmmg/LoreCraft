@@ -66,6 +66,11 @@ export const settings = {
   removeRecent: (path: string) => rpc<unknown>("settings.removeRecent", { path }),
 };
 
+export const themes = {
+  list: () => rpc<{ folder: string; files: { file: string; text: string }[] }>("themes.list"),
+  openFolder: () => rpc<boolean>("themes.openFolder"),
+};
+
 /** Paths must come from one of the `pick` calls in this run. */
 export const files = {
   pickSave: (options: PickOptions) => rpc<string | null>("files.pickSave", options),

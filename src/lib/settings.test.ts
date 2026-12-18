@@ -2,8 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   DEFAULT_SETTINGS,
+  DEFAULT_THEME_OVERRIDES,
+  fontStack,
   LINE_SPACING,
   PAGE_WIDTH,
+  resolveThemeOverrides,
+  ROUNDING,
   THEMES,
   withDefaults,
   WRITING_FONTS,
@@ -79,9 +83,92 @@ describe("settings from an older version", () => {
     expect(settings.help.guideSeen).toBe(false);
     expect(settings.ai.enabled).toBe(true);
     expect(settings.appearance.theme).toBe("parchment");
+    expect(settings.appearance.overrides).toEqual({
+      wikiFont: "",
+      headingFont: "",
+      accentColor: "",
+      surfaceColor: "",
+      rounding: "",
+      uiFont: "",
+    });
   });
 
   it("offer a high contrast theme", () => {
     expect(THEMES.map((t) => t.id)).toContain("contrast");
+  });
+});
+
+describe("theme overrides", () => {
+  it("turns valid font and color choices into CSS values", () => {
+    const appearance = {
+      ...DEFAULT_SETTINGS.appearance,
+      overrides: {
+        wikiFont: "georgia",
+        headingFont: "eb-garamond",
+        accentColor: "#3366cc",
+        surfaceColor: "#1e293b",
+        rounding: 1.5,
+        uiFont: "inter",
+      },
+    };
+    expect(resolveThemeOverrides(appearance, DEFAULT_SETTINGS.editor)).toEqual({
+      wikiFont: "Georgia, serif",
+      headingFont: "'EB Garamond', Georgia, serif",
+      accent: expect.objectContaining({ accent: "#3366cc", text: "#ffffff" }),
+      surface: "#1e293b",
+      rounding: 1.5,
+      uiFont: "'Inter', 'Segoe UI', sans-serif",
+    });
+    expect(fontStack("no such font")).toBeNull();
+  });
+
+  it("ignores unknown stored values and follows the theme", () => {
+    const appearance = {
+      ...DEFAULT_SETTINGS.appearance,
+      overrides: {
+        wikiFont: "no such font",
+        headingFont: "no such font",
+        accentColor: "warning",
+        surfaceColor: "warning",
+        rounding: Number.NaN,
+        uiFont: "no such font",
+      },
+    };
+    expect(resolveThemeOverrides(appearance, DEFAULT_SETTINGS.editor)).toEqual({
+      wikiFont: null,
+      headingFont: null,
+      accent: null,
+      surface: null,
+      rounding: null,
+      uiFont: null,
+    });
+  });
+
+  it("keeps corner rounding in range and follows the theme when it is empty", () => {
+    const appearance = (rounding: number | "") => ({
+      ...DEFAULT_SETTINGS.appearance,
+      overrides: { ...DEFAULT_THEME_OVERRIDES, rounding },
+    });
+    expect(resolveThemeOverrides(appearance(""), DEFAULT_SETTINGS.editor).rounding).toBeNull();
+    expect(resolveThemeOverrides(appearance(0), DEFAULT_SETTINGS.editor).rounding).toBe(0);
+    expect(resolveThemeOverrides(appearance(2), DEFAULT_SETTINGS.editor).rounding).toBe(2);
+    expect(resolveThemeOverrides(appearance(99), DEFAULT_SETTINGS.editor).rounding).toBe(
+      ROUNDING.max,
+    );
+    expect(resolveThemeOverrides(appearance(-5), DEFAULT_SETTINGS.editor).rounding).toBe(
+      ROUNDING.min,
+    );
+  });
+
+  it("uses the old wiki font choice until a wiki override is picked", () => {
+    const appearance = { ...DEFAULT_SETTINGS.appearance };
+    const editor = { ...DEFAULT_SETTINGS.editor, writingFont: "georgia", writingFontInWiki: true };
+    expect(resolveThemeOverrides(appearance, editor).wikiFont).toBe("Georgia, serif");
+    expect(
+      resolveThemeOverrides(
+        { ...appearance, overrides: { ...appearance.overrides, wikiFont: "inter" } },
+        editor,
+      ).wikiFont,
+    ).toBe("'Inter', 'Segoe UI', sans-serif");
   });
 });

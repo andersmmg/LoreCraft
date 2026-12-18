@@ -1,34 +1,15 @@
 /** App-wide settings, stored by the native side as one JSON document. */
 
+import { accentColors, normalizeHex, type AccentColors } from "./colors";
+import { DEFAULT_THEME_ROUNDING, builtinThemes, type ThemeMode } from "./themes";
 import type { CustomStyle } from "../writingStyles/types";
 
-export type ThemeId =
-  | "encyclopedia"
-  | "parchment"
-  | "typewriter"
-  | "midnight"
-  | "lorekeeper"
-  | "verdant"
-  | "contrast";
-export type ThemeMode = "dark" | "light";
+export type ThemeId = string;
+export type { ThemeMode };
 
-export const THEMES: { id: ThemeId; name: string; description: string }[] = [
-  {
-    id: "encyclopedia",
-    name: "Encyclopedia",
-    description: "Clean reference-book styling, the default",
-  },
-  { id: "parchment", name: "Parchment", description: "Warm paper and old-style serif type" },
-  { id: "typewriter", name: "Typewriter", description: "Stark contrast and monospaced type" },
-  { id: "midnight", name: "Midnight Ink", description: "Deep blue tones and a modern serif" },
-  { id: "lorekeeper", name: "Lorekeeper", description: "Sepia ink, parchment and terracotta" },
-  { id: "verdant", name: "Verdant", description: "Fresh greens and clean, modern type" },
-  {
-    id: "contrast",
-    name: "High contrast",
-    description: "The strongest text contrast, and clear borders",
-  },
-];
+export const THEMES: { id: ThemeId; name: string; description: string }[] = builtinThemes.map(
+  (theme) => ({ id: theme.id, name: theme.name, description: theme.description }),
+);
 
 export interface WritingFont {
   /** What the settings store. An empty value in settings means the theme's own font. */
@@ -111,14 +92,38 @@ export const WRITING_FONTS: WritingFont[] = [
   },
 ];
 
+export function fontStack(value: unknown): string | null {
+  return WRITING_FONTS.find((font) => font.id === value)?.stack ?? null;
+}
+
+/** Parts of the theme a user can replace. An empty value follows the theme. */
+export interface ThemeOverrides {
+  wikiFont: string;
+  headingFont: string;
+  accentColor: string;
+  surfaceColor: string;
+  rounding: number | "";
+  uiFont: string;
+}
+
+export const DEFAULT_THEME_OVERRIDES: ThemeOverrides = {
+  wikiFont: "",
+  headingFont: "",
+  accentColor: "",
+  surfaceColor: "",
+  rounding: "",
+  uiFont: "",
+};
+
 export type ParagraphStyle = "spaced" | "indented";
 
 /** Line spacing and page width, in the units the settings screen shows. */
 export const LINE_SPACING = { min: 1.2, max: 2.6, step: 0.05, standard: 1.75 };
 /** Page width in em of the manuscript text, so it stays the same line length at any text size. */
 export const PAGE_WIDTH = { min: 28, max: 80, step: 1, standard: 48 };
+export const ROUNDING = { min: 0, max: 2, step: 0.05, standard: DEFAULT_THEME_ROUNDING };
 /** How long after typing a click is ignored, in milliseconds. 0 to disable */
-export const CLICK_DELAY = { min: 0, max: 500, step: 10 };
+export const CLICK_DELAY = { min: 0, max: 500, step: 10, standard: 180 };
 export const AUTOCOMPLETE_DELAY = { min: 100, max: 1500, step: 50, standard: 1000 };
 
 function clamp(value: unknown, range: { min: number; max: number; standard: number }): number {
@@ -151,7 +156,7 @@ export function writingStyle(editor: {
   paragraphStyle?: unknown;
 }): WritingStyle {
   return {
-    font: WRITING_FONTS.find((f) => f.id === editor.writingFont)?.stack ?? null,
+    font: fontStack(editor.writingFont),
     lineHeight: String(clamp(editor.lineSpacing, LINE_SPACING)),
     pageWidth: `${clamp(editor.pageWidth, PAGE_WIDTH)}em`,
     paragraphs: editor.paragraphStyle === "indented" ? "indented" : "spaced",
@@ -214,6 +219,7 @@ export interface Settings {
     uiScale: number;
     /** Article and manuscript text size, 1 = 100%. */
     contentScale: number;
+    overrides: ThemeOverrides;
   };
   editor: {
     spellcheck: boolean;
@@ -326,7 +332,13 @@ export interface Settings {
 export const LOCAL_PROFILE_ID = "local";
 
 export const DEFAULT_SETTINGS: Settings = {
-  appearance: { theme: "encyclopedia", mode: "dark", uiScale: 1, contentScale: 1 },
+  appearance: {
+    theme: "encyclopedia",
+    mode: "dark",
+    uiScale: 1,
+    contentScale: 1,
+    overrides: { ...DEFAULT_THEME_OVERRIDES },
+  },
   editor: {
     spellcheck: true,
     spellcheckInFocus: false,
@@ -341,7 +353,7 @@ export const DEFAULT_SETTINGS: Settings = {
     autocomplete: false,
     autocompleteDelay: AUTOCOMPLETE_DELAY.standard,
     autocompletePrefill: false,
-    clickDelay: 180,
+    clickDelay: CLICK_DELAY.standard,
     middleClickPaste: true,
     writingFont: "",
     writingFontInWiki: false,
@@ -385,6 +397,35 @@ export const DEFAULT_SETTINGS: Settings = {
   writingStyles: { custom: [], favorites: [] },
   mcp: { pinned: false },
 };
+
+function roundingValue(value: unknown): number | null {
+  if (typeof value !== "number" || !Number.isFinite(value)) return null;
+  return Math.min(ROUNDING.max, Math.max(ROUNDING.min, value));
+}
+
+export function resolveThemeOverrides(
+  appearance: Settings["appearance"],
+  editor: Settings["editor"],
+): {
+  wikiFont: string | null;
+  headingFont: string | null;
+  accent: AccentColors | null;
+  surface: string | null;
+  rounding: number | null;
+  uiFont: string | null;
+} {
+  const overrides = appearance.overrides ?? DEFAULT_THEME_OVERRIDES;
+  return {
+    wikiFont:
+      fontStack(overrides.wikiFont) ??
+      (editor.writingFontInWiki ? fontStack(editor.writingFont) : null),
+    headingFont: fontStack(overrides.headingFont),
+    accent: accentColors(overrides.accentColor),
+    surface: normalizeHex(overrides.surfaceColor ?? ""),
+    rounding: roundingValue(overrides.rounding),
+    uiFont: fontStack(overrides.uiFont),
+  };
+}
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);

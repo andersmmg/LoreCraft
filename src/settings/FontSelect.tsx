@@ -22,7 +22,7 @@ function fontName(font: { id: string; name: string }): string {
 
 function choices(): FontChoice[] {
   return [
-    { id: "", name: t("The theme's own font"), stack: null, group: "theme" },
+    { id: "", name: t("The theme font"), stack: null, group: "theme" },
     ...WRITING_FONTS.map((font) => ({
       id: font.id,
       name: fontName(font),
@@ -32,12 +32,77 @@ function choices(): FontChoice[] {
   ];
 }
 
+export type FontCategory = "ui" | "heading" | "writing" | "wiki";
+
+const THEME_FONT_VARS: Record<
+  FontCategory,
+  {
+    read: string;
+    clear: string;
+    fallback: string;
+    weight: string;
+    style: string;
+  }
+> = {
+  ui: {
+    read: "--font-ui",
+    clear: "--font-ui",
+    fallback: '"Inter", "Segoe UI", system-ui, sans-serif',
+    weight: "400",
+    style: "normal",
+  },
+  heading: {
+    read: "--font-heading",
+    clear: "--font-heading",
+    fallback: '"Libertinus Serif", Georgia, "Times New Roman", serif',
+    weight: "400",
+    style: "normal",
+  },
+  writing: {
+    read: "--font-prose",
+    clear: "--writing-font",
+    fallback: '"Source Serif 4", Georgia, serif',
+    weight: "400",
+    style: "normal",
+  },
+  wiki: {
+    read: "--font-body",
+    clear: "--article-font",
+    fallback: '"Inter", "Segoe UI", system-ui, sans-serif',
+    weight: "400",
+    style: "normal",
+  },
+};
+
+export function themeFontStack(category: FontCategory): string {
+  const { read, clear, fallback } = THEME_FONT_VARS[category];
+  if (typeof document === "undefined") return fallback;
+  const root = document.documentElement;
+  const inline = root.style.getPropertyValue(clear);
+  const priority = root.style.getPropertyPriority(clear);
+  if (inline) root.style.removeProperty(clear);
+  const stack = getComputedStyle(root).getPropertyValue(read).trim();
+  if (inline) root.style.setProperty(clear, inline, priority);
+  return stack || fallback;
+}
+
 export function FontSelect(props: {
   value: string;
   label: string;
+  category: FontCategory;
   onChange: (id: string) => void;
 }) {
   useLocale();
+  const themeStack = themeFontStack(props.category);
+  const themeFont = THEME_FONT_VARS[props.category];
+  const previewStyle = (font: FontChoice) =>
+    font.stack
+      ? { fontFamily: font.stack }
+      : {
+          fontFamily: themeStack,
+          fontWeight: themeFont.weight,
+          fontStyle: themeFont.style,
+        };
   const list = choices();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -119,7 +184,7 @@ export function FontSelect(props: {
       tabIndex={-1}
       aria-selected={index === active}
       className={`menu-item font-select-option${index === active ? " is-active" : ""}`}
-      style={font.stack ? { fontFamily: font.stack } : undefined}
+      style={previewStyle(font)}
       onMouseEnter={() => setActive(index)}
       onClick={() => choose(index)}
     >
@@ -167,10 +232,7 @@ export function FontSelect(props: {
           }
         }}
       >
-        <span
-          className="truncate"
-          style={current!.stack ? { fontFamily: current!.stack } : undefined}
-        >
+        <span className="truncate" style={previewStyle(current!)}>
           {current!.name}
         </span>
         <span

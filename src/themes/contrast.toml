@@ -1,0 +1,70 @@
+name = "High contrast"
+description = "The strongest text contrast, and clear borders"
+
+[fonts]
+ui = '"Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif'
+heading = '"Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif'
+body = '"Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif'
+prose = '"Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif'
+
+[dark]
+accent = "#ffe14d"
+surface = "#0f0f0f"
+
+[dark.tokens]
+bg = "#000000"
+bg-sunken = "#000000"
+surface-2 = "#1c1c1c"
+surface-3 = "#2e2e2e"
+border = "#8c8c8c"
+border-strong = "#ffffff"
+text = "#ffffff"
+text-muted = "#eeeeee"
+text-faint = "#d6d6d6"
+link = "#9ad0ff"
+link-hover = "#cce6ff"
+link-red = "#ffb3a6"
+accent-hover = "#fff0a3"
+accent-text = "#000000"
+danger = "#ffb3a6"
+success = "#8ef0b4"
+warning = "#ffe14d"
+ins-bg = "#003319"
+ins-text = "#a8ffd0"
+del-bg = "#4d0000"
+del-text = "#ffd0c9"
+selection = "#004a99"
+shadow = "0 0 0 1px #ffffff"
+infobox-bg = "#0f0f0f"
+color-scheme = "dark"
+
+[light]
+accent = "#00308f"
+surface = "#f7f7f7"
+
+[light.tokens]
+bg = "#ffffff"
+bg-sunken = "#f7f7f7"
+surface-2 = "#ebebeb"
+surface-3 = "#dedede"
+border = "#666666"
+border-strong = "#000000"
+text = "#000000"
+text-muted = "#1a1a1a"
+text-faint = "#333333"
+link = "#00308f"
+link-hover = "#001c5c"
+link-red = "#8a0000"
+accent-hover = "#001c5c"
+accent-text = "#ffffff"
+danger = "#8a0000"
+success = "#004d29"
+warning = "#5c3d00"
+ins-bg = "#d4f7e2"
+ins-text = "#00381d"
+del-bg = "#fcdeda"
+del-text = "#6b0000"
+selection = "#a8d1ff"
+shadow = "0 0 0 1px #000000"
+infobox-bg = "#f7f7f7"
+color-scheme = "light"

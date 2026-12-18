@@ -1,0 +1,70 @@
+name = "Parchment"
+description = "Warm paper and old-style serif type"
+
+[fonts]
+ui = '"Inter", "Segoe UI", system-ui, sans-serif'
+heading = '"EB Garamond", Georgia, serif'
+body = '"EB Garamond", Georgia, serif'
+prose = '"EB Garamond", Georgia, serif'
+
+[dark]
+accent = "#cf9f55"
+surface = "#272017"
+
+[dark.tokens]
+bg = "#1d1812"
+bg-sunken = "#16120d"
+surface-2 = "#32291e"
+surface-3 = "#3e3426"
+border = "#443929"
+border-strong = "#63543d"
+text = "#ece1cc"
+text-muted = "#b8a98f"
+text-faint = "#9d917c"
+link = "#e0b56f"
+link-hover = "#f0cd93"
+link-red = "#ee8a68"
+accent-hover = "#e0b56f"
+accent-text = "#1d1812"
+danger = "#ee8a68"
+success = "#a3bf6e"
+warning = "#e6b85c"
+ins-bg = "#2f3a1c"
+ins-text = "#c2dc8e"
+del-bg = "#4a2418"
+del-text = "#f4ad94"
+selection = "#5a4524"
+shadow = "0 8px 28px rgb(0 0 0 / 55%)"
+infobox-bg = "#272017"
+color-scheme = "dark"
+
+[light]
+accent = "#7c4d12"
+surface = "#f1e8d4"
+
+[light.tokens]
+bg = "#f6efdf"
+bg-sunken = "#ebe2ce"
+surface-2 = "#e7dcc3"
+surface-3 = "#dccfb2"
+border = "#cdbf9f"
+border-strong = "#a8976f"
+text = "#2f271a"
+text-muted = "#5f523c"
+text-faint = "#6c5f49"
+link = "#7c4d12"
+link-hover = "#5f3a0d"
+link-red = "#a83a1c"
+accent-hover = "#5f3a0d"
+accent-text = "#fbf6ea"
+danger = "#a83a1c"
+success = "#4b691b"
+warning = "#845809"
+ins-bg = "#dfe9bd"
+ins-text = "#3b5310"
+del-bg = "#f3d3c2"
+del-text = "#84290f"
+selection = "#e3c98f"
+shadow = "0 8px 28px rgb(70 50 20 / 22%)"
+infobox-bg = "#f1e8d4"
+color-scheme = "light"

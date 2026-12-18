@@ -1,0 +1,69 @@
+name = "Lorekeeper"
+description = "Sepia ink, parchment and terracotta"
+
+[fonts]
+heading = '"Libertinus Serif", Georgia, "Times New Roman", serif'
+body = '"Libertinus Serif", Georgia, "Times New Roman", serif'
+prose = '"Libertinus Serif", Georgia, "Times New Roman", serif'
+
+[dark]
+accent = "#d0612f"
+surface = "#26180f"
+
+[dark.tokens]
+bg = "#1c110a"
+bg-sunken = "#140b06"
+surface-2 = "#312016"
+surface-3 = "#3d2a1c"
+border = "#4a3424"
+border-strong = "#76593e"
+text = "#f5e9c8"
+text-muted = "#c0ac8e"
+text-faint = "#a8947a"
+link = "#e8875b"
+link-hover = "#f4aa85"
+link-red = "#f27a98"
+accent-hover = "#e07a4b"
+accent-text = "#1c110a"
+danger = "#f27a98"
+success = "#a8c47a"
+warning = "#e2b65a"
+ins-bg = "#213a1c"
+ins-text = "#c3dc94"
+del-bg = "#4c1a24"
+del-text = "#f8adb9"
+selection = "#36405e"
+shadow = "0 8px 28px rgb(0 0 0 / 60%)"
+infobox-bg = "#26180f"
+color-scheme = "dark"
+
+[light]
+accent = "#a9461d"
+surface = "#f2e6cb"
+
+[light.tokens]
+bg = "#f8efd7"
+bg-sunken = "#ede2c7"
+surface-2 = "#e9dbbc"
+surface-3 = "#e2d0ae"
+border = "#d8c6a4"
+border-strong = "#b09b7e"
+text = "#261810"
+text-muted = "#584330"
+text-faint = "#6a5540"
+link = "#993c17"
+link-hover = "#7a2e10"
+link-red = "#9d1c42"
+accent-hover = "#8b3816"
+accent-text = "#fdf6e0"
+danger = "#9d1c42"
+success = "#47661f"
+warning = "#7a5200"
+ins-bg = "#cde2b1"
+ins-text = "#3b5212"
+del-bg = "#f4d3cf"
+del-text = "#8c1a30"
+selection = "#cbd3e3"
+shadow = "0 8px 28px rgb(64 38 18 / 22%)"
+infobox-bg = "#f1e4c6"
+color-scheme = "light"

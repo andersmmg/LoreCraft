@@ -376,7 +376,7 @@ describe("update checks", () => {
 
   it("turns the startup setting on from Settings, and it survives a restart", async () => {
     await app.page.keyboard.press("Control+,");
-    await app.page.getByRole("tab", { name: "Updates and logs" }).click();
+    await app.page.getByRole("tab", { name: "System" }).click();
     const box = app.page.getByRole("checkbox", { name: /Check for updates at startup/ });
     assert.equal(await box.isChecked(), false);
     await box.check();

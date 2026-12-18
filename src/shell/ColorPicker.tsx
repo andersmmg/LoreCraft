@@ -28,6 +28,7 @@ export function ColorPicker(props: {
   onChange: (value: string) => void;
   label?: string;
   testId?: string;
+  fallback?: string;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -41,7 +42,8 @@ export function ColorPicker(props: {
   const [open, setOpen] = useState(false);
 
   const chosen =
-    custom ?? cssColorToHex(active?.color ?? props.choices[0]?.color ?? "var(--accent)");
+    custom ??
+    cssColorToHex(active?.color ?? props.choices[0]?.color ?? props.fallback ?? "var(--accent)");
 
   useEffect(() => {
     if (document.activeElement !== hexRef.current) setDraft(custom ?? "");

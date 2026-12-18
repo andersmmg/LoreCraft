@@ -81,6 +81,15 @@ describe("ColorPicker", () => {
     expect(customButton().style.background).toBe("rgb(51, 102, 204)");
   });
 
+  it("shows its fallback color when there is no value or choice", () => {
+    act(() =>
+      root.render(
+        <ColorPicker value="" choices={[]} onChange={() => undefined} fallback="#1a1f25" />,
+      ),
+    );
+    expect(customButton().style.background).toBe("rgb(26, 31, 37)");
+  });
+
   it("keeps the color chosen in the popup when it closes", () => {
     act(() => customButton().click());
     const field = document.querySelector<HTMLElement>('[aria-label="Saturation and brightness"]')!;

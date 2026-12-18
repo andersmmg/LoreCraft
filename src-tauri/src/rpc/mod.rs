@@ -26,6 +26,7 @@ pub mod search;
 pub mod settings;
 pub mod snapshot;
 pub mod summaries;
+pub mod themes;
 
 use std::collections::HashSet;
 use std::sync::Mutex;
@@ -81,6 +82,7 @@ pub fn dispatch(engine: &Engine, method: &str, params: Value) -> AppResult<Value
         "app" => app::handle(engine, action, params),
         "project" => project::handle(engine, action, params),
         "settings" => settings::handle(engine, action, params),
+        "themes" => themes::handle(engine, action, params),
         "files" => files::handle(engine, action, params),
         "grammar" => grammar::handle(engine, action, params),
         "pages" => pages::handle(engine, action, params),

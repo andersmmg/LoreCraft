@@ -723,7 +723,7 @@ describe("care", () => {
   });
 
   describe("writing comfort", () => {
-    /** Styles of the manuscript text in the preview on the Writing tab. */
+    /** Styles of the manuscript text in the preview on the Appearance tab. */
     function previewStyle(page) {
       return page.getByTestId("writing-preview").evaluate((el) => {
         const [first, second] = el.querySelectorAll("p");
@@ -738,9 +738,9 @@ describe("care", () => {
       });
     }
 
-    async function openWritingSettings(page) {
+    async function openAppearanceSettings(page) {
       await page.keyboard.press("Control+,");
-      await page.getByRole("tab", { name: "Writing" }).click();
+      await page.getByRole("tab", { name: "Appearance" }).click();
       await page.getByTestId("writing-preview").waitFor();
     }
 
@@ -748,7 +748,7 @@ describe("care", () => {
       app = await launch(workspace);
       let { page } = app;
       await createProject(page, "Comfort World");
-      await openWritingSettings(page);
+      await openAppearanceSettings(page);
 
       const standard = await previewStyle(page);
       assert.match(standard.font, /Source Serif 4/, "the theme decides by default");
@@ -760,7 +760,7 @@ describe("care", () => {
       await page.getByLabel("Writing font").click();
       await page.getByRole("option", { name: "OpenDyslexic (dyslexia-friendly)" }).click();
       await page.getByLabel("Line spacing").fill("2.2");
-      await page.getByLabel("Page width").fill("36");
+      await page.getByLabel("Writing page width").fill("36");
       await page.getByRole("button", { name: "First-line indents" }).click();
 
       await waitUntil(
@@ -840,8 +840,9 @@ describe("care", () => {
           return font;
         });
       assert.doesNotMatch(await articleFont(), /OpenDyslexic/);
-      await openWritingSettings(page);
-      await page.getByLabel("Use this font for wiki articles too").check();
+      await page.getByRole("tab", { name: "Appearance" }).click();
+      await page.getByLabel("Wiki font").click();
+      await page.getByRole("option", { name: "OpenDyslexic (dyslexia-friendly)" }).click();
       await waitUntil(
         async () => /OpenDyslexic/.test(await articleFont()),
         3000,
@@ -872,11 +873,11 @@ describe("care", () => {
       assert.equal(stored.paragraphs, "indented");
     });
 
-    it("goes back to the standard page, so the theme chooses the font again", async () => {
+    it("resets the page, so the theme chooses the font again", async () => {
       app = await launch(workspace);
       const { page } = app;
       await createProject(page, "Comfort World");
-      await openWritingSettings(page);
+      await openAppearanceSettings(page);
       await page.getByLabel("Writing font").click();
       await page.getByRole("option", { name: "Georgia", exact: true }).click();
       await waitUntil(
@@ -884,21 +885,101 @@ describe("care", () => {
         3000,
         "the font to change",
       );
+      await page.getByLabel("Writing page width").fill("36");
+      await waitUntil(
+        async () => (await rpc(page, "settings.get")).editor.pageWidth === 36,
+        3000,
+        "the page width to change",
+      );
+      await page.getByLabel("Line spacing").fill("2.2");
+      await waitUntil(
+        async () => (await rpc(page, "settings.get")).editor.lineSpacing === 2.2,
+        3000,
+        "the line spacing to change",
+      );
 
-      await page.getByRole("button", { name: "Go back to the standard page" }).click();
+      await page.getByRole("button", { name: "Reset page", exact: true }).click();
+      const dialog = page.getByRole("alertdialog");
+      await dialog.waitFor();
+      assert.match(await dialog.innerText(), /line spacing/);
+      await dialog.getByRole("button", { name: "Reset page" }).click();
       await waitUntil(
         async () => /Source Serif 4/.test((await previewStyle(page)).font),
         3000,
         "the font to reset",
       );
-      await page.getByRole("tab", { name: "Appearance" }).click();
+      await waitUntil(
+        async () => (await rpc(page, "settings.get")).editor.pageWidth === 48,
+        3000,
+        "the page width to reset",
+      );
+      await waitUntil(
+        async () => (await rpc(page, "settings.get")).editor.lineSpacing === 1.75,
+        3000,
+        "the line spacing to reset",
+      );
       await page.getByRole("button", { name: /^Typewriter/ }).click();
-      await page.getByRole("tab", { name: "Writing" }).click();
       await waitUntil(
         async () => /Courier Prime/.test((await previewStyle(page)).font),
         3000,
         "the theme to decide",
       );
+    });
+
+    it("overrides the theme fonts and accent color, and resets them", async () => {
+      app = await launch(workspace);
+      const { page } = app;
+      await createProject(page, "Override World");
+      await page.keyboard.press("Control+,");
+      await page.getByRole("tab", { name: "Appearance" }).click();
+
+      await page.getByLabel("Wiki font").click();
+      await page.getByRole("option", { name: "Georgia", exact: true }).click();
+      await page.getByLabel("Heading font").click();
+      await page.getByRole("option", { name: "EB Garamond", exact: true }).click();
+      await page.getByLabel("UI font").click();
+      await page.getByRole("option", { name: "Arial", exact: true }).click();
+      await page.getByLabel("Hex color, such as #3366cc").fill("#3366cc");
+
+      await waitUntil(
+        async () =>
+          (await rpc(page, "settings.get")).appearance.overrides.accentColor === "#3366cc",
+        3000,
+        "the overrides to save",
+      );
+      const stored = (await rpc(page, "settings.get")).appearance.overrides;
+      assert.equal(stored.wikiFont, "georgia");
+      assert.equal(stored.headingFont, "eb-garamond");
+      assert.equal(stored.uiFont, "arial");
+
+      const vars = await page.evaluate(() => {
+        const root = document.documentElement;
+        return {
+          wiki: root.style.getPropertyValue("--article-font"),
+          heading: root.style.getPropertyValue("--font-heading"),
+          ui: root.style.getPropertyValue("--font-ui"),
+          accent: root.style.getPropertyValue("--accent"),
+          accentText: root.style.getPropertyValue("--accent-text"),
+        };
+      });
+      assert.match(vars.wiki, /Georgia/);
+      assert.match(vars.heading, /EB Garamond/);
+      assert.match(vars.ui, /Arial/);
+      assert.equal(vars.accent, "#3366cc");
+      assert.equal(vars.accentText, "#ffffff");
+
+      await page.getByRole("button", { name: "Reset theme overrides" }).click();
+      await waitUntil(
+        async () => (await rpc(page, "settings.get")).appearance.overrides.wikiFont === "",
+        3000,
+        "the overrides to reset",
+      );
+      const reset = await page.evaluate(() => ({
+        accent: document.documentElement.style.getPropertyValue("--accent"),
+        heading: document.documentElement.style.getPropertyValue("--font-heading"),
+      }));
+      assert.equal(reset.accent, "");
+      assert.equal(reset.heading, "");
     });
 
     it("offers a high contrast theme in dark and light", async () => {

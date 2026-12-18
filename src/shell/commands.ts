@@ -53,6 +53,21 @@ export function registerCommands(list: Command[]) {
   list.forEach(registerCommand);
 }
 
+/** Removes commands whose id starts with the prefix, so a reload can replace them. */
+export function unregisterCommands(prefix: string) {
+  let changed = false;
+  for (const id of [...commands.keys()]) {
+    if (id.startsWith(prefix)) {
+      commands.delete(id);
+      changed = true;
+    }
+  }
+  if (changed) {
+    version += 1;
+    listeners.forEach((l) => l());
+  }
+}
+
 export function allCommands(): Command[] {
   return [...commands.values()];
 }

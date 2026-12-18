@@ -7,10 +7,11 @@ import {
   saveProject,
   saveProjectAs,
 } from "./fileActions";
-import { registerCommands, type Command } from "./commands";
+import { registerCommands, unregisterCommands, type Command } from "./commands";
 import { useProject } from "../state/project";
 import { useNav } from "../state/nav";
 import { useSettings } from "../state/settings";
+import { useThemes } from "../state/themes";
 import { focusedPane } from "../state/tabs";
 import { useUi } from "../state/ui";
 import { THEMES, type ThemeId } from "../lib/settings";
@@ -37,6 +38,12 @@ function themeCommand(id: ThemeId, name: string, order: number): Command {
 /** Runs again when the interface language changes, which replaces the titles. */
 export function registerCoreCommands() {
   const settings = () => useSettings.getState();
+  unregisterCommands("view.theme.");
+  const customThemes = useThemes.getState().custom.filter((theme) => theme.valid);
+  const themeCommands = [
+    ...THEMES.map((theme, i) => themeCommand(theme.id, theme.name, 86 + i)),
+    ...customThemes.map((theme, i) => themeCommand(theme.id, theme.name, 86 + THEMES.length + i)),
+  ];
   registerCommands([
     // File
     {
@@ -311,7 +318,7 @@ export function registerCoreCommands() {
       order: 85,
       run: () => settings().bumpUiScale(0),
     },
-    ...THEMES.map((theme, i) => themeCommand(theme.id, theme.name, 86 + i)),
+    ...themeCommands,
     {
       id: "view.toggleMode",
       title: t("Switch between light and dark"),
@@ -319,7 +326,7 @@ export function registerCoreCommands() {
       shortcut: "Ctrl+Shift+L",
       menu: "View",
       submenu: t("Theme"),
-      order: 92,
+      order: 120,
       keywords: "theme mode night day",
       run: () => {
         const mode = settings().settings.appearance.mode === "dark" ? "light" : "dark";

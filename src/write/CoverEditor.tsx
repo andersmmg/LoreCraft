@@ -12,6 +12,7 @@ import {
   coverCropValue,
 } from "../media/coverCrop";
 import { showDialog } from "../shell/dialogs";
+import { RangeInput } from "../shell/RangeInput";
 import { useLocale } from "../state/language";
 
 export interface CoverChoice {
@@ -220,14 +221,14 @@ function CoverEditor({
           {assetId && (
             <label className="field cover-picture-zoom">
               <span className="field-label">{t("Zoom")}</span>
-              <input
-                type="range"
+              <RangeInput
                 min={1}
                 max={MAX_COVER_ZOOM}
                 step={0.01}
                 value={framing.zoom}
+                defaultValue={DEFAULT_COVER_CROP.zoom}
                 aria-label={t("Zoom")}
-                onChange={(e) => setCrop({ ...framing, zoom: Number(e.target.value) })}
+                onChange={(zoom) => setCrop({ ...framing, zoom })}
               />
             </label>
           )}

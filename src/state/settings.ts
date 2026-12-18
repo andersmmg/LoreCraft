@@ -1,14 +1,18 @@
 import { create } from "zustand";
 
 import * as api from "../lib/api";
+import { checkboxTick, linkColors, selectionColor } from "../lib/colors";
+import { THEME_TOKENS, applySurfaceOverride, resolveActiveTheme } from "../lib/themes";
 import { setMiddleClickPaste } from "../shell/middleClickPaste";
 import {
   DEFAULT_SETTINGS,
   grammarRuleChoices,
+  resolveThemeOverrides,
   withDefaults,
   writingStyle,
   type Settings,
 } from "../lib/settings";
+import { useThemes } from "./themes";
 
 export const MIN_SCALE = 0.7;
 export const MAX_SCALE = 2;
@@ -21,22 +25,71 @@ function clampScale(value: number): number {
 function apply(settings: Settings) {
   const root = document.documentElement;
   const { theme, mode, uiScale, contentScale } = settings.appearance;
-  root.dataset.theme = theme;
+  const active = resolveActiveTheme(theme, useThemes.getState().custom);
+  const overrides = resolveThemeOverrides(settings.appearance, settings.editor);
+  const base = active.tokens[mode];
+  const rounding = overrides.rounding ?? active.rounding;
+  const surfaceTokens = overrides.surface ? applySurfaceOverride(base, overrides.surface) : base;
+  const minimum = active.id === "contrast" ? 7 : 4.5;
+  const surfaces = ["--bg", "--bg-sunken", "--surface", "--surface-2", "--infobox-bg"].map(
+    (name) => surfaceTokens[name as keyof typeof surfaceTokens],
+  );
+  const links = overrides.accent
+    ? linkColors(overrides.accent.accent, mode, minimum, surfaces)
+    : null;
+  const tokens = { ...surfaceTokens };
+  if (overrides.accent) {
+    tokens["--accent"] = overrides.accent.accent;
+    tokens["--accent-hover"] = overrides.accent.hover;
+    tokens["--accent-text"] = overrides.accent.text;
+    tokens["--link"] = links!.link;
+    tokens["--link-hover"] = links!.linkHover;
+    tokens["--selection"] =
+      selectionColor(overrides.accent.accent, mode, minimum, tokens["--text"]) ??
+      tokens["--selection"];
+  }
+
+  for (const name of THEME_TOKENS) root.style.setProperty(name, tokens[name]);
+  root.dataset.theme = active.id;
+  root.dataset.themeKind = active.builtin ? "builtin" : "custom";
   root.dataset.mode = mode;
   root.style.setProperty("--ui-scale", String(uiScale));
   root.style.setProperty("--content-scale", String(contentScale));
+  root.style.setProperty("--radius-scale", String(rounding));
 
-  // Only what the writer chose goes here, so a theme's own fonts and colors keep working.
-  const writing = writingStyle(settings.editor);
   const setOrClear = (name: string, value: string | null) => {
     if (value === null) root.style.removeProperty(name);
     else root.style.setProperty(name, value);
   };
+
+  setOrClear("--font-ui", overrides.uiFont ?? active.fonts.ui ?? null);
+  setOrClear("--font-heading", overrides.headingFont ?? active.fonts.heading ?? null);
+  setOrClear("--font-body", active.fonts.body ?? null);
+  setOrClear("--font-prose", active.fonts.prose ?? null);
+  setOrClear("--font-mono", active.fonts.mono ?? null);
+  setOrClear("--font-chrome", active.fonts.chrome ?? null);
+
+  const writing = writingStyle(settings.editor);
   setOrClear("--writing-font", writing.font);
-  setOrClear("--article-font", settings.editor.writingFontInWiki ? writing.font : null);
   root.style.setProperty("--writing-line-height", writing.lineHeight);
   root.style.setProperty("--writing-page-width", writing.pageWidth);
   root.dataset.paragraphs = writing.paragraphs;
+
+  setOrClear("--article-font", overrides.wikiFont);
+  setOrClear(
+    "--accent-control",
+    overrides.accent ? links!.link : active.builtin ? null : tokens["--link"],
+  );
+  setOrClear(
+    "--checkbox-tick",
+    overrides.accent
+      ? checkboxTick(overrides.accent.text)
+      : active.builtin
+        ? null
+        : checkboxTick(tokens["--accent-text"]),
+  );
+  if (overrides.accent) root.dataset.accent = "custom";
+  else delete root.dataset.accent;
 
   setMiddleClickPaste(settings.editor.middleClickPaste);
 }
@@ -45,6 +98,8 @@ interface SettingsStore {
   settings: Settings;
   /** Applies stored settings at startup. */
   hydrate: (stored: unknown) => void;
+  /** Applies the current settings again, after a theme reload. */
+  reapply: () => void;
   /** Merges a partial update. Arrays replace. Saved to disk immediately. */
   update: (patch: DeepPartial<Settings>) => Promise<void>;
   bumpContentScale: (direction: 1 | -1 | 0) => void;
@@ -87,6 +142,7 @@ export const useSettings = create<SettingsStore>((set, get) => ({
     set({ settings });
     void api.app.setTheme(settings.appearance.mode === "dark").catch(() => {});
   },
+  reapply: () => apply(get().settings),
   update: async (patch) => {
     const settings = mergeLocal(get().settings, patch);
     apply(settings);

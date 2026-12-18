@@ -1,0 +1,370 @@
+/*
+ * Extra accent styling used only while a custom accent color is set.
+ */
+
+:root[data-accent="custom"] {
+  ::selection {
+    color: var(--text);
+  }
+
+  :focus-visible {
+    outline-color: var(--link);
+  }
+
+  /* ---- Checks and sliders ---- */
+
+  input[type="checkbox"]:hover:not(:disabled),
+  input[type="radio"]:hover:not(:disabled),
+  input[type="checkbox"]:checked,
+  input[type="checkbox"]:indeterminate {
+    border-color: var(--link);
+  }
+
+  input[type="radio"]:checked {
+    background-image: radial-gradient(
+      circle,
+      transparent 0 0.16rem,
+      var(--link) 0.2rem,
+      var(--link) 0.6rem,
+      transparent 0.625rem
+    );
+  }
+
+  progress {
+    accent-color: var(--link);
+  }
+
+  /* ---- Tabs and navigation ---- */
+
+  .area-tab:hover,
+  .settings-tab:hover {
+    color: var(--link-hover);
+  }
+
+  .area-tab.is-active,
+  .settings-tab.is-active {
+    color: var(--link);
+  }
+
+  .area-tab.is-active,
+  .settings-tab.is-active,
+  .wiki-tab.is-active {
+    border-bottom-color: var(--link);
+  }
+
+  .wiki-tab.is-active {
+    color: var(--link-hover);
+  }
+
+  .doc-tab:not(.is-active):hover {
+    background: color-mix(in srgb, var(--link) 9%, var(--surface-2));
+  }
+
+  .doc-tab.is-active {
+    background: color-mix(in srgb, var(--link) 10%, var(--bg));
+    box-shadow: inset 0 2px 0 var(--link);
+  }
+
+  .doc-tabs.is-drop-target {
+    box-shadow: inset 0 -2px 0 var(--link);
+  }
+
+  .nav-link:not(.is-active):hover {
+    background: color-mix(in srgb, var(--link) 12%, var(--surface-2));
+  }
+
+  .nav-link.is-active {
+    background: color-mix(in srgb, var(--link) 18%, var(--surface-2));
+    box-shadow: inset 2px 0 0 var(--link);
+    color: var(--text);
+  }
+
+  .write-mode:not(.is-active):hover {
+    background: color-mix(in srgb, var(--link) 10%, var(--surface-2));
+    color: var(--text);
+  }
+
+  .write-mode.is-active {
+    background: color-mix(in srgb, var(--link) 22%, var(--surface-3));
+    box-shadow: inset 0 -2px 0 var(--link);
+    color: var(--text);
+  }
+
+  .write-bar .is-on {
+    background: color-mix(in srgb, var(--link) 20%, var(--surface-3));
+  }
+
+  /* ---- Menus, hovers and lists ---- */
+
+  .menu-title:hover,
+  .menu-title.is-open,
+  .icon-btn:hover,
+  .menu-item:not(.is-active):not(.is-selected):not(.is-open):hover:not(:disabled),
+  .btn:not(.btn-primary):not(.btn-danger):not(.is-active):not(.is-on):not(
+      [aria-pressed="true"]
+    ):hover:not(:disabled),
+  .chip:not(.is-on):hover,
+  .styles-chip:not(.is-on):hover,
+  .doc-tab-close:hover {
+    background: color-mix(in srgb, var(--link) 12%, var(--surface-3));
+  }
+
+  .palette-item:not(.is-selected):hover {
+    background: color-mix(in srgb, var(--link) 10%, var(--surface-2));
+  }
+
+  .data-table tr:hover td,
+  .backups-table tr:hover td {
+    background: color-mix(in srgb, var(--link) 7%, var(--surface));
+  }
+
+  .tl-row:hover,
+  .graph-list-row:hover,
+  .rel-row:hover,
+  .map-pin-row:hover,
+  .grammar-rule:hover,
+  .dictionary-word:hover,
+  .link-suggest-item:not(.is-selected):hover,
+  .details-chip-add:hover,
+  .media-tile:not(.is-selected):hover,
+  .styles-row:not(.is-selected):hover,
+  .cork-card:not(.is-selected):hover {
+    background: color-mix(in srgb, var(--link) 9%, var(--surface-2));
+  }
+
+  .autocomplete-popup .menu-item.is-highlighted,
+  .details-pov-list .menu-item.is-active {
+    background: var(--selection);
+  }
+
+  /* ---- Selected cards, chips and controls ---- */
+
+  .btn-primary,
+  .plan-step.is-current,
+  .inbox-tabs .btn.is-active,
+  .find-toggle[aria-pressed="true"],
+  .styles-chip.is-on,
+  .chip.is-on {
+    border-color: var(--link);
+  }
+
+  .chip.is-on {
+    background: color-mix(in srgb, var(--link) 16%, var(--surface-2));
+    color: var(--text);
+  }
+
+  .exporters-format:hover,
+  .exporters-format.is-selected {
+    background: color-mix(in srgb, var(--link) 8%, var(--surface));
+  }
+
+  .exporters-format.is-selected {
+    border-color: var(--link);
+  }
+
+  .exporters-format.is-unavailable:hover {
+    background: none;
+  }
+
+  .chart-column:hover,
+  .chart-column.is-active {
+    background: color-mix(in srgb, var(--link) 10%, var(--surface-2));
+  }
+
+  .media-tile.is-selected {
+    background: color-mix(in srgb, var(--link) 10%, var(--surface));
+    border-color: var(--link);
+    box-shadow: inset 0 0 0 1px var(--link);
+  }
+
+  .cork-card.is-selected {
+    background: color-mix(in srgb, var(--link) 8%, var(--surface));
+    border-color: var(--link);
+    box-shadow: inset 0 0 0 1px var(--link);
+  }
+
+  .binder-row.is-selected {
+    background: color-mix(in srgb, var(--link) 16%, var(--surface-3));
+  }
+
+  .shelf-add:hover {
+    border-color: var(--link);
+    color: var(--link-hover);
+  }
+
+  .canvas-more.is-open {
+    background: color-mix(in srgb, var(--link) 18%, var(--surface-3));
+  }
+
+  .theme-card.is-active {
+    background: color-mix(in srgb, var(--link) 8%, var(--surface));
+    border-color: var(--link);
+    box-shadow: inset 0 0 0 1px var(--link);
+  }
+
+  .color-swatch.is-active,
+  .color-picker-trigger.is-active {
+    outline-color: var(--link);
+  }
+
+  /* ---- Accent marks, handles and drop targets ---- */
+
+  .menu-check,
+  .font-select-check,
+  .badge-idea,
+  .figure-tool.has-value {
+    color: var(--link);
+  }
+
+  .book-dot,
+  .node-status-revised,
+  .meter-fill,
+  .chart-swatch-up,
+  .chart-bar-up,
+  .cons-progress-bar span,
+  .figure-upload-bar span,
+  .map-pin-mark,
+  .map-pin-row-dot,
+  .canvas-handle,
+  .figure-resize,
+  .binder-drop-line,
+  .figure-drop-line {
+    background: var(--link);
+  }
+
+  .node-status-revised {
+    border-color: var(--link);
+  }
+
+  .map-pin:hover .map-pin-mark {
+    background: var(--link-hover);
+  }
+
+  .map-pin.is-flash .map-pin-label {
+    border-color: var(--link);
+    box-shadow: 0 0 0 2px var(--link);
+  }
+
+  .map-pin.is-flash .map-pin-mark {
+    box-shadow: 0 0 0 3px var(--link);
+  }
+
+  .map-pin:focus-visible .map-pin-mark {
+    outline-color: var(--link);
+  }
+
+  .book-cover {
+    border-left-color: var(--cover-spine, var(--link));
+  }
+
+  .book-cover::before,
+  .book-cover-band {
+    background: var(--cover-spine, var(--link));
+  }
+
+  .book-cover:hover {
+    border-color: var(--cover-spine, var(--link));
+  }
+
+  .cork-card.is-drop-before::before,
+  .cork-card.is-drop-after::after {
+    background: var(--link);
+  }
+
+  .binder-drop-box {
+    border-color: var(--link);
+  }
+
+  .canvas-node.is-selected,
+  .canvas-card-file.is-editing {
+    outline-color: var(--link);
+  }
+
+  .canvas-board:focus-visible::after {
+    box-shadow: inset 0 0 0 2px var(--link);
+  }
+
+  .canvas-edge-line.is-draft,
+  .canvas-edge.is-selected .canvas-edge-line,
+  .canvas-guide {
+    stroke: var(--link);
+  }
+
+  .canvas-edge-end {
+    fill: var(--link);
+  }
+
+  .canvas-box {
+    border-color: var(--link);
+  }
+
+  .canvas-group-label-edit {
+    border-color: var(--link);
+  }
+
+  .ProseMirror[contenteditable="true"] .figure.is-active {
+    border-color: var(--link);
+  }
+
+  .prose .media-frame.ProseMirror-selectednode {
+    outline-color: var(--link);
+  }
+
+  .family-card.is-focus {
+    border-color: var(--link);
+    box-shadow: inset 0 0 0 1px var(--link);
+  }
+
+  .family-person.is-focus {
+    border-left-color: var(--link);
+  }
+
+  .wiki-title-input:focus {
+    border-bottom-color: var(--link);
+    box-shadow: 0 1px 0 var(--link);
+  }
+
+  .wiki-tags:focus-within,
+  .cons-finding:focus {
+    outline-color: var(--link);
+  }
+
+  .mcp-proposal:focus {
+    border-color: var(--link);
+    box-shadow: 0 0 0 1px var(--link);
+  }
+
+  .wiki-banner-idea,
+  .wiki-banner-info,
+  .guide-card,
+  .toast:not(.toast-success):not(.toast-error) {
+    border-left-color: var(--link);
+  }
+
+  .presence-cell.level-1,
+  .presence-swatch.level-1 {
+    background: color-mix(in srgb, var(--link) 14%, var(--bg));
+  }
+
+  .presence-cell.level-2,
+  .presence-swatch.level-2 {
+    background: color-mix(in srgb, var(--link) 26%, var(--bg));
+  }
+
+  .presence-cell.level-3,
+  .presence-swatch.level-3 {
+    background: color-mix(in srgb, var(--link) 40%, var(--bg));
+  }
+
+  .presence-cell.level-4,
+  .presence-swatch.level-4 {
+    background: color-mix(in srgb, var(--link) 55%, var(--bg));
+  }
+}
+
+@media (max-width: 62rem) {
+  :root[data-accent="custom"] .settings-tab.is-active {
+    border-color: var(--link);
+    box-shadow: inset 0 0 0 1px var(--link);
+  }
+}

@@ -98,6 +98,7 @@ export function AutocompleteSettings() {
           }
           value={delay}
           range={AUTOCOMPLETE_DELAY}
+          defaultValue={AUTOCOMPLETE_DELAY.standard}
           onChange={(autocompleteDelay) => void update({ editor: { autocompleteDelay } })}
         />
       )}
