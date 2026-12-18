@@ -149,10 +149,22 @@ describe("foundation", () => {
     assert.equal((await sizes()).prose, start.prose, "writing text keeps its size");
     await page.keyboard.press("Control+Shift+0");
 
+    await page.keyboard.press("Control+,");
+    await page.getByRole("tab", { name: "Appearance" }).click();
     const palette = [];
-    for (const theme of ["encyclopedia", "parchment", "typewriter", "midnight", "lorekeeper"]) {
+    const themes = [
+      ["encyclopedia", /^Encyclopedia/],
+      ["parchment", /^Parchment/],
+      ["typewriter", /^Typewriter/],
+      ["midnight", /^Midnight Ink/],
+      ["lorekeeper", /^Lorekeeper/],
+    ];
+    for (const [theme, card] of themes) {
+      await page.getByRole("button", { name: card }).click();
       for (const mode of ["dark", "light"]) {
-        await rpc(page, "settings.update", { patch: { appearance: { theme, mode } } });
+        await page
+          .getByRole("button", { name: mode === "dark" ? "Dark" : "Light", exact: true })
+          .click();
         await waitUntil(
           () =>
             page.evaluate(
