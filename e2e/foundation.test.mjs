@@ -152,12 +152,17 @@ describe("foundation", () => {
     const palette = [];
     for (const theme of ["encyclopedia", "parchment", "typewriter", "midnight", "lorekeeper"]) {
       for (const mode of ["dark", "light"]) {
-        await page.evaluate(
-          ([t, m]) => {
-            document.documentElement.dataset.theme = t;
-            document.documentElement.dataset.mode = m;
-          },
-          [theme, mode],
+        await rpc(page, "settings.update", { patch: { appearance: { theme, mode } } });
+        await waitUntil(
+          () =>
+            page.evaluate(
+              ([t, m]) =>
+                document.documentElement.dataset.theme === t &&
+                document.documentElement.dataset.mode === m,
+              [theme, mode],
+            ),
+          2000,
+          `theme ${theme} in ${mode} mode`,
         );
         const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
         palette.push(bg);
