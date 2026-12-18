@@ -185,13 +185,17 @@ impl Host for TauriHost {
             dev_url(&self.app),
             pending.clone(),
         ));
-        // WebView2 needs every window in one process to share a data folder.
+        // WebView2 needs every window in one process to share a data folder and browser arguments.
         if let Some(dir) = self
             .app
             .try_state::<Arc<Engine>>()
             .and_then(|e| e.paths.webview())
         {
             builder = builder.data_directory(dir);
+        }
+        #[cfg(windows)]
+        if let Some(args) = e2e_browser_args_here() {
+            builder = builder.additional_browser_args(&args);
         }
         let window = builder
             .build()
@@ -549,6 +553,29 @@ fn show_startup_error(message: &str) {
     }
 }
 
+#[cfg(any(windows, test))]
+fn e2e_browser_args(port: Option<&str>) -> Option<String> {
+    let port: u16 = port?.trim().parse().ok()?;
+    if port == 0 {
+        return None;
+    }
+    Some(format!(
+        "--remote-debugging-port={port} \
+         --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion \
+         --autoplay-policy=no-user-gesture-required \
+         --disable-backgrounding-occluded-windows \
+         --disable-renderer-backgrounding"
+    ))
+}
+
+#[cfg(windows)]
+fn e2e_browser_args_here() -> Option<String> {
+    if !paths::is_e2e() {
+        return None;
+    }
+    e2e_browser_args(std::env::var("YUNUS_E2E_CDP_PORT").ok().as_deref())
+}
+
 fn build_window(app: &AppHandle, webview_dir: Option<PathBuf>) -> tauri::Result<()> {
     let pending: PendingWebPage = PendingWebPage::default();
     let mut builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
@@ -565,6 +592,10 @@ fn build_window(app: &AppHandle, webview_dir: Option<PathBuf>) -> tauri::Result<
     if let Some(dir) = webview_dir {
         // A portable copy keeps WebView2's files in its own data folder too.
         builder = builder.data_directory(dir);
+    }
+    #[cfg(windows)]
+    if let Some(args) = e2e_browser_args_here() {
+        builder = builder.additional_browser_args(&args);
     }
     if paths::is_e2e() {
         // Keeps test runs from covering the screen or taking focus.
@@ -865,6 +896,22 @@ mod navigation_tests {
         for word in ["evil", "Vaelthrix", "secret", "ashmoor", "burned"] {
             assert!(!lines.concat().contains(word), "{lines:?}");
         }
+    }
+
+    #[test]
+    fn e2e_browser_args_open_only_the_requested_debug_port() {
+        let args = e2e_browser_args(Some("63274")).unwrap();
+        assert!(args.starts_with("--remote-debugging-port=63274 "));
+        assert!(args.contains(
+            "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion"
+        ));
+        assert!(args.contains("--autoplay-policy=no-user-gesture-required"));
+        assert!(args.contains("--disable-backgrounding-occluded-windows"));
+        assert!(args.contains("--disable-renderer-backgrounding"));
+        assert_eq!(e2e_browser_args(None), None);
+        assert_eq!(e2e_browser_args(Some("")), None);
+        assert_eq!(e2e_browser_args(Some("not a port")), None);
+        assert_eq!(e2e_browser_args(Some("0")), None);
     }
 
     #[test]

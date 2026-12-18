@@ -131,12 +131,7 @@ export async function launch(workspace, { args = [], env = {} } = {}) {
       YUNUS_E2E: "1",
       YUNUS_DATA_DIR: workspace.dataDir,
       WEBVIEW2_USER_DATA_FOLDER: workspace.webviewDir,
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: [
-        `--remote-debugging-port=${port}`,
-        "--disable-features=CalculateNativeWinOcclusion",
-        "--disable-backgrounding-occluded-windows",
-        "--disable-renderer-backgrounding",
-      ].join(" "),
+      YUNUS_E2E_CDP_PORT: String(port),
       ...env,
     },
   });
